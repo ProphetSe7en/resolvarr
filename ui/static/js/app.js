@@ -13231,11 +13231,14 @@ function app() {
       // change just filters combinedModes to substeps the new type
       // supports (Sonarr → only 'recover' today). Sonarr selection
       // with no 'recover' tick auto-seeds it so the rule has a phase.
-      r.mode = 'combined';
-      const supportedSubs = this.ruleCombinedSubstepsForInstance().map(s => s.value);
-      r.options.combinedModes = (r.options.combinedModes || []).filter(m => supportedSubs.includes(m));
-      if (this.ruleEditorInstanceType() === 'sonarr' && r.options.combinedModes.length === 0) {
-        r.options.combinedModes = ['recover'];
+      // reconcile is standalone: keep it, and don't seed combined steps.
+      if (r.mode !== 'reconcile') {
+        r.mode = 'combined';
+        const supportedSubs = this.ruleCombinedSubstepsForInstance().map(s => s.value);
+        r.options.combinedModes = (r.options.combinedModes || []).filter(m => supportedSubs.includes(m));
+        if (this.ruleEditorInstanceType() === 'sonarr' && r.options.combinedModes.length === 0) {
+          r.options.combinedModes = ['recover'];
+        }
       }
       // qBit Category Fix: the picked Arr-side download-client ID + the
       // pre/post category snapshots are scoped to the OLD instance's
@@ -13534,6 +13537,8 @@ function app() {
         body.qbitCategoryFix = JSON.parse(JSON.stringify(r.qbitCategoryFix));
       }
       if (o.fnStuckReconcile && r.stuckReconcile) {
+        const srErr = this.stuckReconcileWarning();
+        if (srErr) { this.ruleEditor.error = srErr; return; }
         const sr = JSON.parse(JSON.stringify(r.stuckReconcile));
         // Drop blank rows.
         sr.targets = (sr.targets || []).filter(t => (t.qbitInstanceId || '').trim() || (t.postCategory || '').trim());

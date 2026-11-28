@@ -124,7 +124,7 @@ func (s *Server) acquireStuckSweepSlot() func() {
 // scheduleDeferredStuckReconcile runs the sweep in the background after
 // the rule's delay and records its own History entry and notification.
 // The rule is re-read when the sweep runs, so a rule paused, edited or
-// deleted meanwhile is respected. Pending sweeps are lost on restart; the
+// deleted meanwhile is respected (moved to another instance: skipped). Pending sweeps are lost on restart; the
 // next import schedules another. Returns false when a sweep for the same
 // (rule, item) was already pending.
 func (s *Server) scheduleDeferredStuckReconcile(rule *core.WebhookRule, inst *core.Instance, env *connectEventEnvelope, body []byte) bool {
@@ -138,7 +138,7 @@ func (s *Server) scheduleDeferredStuckReconcile(rule *core.WebhookRule, inst *co
 	if !s.claimStuckSweep(key, time.Now().Add(delay)) {
 		return false
 	}
-	ruleID := rule.ID
+	ruleID, instanceID, appType := rule.ID, rule.InstanceID, rule.AppType
 	instCopy := *inst
 	envCopy := *env
 	bodyCopy := append([]byte(nil), body...)
@@ -158,7 +158,9 @@ func (s *Server) scheduleDeferredStuckReconcile(rule *core.WebhookRule, inst *co
 		defer release()
 		cfg := s.App.Config.Get()
 		current := findWebhookRuleByID(cfg, ruleID)
-		if !stuckReconcileStillWanted(current) {
+		// The item ID belongs to the original instance: if the rule now
+		// points elsewhere, it would name an unrelated item there.
+		if !stuckReconcileStillWanted(current) || current.InstanceID != instanceID || current.AppType != appType {
 			return
 		}
 		ruleCopy := *current

@@ -462,9 +462,11 @@ func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cfg := s.App.Config.Get()
-	// A PUT without a reconcile snapshot keeps the saved one (below), so
-	// validate that — the schedule card's pause/resume omits it.
-	if req.Reconcile == nil {
+	// A PUT without a reconcile snapshot keeps the saved one, so validate
+	// that (the schedule card's pause/resume omits it). The copy is for
+	// validation only: writing it back could undo a concurrent edit.
+	reconcileOmitted := req.Reconcile == nil
+	if reconcileOmitted {
 		for i := range cfg.Schedules {
 			if cfg.Schedules[i].ID == id && cfg.Schedules[i].Reconcile != nil {
 				saved := *cfg.Schedules[i].Reconcile
@@ -521,7 +523,7 @@ func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request) {
 			if req.QbitSe != nil {
 				c.Schedules[i].QbitSe = req.QbitSe
 			}
-			if req.Reconcile != nil {
+			if !reconcileOmitted {
 				c.Schedules[i].Reconcile = req.Reconcile
 			}
 			if req.ReleaseGroupIDs != nil {

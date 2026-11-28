@@ -497,3 +497,35 @@ func fieldsContain(fields []agents.PayloadField, s string) bool {
 	}
 	return false
 }
+
+func TestDeferredStuckSweep_SkipsWhenRuleMovedToAnotherInstance(t *testing.T) {
+	s, q, rule := newStuckSweepServer(t, nil)
+	fireStuckSweepEvent(t, s, rule)
+	// The rule is pointed at a different Sonarr while the sweep waits:
+	// the event's series ID means nothing there.
+	if err := s.App.Config.Update(func(c *core.Config) {
+		c.Instances = append(c.Instances, core.Instance{ID: "s2", Name: "Sonarr 4K", Type: "sonarr", URL: c.Instances[0].URL, APIKey: "k"})
+		c.WebhookRules[0].InstanceID = "s2"
+	}); err != nil {
+		t.Fatalf("move rule: %v", err)
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		s.stuckSweepMu.Lock()
+		pending := len(s.stuckSweepPending)
+		s.stuckSweepMu.Unlock()
+		if pending == 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("sweep still pending long after its deadline")
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	time.Sleep(200 * time.Millisecond)
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.sets) != 0 {
+		t.Errorf("sweep ran against the rule's new instance: %v", q.sets)
+	}
+}
