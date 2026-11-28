@@ -120,7 +120,7 @@ func TestClaimStuckSweep_CoalescesSeasonPack(t *testing.T) {
 	s := &Server{}
 	due := time.Now().Add(time.Minute)
 	// 24 episodes of one series under one rule collapse to ONE sweep.
-	key := stuckSweepKey("rule-1", "sonarr", 0, 7)
+	key := stuckSweepKey("rule-1", "i1", "sonarr", 0, 7)
 	claimed := 0
 	for i := 0; i < 24; i++ {
 		if s.claimStuckSweep(key, due) {
@@ -132,12 +132,12 @@ func TestClaimStuckSweep_CoalescesSeasonPack(t *testing.T) {
 	}
 
 	// A different series under the same rule is its own sweep.
-	if !s.claimStuckSweep(stuckSweepKey("rule-1", "sonarr", 0, 8), due) {
+	if !s.claimStuckSweep(stuckSweepKey("rule-1", "i1", "sonarr", 0, 8), due) {
 		t.Error("a different series was wrongly coalesced")
 	}
 	// So is the same series under a different rule — two rules each
 	// have their own targets and their own history entry.
-	if !s.claimStuckSweep(stuckSweepKey("rule-2", "sonarr", 0, 7), due) {
+	if !s.claimStuckSweep(stuckSweepKey("rule-2", "i1", "sonarr", 0, 7), due) {
 		t.Error("a different rule was wrongly coalesced")
 	}
 
@@ -155,7 +155,7 @@ func TestClaimStuckSweep_LaterImportPushesTheSweepOut(t *testing.T) {
 	// settling window: the sweep must not read the queue before this
 	// import's losing download has had time to settle.
 	s := &Server{}
-	key := stuckSweepKey("rule-1", "sonarr", 0, 7)
+	key := stuckSweepKey("rule-1", "i1", "sonarr", 0, 7)
 	t0 := time.Now()
 	if !s.claimStuckSweep(key, t0.Add(60*time.Second)) {
 		t.Fatal("first claim refused")
@@ -199,7 +199,7 @@ func TestClaimStuckSweep_Concurrent(t *testing.T) {
 	// Connect events arrive on separate handler goroutines, so the
 	// claim has to be race-free AND exactly-once under contention.
 	s := &Server{}
-	key := stuckSweepKey("rule-1", "radarr", 42, 0)
+	key := stuckSweepKey("rule-1", "i1", "radarr", 42, 0)
 	const n = 50
 	var wg sync.WaitGroup
 	results := make(chan bool, n)

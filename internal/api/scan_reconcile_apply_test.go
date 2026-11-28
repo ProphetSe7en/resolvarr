@@ -529,3 +529,33 @@ func TestDeferredStuckSweep_SkipsWhenRuleMovedToAnotherInstance(t *testing.T) {
 		t.Errorf("sweep ran against the rule's new instance: %v", q.sets)
 	}
 }
+
+func TestDeferredStuckSweep_EventFromRulesNewInstanceGetsItsOwnSweep(t *testing.T) {
+	s, q, rule := newStuckSweepServer(t, nil)
+	fireStuckSweepEvent(t, s, rule)
+	// The rule moves to another Sonarr before the first sweep fires, and
+	// an import of the same series ID arrives from the new instance. It
+	// must not coalesce into the old (now skipped) sweep.
+	if err := s.App.Config.Update(func(c *core.Config) {
+		c.Instances = append(c.Instances, core.Instance{ID: "s2", Name: "Sonarr 4K", Type: "sonarr", URL: c.Instances[0].URL, APIKey: "k"})
+		c.WebhookRules[0].InstanceID = "s2"
+	}); err != nil {
+		t.Fatalf("move rule: %v", err)
+	}
+	moved := s.App.Config.Get().WebhookRules[0]
+	body := []byte(`{"eventType":"Download","series":{"id":7,"title":"Show"}}`)
+	var env connectEventEnvelope
+	_ = json.Unmarshal(body, &env)
+	inst := s.App.Config.Get().Instances[1]
+	if !s.scheduleDeferredStuckReconcile(&moved, &inst, &env, body) {
+		t.Fatal("event from the rule's new instance was coalesced into the old instance's sweep")
+	}
+	if got := waitForRuleHistory(s, 1, 5*time.Second); got != 1 {
+		t.Fatalf("history entries = %d, want 1 (the new instance's sweep)", got)
+	}
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if len(q.sets) != 1 {
+		t.Errorf("setCategory calls = %v, want exactly one (from the new instance's sweep)", q.sets)
+	}
+}

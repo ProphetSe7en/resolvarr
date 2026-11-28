@@ -71,9 +71,10 @@ func orDefault(s, def string) string {
 	return def
 }
 
-// stuckSweepKey identifies one pending sweep: one rule acting on one item.
-func stuckSweepKey(ruleID, appType string, movieID, seriesID int) string {
-	return fmt.Sprintf("%s:%s:%d:%d", ruleID, appType, movieID, seriesID)
+// stuckSweepKey identifies one pending sweep: one rule acting on one
+// item of one instance (item IDs are only unique per instance).
+func stuckSweepKey(ruleID, instanceID, appType string, movieID, seriesID int) string {
+	return fmt.Sprintf("%s:%s:%s:%d:%d", ruleID, instanceID, appType, movieID, seriesID)
 }
 
 // claimStuckSweep reserves key for a sweep due at deadline. If one is
@@ -133,7 +134,7 @@ func (s *Server) scheduleDeferredStuckReconcile(rule *core.WebhookRule, inst *co
 	}
 	// A payload with no item still gets a sweep; it reports the skip.
 	movieID, seriesID, _, _ := stuckReconcileScope(rule.AppType, body)
-	key := stuckSweepKey(rule.ID, rule.AppType, movieID, seriesID)
+	key := stuckSweepKey(rule.ID, rule.InstanceID, rule.AppType, movieID, seriesID)
 	delay := stuckReconcileDeferDelay(rule)
 	if !s.claimStuckSweep(key, time.Now().Add(delay)) {
 		return false
