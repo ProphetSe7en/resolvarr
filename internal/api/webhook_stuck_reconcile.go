@@ -188,7 +188,8 @@ func stuckReconcileStillWanted(rule *core.WebhookRule) bool {
 }
 
 // dispatchStuckReconcile runs one sweep for the item the event names.
-// OK=false only when the sweep itself fails; failed moves are per-row.
+// OK=false only when the sweep itself fails; failed moves mark the run
+// partial (ItemErrors), like the scheduler's reconcile phase.
 // Changed (which drives notifications) is set when something moved or
 // failed, so a sweep that found nothing stays quiet.
 func (s *Server) dispatchStuckReconcile(ctx context.Context, rule *core.WebhookRule, cfg core.Config, env *connectEventEnvelope, body []byte) functionResult {
@@ -253,11 +254,12 @@ func (s *Server) dispatchStuckReconcile(ctx context.Context, rule *core.WebhookR
 		}
 	}
 	return functionResult{
-		Function: fn,
-		OK:       true,
-		Changed:  detail.Moved > 0 || detail.Failed > 0,
-		Summary:  fmt.Sprintf("%s (%s)", strings.Join(parts, "; "), scopeLabel),
-		Detail:   detail,
+		Function:   fn,
+		OK:         true,
+		ItemErrors: detail.Failed > 0,
+		Changed:    detail.Moved > 0 || detail.Failed > 0,
+		Summary:    fmt.Sprintf("%s (%s)", strings.Join(parts, "; "), scopeLabel),
+		Detail:     detail,
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"resolvarr/internal/core"
+	"resolvarr/internal/core/agents"
 	"resolvarr/internal/core/engine"
 )
 
@@ -447,4 +448,52 @@ func TestRunReconcileApply_UnknownExistingFileScoreIsNotMovedAutomatically(t *te
 	if len(q.sets) != 0 {
 		t.Fatalf("setCategory calls = %v, want none while the existing file's score is unknown", q.sets)
 	}
+}
+
+func TestStuckReconcileNotification_FailedAndMixedMoves(t *testing.T) {
+	res := func(d StuckReconcileDetail) functionResult {
+		return functionResult{Function: core.WebhookFnStuckReconcile, OK: true, ItemErrors: d.Failed > 0, Changed: true, Detail: d}
+	}
+	allFailed := StuckReconcileDetail{Stuck: 2, Failed: 2, FailReason: "category rejected by qBit"}
+	mixed := StuckReconcileDetail{Stuck: 2, Moved: 1, Failed: 1, FailReason: "category rejected by qBit",
+		Moves: []StuckReconcileMove{{Title: "Show.S01E01", QbitInstance: "qBit", Category: "cleanup"}}}
+
+	// All failed: titled as a failure, and the reason is in the embed.
+	if title := composeTitle(core.WebhookEventDownload, []functionResult{res(allFailed)}, "Show", "", nil); !strings.Contains(title, "failed") {
+		t.Errorf("all-failed title = %q, want a failure title", title)
+	}
+	fields := appendStuckReconcileSection(nil, &allFailed)
+	if !fieldsContain(fields, "category rejected by qBit") {
+		t.Errorf("all-failed fields %+v miss the failure reason", fields)
+	}
+
+	// Mixed: something moved, so "cleared", but the failure still shows.
+	if title := composeTitle(core.WebhookEventDownload, []functionResult{res(mixed)}, "Show", "", nil); strings.Contains(title, "failed") {
+		t.Errorf("mixed title = %q, want the cleared title", title)
+	}
+	fields = appendStuckReconcileSection(nil, &mixed)
+	if !fieldsContain(fields, "Show.S01E01") || !fieldsContain(fields, "category rejected by qBit") {
+		t.Errorf("mixed fields %+v should list the move and the failure", fields)
+	}
+
+	// Both record the run as partial, like the scheduler's reconcile phase.
+	for name, d := range map[string]StuckReconcileDetail{"all failed": allFailed, "mixed": mixed} {
+		run := buildWebhookRuleRun(&connectEventEnvelope{EventType: "Download"}, []byte(`{}`), time.Now(), []functionResult{res(d)})
+		if run.Status != "partial" {
+			t.Errorf("%s: run status = %q, want partial", name, run.Status)
+		}
+	}
+	clean := StuckReconcileDetail{Stuck: 1, Moved: 1}
+	if run := buildWebhookRuleRun(&connectEventEnvelope{EventType: "Download"}, []byte(`{}`), time.Now(), []functionResult{res(clean)}); run.Status != "ok" {
+		t.Errorf("clean run status = %q, want ok", run.Status)
+	}
+}
+
+func fieldsContain(fields []agents.PayloadField, s string) bool {
+	for _, f := range fields {
+		if strings.Contains(f.Value, s) {
+			return true
+		}
+	}
+	return false
 }

@@ -119,10 +119,13 @@ var canonicalFunctionOrder = []core.WebhookFunction{
 type functionResult struct {
 	Function core.WebhookFunction
 	OK       bool
-	Changed  bool
-	Summary  string
-	Err      error
-	Detail   any
+	// ItemErrors: the function ran (OK) but some items failed. The run
+	// is then "partial", as WebhookRuleRun documents.
+	ItemErrors bool
+	Changed    bool
+	Summary    string
+	Err        error
+	Detail     any
 }
 
 // pendingRuleRun pairs a fired rule with its run summary for the batched
@@ -603,11 +606,12 @@ func (s *Server) tagDetailsFor(
 //   - "error"   every function failed
 func buildWebhookRuleRun(env *connectEventEnvelope, body []byte, started time.Time, results []functionResult) core.WebhookRuleRun {
 	var okCount, errCount int
-	changed := false
+	changed, itemErrors := false, false
 	parts := make([]string, 0, len(results))
 	for _, r := range results {
 		if r.OK {
 			okCount++
+			itemErrors = itemErrors || r.ItemErrors
 		} else {
 			errCount++
 		}
@@ -640,7 +644,7 @@ func buildWebhookRuleRun(env *connectEventEnvelope, body []byte, started time.Ti
 	switch {
 	case okCount == 0 && errCount > 0:
 		status = "error"
-	case errCount > 0:
+	case errCount > 0, itemErrors:
 		status = "partial"
 	}
 	title, ctxStr := summariseEvent(env)
