@@ -49,6 +49,9 @@ type grabEventPayload struct {
 	} `json:"release"`
 	DownloadID     string `json:"downloadId,omitempty"`
 	DownloadClient string `json:"downloadClient,omitempty"`
+	// DownloadClientType is the Arr's implementation name for the
+	// client ("qBittorrent", "SABnzbd", ...). See nonQbitClientSkip.
+	DownloadClientType string `json:"downloadClientType,omitempty"`
 
 	// Movie carried for log-context (Radarr Grab).
 	Movie *struct {
@@ -71,6 +74,21 @@ type grabEventPayload struct {
 		EpisodeNumber int `json:"episodeNumber"`
 		SeasonNumber  int `json:"seasonNumber"`
 	} `json:"episodes,omitempty"`
+}
+
+// nonQbitClientSkip reports whether an event came from a download
+// client other than qBittorrent, returning a skip summary when it did.
+// qBit functions look the release's hash up in qBit and retry for
+// several seconds before giving up; Connect waits for our response, so
+// on a Usenet grab that retry loop stalled Sonarr/Radarr for nothing.
+// An empty type (older Arr versions don't send it) is not a skip, so
+// those setups keep the previous behaviour.
+func nonQbitClientSkip(clientType string) (string, bool) {
+	t := strings.TrimSpace(clientType)
+	if t == "" || strings.Contains(strings.ToLower(t), "qbittorrent") {
+		return "", false
+	}
+	return fmt.Sprintf("skipped (downloaded with %s, not qBittorrent)", t), true
 }
 
 // dispatchGrabRename runs the single-torrent rename flow on Connect
@@ -132,6 +150,9 @@ func (s *Server) dispatchGrabRename(
 	grabTitle := strings.TrimSpace(payload.Release.ReleaseTitle)
 	if grabTitle == "" {
 		return functionResult{Function: core.WebhookFnGrabRename, OK: true, Summary: "skipped (no release.releaseTitle on event)"}
+	}
+	if msg, skip := nonQbitClientSkip(payload.DownloadClientType); skip {
+		return functionResult{Function: core.WebhookFnGrabRename, OK: true, Summary: msg}
 	}
 	hash := strings.TrimSpace(payload.DownloadID)
 	if hash == "" {

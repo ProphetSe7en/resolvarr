@@ -6092,7 +6092,7 @@
               <p>Each webhook configuration gives you <strong>two</strong> pieces of information:</p>
               <ul>
                 <li><strong>URL</strong> — where Sonarr/Radarr sends events. Goes in the Connect → Webhook URL field.</li>
-                <li><strong>Secret</strong> — a password that proves the event is from your Sonarr/Radarr (not a third party who somehow got hold of the URL). Goes in the Connect → Webhook <strong>Password</strong> field. Username can be anything non-empty.</li>
+                <li><strong>Secret</strong> — a password that proves the event is from your Sonarr/Radarr (not a third party who somehow got hold of the URL). Goes in the Connect → Webhook <strong>Password</strong> field. For Username use any non-empty value, e.g. <code>resolvarr</code>.</li>
               </ul>
               <p><strong>Require signature</strong> is the switch that turns the Secret check on. With it off, resolvarr accepts any event that lands on the URL (logging unsigned events as a warning). With it on, events without the matching Secret are rejected — so even if your URL leaks (in a screenshot, a log, an old chat), an attacker can't fake events without also knowing the Secret.</p>
               <p>Recommended setup: paste both URL and Secret into Sonarr/Radarr → click Test → verify it arrives → come back here and flip Require signature on.</p>
@@ -6212,7 +6212,7 @@
                               <li>Settings → Connect → click the resolvarr webhook</li>
                               <li>Paste URL above into the URL field</li>
                               <li>Set Method to <code>POST</code></li>
-                              <li>Username: leave empty</li>
+                              <li>Username: any non-empty value, e.g. <code>resolvarr</code> (only the password is checked)</li>
                               <li>Password: paste Secret above</li>
                               <li>Click Test — should land as a clean Test event in Recent activity (not "(unsigned)")</li>
                               <li>Save in Sonarr/Radarr → come back here → turn on <strong>Require signature</strong> below</li>
@@ -6256,7 +6256,7 @@
                         </div>
                       </template>
                       <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:8px;line-height:1.5">
-                        Set <strong>Method = POST</strong>, leave Username + Password blank, paste the URL above. Click <strong>Test</strong> in <span x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> after saving — the test event lands in Recent activity within ~1 second when delivery works.
+                        Set <strong>Method = POST</strong> and paste the URL above. For Username use any non-empty value (e.g. <code>resolvarr</code>), and for Password paste the Secret (click <strong>Show details</strong> above to see it). Click <strong>Test</strong> in <span x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> after saving — the test event lands in Recent activity within ~1 second when delivery works.
                       </div>
                     </div>
 
@@ -6569,7 +6569,7 @@
                     <!-- Col 4: outcome chips -->
                     <div style="min-width:0;display:flex;flex-direction:column;gap:2px;font-size:11px">
                       <template x-if="(ev.outcomes || []).length === 0">
-                        <span style="color:var(--text-muted-secondary);font-style:italic">no rule matched</span>
+                        <span style="font-style:italic" :style="{ color: ev.eventType === '(rejected)' ? 'var(--accent-red)' : 'var(--text-muted-secondary)' }" x-text="eventEmptyOutcomeLabel(ev)"></span>
                       </template>
                       <template x-for="c in eventOutcomeChips(ev)" :key="c.ruleId">
                         <div style="display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" :title="c.summary">
@@ -6642,8 +6642,8 @@
                         </div>
                       </template>
                       <!-- Raw JSON toggle — collapsed by default to keep card readable -->
-                      <div x-data="{ rawOpen: false }" style="border-top:1px solid var(--border-subtle);padding-top:10px">
-                        <button type="button" @click="rawOpen = !rawOpen" class="icon-btn" style="font-size:11px;color:var(--text-muted-secondary);display:flex;align-items:center;gap:6px">
+                      <div x-data="{ rawOpen: false }" x-show="ev.raw" style="border-top:1px solid var(--border-subtle);padding-top:10px">
+                        <button type="button" @click="rawOpen = !rawOpen" class="icon-btn" style="width:auto;height:auto;padding:4px 8px;font-size:11px;color:var(--text-muted-secondary);display:flex;align-items:center;gap:6px">
                           <span x-show="!rawOpen">▸ Raw event JSON</span>
                           <span x-show="rawOpen">▾ Raw event JSON</span>
                         </button>
