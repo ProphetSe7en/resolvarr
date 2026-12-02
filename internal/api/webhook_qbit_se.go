@@ -70,6 +70,9 @@ func (s *Server) dispatchQbitSeTag(
 		return functionResult{Function: core.WebhookFnQbitSeTag, OK: false, Summary: "decode payload failed", Err: err}
 	}
 
+	if msg, skip := nonQbitClientSkip(payload.DownloadClientType); skip {
+		return functionResult{Function: core.WebhookFnQbitSeTag, OK: true, Summary: msg}
+	}
 	hash := strings.TrimSpace(payload.DownloadID)
 	if hash == "" {
 		return functionResult{Function: core.WebhookFnQbitSeTag, OK: true, Summary: "skipped (no downloadId on event — manual grab?)"}
