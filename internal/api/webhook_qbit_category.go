@@ -88,6 +88,9 @@ func (s *Server) dispatchQbitCategoryFix(
 			Summary: "skipped (no movieFile/episodeFile on event — not an import)",
 		}
 	}
+	if msg, skip := nonQbitClientSkip(payload.DownloadClientType); skip {
+		return functionResult{Function: core.WebhookFnQbitCategoryFix, OK: true, Summary: msg}
+	}
 	if ed.DownloadID == "" {
 		return functionResult{
 			Function: core.WebhookFnQbitCategoryFix, OK: true,

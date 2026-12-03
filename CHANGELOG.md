@@ -27,6 +27,19 @@
 - **Reconcile schedules can be saved.** The schedule validator rejected the `reconcile` mode. It now saves (via the schedules API; the wizard doesn't offer it yet), keeps its clients and categories on pause/resume and edit, and can't be added as a step of a combined schedule.
 - **Rules with this function can be paused and resumed.**
 
+## v0.6.78-dev: Usenet grabs no longer stall Sonarr/Radarr (2026-12-02)
+
+### Fixed
+
+- **Grabs sent to SABnzbd or another non-qBittorrent client no longer hold up Sonarr/Radarr.** Grab Rename and qBit Season/Episode tagging used to look for the release in qBittorrent and keep retrying for several seconds, and Sonarr/Radarr waited the whole time. They now see which download client handled the grab and skip straight away when it isn't qBittorrent. qBit Category Fix does the same. Reported in issue #38 by @johngalt.
+- **The webhook setup text now gives one answer.** Some places said to leave the password blank, which is exactly what leads to the "(unsigned)" entries in Recent activity. Every place now says the same thing: use any username (for example `resolvarr`) and paste the Secret as the password. The Secret is under **Show details** on the instance card.
+- **Recent activity explains the "(unsigned)" rows.** Their Outcome column now reads "reminder only, event still processed" instead of "no rule matched", so it's clear the event itself was handled. Rejected events show "event blocked".
+- **The "Raw event JSON" button is readable again.** It was squeezed into a tiny square on every event. It's now a normal button, and it's hidden on rows that have no raw data.
+
+### Changed
+
+- **Updated dependencies.** `golang.org/x/crypto` v0.59.0 and newer GitHub Actions versions for the build. No behavior changes.
+
 ## v0.6.77-dev — Security maintenance (2026-11-08)
 
 ### Changed

@@ -5368,6 +5368,16 @@ function app() {
       }));
     },
 
+    // eventEmptyOutcomeLabel is the Outcome-column text for an event with
+    // no rule outcomes. The "(unsigned)" and "(rejected)" rows are notices
+    // resolvarr writes itself, not Sonarr/Radarr events, so "no rule
+    // matched" would be misleading there.
+    eventEmptyOutcomeLabel(ev) {
+      if (ev.eventType === '(unsigned)') return 'reminder only, event still processed';
+      if (ev.eventType === '(rejected)') return 'event blocked';
+      return 'no rule matched';
+    },
+
     // eventHasFailure reports whether any rule on the event ended in
     // error or partial: the only events that get a "Run again" button
     // (a clean run or a no-rule-match has nothing useful to re-run, since

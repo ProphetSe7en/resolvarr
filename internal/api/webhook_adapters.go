@@ -89,7 +89,11 @@ type downloadEventPayload struct {
 	// rather than the looser title+year match Library scan's Recover
 	// uses, because we know the precise grab here).
 	DownloadID string `json:"downloadId,omitempty"`
-	Movie      *struct {
+	// DownloadClientType is the Arr's implementation name for the
+	// client that handled the download ("qBittorrent", "SABnzbd", ...).
+	// qBit functions skip early when it names another client.
+	DownloadClientType string `json:"downloadClientType,omitempty"`
+	Movie              *struct {
 		ID     int    `json:"id"`
 		Title  string `json:"title"`
 		Year   int    `json:"year,omitempty"`
