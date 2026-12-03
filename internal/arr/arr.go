@@ -1004,6 +1004,8 @@ type QueueItem struct {
 	StatusMessages       []struct {
 		Title string `json:"title"`
 	} `json:"statusMessages,omitempty"`
+	// Protocol is "torrent" or "usenet".
+	Protocol string `json:"protocol,omitempty"`
 }
 
 // QueuePageSize is the single page ListQueue reads. A queue that

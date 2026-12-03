@@ -138,6 +138,11 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 		if q.TrackedDownloadState != "importPending" && q.TrackedDownloadState != "importBlocked" {
 			continue
 		}
+		// Only torrents can be moved; a Usenet download in the same
+		// queue would otherwise fail as "not found".
+		if q.Protocol != "" && q.Protocol != "torrent" {
+			continue
+		}
 		// The webhook narrows the sweep to the imported movie/series.
 		if req.ReconcileOnlyMovieID > 0 && q.MovieID != req.ReconcileOnlyMovieID {
 			continue

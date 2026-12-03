@@ -25,6 +25,7 @@ const (
 	hashPack    = "pppppppppppppppppppppppppppppppppppppppp" // ep 101 redundant, ep 102 needed
 	hashSingle  = "ssssssssssssssssssssssssssssssssssssssss" // ep 103 redundant
 	hashAlready = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" // ep 104 redundant, already moved
+	hashUsenet  = "SABnzbd_nzo_uuuuuuuuuuuuuuuuuuuuuuuuuuuu" // ep 105 redundant, Usenet
 )
 
 // fakeSonarrForReconcile serves the handful of endpoints runReconcile
@@ -42,7 +43,7 @@ func fakeSonarrForReconcile(t *testing.T, withImportEval bool) *httptest.Server 
 // fails, so the score of the file already on disk is unknown.
 func fakeSonarrForReconcileOpts(t *testing.T, withImportEval, withFileScores bool) *httptest.Server {
 	t.Helper()
-	eps := map[string][]int{hashPack: {101, 102}, hashSingle: {103}, hashAlready: {104}}
+	eps := map[string][]int{hashPack: {101, 102}, hashSingle: {103}, hashAlready: {104}, hashUsenet: {105}}
 	// Without file scores the stuck releases score below 0, so they'd
 	// only look redundant because the unread on-disk score counts as 0.
 	stuckScore := 50
@@ -60,10 +61,13 @@ func fakeSonarrForReconcileOpts(t *testing.T, withImportEval, withFileScores boo
 					"seriesId": 7, "episodeId": ep,
 				}
 			}
+			usenet := row(hashUsenet, 105)
+			usenet["protocol"] = "usenet"
 			_ = json.NewEncoder(w).Encode(map[string]any{"records": []any{
 				row(hashPack, 101), row(hashPack, 102),
 				row(hashSingle, 103),
 				row(hashAlready, 104),
+				usenet,
 			}})
 		case "/api/v3/episode":
 			// 102 has no file — the pack is the only copy of it.
@@ -72,6 +76,7 @@ func fakeSonarrForReconcileOpts(t *testing.T, withImportEval, withFileScores boo
 				{"id": 102, "episodeFileId": 0},
 				{"id": 103, "episodeFileId": 1003},
 				{"id": 104, "episodeFileId": 1004},
+				{"id": 105, "episodeFileId": 1005},
 			})
 		case "/api/v3/episodefile":
 			if !withFileScores {
@@ -82,6 +87,7 @@ func fakeSonarrForReconcileOpts(t *testing.T, withImportEval, withFileScores boo
 				{"id": 1001, "seriesId": 7, "customFormatScore": 100},
 				{"id": 1003, "seriesId": 7, "customFormatScore": 100},
 				{"id": 1004, "seriesId": 7, "customFormatScore": 100},
+				{"id": 1005, "seriesId": 7, "customFormatScore": 100},
 			})
 		case "/api/v3/manualimport":
 			ids := eps[r.URL.Query().Get("downloadId")]
@@ -224,6 +230,20 @@ func TestRunReconcileApply_AlreadyInCategoryIsNotMovedAgain(t *testing.T) {
 	}
 	if len(d.Moves) != 1 || d.Moves[0].Category != "cleanup" {
 		t.Errorf("moves = %+v, want the one real move", d.Moves)
+	}
+}
+
+func TestRunReconcileApply_SkipsUsenetDownloads(t *testing.T) {
+	// The Usenet row is redundant, but no qBittorrent client holds it:
+	// sweeping it would fail as "not found" on every import.
+	resp, _ := runReconcileApplyForTest(t, nil)
+	for _, row := range resp.Reconcile {
+		if row.DownloadID == hashUsenet {
+			t.Fatalf("Usenet download was swept: status=%s error=%q", row.Status, row.Error)
+		}
+	}
+	if resp.Totals.ReconcileFailed != 0 {
+		t.Errorf("ReconcileFailed = %d, want 0", resp.Totals.ReconcileFailed)
 	}
 }
 
