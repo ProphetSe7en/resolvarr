@@ -2,6 +2,17 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.83-dev: Webhook and Library scan tag files the same way (2026-12-04)
+
+### Changed
+
+- **Library scan now tags `no-dv` on files that are not Dolby Vision**, the same as the webhook has always done on import. `no-dv` is selected by default, so with DV detail on, the next DV scan adds `no-dv` to every movie Radarr does not report as DV, which in most libraries is the majority. Untick `no-dv` in the per-value list if you only want it on files that claim DV but could not be confirmed. The same scan also removes DV detail tags left on a file that is no longer DV, for example after an upgrade from a DV release to an HDR10 one.
+
+### Fixed
+
+- **Webhook tagging of 10-bit SDR files.** Radarr's import event leaves out the video bit depth, so the webhook never gave 10-bit SDR files the `10bit` tag that the Library scan gives them, and could remove it on an upgrade. Tag Audio, Tag Video and Tag DV Details on a webhook now read the file's details from Radarr/Sonarr, the same data the Library scan uses.
+- **Library scan on files Radarr/Sonarr has not analysed yet** (no mediaInfo). It removed their audio and codec tags and tagged them SDR. It now leaves them as they are, like the webhook does, and counts them under "missing mediaInfo". On Sonarr such episodes no longer count toward the series tags.
+
 ## v0.6.82-dev: Year mismatch and Dolby Vision 8.1 / 8.4 (2026-12-04)
 
 ### Added

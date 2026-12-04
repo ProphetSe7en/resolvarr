@@ -840,6 +840,45 @@ func (c *Client) GetMovieFile(ctx context.Context, movieFileID int) ([]byte, err
 	return body, nil
 }
 
+// FileMedia is the part of a movie or episode file the auto-tag
+// functions read, in the shape the API returns it.
+type FileMedia struct {
+	RelativePath string     `json:"relativePath"`
+	SceneName    string     `json:"sceneName"`
+	MediaInfo    *MediaInfo `json:"mediaInfo,omitempty"`
+	Quality      *Quality   `json:"quality,omitempty"`
+}
+
+// GetFileMedia reads one file's mediaInfo and quality from the API
+// (/api/v3/moviefile/{id} on Radarr, /api/v3/episodefile/{id} on
+// Sonarr). Connect events carry a smaller mediaInfo than the API (no
+// videoBitDepth, quality as a bare name), so the webhook reads the
+// file here to see what the Library scan sees.
+func (c *Client) GetFileMedia(ctx context.Context, arrType string, fileID int) (FileMedia, error) {
+	var path string
+	switch arrType {
+	case "radarr":
+		path = fmt.Sprintf("/api/v3/moviefile/%d", fileID)
+	case "sonarr":
+		path = fmt.Sprintf("/api/v3/episodefile/%d", fileID)
+	default:
+		return FileMedia{}, fmt.Errorf("unknown arr type: %s", arrType)
+	}
+	resp, err := c.do(ctx, "GET", path, nil)
+	if err != nil {
+		return FileMedia{}, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return FileMedia{}, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	var out FileMedia
+	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {
+		return FileMedia{}, fmt.Errorf("parse file: %w", err)
+	}
+	return out, nil
+}
+
 // UpdateMovieFileReleaseGroup patches the releaseGroup field on a
 // movieFile and PUTs it back. Bash equivalent: jq update + curl PUT.
 // Accepts the raw JSON from GetMovieFile and the new release-group string;

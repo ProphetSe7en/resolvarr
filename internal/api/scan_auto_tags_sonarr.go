@@ -253,28 +253,23 @@ func (s *Server) runAutoTagsSonarr(
 		eps := make([]engine.EpisodeInput, 0, len(epfiles))
 		episodeViews := make([]scanSeriesEpisode, 0, len(epfiles))
 		for _, ef := range epfiles {
-			var mi engine.MediaInfo
-			if ef.MediaInfo != nil {
-				mi = engine.MediaInfo{
-					Width:                   ef.MediaInfo.Width,
-					VideoResolution:         ef.MediaInfo.VideoResolution,
-					Height:                  ef.MediaInfo.Height,
-					VideoCodec:              ef.MediaInfo.VideoCodec,
-					VideoBitDepth:           ef.MediaInfo.VideoBitDepth,
-					VideoDynamicRangeType:   ef.MediaInfo.VideoDynamicRangeType,
-					AudioCodec:              ef.MediaInfo.AudioCodec,
-					AudioChannels:           ef.MediaInfo.AudioChannels,
-					AudioAdditionalFeatures: ef.MediaInfo.AudioAdditionalFeatures,
-				}
-			}
-			// Filename context fuels hasAtmos's fallback path on legacy
-			// imports + EAC3-Atmos streams (audioAdditionalFeatures
-			// often blank for those).
-			mi.RelativePath = ef.RelativePath
-			mi.SceneName = ef.SceneName
+			mi, hasMediaInfo := engineMediaInfo(ef.MediaInfo, ef.RelativePath, ef.SceneName)
 			qr := 0
 			if ef.Quality != nil {
 				qr = ef.Quality.Quality.Resolution
+			}
+			// An episode Sonarr has not analysed tells us nothing, so it
+			// does not take part in the series tags (the webhook skips
+			// such files the same way). It still shows in the drill-in.
+			if !hasMediaInfo {
+				resp.Totals.MissingMediaInfo++
+				episodeViews = append(episodeViews, scanSeriesEpisode{
+					EpisodeFileID: ef.ID,
+					SeasonNumber:  ef.SeasonNumber,
+					RelativePath:  ef.RelativePath,
+					SceneName:     ef.SceneName,
+				})
+				continue
 			}
 			if missingMediaInfoFn(mi, qr) {
 				resp.Totals.MissingMediaInfo++
@@ -290,6 +285,22 @@ func (s *Server) runAutoTagsSonarr(
 			}
 			fillEpisodeMediaSummary(&ev, mi, qr)
 			episodeViews = append(episodeViews, ev)
+		}
+
+		// No episode with mediaInfo: the series' tags are unknown, leave
+		// them as they are.
+		if len(eps) == 0 {
+			resp.Items = append(resp.Items, scanItem{
+				ID:          ser.ID,
+				Title:       ser.Title,
+				Year:        ser.Year,
+				TvdbID:      ser.TvdbID,
+				CurrentTags: ser.Tags,
+				SeriesID:    ser.ID,
+				SeriesTitle: ser.Title,
+				Episodes:    episodeViews,
+			})
+			continue
 		}
 
 		desired := aggregateFn(eps)

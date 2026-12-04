@@ -165,6 +165,69 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 	rollupCount := make(map[string]int)
 	bumpRollup := func(action, tag string) { rollupCount[action+"|"+tag]++ }
 
+	// diffDv turns one movie's desired DV labels into add / keep /
+	// remove decisions against the labels it carries now, and queues
+	// them for apply. Used for extracted files and for files Radarr
+	// does not report as DV alike, so both follow the same rules.
+	diffDv := func(itemID int, itemTags []int, desired []string, status string) []scanDvDetailDecision {
+		desiredSet := make(map[string]struct{}, len(desired))
+		for _, tag := range desired {
+			desiredSet[tag] = struct{}{}
+		}
+
+		// Current managed-DV-detail labels currently on the movie:
+		// labels in our managedTags map AND on itemTags.
+		currentManaged := make(map[string]struct{})
+		for _, tid := range itemTags {
+			label, ok := idToLabel[tid]
+			if !ok {
+				continue
+			}
+			if _, isManaged := managedTags[label]; !isManaged {
+				continue
+			}
+			currentManaged[label] = struct{}{}
+		}
+
+		var rowDecisions []scanDvDetailDecision
+		// ADD / KEEP: walk desired in engine emit order for stable display.
+		for _, tag := range desired {
+			if _, alreadyOn := currentManaged[tag]; alreadyOn {
+				rowDecisions = append(rowDecisions, scanDvDetailDecision{
+					Tag: tag, Action: "keep", Status: status,
+				})
+				resp.Totals.ToKeep++
+				bumpRollup("keep", tag)
+				continue
+			}
+			ensureSet(addByTag, tag)[itemID] = struct{}{}
+			rowDecisions = append(rowDecisions, scanDvDetailDecision{
+				Tag: tag, Action: "add", Status: status,
+			})
+			resp.Totals.ToAdd++
+			bumpRollup("add", tag)
+		}
+		// REMOVE: sort the leftover currentManaged so consecutive runs
+		// produce identical orderings (helps schedule history diffs).
+		removeList := make([]string, 0, len(currentManaged))
+		for label := range currentManaged {
+			if _, stillDesired := desiredSet[label]; stillDesired {
+				continue
+			}
+			removeList = append(removeList, label)
+		}
+		sort.Strings(removeList)
+		for _, label := range removeList {
+			ensureSet(removeByTag, label)[itemID] = struct{}{}
+			rowDecisions = append(rowDecisions, scanDvDetailDecision{
+				Tag: label, Action: "remove", Status: status,
+			})
+			resp.Totals.ToRemove++
+			bumpRollup("remove", label)
+		}
+		return rowDecisions
+	}
+
 	// Build the runner once — Resolve* picks the runtime location
 	// (legacy /config/tools/ → $PATH). Empty string when neither
 	// resolves; the runner itself surfaces "tools missing" per row
@@ -221,17 +284,37 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 		baseRow.SceneName = item.MovieFile.SceneName
 		baseRow.RelativePath = item.MovieFile.RelativePath
 
-		// Fast-path skip: not a DV candidate. The base "dv" / "no-dv"
-		// label is the extra-tags HDR bucket's responsibility; we just
-		// don't act on this movie.
-		var hdrType string
-		if item.MovieFile.MediaInfo != nil {
-			hdrType = item.MovieFile.MediaInfo.VideoDynamicRangeType
+		// No mediaInfo: Radarr has not analysed the file, so whether it
+		// is DV is unknown. Leave its tags alone, as the webhook does.
+		if item.MovieFile.MediaInfo == nil {
+			resp.Totals.MissingMediaInfo++
+			baseRow.DvStatus = "no-mediainfo"
+			resp.Items = append(resp.Items, baseRow)
+			continue
 		}
+		// Not a DV file per Radarr: no extraction. It gets the no-dv tag
+		// (when that value is selected) and loses DV detail tags left
+		// from an earlier file, the same as the webhook does on import.
+		hdrType := item.MovieFile.MediaInfo.VideoDynamicRangeType
 		if !engine.HdrTypeIndicatesDv(hdrType) {
 			resp.Totals.DvNonCandidates++
 			baseRow.DvStatus = "skipped"
+			baseRow.DvDecisions = diffDv(item.ID, item.Tags, engine.EmitNoDvTag(engineCfg), "skipped")
 			resp.Items = append(resp.Items, baseRow)
+			// Log only rows that change, so a library of non-DV films
+			// does not add one runs.log line per film on every scan.
+			adds := dvTagListByAction(baseRow.DvDecisions, "add")
+			rems := dvTagListByAction(baseRow.DvDecisions, "remove")
+			if (len(adds) > 0 || len(rems) > 0) && s.App != nil && s.App.RunLog != nil {
+				s.App.RunLog.Audit("scan-dvdetail-row", "",
+					"id="+itoa(item.ID),
+					"title="+kvEscape(item.Title),
+					"file="+kvEscape(baseRow.RelativePath),
+					"status=skipped",
+					"add="+kvEscape(strings.Join(adds, ",")),
+					"remove="+kvEscape(strings.Join(rems, ",")),
+				)
+			}
 			continue
 		}
 		resp.Totals.DvCandidates++
@@ -405,63 +488,7 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 		} else {
 			desired = engine.EmitNoDvTag(engineCfg)
 		}
-		desiredSet := make(map[string]struct{}, len(desired))
-		for _, tag := range desired {
-			desiredSet[tag] = struct{}{}
-		}
-
-		// Current managed-DV-detail labels currently on the movie:
-		// labels in our managedTags map AND on item.Tags.
-		currentManaged := make(map[string]struct{})
-		for _, tid := range item.Tags {
-			label, ok := idToLabel[tid]
-			if !ok {
-				continue
-			}
-			if _, isManaged := managedTags[label]; !isManaged {
-				continue
-			}
-			currentManaged[label] = struct{}{}
-		}
-
-		var rowDecisions []scanDvDetailDecision
-		// ADD / KEEP — walk desired in engine emit order for stable display.
-		for _, tag := range desired {
-			if _, alreadyOn := currentManaged[tag]; alreadyOn {
-				rowDecisions = append(rowDecisions, scanDvDetailDecision{
-					Tag: tag, Action: "keep", Status: status,
-				})
-				resp.Totals.ToKeep++
-				bumpRollup("keep", tag)
-				continue
-			}
-			ensureSet(addByTag, tag)[item.ID] = struct{}{}
-			rowDecisions = append(rowDecisions, scanDvDetailDecision{
-				Tag: tag, Action: "add", Status: status,
-			})
-			resp.Totals.ToAdd++
-			bumpRollup("add", tag)
-		}
-		// REMOVE — sort the leftover currentManaged so consecutive runs
-		// produce identical orderings (helps schedule history diffs).
-		removeList := make([]string, 0, len(currentManaged))
-		for label := range currentManaged {
-			if _, stillDesired := desiredSet[label]; stillDesired {
-				continue
-			}
-			removeList = append(removeList, label)
-		}
-		sort.Strings(removeList)
-		for _, label := range removeList {
-			ensureSet(removeByTag, label)[item.ID] = struct{}{}
-			rowDecisions = append(rowDecisions, scanDvDetailDecision{
-				Tag: label, Action: "remove", Status: status,
-			})
-			resp.Totals.ToRemove++
-			bumpRollup("remove", label)
-		}
-
-		baseRow.DvDecisions = rowDecisions
+		baseRow.DvDecisions = diffDv(item.ID, item.Tags, desired, status)
 		resp.Items = append(resp.Items, baseRow)
 
 		// Per-row audit line so a tail of runs.log shows each candidate
@@ -470,9 +497,9 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 		// CM, tag decisions). Lets the cross-comparison test pin
 		// individual differences without having to open the JSON dump.
 		if s.App != nil && s.App.RunLog != nil {
-			adds := dvTagListByAction(rowDecisions, "add")
-			rems := dvTagListByAction(rowDecisions, "remove")
-			keeps := dvTagListByAction(rowDecisions, "keep")
+			adds := dvTagListByAction(baseRow.DvDecisions, "add")
+			rems := dvTagListByAction(baseRow.DvDecisions, "remove")
+			keeps := dvTagListByAction(baseRow.DvDecisions, "keep")
 			fields := []string{
 				"id=" + itoa(item.ID),
 				"title=" + kvEscape(item.Title),

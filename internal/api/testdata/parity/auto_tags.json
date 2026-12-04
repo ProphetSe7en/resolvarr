@@ -1,0 +1,1789 @@
+{
+  "audio": {
+    "all/clean": {
+      "1": [
+        "audio-7-1",
+        "audio-atmos",
+        "audio-truehd"
+      ],
+      "10": [
+        "audio-5-1",
+        "audio-eac3"
+      ],
+      "13": [
+        "audio-5-1",
+        "audio-ac3"
+      ],
+      "14": [
+        "audio-7-1",
+        "audio-truehd"
+      ],
+      "15": [
+        "audio-7-1",
+        "audio-atmos",
+        "audio-truehd"
+      ],
+      "2": [
+        "audio-5-1",
+        "audio-atmos",
+        "audio-eac3"
+      ],
+      "3": [
+        "audio-5-1",
+        "audio-dts-hd-ma"
+      ],
+      "4": [
+        "audio-7-1",
+        "audio-dts-x"
+      ],
+      "5": [
+        "audio-5-1",
+        "audio-eac3"
+      ],
+      "6": [
+        "audio-2-0",
+        "audio-aac"
+      ],
+      "7": [
+        "audio-7-1",
+        "audio-truehd"
+      ],
+      "8": [
+        "audio-7-1",
+        "audio-atmos",
+        "audio-truehd"
+      ],
+      "9": [
+        "audio-2-0",
+        "audio-flac"
+      ]
+    },
+    "all/tagged": {
+      "1": [
+        "audio-7-1",
+        "audio-atmos",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "10": [
+        "audio-5-1",
+        "audio-eac3",
+        "foreign-tag"
+      ],
+      "11": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-atmos",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-dts-hd-ma",
+        "audio-dts-x",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "13": [
+        "audio-5-1",
+        "audio-ac3",
+        "foreign-tag"
+      ],
+      "14": [
+        "audio-7-1",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "15": [
+        "audio-7-1",
+        "audio-atmos",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "2": [
+        "audio-5-1",
+        "audio-atmos",
+        "audio-eac3",
+        "foreign-tag"
+      ],
+      "3": [
+        "audio-5-1",
+        "audio-dts-hd-ma",
+        "foreign-tag"
+      ],
+      "4": [
+        "audio-7-1",
+        "audio-dts-x",
+        "foreign-tag"
+      ],
+      "5": [
+        "audio-5-1",
+        "audio-eac3",
+        "foreign-tag"
+      ],
+      "6": [
+        "audio-2-0",
+        "audio-aac",
+        "foreign-tag"
+      ],
+      "7": [
+        "audio-7-1",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "8": [
+        "audio-7-1",
+        "audio-atmos",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "9": [
+        "audio-2-0",
+        "audio-flac",
+        "foreign-tag"
+      ]
+    },
+    "labels/clean": {
+      "1": [
+        "a-71",
+        "a-atmos",
+        "a-thd"
+      ],
+      "10": [
+        "a-5-1",
+        "a-eac3"
+      ],
+      "13": [
+        "a-5-1",
+        "a-ac3"
+      ],
+      "14": [
+        "a-71",
+        "a-thd"
+      ],
+      "15": [
+        "a-71",
+        "a-atmos",
+        "a-thd"
+      ],
+      "2": [
+        "a-5-1",
+        "a-atmos",
+        "a-eac3"
+      ],
+      "3": [
+        "a-5-1",
+        "a-dts-hd-ma"
+      ],
+      "4": [
+        "a-71",
+        "a-dts-x"
+      ],
+      "5": [
+        "a-5-1",
+        "a-eac3"
+      ],
+      "6": [
+        "a-2-0",
+        "a-aac"
+      ],
+      "7": [
+        "a-71",
+        "a-thd"
+      ],
+      "8": [
+        "a-71",
+        "a-atmos",
+        "a-thd"
+      ],
+      "9": [
+        "a-2-0",
+        "a-flac"
+      ]
+    },
+    "labels/tagged": {
+      "1": [
+        "a-71",
+        "a-atmos",
+        "a-thd",
+        "foreign-tag"
+      ],
+      "10": [
+        "a-5-1",
+        "a-eac3",
+        "foreign-tag"
+      ],
+      "11": [
+        "a-2-0",
+        "a-4-0",
+        "a-5-1",
+        "a-71",
+        "a-aac",
+        "a-ac3",
+        "a-atmos",
+        "a-dts",
+        "a-dts-es",
+        "a-dts-hd-hra",
+        "a-dts-hd-ma",
+        "a-dts-x",
+        "a-eac3",
+        "a-flac",
+        "a-mono",
+        "a-opus",
+        "a-pcm",
+        "a-thd",
+        "foreign-tag"
+      ],
+      "13": [
+        "a-5-1",
+        "a-ac3",
+        "foreign-tag"
+      ],
+      "14": [
+        "a-71",
+        "a-thd",
+        "foreign-tag"
+      ],
+      "15": [
+        "a-71",
+        "a-atmos",
+        "a-thd",
+        "foreign-tag"
+      ],
+      "2": [
+        "a-5-1",
+        "a-atmos",
+        "a-eac3",
+        "foreign-tag"
+      ],
+      "3": [
+        "a-5-1",
+        "a-dts-hd-ma",
+        "foreign-tag"
+      ],
+      "4": [
+        "a-71",
+        "a-dts-x",
+        "foreign-tag"
+      ],
+      "5": [
+        "a-5-1",
+        "a-eac3",
+        "foreign-tag"
+      ],
+      "6": [
+        "a-2-0",
+        "a-aac",
+        "foreign-tag"
+      ],
+      "7": [
+        "a-71",
+        "a-thd",
+        "foreign-tag"
+      ],
+      "8": [
+        "a-71",
+        "a-atmos",
+        "a-thd",
+        "foreign-tag"
+      ],
+      "9": [
+        "a-2-0",
+        "a-flac",
+        "foreign-tag"
+      ]
+    },
+    "select-lossless-remove-orphans/clean": {
+      "1": [
+        "audio-atmos",
+        "audio-truehd"
+      ],
+      "14": [
+        "audio-truehd"
+      ],
+      "15": [
+        "audio-atmos",
+        "audio-truehd"
+      ],
+      "2": [
+        "audio-atmos"
+      ],
+      "3": [
+        "audio-dts-hd-ma"
+      ],
+      "4": [
+        "audio-dts-x"
+      ],
+      "7": [
+        "audio-truehd"
+      ],
+      "8": [
+        "audio-atmos",
+        "audio-truehd"
+      ]
+    },
+    "select-lossless-remove-orphans/tagged": {
+      "1": [
+        "audio-atmos",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "10": [
+        "foreign-tag"
+      ],
+      "11": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-atmos",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-dts-hd-ma",
+        "audio-dts-x",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "13": [
+        "foreign-tag"
+      ],
+      "14": [
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "15": [
+        "audio-atmos",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "2": [
+        "audio-atmos",
+        "foreign-tag"
+      ],
+      "3": [
+        "audio-dts-hd-ma",
+        "foreign-tag"
+      ],
+      "4": [
+        "audio-dts-x",
+        "foreign-tag"
+      ],
+      "5": [
+        "foreign-tag"
+      ],
+      "6": [
+        "foreign-tag"
+      ],
+      "7": [
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "8": [
+        "audio-atmos",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "9": [
+        "foreign-tag"
+      ]
+    },
+    "select-lossless/clean": {
+      "1": [
+        "audio-atmos",
+        "audio-truehd"
+      ],
+      "14": [
+        "audio-truehd"
+      ],
+      "15": [
+        "audio-atmos",
+        "audio-truehd"
+      ],
+      "2": [
+        "audio-atmos"
+      ],
+      "3": [
+        "audio-dts-hd-ma"
+      ],
+      "4": [
+        "audio-dts-x"
+      ],
+      "7": [
+        "audio-truehd"
+      ],
+      "8": [
+        "audio-atmos",
+        "audio-truehd"
+      ]
+    },
+    "select-lossless/tagged": {
+      "1": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-atmos",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "10": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "foreign-tag"
+      ],
+      "11": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-atmos",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-dts-hd-ma",
+        "audio-dts-x",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "13": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "foreign-tag"
+      ],
+      "14": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "15": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-atmos",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "2": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-atmos",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "foreign-tag"
+      ],
+      "3": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-dts-hd-ma",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "foreign-tag"
+      ],
+      "4": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-dts-x",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "foreign-tag"
+      ],
+      "5": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "foreign-tag"
+      ],
+      "6": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "foreign-tag"
+      ],
+      "7": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "8": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-atmos",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "audio-truehd",
+        "foreign-tag"
+      ],
+      "9": [
+        "audio-2-0",
+        "audio-4-0",
+        "audio-5-1",
+        "audio-7-1",
+        "audio-aac",
+        "audio-ac3",
+        "audio-dts",
+        "audio-dts-es",
+        "audio-dts-hd-hra",
+        "audio-eac3",
+        "audio-flac",
+        "audio-mono",
+        "audio-opus",
+        "audio-pcm",
+        "foreign-tag"
+      ]
+    }
+  },
+  "dv": {
+    "all/clean": {
+      "1": [
+        "dv-cm4",
+        "dv-dvprofile8"
+      ],
+      "10": [
+        "dv-no-dv"
+      ],
+      "13": [
+        "dv-no-dv"
+      ],
+      "14": [
+        "dv-cm2"
+      ],
+      "15": [
+        "dv-cm2",
+        "dv-mel"
+      ],
+      "2": [
+        "dv-cm2",
+        "dv-dvprofile8"
+      ],
+      "3": [
+        "dv-no-dv"
+      ],
+      "4": [
+        "dv-no-dv"
+      ],
+      "5": [
+        "dv-no-dv"
+      ],
+      "6": [
+        "dv-no-dv"
+      ],
+      "7": [
+        "dv-cm4",
+        "dv-fel"
+      ],
+      "8": [
+        "dv-cm2",
+        "dv-dvprofile8"
+      ],
+      "9": [
+        "dv-no-dv"
+      ]
+    },
+    "all/tagged": {
+      "1": [
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "foreign-tag"
+      ],
+      "10": [
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "11": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "13": [
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "14": [
+        "dv-cm2",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "foreign-tag"
+      ],
+      "15": [
+        "dv-cm2",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-mel",
+        "foreign-tag"
+      ],
+      "2": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "foreign-tag"
+      ],
+      "3": [
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "4": [
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "5": [
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "6": [
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "7": [
+        "dv-cm4",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "foreign-tag"
+      ],
+      "8": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "foreign-tag"
+      ],
+      "9": [
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-no-dv",
+        "foreign-tag"
+      ]
+    },
+    "cm4-only/clean": {
+      "1": [
+        "dv-cm4"
+      ],
+      "7": [
+        "dv-cm4"
+      ]
+    },
+    "cm4-only/tagged": {
+      "1": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "10": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "11": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "13": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "14": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "15": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "2": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "3": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "4": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "5": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "6": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "7": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "8": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "9": [
+        "dv-cm2",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ]
+    },
+    "cm4-remove-orphans/clean": {
+      "1": [
+        "dv-cm4"
+      ],
+      "7": [
+        "dv-cm4"
+      ]
+    },
+    "cm4-remove-orphans/tagged": {
+      "1": [
+        "dv-cm4",
+        "foreign-tag"
+      ],
+      "10": [
+        "foreign-tag"
+      ],
+      "11": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "13": [
+        "foreign-tag"
+      ],
+      "14": [
+        "foreign-tag"
+      ],
+      "15": [
+        "foreign-tag"
+      ],
+      "2": [
+        "foreign-tag"
+      ],
+      "3": [
+        "foreign-tag"
+      ],
+      "4": [
+        "foreign-tag"
+      ],
+      "5": [
+        "foreign-tag"
+      ],
+      "6": [
+        "foreign-tag"
+      ],
+      "7": [
+        "dv-cm4",
+        "foreign-tag"
+      ],
+      "8": [
+        "foreign-tag"
+      ],
+      "9": [
+        "foreign-tag"
+      ]
+    },
+    "select-subprofiles/clean": {
+      "1": [
+        "dv-dvprofile8-1"
+      ],
+      "10": [
+        "dv-no-dv"
+      ],
+      "13": [
+        "dv-no-dv"
+      ],
+      "15": [
+        "dv-mel"
+      ],
+      "2": [
+        "dv-dvprofile8-1"
+      ],
+      "3": [
+        "dv-no-dv"
+      ],
+      "4": [
+        "dv-no-dv"
+      ],
+      "5": [
+        "dv-no-dv"
+      ],
+      "6": [
+        "dv-no-dv"
+      ],
+      "7": [
+        "dv-fel"
+      ],
+      "8": [
+        "dv-dvprofile8-4"
+      ],
+      "9": [
+        "dv-no-dv"
+      ]
+    },
+    "select-subprofiles/tagged": {
+      "1": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "foreign-tag"
+      ],
+      "10": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "11": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "dv-dvprofile8-4",
+        "dv-fel",
+        "dv-mel",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "13": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "14": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "foreign-tag"
+      ],
+      "15": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-mel",
+        "foreign-tag"
+      ],
+      "2": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-dvprofile8-1",
+        "foreign-tag"
+      ],
+      "3": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "4": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "5": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "6": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-no-dv",
+        "foreign-tag"
+      ],
+      "7": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-fel",
+        "foreign-tag"
+      ],
+      "8": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-dvprofile8-4",
+        "foreign-tag"
+      ],
+      "9": [
+        "dv-cm2",
+        "dv-cm4",
+        "dv-dvprofile8",
+        "dv-no-dv",
+        "foreign-tag"
+      ]
+    }
+  },
+  "video": {
+    "all/clean": {
+      "1": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-dv",
+        "hdr-hdr10",
+        "res-2160p"
+      ],
+      "10": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-dv",
+        "hdr-hdr10",
+        "res-2160p"
+      ],
+      "13": [
+        "codec-h264",
+        "hdr-sdr",
+        "res-720p"
+      ],
+      "14": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-dv",
+        "hdr-pq",
+        "res-2160p"
+      ],
+      "15": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-dv",
+        "hdr-hdr10",
+        "res-2160p"
+      ],
+      "2": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-dv",
+        "hdr-hdr10plus",
+        "res-2160p"
+      ],
+      "3": [
+        "codec-h264",
+        "hdr-sdr",
+        "res-1080p"
+      ],
+      "4": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-hdr10",
+        "res-2160p"
+      ],
+      "5": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-sdr",
+        "res-1080p"
+      ],
+      "6": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-hdr10plus",
+        "res-2160p"
+      ],
+      "7": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-dv",
+        "hdr-hdr10",
+        "res-2160p"
+      ],
+      "8": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-dv",
+        "hdr-pq",
+        "res-2160p"
+      ],
+      "9": [
+        "codec-10bit",
+        "codec-h265",
+        "hdr-pq",
+        "res-2160p"
+      ]
+    },
+    "all/tagged": {
+      "1": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-dv",
+        "hdr-hdr10",
+        "res-2160p"
+      ],
+      "10": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-dv",
+        "hdr-hdr10",
+        "res-2160p"
+      ],
+      "11": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag",
+        "hdr-dv",
+        "hdr-hdr10",
+        "hdr-hdr10plus",
+        "hdr-pq",
+        "hdr-sdr",
+        "res-1080p",
+        "res-1440p",
+        "res-2160p",
+        "res-480p",
+        "res-720p",
+        "res-sd"
+      ],
+      "13": [
+        "codec-h264",
+        "foreign-tag",
+        "hdr-sdr",
+        "res-720p"
+      ],
+      "14": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-dv",
+        "hdr-pq",
+        "res-2160p"
+      ],
+      "15": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-dv",
+        "hdr-hdr10",
+        "res-2160p"
+      ],
+      "2": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-dv",
+        "hdr-hdr10plus",
+        "res-2160p"
+      ],
+      "3": [
+        "codec-h264",
+        "foreign-tag",
+        "hdr-sdr",
+        "res-1080p"
+      ],
+      "4": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-hdr10",
+        "res-2160p"
+      ],
+      "5": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-sdr",
+        "res-1080p"
+      ],
+      "6": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-hdr10plus",
+        "res-2160p"
+      ],
+      "7": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-dv",
+        "hdr-hdr10",
+        "res-2160p"
+      ],
+      "8": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-dv",
+        "hdr-pq",
+        "res-2160p"
+      ],
+      "9": [
+        "codec-10bit",
+        "codec-h265",
+        "foreign-tag",
+        "hdr-pq",
+        "res-2160p"
+      ]
+    },
+    "codec-select/clean": {
+      "1": [
+        "codec-10bit",
+        "codec-h265"
+      ],
+      "10": [
+        "codec-10bit",
+        "codec-h265"
+      ],
+      "14": [
+        "codec-10bit",
+        "codec-h265"
+      ],
+      "15": [
+        "codec-10bit",
+        "codec-h265"
+      ],
+      "2": [
+        "codec-10bit",
+        "codec-h265"
+      ],
+      "4": [
+        "codec-10bit",
+        "codec-h265"
+      ],
+      "5": [
+        "codec-10bit",
+        "codec-h265"
+      ],
+      "6": [
+        "codec-10bit",
+        "codec-h265"
+      ],
+      "7": [
+        "codec-10bit",
+        "codec-h265"
+      ],
+      "8": [
+        "codec-10bit",
+        "codec-h265"
+      ],
+      "9": [
+        "codec-10bit",
+        "codec-h265"
+      ]
+    },
+    "codec-select/tagged": {
+      "1": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "10": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "11": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "13": [
+        "codec-av1",
+        "codec-h264",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "14": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "15": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "2": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "3": [
+        "codec-av1",
+        "codec-h264",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "4": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "5": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "6": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "7": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "8": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ],
+      "9": [
+        "codec-10bit",
+        "codec-av1",
+        "codec-h264",
+        "codec-h265",
+        "codec-mpeg2",
+        "codec-mpeg4",
+        "codec-vc1",
+        "foreign-tag"
+      ]
+    },
+    "hdr-labels/clean": {
+      "1": [
+        "dolbyvision",
+        "hdr10"
+      ],
+      "10": [
+        "dolbyvision",
+        "hdr10"
+      ],
+      "13": [
+        "sdr"
+      ],
+      "14": [
+        "dolbyvision",
+        "pq"
+      ],
+      "15": [
+        "dolbyvision",
+        "hdr10"
+      ],
+      "2": [
+        "dolbyvision",
+        "hdr10p"
+      ],
+      "3": [
+        "sdr"
+      ],
+      "4": [
+        "hdr10"
+      ],
+      "5": [
+        "sdr"
+      ],
+      "6": [
+        "hdr10p"
+      ],
+      "7": [
+        "dolbyvision",
+        "hdr10"
+      ],
+      "8": [
+        "dolbyvision",
+        "pq"
+      ],
+      "9": [
+        "pq"
+      ]
+    },
+    "hdr-labels/tagged": {
+      "1": [
+        "dolbyvision",
+        "foreign-tag",
+        "hdr10"
+      ],
+      "10": [
+        "dolbyvision",
+        "foreign-tag",
+        "hdr10"
+      ],
+      "11": [
+        "dolbyvision",
+        "foreign-tag",
+        "hdr10",
+        "hdr10p",
+        "pq",
+        "sdr"
+      ],
+      "13": [
+        "foreign-tag",
+        "sdr"
+      ],
+      "14": [
+        "dolbyvision",
+        "foreign-tag",
+        "pq"
+      ],
+      "15": [
+        "dolbyvision",
+        "foreign-tag",
+        "hdr10"
+      ],
+      "2": [
+        "dolbyvision",
+        "foreign-tag",
+        "hdr10p"
+      ],
+      "3": [
+        "foreign-tag",
+        "sdr"
+      ],
+      "4": [
+        "foreign-tag",
+        "hdr10"
+      ],
+      "5": [
+        "foreign-tag",
+        "sdr"
+      ],
+      "6": [
+        "foreign-tag",
+        "hdr10p"
+      ],
+      "7": [
+        "dolbyvision",
+        "foreign-tag",
+        "hdr10"
+      ],
+      "8": [
+        "dolbyvision",
+        "foreign-tag",
+        "pq"
+      ],
+      "9": [
+        "foreign-tag",
+        "pq"
+      ]
+    },
+    "res-2160-remove-orphans/clean": {
+      "1": [
+        "res-2160p"
+      ],
+      "10": [
+        "res-2160p"
+      ],
+      "14": [
+        "res-2160p"
+      ],
+      "15": [
+        "res-2160p"
+      ],
+      "2": [
+        "res-2160p"
+      ],
+      "4": [
+        "res-2160p"
+      ],
+      "6": [
+        "res-2160p"
+      ],
+      "7": [
+        "res-2160p"
+      ],
+      "8": [
+        "res-2160p"
+      ],
+      "9": [
+        "res-2160p"
+      ]
+    },
+    "res-2160-remove-orphans/tagged": {
+      "1": [
+        "foreign-tag",
+        "res-2160p"
+      ],
+      "10": [
+        "foreign-tag",
+        "res-2160p"
+      ],
+      "11": [
+        "foreign-tag",
+        "res-1080p",
+        "res-1440p",
+        "res-2160p",
+        "res-480p",
+        "res-720p",
+        "res-sd"
+      ],
+      "13": [
+        "foreign-tag"
+      ],
+      "14": [
+        "foreign-tag",
+        "res-2160p"
+      ],
+      "15": [
+        "foreign-tag",
+        "res-2160p"
+      ],
+      "2": [
+        "foreign-tag",
+        "res-2160p"
+      ],
+      "3": [
+        "foreign-tag"
+      ],
+      "4": [
+        "foreign-tag",
+        "res-2160p"
+      ],
+      "5": [
+        "foreign-tag"
+      ],
+      "6": [
+        "foreign-tag",
+        "res-2160p"
+      ],
+      "7": [
+        "foreign-tag",
+        "res-2160p"
+      ],
+      "8": [
+        "foreign-tag",
+        "res-2160p"
+      ],
+      "9": [
+        "foreign-tag",
+        "res-2160p"
+      ]
+    }
+  }
+}
