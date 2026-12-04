@@ -2,6 +2,12 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.81-dev: Run Recover on both instances (2026-12-04)
+
+### Fixed
+
+- **Run Recover on both instances showed only one result.** Both instances were scanned, but the result window had no switcher for the second one. It now shows a button per instance, like Tag Audio, Tag Video and Tag DV Details.
+
 ## v0.6.80-dev: Releases parked in the Sonarr/Radarr queue (2026-12-04)
 
 ### Added

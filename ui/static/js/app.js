@@ -15296,9 +15296,11 @@ function app() {
                 response: m.response,
               };
             });
+            // Open first, then set the variants: opening closes the other
+            // result modals, and for Recover that also clears the list.
+            this.viewPhaseDetails({ phase: fixedAction, response: variants[0].response });
             this.qfaDetailVariants = variants;
             this.qfaDetailVariantIdx = 0;
-            this.viewPhaseDetails({ phase: fixedAction, response: variants[0].response });
           }
         }
         // Per-action wizard remembers its config SCAN-LOCALLY so the next
