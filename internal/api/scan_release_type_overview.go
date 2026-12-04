@@ -52,7 +52,9 @@ func (s *Server) runReleaseTypeOverview(ctx context.Context, inst *core.Instance
 		Totals: scanTotals{Items: len(series)},
 	}
 
-	for _, ser := range series {
+	reportRunTotal(ctx, len(series))
+	for si, ser := range series {
+		reportRunItem(ctx, si, ser.Title)
 		epfiles, lerr := client.ListEpisodefiles(ctx, ser.ID)
 		if lerr != nil {
 			// Per-series fetch failure: skip this series and keep going so
@@ -95,6 +97,7 @@ func (s *Server) runReleaseTypeOverview(ctx context.Context, inst *core.Instance
 		resp.Totals.ReleaseTypeSeasonPack += br.Summary.SeasonPack
 		resp.Totals.ReleaseTypeUnknown += br.Summary.Unknown
 	}
+	reportRunItem(ctx, len(series), "")
 
 	// Sort by series title (case-insensitive) for a stable, readable list.
 	sort.Slice(resp.ReleaseTypeOverview, func(i, j int) bool {

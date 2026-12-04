@@ -237,6 +237,7 @@ func (s *Server) runTbaRefreshPreview(
 	results := make([]result, len(tasks))
 	sem := make(chan struct{}, tbaRefreshWorkerCount)
 	var wg sync.WaitGroup
+	reportRunTotal(ctx, len(tasks))
 	for i := range tasks {
 		select {
 		case sem <- struct{}{}:
@@ -252,6 +253,7 @@ func (s *Server) runTbaRefreshPreview(
 			defer c()
 			recs, err := client.GetSonarrRenamePreview(subCtx, tasks[i].series.ID)
 			results[i] = result{records: recs, err: err}
+			reportRunStep(ctx, tasks[i].series.Title)
 		}(i)
 	}
 	wg.Wait()

@@ -2,6 +2,13 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.87-dev: Groundwork for progress and Cancel on every run (2026-12-04)
+
+### Added
+
+- **Background runs with progress and Cancel (API only for now).** Every action that can be run by hand, and every scheduled run, can now be started, followed and stopped through `/api/runs`. Long runs report how far they are (for example "312 of 523 series") and which item they are on. The UI does not use this yet; the progress bar and Cancel button for all runs come in a later version.
+- **Cancelled schedule runs show as Cancelled** in the schedule's history, with what the run had done before it stopped, and send no notification.
+
 ## v0.6.86-dev: Schedule notifications show every step (2026-12-04)
 
 ### Changed

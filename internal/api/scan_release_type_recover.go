@@ -104,7 +104,9 @@ func (s *Server) runReleaseTypeRecover(ctx context.Context, cfg core.Config, ins
 		applyFilter[id] = true
 	}
 
-	for _, ser := range series {
+	reportRunTotal(ctx, len(series))
+	for si, ser := range series {
+		reportRunItem(ctx, si, ser.Title)
 		epfiles, lerr := client.ListEpisodefiles(ctx, ser.ID)
 		if lerr != nil {
 			continue // one unreachable series shouldn't sink the preview
@@ -251,6 +253,7 @@ func (s *Server) runReleaseTypeRecover(ctx context.Context, cfg core.Config, ins
 			}
 		}
 	}
+	reportRunItem(ctx, len(series), "")
 
 	// Stable order: series title, then season, then episode label.
 	sort.Slice(resp.ReleaseTypeRecover, func(i, j int) bool {

@@ -176,6 +176,7 @@ func (s *Server) runAutoTagsSonarr(
 	// a single hung fetch holding the whole scan.
 	sem := make(chan struct{}, sonarrEpisodeWorkerCount)
 	var wg sync.WaitGroup
+	reportRunTotal(ctx, len(tasks))
 	for i := range tasks {
 		// Ctx-aware semaphore acquire — when the user fires Cancel mid-
 		// scan, we stop dispatching new fetches instead of blocking on
@@ -197,6 +198,7 @@ func (s *Server) runAutoTagsSonarr(
 			defer cancel()
 			ef, err := client.ListEpisodefiles(subCtx, tasks[i].ID)
 			results[i] = fetchResult{epfiles: ef, err: err}
+			reportRunStep(ctx, tasks[i].Title)
 		}(i)
 	}
 	wg.Wait()

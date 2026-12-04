@@ -1252,6 +1252,7 @@ function appTagSearch() {
               const tone = last.status === 'ok' ? 'success'
                          : last.status === 'partial' ? 'error'
                          : last.status === 'error' ? 'error'
+                         : last.status === 'cancelled' ? 'info'
                          : 'success';
               const summary = last.summary ? ' — ' + last.summary : '';
               this.showToast(`Schedule "${sj.name}" finished${summary}`, tone);

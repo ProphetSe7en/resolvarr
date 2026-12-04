@@ -957,6 +957,7 @@ function appQbitSeBacklog() {
         ok: !run || run.status === 'ok',
         partial: run && run.status === 'partial',
         error: run && run.status === 'error' ? run.summary : '',
+        cancelled: run && run.status === 'cancelled',
         summary: run && run.summary,
         durationMs: run && run.durationMs,
       };

@@ -286,10 +286,17 @@ func (s *Scheduler) fire(scheduleID string, manualTrigger bool) {
 		StartedAt:  started,
 		DurationMs: duration.Milliseconds(),
 	}
-	if err != nil {
+	switch {
+	case errors.Is(err, ErrRunCancelled):
+		run.Status = "cancelled"
+		run.Summary = "Cancelled"
+		if summary.Summary != "" {
+			run.Summary += ": " + summary.Summary
+		}
+	case err != nil:
 		run.Status = "error"
 		run.Summary = err.Error()
-	} else {
+	default:
 		run.Status = summary.Status
 		run.Summary = summary.Summary
 	}

@@ -85,6 +85,12 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	// DV-detail scan progress + cancel — single in-flight scan per
 	// container; UI polls progress every ~1s while running and POSTs
 	// cancel to flip the context.
+	// Runs: start any action in the background, follow its progress,
+	// cancel it (runjobs.go). Scheduled runs are listed here too.
+	mux.HandleFunc("POST /api/runs", s.handleStartRun)
+	mux.HandleFunc("GET /api/runs", s.handleListRuns)
+	mux.HandleFunc("GET /api/runs/{id}", s.handleGetRun)
+	mux.HandleFunc("POST /api/runs/{id}/cancel", s.handleCancelRun)
 	mux.HandleFunc("GET /api/scan/dvdetail/progress", s.handleDvScanProgress)
 	mux.HandleFunc("POST /api/scan/dvdetail/cancel", s.handleDvScanCancel)
 	// Adhoc-scan history — lists/serves the JSON dumps every scan

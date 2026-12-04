@@ -118,7 +118,9 @@ func (s *Server) runRecoverRadarr(ctx context.Context, inst *core.Instance, req 
 	var applied scanApplied
 	hasApply := false
 
-	for _, it := range affected {
+	reportRunTotal(ctx, len(affected))
+	for ai, it := range affected {
+		reportRunItem(ctx, ai, it.Title)
 		row := scanRecoverItem{
 			ID:           it.ID,
 			Title:        it.Title,
@@ -254,6 +256,7 @@ func (s *Server) runRecoverRadarr(ctx context.Context, inst *core.Instance, req 
 		}
 		resp.Recover = append(resp.Recover, row)
 	}
+	reportRunItem(ctx, len(affected), "")
 
 	// Sort the result list alphabetically by title (case-insensitive) so
 	// the UI cards line up predictably regardless of the order Arr
