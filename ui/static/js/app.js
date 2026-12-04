@@ -3456,14 +3456,15 @@ function app() {
       return q ? q.name : '';
     },
 
-    // Pre-tick downloads whose rows are all redundant: a pack that is
-    // still the only copy of an episode stays unticked (same rule as the
-    // backend's automatic path). The user can still tick it.
+    // Pre-tick exactly what the automatic paths would move. The backend
+    // decides (autoMoveHold empty = would move) so the rule lives in one
+    // place; a download is pre-ticked only when every row of it is clear.
+    // The user can still tick the others.
     reconcileDefaultSelection(rows) {
       const allRedundant = {};
       for (const it of (rows || [])) {
         if (!it.downloadId) continue;
-        const ok = it.status === 'redundant';
+        const ok = it.status === 'redundant' && !it.autoMoveHold;
         allRedundant[it.downloadId] = (allRedundant[it.downloadId] ?? true) && ok;
       }
       const sel = {};
@@ -12750,7 +12751,29 @@ function app() {
       // One row per client: nothing to add once every client is used.
       const next = this.stuckReconcileNextUnusedQbit();
       if (!next) return;
-      sr.targets.push({ qbitInstanceId: next, postCategory: '' });
+      sr.targets.push({ qbitInstanceId: next, postCategory: this.stuckReconcileArrCategoryFor(next) });
+    },
+
+    // The Arr's post-import category for the given qBit instance, or ''.
+    // Arr download clients and resolvarr qBit instances often reach qBit
+    // by different addresses (proxy, VPN container), so they're matched
+    // by name; with a single enabled qBit client in the Arr, that one is
+    // used. No match = '' (the user types it).
+    stuckReconcileArrCategoryFor(qbitInstanceId) {
+      const clients = (this.stuckReconcileArrClients || []).filter(c => c.enable);
+      if (!qbitInstanceId || clients.length === 0) return '';
+      const q = (this.qbitInstances || []).find(x => x.id === qbitInstanceId);
+      const name = ((q && q.name) || '').trim().toLowerCase();
+      const byName = name && clients.find(c => (c.name || '').trim().toLowerCase() === name);
+      if (byName) return (byName.qbitPostCat || '').trim();
+      if (clients.length === 1) return (clients[0].qbitPostCat || '').trim();
+      return '';
+    },
+
+    // Picking another client in a row: fill in that client's category.
+    stuckReconcileSetTargetQbit(t, qbitInstanceId) {
+      t.qbitInstanceId = qbitInstanceId;
+      t.postCategory = this.stuckReconcileArrCategoryFor(qbitInstanceId);
     },
 
     stuckReconcileRemoveTarget(idx) {
@@ -12784,17 +12807,24 @@ function app() {
         first.qbitInstanceId = this.defaultQbitForArr(r.instanceId)
           || ((this.qbitInstances || []).length === 1 ? this.qbitInstances[0].id : '');
       }
-      // The Arr's post-import category is only a placeholder hint: it
-      // belongs to one of the Arr's clients and we can't tell which.
-      this.stuckReconcileCategoryHint = '';
+      // Fill empty category fields with the Arr's own post-import
+      // category for each row's client (see stuckReconcileArrCategoryFor).
+      // A category the user already set is never overwritten.
+      this.stuckReconcileArrClients = [];
       if (!r.instanceId) return;
       try {
-        const res = await this.apiFetch('/api/instances/' + encodeURIComponent(r.instanceId) + '/qbit-categories');
+        const res = await this.apiFetch('/api/instances/' + encodeURIComponent(r.instanceId) + '/download-clients');
         if (!res.ok) return;
         const d = await res.json();
         if (this.editingRule !== r) return; // left the editor meanwhile
-        this.stuckReconcileCategoryHint = (d.postImport || '').trim();
-      } catch (e) { /* best-effort hint */ }
+        this.stuckReconcileArrClients = (Array.isArray(d) ? d : [])
+          .filter(c => (c.implementation || '').toLowerCase().includes('qbittorrent'));
+        for (const t of sr.targets) {
+          if (t.qbitInstanceId && !(t.postCategory || '').trim()) {
+            t.postCategory = this.stuckReconcileArrCategoryFor(t.qbitInstanceId);
+          }
+        }
+      } catch (e) { /* best effort: the user can still type the category */ }
     },
 
     // Inline warning for the step; non-empty also blocks Next.

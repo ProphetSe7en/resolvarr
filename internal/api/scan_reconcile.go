@@ -325,11 +325,30 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 	//     look redundant.
 	// A full queue page may be cut off mid-pack, so it blocks everything.
 	// An explicit selection is the user's call and always applies.
+	// The reason is sent on every row (AutoMoveHold) so the page pre-ticks
+	// exactly what the automatic paths would move, from this one rule.
 	queueMayBeTruncated := len(queue) >= arr.QueuePageSize
-	noAutoMove := map[string]bool{}
+	noAutoMove := map[string]string{} // downloadId -> first reason found
 	for i := range rows {
-		if verdicts[i] != engine.StuckRedundant || !rows[i].ImportScoreKnown || existingScoreUnknown[i] {
-			noAutoMove[rows[i].DownloadID] = true
+		reason := ""
+		switch {
+		case verdicts[i] != engine.StuckRedundant:
+			reason = "another episode in this download is still needed"
+		case !rows[i].ImportScoreKnown:
+			reason = "no import score from Sonarr/Radarr"
+		case existingScoreUnknown[i]:
+			reason = "the score of the file on disk couldn't be read"
+		}
+		if reason != "" && noAutoMove[rows[i].DownloadID] == "" {
+			noAutoMove[rows[i].DownloadID] = reason
+		}
+	}
+	for i := range rows {
+		switch {
+		case queueMayBeTruncated:
+			rows[i].AutoMoveHold = "the queue is too long to read in full"
+		default:
+			rows[i].AutoMoveHold = noAutoMove[rows[i].DownloadID]
 		}
 	}
 
@@ -339,7 +358,7 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 
 	for i := range rows {
 		row := &rows[i]
-		shouldAct := !queueMayBeTruncated && !noAutoMove[row.DownloadID]
+		shouldAct := row.AutoMoveHold == ""
 		if len(applySel) > 0 {
 			shouldAct = applySel[row.DownloadID]
 		}

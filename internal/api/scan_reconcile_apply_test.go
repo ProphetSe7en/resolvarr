@@ -579,3 +579,42 @@ func TestDeferredStuckSweep_EventFromRulesNewInstanceGetsItsOwnSweep(t *testing.
 		t.Errorf("setCategory calls = %v, want exactly one (from the new instance's sweep)", q.sets)
 	}
 }
+
+// AutoMoveHold is what the Stuck downloads page pre-ticks from, so it
+// must agree with what the automatic paths actually move.
+func TestRunReconcile_AutoMoveHoldMatchesAutomaticMoves(t *testing.T) {
+	holds := func(resp *scanResponse) map[string]string {
+		out := map[string]string{}
+		for _, row := range resp.Reconcile {
+			if row.AutoMoveHold != "" || out[row.DownloadID] == "" {
+				out[row.DownloadID] = row.AutoMoveHold
+			}
+		}
+		return out
+	}
+
+	resp, q := runReconcileApplyForTest(t, nil)
+	h := holds(resp)
+	if h[hashSingle] != "" {
+		t.Errorf("single redundant download: hold = %q, want none (it is moved)", h[hashSingle])
+	}
+	if !strings.Contains(h[hashPack], "still needed") {
+		t.Errorf("partly needed pack: hold = %q, want the still-needed reason", h[hashPack])
+	}
+	for _, set := range q.sets {
+		id := strings.SplitN(set, "=", 2)[0]
+		if h[id] != "" {
+			t.Errorf("%s was moved automatically but carries hold %q", id, h[id])
+		}
+	}
+
+	resp, _ = runReconcileApplyWith(t, nil, false)
+	if got := holds(resp)[hashSingle]; !strings.Contains(got, "no import score") {
+		t.Errorf("unknown import score: hold = %q, want the no-import-score reason", got)
+	}
+
+	resp, _ = runReconcileApplyOpts(t, nil, fakeSonarrForReconcileOpts(t, true, false))
+	if got := holds(resp)[hashSingle]; !strings.Contains(got, "on disk") {
+		t.Errorf("unknown on-disk score: hold = %q, want the on-disk reason", got)
+	}
+}

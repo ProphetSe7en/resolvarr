@@ -524,6 +524,9 @@ type scanReconcileItem struct {
 	QbitCategory     string `json:"qbitCategory,omitempty"`
 	// AlreadyInCategory: it was already there; nothing changed.
 	AlreadyInCategory bool `json:"alreadyInCategory,omitempty"`
+	// AutoMoveHold: why the automatic paths (and the page's pre-ticking)
+	// leave this download alone. Empty = it would be moved automatically.
+	AutoMoveHold string `json:"autoMoveHold,omitempty"`
 }
 
 // scanReconcileTarget is the API form of core.StuckReconcileTarget.

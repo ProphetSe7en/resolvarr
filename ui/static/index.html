@@ -4,11 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Resolvarr</title>
-<!-- Inline data-URI favicon — empty 1x1 stops the browser's default
-     /favicon.ico request that would otherwise log a 404 on every page
-     load. We don't ship a real favicon yet; this keeps the console
-     clean until we do. -->
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Crect%20width%3D%2216%22%20height%3D%2216%22%20fill%3D%22%231f6feb%22%2F%3E%3Ctext%20x%3D%228%22%20y%3D%2212%22%20font-family%3D%22sans-serif%22%20font-size%3D%2210%22%20font-weight%3D%22700%22%20text-anchor%3D%22middle%22%20fill%3D%22%23fff%22%3ER%3C%2Ftext%3E%3C%2Fsvg%3E">
+<!-- Browser tab icon: small copies of the app icon (icons/resolvarr.png). -->
+<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <!-- Alpine.js pinned to a specific version + SRI hash. If jsdelivr ever
      serves a tampered/different bundle (CDN compromise, registry
      hijack), the browser refuses to execute it. Dependabot keeps this
@@ -3552,6 +3550,7 @@
                               <template x-if="it.importedGrabDate"><span style="color:var(--text-muted-secondary)"> · grabbed <span x-text="new Date(it.importedGrabDate).toLocaleString()"></span></span></template>
                             </div>
                             <template x-if="it.rejection"><div style="color:var(--text-muted-secondary);font-style:italic;margin-top:1px" x-text="it.rejection"></div></template>
+                            <template x-if="it.autoMoveHold && it.status === 'redundant'"><div style="color:var(--accent-orange);margin-top:1px">Not ticked automatically: <span x-text="it.autoMoveHold"></span>. Tick it yourself if you're sure.</div></template>
                           </div>
                         </div>
                         <template x-if="it.status === 'recategorised'">
@@ -10347,7 +10346,7 @@
                   <select class="input"
                           :aria-label="'Download client ' + (idx + 1)"
                           :class="!t.qbitInstanceId && 'input-invalid'"
-                          @change="t.qbitInstanceId = $event.target.value; t.postCategory = ''"
+                          @change="stuckReconcileSetTargetQbit(t, $event.target.value)"
                           style="max-width:260px;flex:0 0 auto">
                     <option value="" :selected="!t.qbitInstanceId">Select a qBittorrent client...</option>
                     <template x-for="q in (qbitInstances || [])" :key="q.id">
@@ -10359,8 +10358,11 @@
                          :aria-label="'Category to move redundant downloads to on ' + (qbitInstanceName(t.qbitInstanceId) || ('download client ' + (idx + 1)))"
                          :class="!(t.postCategory || '').trim() && 'input-invalid'"
                          x-model="t.postCategory"
-                         :placeholder="stuckReconcileCategoryHint ? ('e.g. ' + stuckReconcileCategoryHint + ' (' + (ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + '\'s post-import)') : 'e.g. cleanup'"
+                         placeholder="e.g. cleanup"
                          style="max-width:220px;flex:0 0 auto">
+                  <template x-if="stuckReconcileArrCategoryFor(t.qbitInstanceId) && (t.postCategory || '').trim() !== stuckReconcileArrCategoryFor(t.qbitInstanceId)">
+                    <span style="font-size:11px;color:var(--text-secondary)"><span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> uses <b x-text="stuckReconcileArrCategoryFor(t.qbitInstanceId)"></b> &middot; <a href="#" @click.prevent="t.postCategory = stuckReconcileArrCategoryFor(t.qbitInstanceId)">use it</a></span>
+                  </template>
                   <button type="button" class="btn btn-sm"
                           @click="stuckReconcileRemoveTarget(idx)"
                           :disabled="stuckReconcileTargets().length <= 1"
