@@ -449,8 +449,11 @@ func (c *GrabRenameCriteria) MigrateLegacyTriggerFlags() {
 	// post-migration config, not a legacy rule needing the
 	// AppendReleaseGroup default-true backfill. Omitting it here would
 	// re-run migration on every load and silently set
-	// TriggerOnMissingReleaseGroup=true.
-	if c.TriggerOnMissingReleaseGroup ||
+	// TriggerOnMissingReleaseGroup=true. Custom tokens count for the
+	// same reason: the validator accepts a rule with only custom
+	// tokens, and it must not gain the release-group trigger on load.
+	if len(c.CustomTokens) > 0 ||
+		c.TriggerOnMissingReleaseGroup ||
 		c.TriggerOnMovieVersionMismatch ||
 		c.TriggerOnSourceMismatch ||
 		c.TriggerOnAudioMismatch ||

@@ -2,6 +2,7 @@ package core
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -674,5 +675,40 @@ func TestMigrateLegacyTriggerFlags_BadNamingOnlyNotMutated(t *testing.T) {
 	}
 	if !c.TriggerOnBadNaming {
 		t.Error("TriggerOnBadNaming should remain set")
+	}
+}
+
+// A rule with only custom tokens is valid (the validator counts them as
+// a trigger) and must not gain the release-group trigger on load.
+func TestMigrateLegacyTriggerFlags_CustomTokensOnlyNotMutated(t *testing.T) {
+	c := &GrabRenameCriteria{CustomTokens: []GrabRenameCustomToken{{Label: "Hybrid", Regex: `\bhybrid\b`}}}
+	c.MigrateLegacyTriggerFlags()
+	if c.TriggerOnMissingReleaseGroup {
+		t.Error("custom-tokens-only rule wrongly gained TriggerOnMissingReleaseGroup via migration")
+	}
+}
+
+// Every trigger flag, alone, marks a rule as already migrated. Walks the
+// struct so a trigger added later without updating the migration guard
+// fails here instead of switching on the release-group trigger for
+// users at the next restart.
+func TestMigrateLegacyTriggerFlags_EveryTriggerAloneNotMutated(t *testing.T) {
+	typ := reflect.TypeOf(GrabRenameCriteria{})
+	n := 0
+	for i := 0; i < typ.NumField(); i++ {
+		f := typ.Field(i)
+		if f.Type.Kind() != reflect.Bool || !strings.HasPrefix(f.Name, "Trigger") || f.Name == "TriggerOnMissingReleaseGroup" {
+			continue
+		}
+		n++
+		c := &GrabRenameCriteria{}
+		reflect.ValueOf(c).Elem().Field(i).SetBool(true)
+		c.MigrateLegacyTriggerFlags()
+		if c.TriggerOnMissingReleaseGroup {
+			t.Errorf("rule with only %s gained TriggerOnMissingReleaseGroup on load", f.Name)
+		}
+	}
+	if n < 10 {
+		t.Fatalf("found %d trigger fields, expected at least 10; did the naming change?", n)
 	}
 }

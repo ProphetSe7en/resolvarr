@@ -1,0 +1,215 @@
+{
+  "all-triggers": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "renamed",
+      "triggers": [
+        "scene-stripped (rg not a known scene group)",
+        "source: AMZN/WEB-DL"
+      ],
+      "fileMoves": [
+        "Show.S01.1080p.WEB.h264-GRP/show.s01e01.1080p.web.h264-grp.mkv -\u003e Show.S01.1080p.WEB.h264-GRP/Show.S01E01.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP.mkv",
+        "Show.S01.1080p.WEB.h264-GRP/show.s01e02.1080p.web.h264-grp.mkv -\u003e Show.S01.1080p.WEB.h264-GRP/Show.S01E02.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP.mkv"
+      ]
+    }
+  },
+  "always": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "renamed",
+      "triggers": [
+        "always-rename"
+      ],
+      "fileMoves": [
+        "Show.S01.1080p.WEB.h264-GRP/show.s01e01.1080p.web.h264-grp.mkv -\u003e Show.S01.1080p.WEB.h264-GRP/Show.S01E01.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP.mkv",
+        "Show.S01.1080p.WEB.h264-GRP/show.s01e02.1080p.web.h264-grp.mkv -\u003e Show.S01.1080p.WEB.h264-GRP/Show.S01E02.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP.mkv"
+      ]
+    }
+  },
+  "always-and-file-extension": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "renamed",
+      "triggers": [
+        "always-rename"
+      ],
+      "fileMoves": [
+        "Show.S01.1080p.WEB.h264-GRP/show.s01e01.1080p.web.h264-grp.mkv -\u003e Show.S01.1080p.WEB.h264-GRP/Show.S01E01.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP.mkv",
+        "Show.S01.1080p.WEB.h264-GRP/show.s01e02.1080p.web.h264-grp.mkv -\u003e Show.S01.1080p.WEB.h264-GRP/Show.S01E02.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP.mkv"
+      ]
+    }
+  },
+  "audio": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+    }
+  },
+  "bad-naming": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+    }
+  },
+  "custom": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+    }
+  },
+  "file-extension": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+    }
+  },
+  "hdr": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+    }
+  },
+  "language": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+    }
+  },
+  "missing-group": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+    }
+  },
+  "scene": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "renamed",
+      "triggers": [
+        "scene-stripped (rg not a known scene group)"
+      ],
+      "fileMoves": [
+        "Show.S01.1080p.WEB.h264-GRP/show.s01e01.1080p.web.h264-grp.mkv -\u003e Show.S01.1080p.WEB.h264-GRP/Show.S01E01.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP.mkv",
+        "Show.S01.1080p.WEB.h264-GRP/show.s01e02.1080p.web.h264-grp.mkv -\u003e Show.S01.1080p.WEB.h264-GRP/Show.S01E02.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP.mkv"
+      ]
+    }
+  },
+  "source": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "renamed",
+      "triggers": [
+        "source: AMZN/WEB-DL"
+      ],
+      "fileMoves": [
+        "Show.S01.1080p.WEB.h264-GRP/show.s01e01.1080p.web.h264-grp.mkv -\u003e Show.S01.1080p.WEB.h264-GRP/Show.S01E01.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP.mkv",
+        "Show.S01.1080p.WEB.h264-GRP/show.s01e02.1080p.web.h264-grp.mkv -\u003e Show.S01.1080p.WEB.h264-GRP/Show.S01E02.1080p.AMZN.WEB-DL.DDP5.1.H.264-GRP.mkv"
+      ]
+    }
+  },
+  "year-mismatch": {
+    "clean-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+    },
+    "no-season-token": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+    },
+    "stripped-pack": {
+      "result": "skipped",
+      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+    }
+  }
+}

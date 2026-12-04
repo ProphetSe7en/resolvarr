@@ -571,7 +571,10 @@ func (s *Server) dispatchGrabRenameFiles(ctx context.Context, client *qbit.Clien
 			skipped++
 			continue
 		}
-		reasons := evaluateGrabRenameTriggers(base, grabTitle, rg, criteria)
+		// Triggers see the name without its extension: a file is meant to
+		// end in .mkv, so the file-extension trigger (about a ".mkv" in the
+		// torrent name) must not fire on every episode file.
+		reasons := evaluateGrabRenameTriggers(strings.TrimSuffix(base, path.Ext(base)), grabTitle, rg, criteria)
 		if criteria.TriggerAlways && len(reasons) == 0 {
 			reasons = append(reasons, "always-rename")
 		}
