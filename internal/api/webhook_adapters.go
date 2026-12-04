@@ -123,19 +123,11 @@ type downloadEventPayload struct {
 // runAudioTags loop body but for N=1 — same engine helper, same
 // arr.Client.EditorApplyTags writes, same managed-tags safety bound.
 //
-// Sonarr semantics divergence (LOAD-BEARING): Library scan's Sonarr
-// handler aggregates audio tags across ALL episodes of a series with
-// the user's per-bucket strategy (all-occurring / strict / highest).
-// The webhook adapter only sees ONE episode's mediaInfo at fire-time,
-// so it tags the series from that one episode. Two consequences worth
-// the user knowing about:
-//   - First episode's audio drives the series tags until the next fire.
-//   - A subsequent Library scan with all-occurring aggregation may
-//     re-introduce tags the webhook removed (Library scan saw 5 episodes,
-//     webhook saw 1 — different desired sets).
-// This is by design (Connect events are inherently single-file). The
-// wizard help-panel for Tag Audio on Sonarr should make this trade-off
-// explicit so users understand why the tags they see may flip.
+// Sonarr: tags live on the series. The adapter reads every episode file
+// of the series and aggregates them with the bucket's strategy, the
+// same code the Library scan runs, so an import gives the series the
+// tags a scan would. If the files can't be read, or none is analysed
+// yet, the series' tags are left alone.
 func (s *Server) dispatchTagAudio(
 	ctx context.Context,
 	rule *core.WebhookRule,
@@ -162,21 +154,33 @@ func (s *Server) dispatchTagAudio(
 	if !ed.OK {
 		return functionResult{Function: core.WebhookFnTagAudio, OK: true, Summary: "skipped (no mediaInfo on event payload)"}
 	}
-	// Read the file from the API: same mediaInfo shape as the
-	// Library scan, including videoBitDepth.
-	if inst := findInstanceByID(cfg, rule.InstanceID); inst != nil {
-		s.refreshFileMedia(ctx, s.arrClientFor(inst), rule.AppType, &ed)
-	}
-	// HasMediaInfo guard — when Connect emits before Arr probed mediaInfo
-	// (race on slow imports), engine.AudioTagsForFile would return empty
-	// desired, which would strip ALL existing managed audio tags from
-	// the file (worst case: upgrade event where old file had real tags).
-	// DV adapter has the same guard; Audio + Video need it too.
-	if !ed.HasMediaInfo {
-		return functionResult{Function: core.WebhookFnTagAudio, OK: true, Summary: "skipped (mediaInfo not yet populated — try again on next event)"}
-	}
+	// Sonarr tags the series, so the desired set is built from every
+	// episode file of the series with the same aggregation as the
+	// Library scan. Radarr reads the one file.
+	var desired []string
+	if rule.AppType == "sonarr" {
+		eps, skip := s.sonarrSeriesEpisodes(ctx, cfg, rule, ed)
+		if skip != "" {
+			return functionResult{Function: core.WebhookFnTagAudio, OK: true, Summary: skip}
+		}
+		desired = engine.AggregateAudioForSeries(eps, engineCfg)
+	} else {
+		// Read the file from the API: same mediaInfo shape as the
+		// Library scan, including videoBitDepth.
+		if inst := findInstanceByID(cfg, rule.InstanceID); inst != nil {
+			s.refreshFileMedia(ctx, s.arrClientFor(inst), rule.AppType, &ed)
+		}
+		// HasMediaInfo guard: when Connect emits before Arr probed mediaInfo
+		// (race on slow imports), engine.AudioTagsForFile would return empty
+		// desired, which would strip ALL existing managed audio tags from
+		// the file (worst case: upgrade event where old file had real tags).
+		// DV adapter has the same guard; Audio + Video need it too.
+		if !ed.HasMediaInfo {
+			return functionResult{Function: core.WebhookFnTagAudio, OK: true, Summary: "skipped (mediaInfo not yet populated; tags are set on the next event)"}
+		}
 
-	desired := engine.AudioTagsForFile(ed.MediaInfo, engineCfg)
+		desired = engine.AudioTagsForFile(ed.MediaInfo, engineCfg)
+	}
 
 	var managed map[string]string
 	if audioCfg.RemoveOrphanedTags {
@@ -427,7 +431,7 @@ func (s *Server) dispatchTagDvDetail(
 	// When Arr emits the event before mediaInfo is populated, we have
 	// no DV signal either way. Skip without touching tags.
 	if !ed.HasMediaInfo {
-		return functionResult{Function: core.WebhookFnTagDvDetail, OK: true, Summary: "skipped (mediaInfo not yet populated — try again on next event)"}
+		return functionResult{Function: core.WebhookFnTagDvDetail, OK: true, Summary: "skipped (mediaInfo not yet populated; tags are set on the next event)"}
 	}
 
 	inst := findInstanceByID(cfg, rule.InstanceID)
@@ -1718,9 +1722,8 @@ func pickVideoTagsConfig(rule *core.WebhookRule, cfg core.Config) core.VideoTags
 // — same shape, different engine helper. Resolution / codec / HDR are
 // separate buckets but share one diff/apply path via applyAutoTagDiff.
 //
-// Sonarr semantics divergence applies identically here: webhook sees one
-// episode's mediaInfo, Library scan aggregates across the whole series.
-// See dispatchTagAudio for the load-bearing comment.
+// Sonarr: aggregated over every episode of the series, as in
+// dispatchTagAudio.
 func (s *Server) dispatchTagVideo(
 	ctx context.Context,
 	rule *core.WebhookRule,
@@ -1747,20 +1750,32 @@ func (s *Server) dispatchTagVideo(
 	if !ed.OK {
 		return functionResult{Function: core.WebhookFnTagVideo, OK: true, Summary: "skipped (no mediaInfo on event payload)"}
 	}
-	// Read the file from the API: same mediaInfo shape as the
-	// Library scan, including videoBitDepth.
-	if inst := findInstanceByID(cfg, rule.InstanceID); inst != nil {
-		s.refreshFileMedia(ctx, s.arrClientFor(inst), rule.AppType, &ed)
-	}
-	// HasMediaInfo guard — same race protection as Tag Audio + DV.
-	// Without this, a fresh-import event arriving before mediaInfo is
-	// populated would strip existing managed video tags via empty
-	// desired-set diff.
-	if !ed.HasMediaInfo {
-		return functionResult{Function: core.WebhookFnTagVideo, OK: true, Summary: "skipped (mediaInfo not yet populated — try again on next event)"}
-	}
+	// Sonarr tags the series, so the desired set is built from every
+	// episode file of the series with the same aggregation as the
+	// Library scan. Radarr reads the one file.
+	var desired []string
+	if rule.AppType == "sonarr" {
+		eps, skip := s.sonarrSeriesEpisodes(ctx, cfg, rule, ed)
+		if skip != "" {
+			return functionResult{Function: core.WebhookFnTagVideo, OK: true, Summary: skip}
+		}
+		desired = engine.AggregateVideoForSeries(eps, engineCfg)
+	} else {
+		// Read the file from the API: same mediaInfo shape as the
+		// Library scan, including videoBitDepth.
+		if inst := findInstanceByID(cfg, rule.InstanceID); inst != nil {
+			s.refreshFileMedia(ctx, s.arrClientFor(inst), rule.AppType, &ed)
+		}
+		// HasMediaInfo guard: same race protection as Tag Audio + DV.
+		// Without this, a fresh-import event arriving before mediaInfo is
+		// populated would strip existing managed video tags via empty
+		// desired-set diff.
+		if !ed.HasMediaInfo {
+			return functionResult{Function: core.WebhookFnTagVideo, OK: true, Summary: "skipped (mediaInfo not yet populated; tags are set on the next event)"}
+		}
 
-	desired := engine.VideoTagsForFile(ed.MediaInfo, ed.QualityResolution, engineCfg)
+		desired = engine.VideoTagsForFile(ed.MediaInfo, ed.QualityResolution, engineCfg)
+	}
 
 	var managed map[string]string
 	if videoCfg.RemoveOrphanedTags {
@@ -2032,9 +2047,8 @@ func extractDownload(appType string, p downloadEventPayload) extractedDownload {
 	case "sonarr":
 		// Sonarr applies tags at the SERIES level — episode metadata
 		// determines WHAT to tag, but the ID written to is the series
-		// ID. Same model as the Library scan auto-tags Sonarr handler.
-		// See dispatchTagAudio's Sonarr-divergence comment for the
-		// load-bearing semantics this implies.
+		// ID. Same model as the Library scan auto-tags Sonarr handler;
+		// Tag Audio / Tag Video aggregate over the series' episodes.
 		if p.Series == nil || p.EpisodeFile == nil {
 			return extractedDownload{}
 		}
@@ -2058,6 +2072,60 @@ func extractDownload(appType string, p downloadEventPayload) extractedDownload {
 	}
 	return out
 }
+
+// sonarrSeriesEpisodes reads every episode file of a series and returns
+// the analysed ones, converted the same way as the Library scan does.
+// The imported file counts from the event when the list does not have
+// it analysed yet. A non-empty skip message means the series' tags must
+// be left alone: the files could not be read, or none has mediaInfo.
+func (s *Server) sonarrSeriesEpisodes(ctx context.Context, cfg core.Config, rule *core.WebhookRule, ed extractedDownload) ([]engine.EpisodeInput, string) {
+	inst := findInstanceByID(cfg, rule.InstanceID)
+	if inst == nil {
+		return nil, "skipped (instance vanished between event receive and dispatch)"
+	}
+	listCtx, cancel := context.WithTimeout(ctx, sonarrEpisodefilesTimeout)
+	defer cancel()
+	files, err := s.arrClientFor(inst).ListEpisodefiles(listCtx, ed.ItemID)
+	if err != nil {
+		return nil, "skipped (could not read the series' episode files: " + err.Error() + ")"
+	}
+	var eps []engine.EpisodeInput
+	sawImported := false
+	for _, ef := range files {
+		in, ok := sonarrEpisodeInput(ef)
+		if ef.ID == ed.FileID {
+			sawImported = true
+			// The list can lag the import: if Sonarr has no mediaInfo
+			// for the new file there yet, use the event's own.
+			if !ok && ed.HasMediaInfo {
+				in, ok = engine.EpisodeInput{Info: ed.MediaInfo, QualityResolution: ed.QualityResolution}, true
+			}
+		}
+		if ok {
+			eps = append(eps, in)
+		}
+	}
+	// The imported file is not in the list yet: count it from the event.
+	if !sawImported && ed.FileID > 0 && ed.HasMediaInfo {
+		eps = append(eps, engine.EpisodeInput{Info: ed.MediaInfo, QualityResolution: ed.QualityResolution})
+	}
+	if len(eps) == 0 {
+		return nil, "skipped (no episode of the series has mediaInfo yet)"
+	}
+	return eps, ""
+}
+
+// sonarrEpisodeInput converts one Sonarr episode file to the engine's
+// aggregation input. ok is false when Sonarr has not analysed the file.
+func sonarrEpisodeInput(ef arr.EpisodeFile) (engine.EpisodeInput, bool) {
+	mi, ok := engineMediaInfo(ef.MediaInfo, ef.RelativePath, ef.SceneName)
+	qr := 0
+	if ef.Quality != nil {
+		qr = ef.Quality.Quality.Resolution
+	}
+	return engine.EpisodeInput{Info: mi, QualityResolution: qr}, ok
+}
+
 
 // engineMediaInfo converts an Arr mediaInfo block to the engine's
 // shape. The Library scan and the webhook both go through here, so

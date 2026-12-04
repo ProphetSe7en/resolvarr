@@ -2,6 +2,12 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.85-dev: Sonarr import tags match the Library scan (2026-12-04)
+
+### Fixed
+
+- **Tag Audio and Tag Video on a Sonarr webhook** tagged the whole series from the one episode that was imported. A series with 4K Dolby Vision episodes could end up tagged `720p` and `sdr` after a 720p episode was imported, until the next Library scan put the right tags back. The webhook now reads every episode file of the series and combines them the same way as the Library scan, with your setting for all-occurring, strict or highest. If Sonarr can't list the episode files, the series' tags are left as they are.
+
 ## v0.6.84-dev: Grab Rename fixes (2026-12-04)
 
 ### Fixed
