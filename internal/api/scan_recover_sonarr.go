@@ -88,7 +88,9 @@ func (s *Server) runRecoverSonarr(ctx context.Context, inst *core.Instance, req 
 	var applied scanApplied
 	hasApply := false
 
-	for _, ser := range series {
+	reportRunTotal(ctx, len(series))
+	for si, ser := range series {
+		reportRunItem(ctx, si, ser.Title)
 		if len(itemFilter) > 0 && !itemFilter[ser.ID] {
 			continue
 		}
@@ -322,6 +324,7 @@ func (s *Server) runRecoverSonarr(ctx context.Context, inst *core.Instance, req 
 			resp.Recover = append(resp.Recover, row)
 		}
 	}
+	reportRunItem(ctx, len(series), "")
 
 	// Sort by displayed Title (which already includes the S01E05 label)
 	// so episodes within a series cluster naturally and series cluster

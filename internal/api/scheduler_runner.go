@@ -36,6 +36,29 @@ func newSchedulerRunner(s *Server) *schedulerRunner {
 
 // RunSchedule implements core.Runner.
 func (r *schedulerRunner) RunSchedule(ctx context.Context, job core.ScheduledJob) (core.RunSummary, error) {
+	// Every scheduled run is a run in /api/runs, so it can be followed
+	// and cancelled like a manual one. The result stays in the
+	// schedule's history; the run only records the outcome.
+	j, ctx := r.server.runs().start(ctx, string(job.Mode), job.InstanceID, "schedule", job.ID)
+	defer j.cancel()
+	defer func() {
+		// A crash is recovered further up (SafeGo); close the run
+		// first so it doesn't stay "running" forever.
+		if p := recover(); p != nil {
+			j.finish(0, nil, fmt.Errorf("run crashed: %v", p))
+			panic(p)
+		}
+	}()
+	sum, err := r.runSchedule(ctx, job)
+	if err == nil && sum.Status == "error" {
+		j.finish(0, nil, fmt.Errorf("%s", sum.Summary))
+	} else {
+		j.finish(0, nil, err)
+	}
+	return sum, err
+}
+
+func (r *schedulerRunner) runSchedule(ctx context.Context, job core.ScheduledJob) (core.RunSummary, error) {
 	cfg := r.server.App.Config.Get()
 
 	// Resolve instance.
@@ -96,6 +119,13 @@ func (r *schedulerRunner) RunSchedule(ctx context.Context, job core.ScheduledJob
 	start := time.Now()
 	summary, runErr := run(r, ctx, scheduleEnv{cfg: cfg, inst: inst, appType: appType, filterCfg: filterCfg, job: job})
 	duration := time.Since(start)
+
+	// A run the user cancelled is recorded as cancelled, whatever the
+	// phases returned (an error from the cut-off call, or a partial
+	// result), and sends no notification: the user stopped it.
+	if runJobFrom(ctx).settle() {
+		return summary, core.ErrRunCancelled
+	}
 
 	// Notification dispatch — best-effort, runs after every fire (success
 	// or error). Live runs in the UI deliberately skip this hook; a user
@@ -893,10 +923,23 @@ func (r *schedulerRunner) runCombinedSchedule(ctx context.Context, cfg core.Conf
 	// the phases that ran are kept so the notification shows both the
 	// completed totals and the error.
 	var phaseErr error
+	var running []chainPhase
 	for _, p := range chainPhases {
-		if !takesPart(p) || (p.when != nil && !p.when(job)) {
-			continue
+		if takesPart(p) && (p.when == nil || p.when(job)) {
+			running = append(running, p)
 		}
+	}
+	seen := map[core.JobMode]bool{}
+	for i, p := range running {
+		label := string(p.mode)
+		if def, ok := core.ActionByJobMode(p.mode); ok {
+			label = def.Label
+		}
+		if seen[p.mode] {
+			label += " (secondary instance)"
+		}
+		seen[p.mode] = true
+		reportRunPhase(ctx, label, i+1, len(running))
 		if err := p.run(st); err != nil {
 			phaseErr = err
 			break

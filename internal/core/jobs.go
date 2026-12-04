@@ -1,6 +1,7 @@
 package core
 
 import (
+	"errors"
 	"time"
 
 	"resolvarr/internal/core/engine"
@@ -323,6 +324,10 @@ type TbaRefreshConfig struct {
 	IncludeSpecials   bool `json:"includeSpecials"`
 }
 
+// ErrRunCancelled is returned by a Runner when the user cancelled the
+// run. The scheduler records it as status "cancelled", not "error".
+var ErrRunCancelled = errors.New("cancelled by user")
+
 // JobRun summarises one execution of a schedule. Kept narrow on
 // purpose — detailed per-item traces belong in the log file, not in
 // resolvarr.json. Status maps 1:1 onto the bash script's exit semantics:
@@ -330,6 +335,8 @@ type TbaRefreshConfig struct {
 //   - "ok"      primary job completed without errors
 //   - "partial" primary completed but secondary or per-item ops failed
 //   - "error"   primary could not complete (Arr unreachable, etc.)
+//   - "cancelled" stopped by the user (POST /api/runs/{id}/cancel);
+//     Summary keeps what the run had done before it stopped
 type JobRun struct {
 	StartedAt  time.Time `json:"startedAt"`
 	DurationMs int64     `json:"durationMs"`

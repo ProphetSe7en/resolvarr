@@ -10211,6 +10211,7 @@ function app() {
               const tone = last.status === 'ok' ? 'success'
                          : last.status === 'partial' ? 'error'
                          : last.status === 'error' ? 'error'
+                         : last.status === 'cancelled' ? 'info'
                          : 'success';
               const summary = last.summary ? ' — ' + last.summary : '';
               this.showToast(`Schedule "${sj.name}" finished${summary}`, tone);
@@ -15482,6 +15483,7 @@ function app() {
         ok: !run || run.status === 'ok',
         partial: run && run.status === 'partial',
         error: run && run.status === 'error' ? run.summary : '',
+        cancelled: run && run.status === 'cancelled',
         summary: run && run.summary,
         durationMs: run && run.durationMs,
       };

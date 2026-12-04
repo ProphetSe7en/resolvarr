@@ -42,6 +42,9 @@ type chainFake struct {
 	get map[string]string
 	// bodies records request bodies per "METHOD path".
 	bodies map[string][]string
+	// hold makes a GET of this exact path wait until the client gives
+	// up (used to test cancelling a run).
+	hold string
 }
 
 func (f *chainFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -63,6 +66,10 @@ func (f *chainFake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	p := r.URL.Path
+	if f.hold != "" && p == f.hold {
+		<-r.Context().Done()
+		return
+	}
 	if body, ok := f.get[p]; ok && r.Method == http.MethodGet {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(body))
@@ -112,6 +119,8 @@ type chainScenario struct {
 	RecordGroups bool
 	// Get overrides fake GET bodies by exact path.
 	Get map[string]string
+	// Hold makes requests to this path hang until cancelled.
+	Hold string
 }
 
 type chainRecord struct {
@@ -253,7 +262,16 @@ type chainRun struct {
 // runChainJob sets up the fake and config for sc and runs its schedule.
 func runChainJob(t *testing.T, sc chainScenario) chainRun {
 	t.Helper()
-	fake := &chainFake{reqs: map[string]int{}, fail: sc.Fail, movies: sc.Movies, get: sc.Get}
+	cr := newChainServer(t, sc)
+	cr.sum, cr.err = newSchedulerRunner(cr.s).RunSchedule(context.Background(), cr.job)
+	return cr
+}
+
+// newChainServer sets up the fake and config for sc without running
+// anything.
+func newChainServer(t *testing.T, sc chainScenario) chainRun {
+	t.Helper()
+	fake := &chainFake{reqs: map[string]int{}, fail: sc.Fail, movies: sc.Movies, get: sc.Get, hold: sc.Hold}
 	srv := httptest.NewServer(fake)
 	t.Cleanup(srv.Close)
 
@@ -303,7 +321,6 @@ func runChainJob(t *testing.T, sc chainScenario) chainRun {
 		sc.Edit(&job)
 	}
 
-	sum, err := newSchedulerRunner(s).RunSchedule(context.Background(), job)
 	var inst *core.Instance
 	cfg := store.Get()
 	for i := range cfg.Instances {
@@ -311,7 +328,7 @@ func runChainJob(t *testing.T, sc chainScenario) chainRun {
 			inst = &cfg.Instances[i]
 		}
 	}
-	return chainRun{s: s, store: store, fake: fake, logDir: logDir, job: job, inst: inst, sum: sum, err: err}
+	return chainRun{s: s, store: store, fake: fake, logDir: logDir, job: job, inst: inst}
 }
 
 func runChainScenario(t *testing.T, sc chainScenario) chainRecord {

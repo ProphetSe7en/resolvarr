@@ -93,6 +93,12 @@ type Server struct {
 	// cross-seed bursts get processed before exit.
 	qbitBuffer   *qbitEventBuffer
 	qbitBufferMu sync.Mutex
+
+	// runJobs tracks background and scheduled runs (runjobs.go).
+	// Lazily allocated by runs() so test factories that build Server{}
+	// directly keep working.
+	runJobs   *runJobs
+	runJobsMu sync.Mutex
 }
 
 // DvScanState is the atomic snapshot the progress endpoint returns.

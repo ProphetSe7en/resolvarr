@@ -256,6 +256,7 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 	s.dvScanMu.Lock()
 	st.Total = total
 	s.dvScanMu.Unlock()
+	reportRunTotal(ctx, total)
 
 	for _, item := range items {
 		// Cancel check — if the user clicked Cancel, the dvScanMu-stored
@@ -325,7 +326,9 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 		// the progress endpoint reads the same struct under-lock.
 		s.dvScanMu.Lock()
 		st.CurrentTitle = item.Title
+		processed := st.Processed
 		s.dvScanMu.Unlock()
+		reportRunItem(ctx, processed, item.Title)
 
 		// File-identity resolution comes BEFORE the cache lookup
 		// (v2 cache key = movieFileId + size + mtime; need mtime).

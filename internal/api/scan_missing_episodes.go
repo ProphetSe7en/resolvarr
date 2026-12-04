@@ -314,6 +314,7 @@ func (s *Server) runMissingEpisodesPreview(
 	results := make([]result, len(tasks))
 	sem := make(chan struct{}, missingEpisodesWorkerCount)
 	var wg sync.WaitGroup
+	reportRunTotal(ctx, len(tasks))
 	for i := range tasks {
 		select {
 		case sem <- struct{}{}:
@@ -329,6 +330,7 @@ func (s *Server) runMissingEpisodesPreview(
 			defer c()
 			eps, err := client.ListEpisodesForSeries(subCtx, tasks[i].series.ID)
 			results[i] = result{episodes: eps, err: err}
+			reportRunStep(ctx, tasks[i].series.Title)
 		}(i)
 	}
 	wg.Wait()
