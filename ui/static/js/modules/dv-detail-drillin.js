@@ -25,7 +25,7 @@ function appDvDetailDrillin() {
     // those rows produce no decisions and aren't useful here.
     qfaDetailDvStatusCounts() {
       const r = this.qfaDetailDv;
-      const out = { cached: 0, extracted: 0, failed: 0, 'tools-missing': 0, skipped: 0 };
+      const out = { cached: 0, extracted: 0, failed: 0, 'tools-missing': 0, skipped: 0, 'no-mediainfo': 0 };
       if (!r || !Array.isArray(r.items)) return out;
       for (const it of r.items) {
         const s = (it.dvStatus || '').toLowerCase();
@@ -126,7 +126,9 @@ function appDvDetailDrillin() {
         case 'tools-missing':
           return 'ffmpeg or dovi_tool not on PATH. Tools ship baked into the image; if you see this status the image build is broken — check docker logs and report the issue.';
         case 'skipped':
-          return 'Not a Dolby Vision file (Radarr mediaInfo says so) — DV detail does not run.';
+          return 'Not a Dolby Vision file, according to Radarr. No extraction runs: the file gets the no-dv tag if that value is selected, and DV detail tags left from an earlier file are removed.';
+        case 'no-mediainfo':
+          return 'Radarr has not analysed this file yet (no mediaInfo), so it is unknown whether it is Dolby Vision. Its tags are left as they are.';
         case 'no-dv':
           return 'Not a Dolby Vision file — skipped before extraction.';
         default:

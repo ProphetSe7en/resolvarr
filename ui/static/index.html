@@ -2325,7 +2325,7 @@
                 <button class="btn btn-sm" :class="!qfaDetailDvStatusFilter ? 'btn-primary' : ''" @click="qfaDetailDvStatusFilter = null">
                   All
                 </button>
-                <template x-for="s in ['cached','extracted','failed','tools-missing','skipped']" :key="'dvst-'+s">
+                <template x-for="s in ['cached','extracted','failed','tools-missing','skipped','no-mediainfo']" :key="'dvst-'+s">
                   <template x-if="qfaDetailDvStatusCounts()[s] > 0">
                     <button class="btn btn-sm" :class="qfaDetailDvStatusFilter === s ? 'btn-primary' : ''"
                             :title="dvStatusExplain(s)"
@@ -2349,7 +2349,8 @@
                 <div style="margin-bottom:4px"><span style="color:var(--accent-sky);font-weight:600">extracted</span> — Freshly extracted from the file via <code>ffmpeg</code> + <code>dovi_tool</code> during this scan, then written to the cache for next time.</div>
                 <div style="margin-bottom:4px"><span style="color:var(--accent-red);font-weight:600">failed</span> — Extraction tried but failed (file unreachable, RPU corrupt, ffmpeg/dovi_tool error). Open the row for the per-file error.</div>
                 <div style="margin-bottom:4px"><span style="color:var(--accent-orange);font-weight:600">tools-missing</span> — <code>ffmpeg</code> or <code>dovi_tool</code> not on PATH. Tools ship baked into the image; if you see this status the image build is broken. Check <code>docker logs</code> and report the issue.</div>
-                <div><span style="color:var(--text-secondary);font-weight:600">skipped</span> — Radarr's mediaInfo doesn't flag the file as Dolby Vision, so DV detail doesn't run.</div>
+                <div><span style="color:var(--text-secondary);font-weight:600">skipped</span>: Radarr's mediaInfo doesn't flag the file as Dolby Vision, so no extraction runs. The file gets no-dv if that value is selected, and DV detail tags left from an earlier file are removed.</div>
+                <div><span style="color:var(--text-secondary);font-weight:600">no-mediainfo</span>: Radarr hasn't analysed the file yet, so it's unknown whether it's Dolby Vision. Its tags are left as they are.</div>
               </div>
             </div>
 
@@ -2975,7 +2976,7 @@
                 <li><strong>Profile 8 type (opt-in)</strong>: <code>dvprofile8-1</code> (8.1, HDR10 base layer) and <code>dvprofile8-4</code> (8.4, HLG base layer). Off unless you tick them; <code>dvprofile8</code> is tagged either way.</li>
                 <li><strong>Layer</strong> — <code>fel</code> (Full Enhancement Layer) / <code>mel</code> (Minimal Enhancement Layer)</li>
                 <li><strong>CM version</strong> — <code>cm2</code> / <code>cm4</code> (the metadata generation embedded in the RPU)</li>
-                <li><strong>No-DV fallback</strong> — <code>no-dv</code> when Radarr's mediaInfo flagged the file as DV but extraction couldn't confirm it (no RPU found, or the extraction errored). Lets you write custom formats that prefer files with confirmed DV (real <code>dv</code> + profile/layer tags) over files that <em>claim</em> DV but can't be verified. Untick this in the per-value list if you only want positive detections.</li>
+                <li><strong>No-DV</strong>: <code>no-dv</code> on every file without confirmed Dolby Vision. That is a file Radarr doesn't report as DV, and a file Radarr flags as DV where extraction couldn't confirm it (no RPU found, or the extraction errored). Lets you write custom formats that prefer files with confirmed DV (profile/layer tags) over the rest. Untick it in the per-value list if you only want positive detections.</li>
               </ul>
             </div>
             <div class="help-section">
