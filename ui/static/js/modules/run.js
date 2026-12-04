@@ -24,7 +24,7 @@ function appRunModule() {
     // those stay in the callers. Throws Error("<action>: ...") on a non-ok
     // response. `options` carries the per-action fields the caller resolved
     // (from rule state for the chain, page state for standalone).
-    async runAction({ instanceId, action, mode, overlay, options }) {
+    async runAction({ instanceId, action, mode, overlay, options, chain }) {
       const o = options || {};
       const body = {
         instanceId,
@@ -61,7 +61,7 @@ function appRunModule() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
-      });
+      }, { chain: !!chain });
       if (!res.ok) {
         const d = await res.json().catch(() => ({}));
         throw new Error(`${action}: ${d.error || 'HTTP ' + res.status}`);

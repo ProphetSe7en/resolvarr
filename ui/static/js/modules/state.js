@@ -853,7 +853,6 @@ function appState() {
     // status should always be installed=true; the "Tools unreachable"
     // UI branch is defensive against a broken image build.
     dvTools: { installed: false },
-    _dvScanPollHandle: null,
 
     // Adhoc-scan history viewer (under the History tab). Populated by
     // /api/scan/history; rule + schedule runs live in their own per-card

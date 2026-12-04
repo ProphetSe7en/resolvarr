@@ -391,12 +391,9 @@ function appQbitSeBacklog() {
         (this.instances.find(i => i.type === primaryType && i.id !== r.instanceId) || {}).id;
 
       // Single fetch helper — phases call this once for primary, and
-      // extratags optionally a second time for secondary. The dvdetail
-      // phase is the only slow one (per-file ffmpeg+dovi_tool extract);
-      // we start the global progress poll around it so the floating
-      // DV-scan banner surfaces during chain runs the same way it does
-      // for standalone DV scans. Backend's dvScanMu enforces single
-      // in-flight, so the poll never races with another scan.
+      // extratags optionally a second time for secondary. Every chain
+      // step runs as a chain run, so the chain's Cancel stops it and
+      // its progress shows in the shared runs panel.
       const fetchPhase = async (phase, instanceId) => {
         // Resolve the per-action fields from the rule's options; runAction
         // builds + POSTs the body uniformly (one request shape for chain +
@@ -423,7 +420,7 @@ function appQbitSeBacklog() {
           // Per-rule cache bypass — wizard "Skip DV cache on every fire".
           opts.bypassDvCache = !!r.options.bypassDvCache;
         }
-        return await this.runAction({ instanceId, action: phase, mode: runMode, overlay, options: opts });
+        return await this.runAction({ instanceId, action: phase, mode: runMode, overlay, options: opts, chain: true });
       };
 
       // Cancel-mid-chain check: only applies in the wizard flow, where
@@ -569,7 +566,7 @@ function appQbitSeBacklog() {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(previewBody),
-            });
+            }, { chain: true });
             if (!previewRes.ok) {
               const d = await previewRes.json().catch(() => ({}));
               throw new Error(`missingepisodes: ${d.error || 'HTTP ' + previewRes.status}`);
@@ -654,7 +651,7 @@ function appQbitSeBacklog() {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ arrInstanceId: r.instanceId, runMode: runMode, plexLabelSync }),
-            });
+            }, { chain: true });
             if (!res.ok) {
               const d = await res.json().catch(() => ({}));
               throw new Error(`plexsync: ${d.error || 'HTTP ' + res.status}`);
@@ -683,7 +680,7 @@ function appQbitSeBacklog() {
                 includeEnded: !!tc.includeEnded,
                 includeSpecials: !!tc.includeSpecials,
               }),
-            });
+            }, { chain: true });
             if (!pr.ok) {
               const d = await pr.json().catch(() => ({}));
               throw new Error(`tbarefresh: ${d.error || 'HTTP ' + pr.status}`);
@@ -727,7 +724,7 @@ function appQbitSeBacklog() {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ qbitSe: r.qbitSe }),
-            });
+            }, { chain: true });
             if (!res.ok) {
               const d = await res.json().catch(() => ({}));
               throw new Error(`qbitsetag: ${d.error || 'HTTP ' + res.status}`);

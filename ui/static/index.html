@@ -864,11 +864,10 @@
         </template>
         <!-- Cancel chain — visible while a wizard / Apply-after-preview
              run is in flight. Wires through cancelRunningChain which
-             both flips the chain-cancel flag (skips later phases) AND
-             fires backend DV cancel when the slow phase is the
-             current one. -->
+             flips the chain-cancel flag (skips later phases) AND
+             cancels the step running on the server. -->
         <template x-if="ruleEditor.busy">
-          <button class="btn btn-sm btn-danger" @click="cancelRunningChain()" title="Stop the chain — current phase will finish; later phases skip">Cancel</button>
+          <button class="btn btn-sm btn-danger" @click="cancelRunningChain()" title="Stop the chain now. Steps already done stay done.">Cancel</button>
         </template>
         <button class="btn btn-sm" @click="dismissQuickFixResults()" :disabled="ruleEditor.busy">Dismiss</button>
       </div>

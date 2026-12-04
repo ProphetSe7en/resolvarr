@@ -25,8 +25,9 @@ function appRunsModule() {
     _runsPollTimer: null,
     _runsCancelling: {},
     _runsFinished: {},
-    // Runs this tab started and is waiting for; chain: started by a
-    // Quick fix-all / rule chain, so the chain's Cancel stops them.
+    // Runs this tab started and is waiting for; chain: started as a
+    // step of a Quick fix-all / rule chain (the caller says so), so the
+    // chain's Cancel stops them.
     _myRuns: {},
 
     async loadActionRegistry() {
@@ -68,7 +69,8 @@ function appRunsModule() {
       return d ? d.id : null;
     },
 
-    async runFetch(path, opts) {
+    // meta.chain marks a step of a Quick fix-all / rule chain.
+    async runFetch(path, opts, meta) {
       opts = opts || {};
       let body = {};
       try { body = opts.body ? JSON.parse(opts.body) : {}; } catch (e) { body = null; }
@@ -84,7 +86,7 @@ function appRunsModule() {
       if (start.status === 404) return this.apiFetch(path, opts); // older backend
       if (!start.ok) return start; // 400 / 429: the caller shows the error
       const run = await start.json();
-      const chain = !!(this.ruleEditor && this.ruleEditor.busy);
+      const chain = !!(meta && meta.chain);
       this._myRuns[run.id] = { chain };
       this._trackRun(run);
       if (chain && this.chainCancelRequested) this.cancelRun(run.id);
@@ -94,7 +96,11 @@ function appRunsModule() {
       } finally {
         delete this._myRuns[run.id];
       }
-      const res = this._runResponse(done);
+      // Only a standalone DV run may hand back what it finished before a
+      // cancel, as the DV scan always did. Everywhere else a cancelled
+      // run is an error: callers act on their result (Missing episodes
+      // tags and untags from it) and must never act on a partial one.
+      const res = this._runResponse(done, action === 'dvdetail' && !chain);
       if (res.cancelled && res.ok && !chain) {
         this.showToast('Cancelled. Showing what was done before it stopped.', 'info');
       }
@@ -138,13 +144,13 @@ function appRunsModule() {
 
     // _runResponse turns a finished run into what fetch would have given
     // the caller of the blocking endpoint.
-    _runResponse(v) {
+    _runResponse(v, allowPartial) {
       let status = v.status || (v.state === 'done' ? 200 : 500);
       let data = v.result;
       if (v.state === 'cancelled') {
         // A run stopped part-way may still have written what it did
         // (DV detail returns the files it finished): show that.
-        if (!(data && v.status >= 200 && v.status < 300)) {
+        if (!(allowPartial && data && v.status >= 200 && v.status < 300)) {
           status = 499;
           data = { error: 'Cancelled' };
         }
