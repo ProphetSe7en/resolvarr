@@ -77,6 +77,125 @@ function appQbitCategoryFix() {
       return '';
     },
 
+    // ---- Stuck downloads wizard step (editingRule.stuckReconcile.targets) ----
+
+    stuckReconcileTargets() {
+      const sr = this.editingRule && this.editingRule.stuckReconcile;
+      if (!sr) return [];
+      if (!Array.isArray(sr.targets)) sr.targets = [];
+      return sr.targets;
+    },
+
+    stuckReconcileAddTarget() {
+      const sr = this.editingRule && this.editingRule.stuckReconcile;
+      if (!sr) return;
+      if (!Array.isArray(sr.targets)) sr.targets = [];
+      if (sr.targets.length >= 12) return; // mirrors backend maxStuckReconcileTargets
+      // One row per client: nothing to add once every client is used.
+      const next = this.stuckReconcileNextUnusedQbit();
+      if (!next) return;
+      sr.targets.push({ qbitInstanceId: next, postCategory: this.stuckReconcileArrCategoryFor(next) });
+    },
+
+    // The Arr's post-import category for the given qBit instance, or ''.
+    // Arr download clients and resolvarr qBit instances often reach qBit
+    // by different addresses (proxy, VPN container), so they're matched
+    // by name; with a single enabled qBit client in the Arr, that one is
+    // used. No match = '' (the user types it).
+    stuckReconcileArrCategoryFor(qbitInstanceId) {
+      const clients = (this.stuckReconcileArrClients || []).filter(c => c.enable);
+      if (!qbitInstanceId || clients.length === 0) return '';
+      const q = (this.qbitInstances || []).find(x => x.id === qbitInstanceId);
+      const name = ((q && q.name) || '').trim().toLowerCase();
+      const byName = name && clients.find(c => (c.name || '').trim().toLowerCase() === name);
+      if (byName) return (byName.qbitPostCat || '').trim();
+      if (clients.length === 1) return (clients[0].qbitPostCat || '').trim();
+      return '';
+    },
+
+    // Picking another client in a row: fill in that client's category.
+    stuckReconcileSetTargetQbit(t, qbitInstanceId) {
+      t.qbitInstanceId = qbitInstanceId;
+      t.postCategory = this.stuckReconcileArrCategoryFor(qbitInstanceId);
+    },
+
+    stuckReconcileRemoveTarget(idx) {
+      const sr = this.editingRule && this.editingRule.stuckReconcile;
+      if (!sr || !Array.isArray(sr.targets)) return;
+      sr.targets.splice(idx, 1);
+      // Keep one blank row so the form never looks optional.
+      if (sr.targets.length === 0) {
+        sr.targets.push({ qbitInstanceId: '', postCategory: '' });
+      }
+    },
+
+    // First qBit instance no row uses yet.
+    stuckReconcileNextUnusedQbit() {
+      const used = new Set(this.stuckReconcileTargets().map(t => t.qbitInstanceId).filter(Boolean));
+      const free = (this.qbitInstances || []).find(q => !used.has(q.id));
+      return free ? free.id : '';
+    },
+
+    // Pre-selects the first row's client (the Arr's default or the only
+    // one) and loads the category hint.
+    async stuckReconcileSeedStep() {
+      const r = this.editingRule;
+      const sr = r && r.stuckReconcile;
+      if (!sr) return;
+      if (!Array.isArray(sr.targets) || sr.targets.length === 0) {
+        sr.targets = [{ qbitInstanceId: '', postCategory: '' }];
+      }
+      const first = sr.targets[0];
+      if (!first.qbitInstanceId) {
+        first.qbitInstanceId = this.defaultQbitForArr(r.instanceId)
+          || ((this.qbitInstances || []).length === 1 ? this.qbitInstances[0].id : '');
+      }
+      // Fill empty category fields with the Arr's own post-import
+      // category for each row's client (see stuckReconcileArrCategoryFor).
+      // A category the user already set is never overwritten.
+      this.stuckReconcileArrClients = [];
+      if (!r.instanceId) return;
+      try {
+        const res = await this.apiFetch('/api/instances/' + encodeURIComponent(r.instanceId) + '/download-clients');
+        if (!res.ok) return;
+        const d = await res.json();
+        if (this.editingRule !== r) return; // left the editor meanwhile
+        this.stuckReconcileArrClients = (Array.isArray(d) ? d : [])
+          .filter(c => (c.implementation || '').toLowerCase().includes('qbittorrent'));
+        for (const t of sr.targets) {
+          if (t.qbitInstanceId && !(t.postCategory || '').trim()) {
+            t.postCategory = this.stuckReconcileArrCategoryFor(t.qbitInstanceId);
+          }
+        }
+      } catch (e) { /* best effort: the user can still type the category */ }
+    },
+
+    // Inline warning for the step; non-empty also blocks Next.
+    stuckReconcileWarning() {
+      const sr = this.editingRule && this.editingRule.stuckReconcile;
+      if (!sr) return '';
+      if ((this.qbitInstances || []).length === 0) {
+        return 'Add a qBittorrent instance under Settings first — this action moves downloads inside qBittorrent.';
+      }
+      const rows = (sr.targets || []).filter(t => (t.qbitInstanceId || '').trim() || (t.postCategory || '').trim());
+      if (rows.length === 0) return 'Pick at least one download client and the category redundant downloads should move to.';
+      const seen = new Set();
+      for (let i = 0; i < rows.length; i++) {
+        const t = rows[i];
+        if (!(t.qbitInstanceId || '').trim()) return 'Row ' + (i + 1) + ': pick a download client.';
+        if (seen.has(t.qbitInstanceId)) return 'The same download client is listed twice — one target category per client.';
+        seen.add(t.qbitInstanceId);
+        if (!(t.postCategory || '').trim()) return 'Row ' + (i + 1) + ': enter the category redundant downloads should move to.';
+      }
+      // Same range the backend enforces. Empty = default (60).
+      const d = sr.deferSeconds;
+      if (d !== '' && d != null && d !== 0) {
+        const n = Number(d);
+        if (!Number.isInteger(n) || n < 5 || n > 600) return 'Delay must be between 5 and 600 seconds (or empty for the default 60).';
+      }
+      return '';
+    },
+
     // True when none of the three classifier rules (Episode / Season /
     // Unmatched) is enabled — backend would reject save with "must
     // enable at least one of episodeEnabled / seasonEnabled /

@@ -46,6 +46,8 @@ function appReconcile() {
       if (id !== this.reconcileLastInstanceId) {
         this.reconcilePostCategory = '';
         this.reconcilePreCategory = '';
+        // Extra clients belong to the previous Arr's run; clear them.
+        this.reconcileExtraTargets = [];
         // Prefer the qBit instance locked to this Arr; else fall through
         // to the single-instance auto-pick below.
         this.reconcileQbitInstanceId = this.defaultQbitForArr(id) || '';
@@ -77,8 +79,8 @@ function appReconcile() {
       if (!id) { this.reconcileWizard.error = 'Pick an instance'; return; }
       const mode = this.reconcileWizard.mode;
       if (mode === 'apply') {
-        if (!this.reconcileQbitInstanceId) { this.reconcileWizard.error = 'Pick the qBittorrent instance'; return; }
-        if (!this.reconcilePostCategory.trim()) { this.reconcileWizard.error = 'Enter the target category'; return; }
+        const terr = this.reconcileTargetsError();
+        if (terr) { this.reconcileWizard.error = terr; return; }
       }
       this.reconcileWizard.busy = true;
       this.reconcileWizard.error = '';
@@ -88,6 +90,8 @@ function appReconcile() {
         if (mode === 'apply') {
           body.reconcileQbitInstanceId = this.reconcileQbitInstanceId;
           body.reconcilePostCategory = this.reconcilePostCategory.trim();
+          // All configured clients: one queue mixes downloads from each.
+          body.reconcileTargets = this.reconcileTargetsPayload();
           // empty reconcileApplyItems → backend acts on ALL redundant
         }
         const resp = await this.apiFetch('/api/scan/run', {
@@ -105,12 +109,8 @@ function appReconcile() {
         this.reconcileInstanceId = id;
         if (this.reconcileResults.reconcilePreCategory) this.reconcilePreCategory = this.reconcileResults.reconcilePreCategory;
         if (!this.reconcilePostCategory.trim() && this.reconcileResults.reconcilePostCategory) this.reconcilePostCategory = this.reconcileResults.reconcilePostCategory;
-        // Default-select redundant rows for the result panel's per-row Apply.
-        const sel = {};
-        for (const it of (this.reconcileResults.reconcile || [])) {
-          if (it.status === 'redundant') sel[it.downloadId] = true;
-        }
-        this.reconcileApplySelected = sel;
+        // Default-select redundant downloads for the result panel's per-row Apply.
+        this.reconcileApplySelected = this.reconcileDefaultSelection(this.reconcileResults.reconcile);
         if (mode === 'apply') {
           const n = (this.reconcileResults.totals && this.reconcileResults.totals.reconcileRecategorised) || 0;
           this.showToast('Recategorised ' + n + ' download' + (n === 1 ? '' : 's'), 'success');
@@ -121,6 +121,83 @@ function appReconcile() {
       } finally {
         this.reconcileWizard.busy = false;
       }
+    },
+
+    // ---- Run reconcile modal: extra download clients (rows 2..N) ----
+
+    reconcileAddExtraTarget() {
+      if (!Array.isArray(this.reconcileExtraTargets)) this.reconcileExtraTargets = [];
+      const used = new Set([this.reconcileQbitInstanceId, ...this.reconcileExtraTargets.map(t => t.qbitInstanceId)].filter(Boolean));
+      const free = (this.qbitInstances || []).find(q => !used.has(q.id));
+      // One row per client; no free client, no new row.
+      if (!free) return;
+      this.reconcileExtraTargets.push({ qbitInstanceId: free.id, postCategory: '' });
+    },
+
+    reconcileRemoveExtraTarget(idx) {
+      if (!Array.isArray(this.reconcileExtraTargets)) return;
+      this.reconcileExtraTargets.splice(idx, 1);
+    },
+
+    // At most one row per qBit instance (and 12).
+    reconcileCanAddExtraTarget() {
+      const rows = 1 + (this.reconcileExtraTargets || []).length;
+      return rows < (this.qbitInstances || []).length && rows < 12;
+    },
+
+    // reconcileTargets payload: the main pair plus filled-in extra rows.
+    reconcileTargetsPayload() {
+      const out = [];
+      if (this.reconcileQbitInstanceId && this.reconcilePostCategory.trim()) {
+        out.push({ qbitInstanceId: this.reconcileQbitInstanceId, postCategory: this.reconcilePostCategory.trim() });
+      }
+      for (const t of (this.reconcileExtraTargets || [])) {
+        const id = (t.qbitInstanceId || '').trim();
+        const cat = (t.postCategory || '').trim();
+        if (id && cat) out.push({ qbitInstanceId: id, postCategory: cat });
+      }
+      return out;
+    },
+
+    // Shared by Run-apply and Apply selected; '' when valid.
+    reconcileTargetsError() {
+      if (!this.reconcileQbitInstanceId) return 'Pick the qBittorrent instance';
+      if (!this.reconcilePostCategory.trim()) return 'Enter the target category';
+      const seen = new Set([this.reconcileQbitInstanceId]);
+      for (const t of (this.reconcileExtraTargets || [])) {
+        const id = (t.qbitInstanceId || '').trim();
+        const cat = (t.postCategory || '').trim();
+        if (!id && !cat) continue;
+        if (!id) return 'Pick a download client for every extra row (or remove it)';
+        if (!cat) return 'Enter a target category for every extra download client';
+        if (seen.has(id)) return 'The same download client is listed twice — one target category per client';
+        seen.add(id);
+      }
+      return '';
+    },
+
+    // Display name for a qBit instance id.
+    qbitInstanceName(id) {
+      const q = (this.qbitInstances || []).find(x => x.id === id);
+      return q ? q.name : '';
+    },
+
+    // Pre-tick exactly what the automatic paths would move. The backend
+    // decides (autoMoveHold empty = would move) so the rule lives in one
+    // place; a download is pre-ticked only when every row of it is clear.
+    // The user can still tick the others.
+    reconcileDefaultSelection(rows) {
+      const allRedundant = {};
+      for (const it of (rows || [])) {
+        if (!it.downloadId) continue;
+        const ok = it.status === 'redundant' && !it.autoMoveHold;
+        allRedundant[it.downloadId] = (allRedundant[it.downloadId] ?? true) && ok;
+      }
+      const sel = {};
+      for (const [id, ok] of Object.entries(allRedundant)) {
+        if (ok) sel[id] = true;
+      }
+      return sel;
     },
 
     reconcileRedundantRows() {
@@ -137,8 +214,8 @@ function appReconcile() {
 
     async applyReconcile() {
       if (!this.reconcileResults) return;
-      if (!this.reconcileQbitInstanceId) { this.showToast('Re-run the scan and pick a qBittorrent instance', 'error'); return; }
-      if (!this.reconcilePostCategory.trim()) { this.showToast('Re-run the scan and set a target category', 'error'); return; }
+      const terr = this.reconcileTargetsError();
+      if (terr) { this.showToast(terr + ' — set it in Run reconcile', 'error'); return; }
       const ids = Object.keys(this.reconcileApplySelected).filter(k => !!this.reconcileApplySelected[k]);
       if (ids.length === 0) { this.showToast('Select at least one redundant download', 'error'); return; }
       this.reconcileApplying = true;
@@ -153,6 +230,7 @@ function appReconcile() {
             mode: 'apply',
             reconcileQbitInstanceId: this.reconcileQbitInstanceId,
             reconcilePostCategory: this.reconcilePostCategory.trim(),
+            reconcileTargets: this.reconcileTargetsPayload(),
             reconcileApplyItems: ids,
           }),
         });
@@ -166,11 +244,7 @@ function appReconcile() {
         this.reconcileResults = await resp.json();
         const n = (this.reconcileResults.totals && this.reconcileResults.totals.reconcileRecategorised) || 0;
         this.showToast('Recategorised ' + n + ' download' + (n === 1 ? '' : 's'), 'success');
-        const sel = {};
-        for (const it of (this.reconcileResults.reconcile || [])) {
-          if (it.status === 'redundant') sel[it.downloadId] = true;
-        }
-        this.reconcileApplySelected = sel;
+        this.reconcileApplySelected = this.reconcileDefaultSelection(this.reconcileResults.reconcile);
       } catch (e) {
         this.reconcileError = e.message || 'Reconcile apply failed';
         this.showToast(this.reconcileError, 'error');

@@ -81,6 +81,8 @@ var canonicalFunctionOrder = []core.WebhookFunction{
 	// putting it at the tail keeps the chain easy to reason about
 	// ("everything else happens first; then we reconcile qBit").
 	core.WebhookFnQbitCategoryFix,
+	// Stuck downloads last: it reads the queue the import just changed.
+	core.WebhookFnStuckReconcile,
 }
 
 // functionResult is one (rule × function) outcome. Aggregated into the
@@ -117,10 +119,13 @@ var canonicalFunctionOrder = []core.WebhookFunction{
 type functionResult struct {
 	Function core.WebhookFunction
 	OK       bool
-	Changed  bool
-	Summary  string
-	Err      error
-	Detail   any
+	// ItemErrors: the function ran (OK) but some items failed. The run
+	// is then "partial", as WebhookRuleRun documents.
+	ItemErrors bool
+	Changed    bool
+	Summary    string
+	Err        error
+	Detail     any
 }
 
 // pendingRuleRun pairs a fired rule with its run summary for the batched
@@ -323,6 +328,22 @@ func (s *Server) executeWebhookRule(
 			})
 			continue
 		}
+		// Deferred too: the losing download must first settle into its
+		// stuck state.
+		if fn == core.WebhookFnStuckReconcile {
+			queued := s.scheduleDeferredStuckReconcile(rule, inst, env, body)
+			summary := "already scheduled for this item by an earlier event in the same batch — one sweep covers them all"
+			if queued {
+				secs := int(stuckReconcileDeferDelay(rule) / time.Second)
+				summary = fmt.Sprintf("scheduled, sweeps this item's stuck downloads in the background ~%ds after import so it does not delay Sonarr/Radarr", secs)
+			}
+			results = append(results, functionResult{
+				Function: core.WebhookFnStuckReconcile,
+				OK:       true,
+				Summary:  summary,
+			})
+			continue
+		}
 		// Fetch tag-details on first auto-tag function we see.
 		// Cached per-instance keyed by inst.ID — different webhook
 		// rules on the same Arr share one lookup. Errors are stored
@@ -515,6 +536,9 @@ func (s *Server) dispatchWebhookFunction(
 		// qBit (category swap). Doesn't read or write Arr tags — no
 		// requireTagDetails gate.
 		return s.dispatchQbitCategoryFix(ctx, rule, cfg, env, body)
+	case core.WebhookFnStuckReconcile:
+		// Normally deferred by executeWebhookRule; no tag details needed.
+		return s.dispatchStuckReconcile(ctx, rule, cfg, env, body)
 	case core.WebhookFnPlexLabelSync:
 		// Plex label sync reads the Arr item's current tag set
 		// (post-Tag-functions on this same rule) and propagates
@@ -582,11 +606,12 @@ func (s *Server) tagDetailsFor(
 //   - "error"   every function failed
 func buildWebhookRuleRun(env *connectEventEnvelope, body []byte, started time.Time, results []functionResult) core.WebhookRuleRun {
 	var okCount, errCount int
-	changed := false
+	changed, itemErrors := false, false
 	parts := make([]string, 0, len(results))
 	for _, r := range results {
 		if r.OK {
 			okCount++
+			itemErrors = itemErrors || r.ItemErrors
 		} else {
 			errCount++
 		}
@@ -619,7 +644,7 @@ func buildWebhookRuleRun(env *connectEventEnvelope, body []byte, started time.Ti
 	switch {
 	case okCount == 0 && errCount > 0:
 		status = "error"
-	case errCount > 0:
+	case errCount > 0, itemErrors:
 		status = "partial"
 	}
 	title, ctxStr := summariseEvent(env)

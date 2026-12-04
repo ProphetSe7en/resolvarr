@@ -85,11 +85,14 @@ function appScheduleCronSave() {
       // change just filters combinedModes to substeps the new type
       // supports (Sonarr → only 'recover' today). Sonarr selection
       // with no 'recover' tick auto-seeds it so the rule has a phase.
-      r.mode = 'combined';
-      const supportedSubs = this.ruleCombinedSubstepsForInstance().map(s => s.value);
-      r.options.combinedModes = (r.options.combinedModes || []).filter(m => supportedSubs.includes(m));
-      if (this.ruleEditorInstanceType() === 'sonarr' && r.options.combinedModes.length === 0) {
-        r.options.combinedModes = ['recover'];
+      // reconcile is standalone: keep it, and don't seed combined steps.
+      if (r.mode !== 'reconcile') {
+        r.mode = 'combined';
+        const supportedSubs = this.ruleCombinedSubstepsForInstance().map(s => s.value);
+        r.options.combinedModes = (r.options.combinedModes || []).filter(m => supportedSubs.includes(m));
+        if (this.ruleEditorInstanceType() === 'sonarr' && r.options.combinedModes.length === 0) {
+          r.options.combinedModes = ['recover'];
+        }
       }
       // qBit Category Fix: the picked Arr-side download-client ID + the
       // pre/post category snapshots are scoped to the OLD instance's
@@ -256,6 +259,8 @@ function appScheduleCronSave() {
       if (this.ruleAffectsPlexSync() && r.plexSync) body.plexSync = JSON.parse(JSON.stringify(r.plexSync));
       // TBA refresh — Sonarr-only file-rename phase, config in Review.
       if (this.ruleAffectsTbaRefresh() && r.tbaRefresh) body.tbaRefresh = JSON.parse(JSON.stringify(r.tbaRefresh));
+      // No wizard step for reconcile yet: send the saved snapshot back.
+      if (r.mode === 'reconcile' && r.reconcile) body.reconcile = JSON.parse(JSON.stringify(r.reconcile));
       this.ruleEditor.busy = true;
       try {
         const url = r.id ? `/api/schedules/${r.id}` : '/api/schedules';
@@ -314,6 +319,7 @@ function appScheduleCronSave() {
       if (o.fnGrabRename)       fnList.push('grabRename');
       if (o.fnQbitSeTag)        fnList.push('qbitSeTag');
       if (o.fnQbitCategoryFix)  fnList.push('qbitCategoryFix');
+      if (o.fnStuckReconcile)   fnList.push('stuckReconcile');
       if (o.fnPlexLabelSync)    fnList.push('plexLabelSync');
       const body = {
         name: r.name.trim(),
@@ -384,6 +390,16 @@ function appScheduleCronSave() {
       if (o.fnQbitCategoryFix && r.qbitCategoryFix) {
         body.qbitCategoryFix = JSON.parse(JSON.stringify(r.qbitCategoryFix));
       }
+      if (o.fnStuckReconcile && r.stuckReconcile) {
+        const srErr = this.stuckReconcileWarning();
+        if (srErr) { this.ruleEditor.error = srErr; return; }
+        const sr = JSON.parse(JSON.stringify(r.stuckReconcile));
+        // Drop blank rows.
+        sr.targets = (sr.targets || []).filter(t => (t.qbitInstanceId || '').trim() || (t.postCategory || '').trim());
+        // A cleared number input is ''; send 0 (= default) instead.
+        sr.deferSeconds = Number.isFinite(Number(sr.deferSeconds)) && sr.deferSeconds !== '' ? Math.trunc(Number(sr.deferSeconds)) : 0;
+        body.stuckReconcile = sr;
+      }
       if (o.fnPlexLabelSync && r.plexLabelSync) {
         // Drop empty labelDisplay map for clean JSON over the wire —
         // backend tolerates either shape but tidy is better.
@@ -439,8 +455,12 @@ function appScheduleCronSave() {
     // toggled on in Sonarr/Radarr. Derived from the enabled rules'
     // functions + per-bucket strip-on-delete opt-ins:
     //   tagReleaseGroups / discover / tagAudio / tagVideo / tagDvDetail
-    //     / recover / syncToSecondary  → On Import + On Upgrade
+    //     / recover / syncToSecondary / qbitCategoryFix / stuckReconcile
+    //     / plexLabelSync  → On Import + On Upgrade
     //     (Sonarr: On Download — download/import + upgrade)
+    //   plexLabelSync  → also On Movie/Episode File Delete (+ the
+    //     ForUpgrade variant) so Plex labels drop when the file
+    //     backing them is removed
     //   tagReleaseGroups (Radarr only)  → also On Movie File Delete +
     //     OnMovieFileDeleteForUpgrade (auto-strip Tag-RG flow)
     //   any audio/video/DV bucket with stripOnFileDelete=true → matching
@@ -451,8 +471,10 @@ function appScheduleCronSave() {
     // hunting for a checkbox that doesn't exist.
     webhookEventsForFunctions(fnSet, isSonarr, opts = {}) {
       const events = new Set();
+      // Keep in sync with core.EventsForFunction (Download events).
       const importLike = ['tagReleaseGroups', 'discover', 'tagAudio', 'tagVideo',
-                          'tagDvDetail', 'recover', 'syncToSecondary'];
+                          'tagDvDetail', 'recover', 'syncToSecondary', 'qbitCategoryFix',
+                          'stuckReconcile', 'plexLabelSync'];
       if (importLike.some(f => fnSet.has(f))) {
         events.add('On File Import');
         events.add('On File Upgrade');
@@ -467,6 +489,10 @@ function appScheduleCronSave() {
       // file-delete events. Mirror of the server's
       // FiresPerBucketStripOnDelete + ConnectEventsNeeded extension.
       if (opts.bucketStripOnDelete) {
+        events.add(isSonarr ? 'On Episode File Delete' : 'On Movie File Delete');
+      }
+      // Plex label sync also runs on file-delete events.
+      if (fnSet.has('plexLabelSync')) {
         events.add(isSonarr ? 'On Episode File Delete' : 'On Movie File Delete');
       }
       if (fnSet.has('grabRename') || fnSet.has('qbitSeTag')) {
@@ -518,6 +544,9 @@ function appScheduleCronSave() {
       if (o.fnSyncToSecondary)  fnSet.add('syncToSecondary');
       if (o.fnGrabRename)       fnSet.add('grabRename');
       if (o.fnQbitSeTag)        fnSet.add('qbitSeTag');
+      if (o.fnQbitCategoryFix)  fnSet.add('qbitCategoryFix');
+      if (o.fnStuckReconcile)   fnSet.add('stuckReconcile');
+      if (o.fnPlexLabelSync)    fnSet.add('plexLabelSync');
       const inst = (this.instances || []).find(i => i.id === r.instanceId);
       const isSonarr = inst ? inst.type === 'sonarr' : false;
       return this.webhookEventsForFunctions(fnSet, isSonarr, {
@@ -590,6 +619,8 @@ function appScheduleCronSave() {
         if (rule.grabRename)      body.grabRename = rule.grabRename;
         if (rule.qbitSe)          body.qbitSe = rule.qbitSe;
         if (rule.qbitCategoryFix) body.qbitCategoryFix = rule.qbitCategoryFix;
+        // Required while the function is on.
+        if (rule.stuckReconcile)  body.stuckReconcile = rule.stuckReconcile;
         if (rule.plexLabelSync)   body.plexLabelSync = rule.plexLabelSync;
         const r = await this.apiFetch('/api/webhook-rules/' + rule.id, {
           method: 'PUT',
@@ -755,6 +786,7 @@ function appScheduleCronSave() {
         grabRename: 'Grab Rename',
         qbitSeTag: 'qBit S/E tag',
         qbitCategoryFix: 'qBit Category Fix',
+        stuckReconcile: 'Stuck downloads',
         fileDeleteClean: 'File-delete strip',
         autoStripTagRgOnDelete: 'Auto-strip on delete',
       };

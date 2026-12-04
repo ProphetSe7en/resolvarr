@@ -2,6 +2,31 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.79-dev: Stuck downloads can clear themselves, across every download client (2026-12-04)
+
+Contributed by @Kisnov in PR #44.
+
+### Added
+
+- **Clear stuck downloads after import (new webhook function).** When two releases of the same movie or episode are grabbed, the better one imports and the other sits finished in the queue forever. This function checks that movie or series after each import and moves the leftover download to your cleanup category in qBittorrent, but only when the file already on disk scores as good or better. Anything else is left for you on the Stuck downloads page. Nothing is deleted. It runs in the background about a minute after the import, so Sonarr/Radarr aren't held up. To use it, tick it on a webhook rule, list your qBittorrent client(s) with a category each, and enable On File Import and On File Upgrade in Sonarr/Radarr. See [Clearing stuck downloads automatically](docs/how-to.md#clearing-stuck-downloads-automatically).
+- **Several download clients per run.** The Stuck downloads page and the webhook function take a list of qBittorrent clients, each with its own category. Each download is matched to the client that holds it, and the results show which client and category it went to. Usenet downloads in the same queue are left alone.
+
+### Changed
+
+- **Automatic moves are more careful.** When nothing is ticked by hand (the webhook, a schedule, or **Run + move redundant**), a download is not moved if:
+  - it is a season pack that is still the only copy of an episode;
+  - a score it was judged on couldn't be read;
+  - the queue is so long that part of it may be missing;
+  - the same torrent is in more than one download client.
+
+  The Stuck downloads page only pre-ticks the downloads that would be moved automatically, and says why on the others. Downloads you tick yourself are still moved.
+- **Moves are checked against qBittorrent first.** A torrent you already removed is reported as not found instead of moved, and one already in the target category shows as **already in** and isn't counted again.
+- **The category is filled in for you.** On the webhook function, each client's category starts as the post-import category Sonarr/Radarr uses for that client, matched by client name (or the only qBittorrent client Sonarr/Radarr has). You can change it, and a changed category shows what Sonarr/Radarr uses, with a link to switch back.
+
+### Fixed
+
+- **Stuck-download schedules can be saved.** Saving a schedule for this action was rejected. It now saves through the schedules API (the schedule wizard doesn't offer it yet) and keeps its clients and categories when paused, resumed or edited.
+
 ## v0.6.78-dev: Usenet grabs no longer stall Sonarr/Radarr (2026-12-02)
 
 ### Fixed

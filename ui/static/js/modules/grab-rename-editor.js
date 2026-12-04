@@ -114,6 +114,8 @@ function appGrabRenameEditor() {
         grabrename:      'qBit Grab Rename',
         qbitse:          'qBit S/E tag',
         qbitcategoryfix: 'qBit category fix',
+        stuckreconcile:  'Stuck downloads',
+        plexlabelsync:   'Sync to Plex',
         schedule:        'Schedule',
         review:          'Review',
       };
@@ -245,6 +247,11 @@ function appGrabRenameEditor() {
       // the inline warning stay in sync.
       if (step === 'qbitcategoryfix' && this.ruleAffectsQbitCategoryFix()) {
         const w = this.qbitCategoryFixWarning();
+        if (w) return w;
+      }
+      // Stuck downloads: same checks as the backend.
+      if (step === 'stuckreconcile' && this.ruleAffectsStuckReconcile()) {
+        const w = this.stuckReconcileWarning();
         if (w) return w;
       }
       // Plex label sync — backend rejects on missing Plex instance,

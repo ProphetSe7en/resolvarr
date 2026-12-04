@@ -131,7 +131,8 @@ function appCleanupWizard() {
       // 'combined' + combinedModes=['tag']. Save-time persists the
       // new shape; the chain runner / scheduler-runner already accept
       // both shapes via has() → r.mode === m || combinedModes.includes(m).
-      if (copy.mode && copy.mode !== 'combined') {
+      // reconcile stays a standalone mode (not a combined phase).
+      if (copy.mode && copy.mode !== 'combined' && copy.mode !== 'reconcile') {
         const legacyMode = copy.mode;
         copy.mode = 'combined';
         copy.options.combinedModes = copy.options.combinedModes || [];

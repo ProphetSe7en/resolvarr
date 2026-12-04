@@ -1193,6 +1193,7 @@ function appQbitSeBacklog() {
           videoTags: sj.videoTags,
           dvDetail: sj.dvDetail,
           releaseGroupIds: sj.releaseGroupIds,
+          reconcile: sj.reconcile,
         };
         const r = await this.apiFetch(`/api/schedules/${sj.id}`, {
           method: 'PUT',

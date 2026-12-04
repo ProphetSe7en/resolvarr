@@ -73,6 +73,7 @@ function appPlexWizardSteps() {
       // each gated to Sonarr, so ruleAffectsQbitSe implies Sonarr here.
       if (tabId === 'qbitse')     return this.ruleAffectsQbitSe();
       if (tabId === 'qbitcategoryfix') return isWebhook && this.ruleAffectsQbitCategoryFix();
+      if (tabId === 'stuckreconcile')  return isWebhook && this.ruleAffectsStuckReconcile();
       if (tabId === 'plexlabelsync') return isWebhook && this.ruleAffectsPlexLabelSync();
       // Plex sync — dedicated step for schedule + QFA rules (combined
       // phase). Distinct from the webhook-only 'plexlabelsync' step:
@@ -111,7 +112,7 @@ function appPlexWizardSteps() {
       if (o.fnTagReleaseGroups || o.fnDiscover || o.fnTagAudio || o.fnTagVideo
           || o.fnTagDvDetail || o.fnRecover || o.fnSyncToSecondary
           || o.fnGrabRename || o.fnQbitSeTag || o.fnQbitCategoryFix
-          || o.fnPlexLabelSync) {
+          || o.fnStuckReconcile || o.fnPlexLabelSync) {
         return true;
       }
       // Per-bucket strip-on-delete also counts as a rule action — a
@@ -178,6 +179,7 @@ function appPlexWizardSteps() {
           fnGrabRename:       false,
           fnQbitSeTag:        false,
           fnQbitCategoryFix:  false,
+          fnStuckReconcile:   false,
           fnPlexLabelSync:    false,
           // Per-action shared options the schedule editor seeds —
           // mirrored here so the per-step UIs (RG / Filters / Audio /
@@ -307,6 +309,7 @@ function appPlexWizardSteps() {
         fnGrabRename:       false,
         fnQbitSeTag:        false,
         fnQbitCategoryFix:  false,
+        fnStuckReconcile:   false,
         fnPlexLabelSync:    false,
         // Per-action shared options.
         tagSource: '',
@@ -337,6 +340,7 @@ function appPlexWizardSteps() {
       copy.options.fnGrabRename       = fnSet.has('grabRename');
       copy.options.fnQbitSeTag        = fnSet.has('qbitSeTag');
       copy.options.fnQbitCategoryFix  = fnSet.has('qbitCategoryFix');
+      copy.options.fnStuckReconcile   = fnSet.has('stuckReconcile');
       copy.options.fnPlexLabelSync    = fnSet.has('plexLabelSync');
       // Hoist top-level rule fields that the wizard binds via
       // options.*. The save flow re-emits these as top-level keys
@@ -427,6 +431,11 @@ function appPlexWizardSteps() {
           preImportCategorySnapshot: '',
           postImportCategorySnapshot: '',
         },
+        // Stuck downloads: one target row per qBit client; starts with a blank row.
+        stuckReconcile: {
+          targets: [{ qbitInstanceId: '', postCategory: '' }],
+          deferSeconds: 60,
+        },
         // Plex label sync — inline per-rule config. Same field shape
         // as standalone PlexLabelRule's Plex-side bits (instance +
         // libraries + labels + display + targetTypes). Seeded empty;
@@ -504,6 +513,10 @@ function appPlexWizardSteps() {
     ruleAffectsQbitCategoryFix() {
       const o = (this.editingRule && this.editingRule.options) || {};
       return !!o.fnQbitCategoryFix;
+    },
+    ruleAffectsStuckReconcile() {
+      const o = (this.editingRule && this.editingRule.options) || {};
+      return !!o.fnStuckReconcile;
     },
     ruleAffectsPlexLabelSync() {
       const o = (this.editingRule && this.editingRule.options) || {};
