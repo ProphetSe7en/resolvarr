@@ -18,7 +18,10 @@ function appReconcile() {
       const insts = this.scanAvailableInstances();
       this.reconcileWizard = {
         open: true,
-        instanceId: this.scanInstanceId || (insts[0] && insts[0].id) || '',
+        // Reopen on the instance the last run used, so a re-run doesn't
+        // silently switch to another Arr.
+        instanceId: (this.reconcileInstanceId && insts.some(i => i.id === this.reconcileInstanceId) && this.reconcileInstanceId)
+          || this.scanInstanceId || (insts[0] && insts[0].id) || '',
         mode: 'preview',
         busy: false,
         error: '',
@@ -85,6 +88,9 @@ function appReconcile() {
       this.reconcileWizard.busy = true;
       this.reconcileWizard.error = '';
       this.reconcileError = '';
+      // Newest run wins: a slower earlier request (e.g. a Move still in
+      // flight) must not overwrite this result when it finally answers.
+      const seq = ++this._reconcileSeq;
       try {
         const body = { instanceId: id, action: 'reconcile', mode };
         if (mode === 'apply') {
@@ -105,8 +111,12 @@ function appReconcile() {
           this.reconcileWizard.error = msg || ('HTTP ' + resp.status);
           return;
         }
-        this.reconcileResults = await resp.json();
+        const data = await resp.json();
+        if (seq !== this._reconcileSeq) return;
+        this.reconcileResults = data;
         this.reconcileInstanceId = id;
+        this.reconcileWaitingSelected = {};
+        this.reconcileWaitingResult = {};
         if (this.reconcileResults.reconcilePreCategory) this.reconcilePreCategory = this.reconcileResults.reconcilePreCategory;
         if (!this.reconcilePostCategory.trim() && this.reconcileResults.reconcilePostCategory) this.reconcilePostCategory = this.reconcileResults.reconcilePostCategory;
         // Default-select redundant downloads for the result panel's per-row Apply.
@@ -208,6 +218,72 @@ function appReconcile() {
       if (!this.reconcileResults) return [];
       return (this.reconcileResults.reconcile || []).filter(it => it.status === 'needs-attention' || it.status === 'failed');
     },
+    // Releases the Arr parked in its queue instead of downloading.
+    reconcileWaitingRows() {
+      return (this.reconcileResults && this.reconcileResults.reconcileWaiting) || [];
+    },
+    reconcileWaitingStatusLabel(status) {
+      switch ((status || '').toLowerCase()) {
+        case 'delay': return 'delayed';
+        case 'fallback': return 'waiting for the preferred protocol';
+        case 'downloadclientunavailable': return 'download client was unavailable';
+        default: return status || 'waiting';
+      }
+    },
+    // "44 days", "5 hours", "12 minutes" since the release was parked.
+    reconcileWaitedFor(added) {
+      const t = Date.parse(added || '');
+      if (!t) return '';
+      const mins = Math.max(0, Math.floor((Date.now() - t) / 60000));
+      if (mins < 60) return mins + ' minute' + (mins === 1 ? '' : 's');
+      const hours = Math.floor(mins / 60);
+      if (hours < 48) return hours + ' hour' + (hours === 1 ? '' : 's');
+      const days = Math.floor(hours / 24);
+      return days + ' day' + (days === 1 ? '' : 's');
+    },
+    reconcileWaitingSelectedIds() {
+      return this.reconcileWaitingRows()
+        .filter(w => this.reconcileWaitingSelected[w.queueId] && !(this.reconcileWaitingResult[w.queueId] || {}).removed)
+        .map(w => w.queueId);
+    },
+    async removeReconcileWaiting() {
+      const ids = this.reconcileWaitingSelectedIds();
+      if (ids.length === 0 || !this.reconcileResults) return;
+      const arrName = (this.reconcileResults.instance && this.reconcileResults.instance.type) === 'sonarr' ? 'Sonarr' : 'Radarr';
+      if (!await this.confirmDialog({
+        title:       'Remove ' + ids.length + ' waiting release' + (ids.length === 1 ? '' : 's') + '?',
+        message:     'They are removed from ' + arrName + '\'s queue only. They were never sent to qBittorrent, so nothing is downloaded, deleted or blocklisted. ' + arrName + ' can still find them again in a later search.',
+        confirmText: 'Remove',
+        kind:        'warning',
+      })) return;
+      const instId = (this.reconcileResults.instance && this.reconcileResults.instance.id) || this.reconcileInstanceId;
+      this.reconcileWaitingRemoving = true;
+      try {
+        const r = await this.apiFetch('/api/instances/' + encodeURIComponent(instId) + '/queue/remove-waiting', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ queueIds: ids }),
+        });
+        if (!r.ok) {
+          const t = await r.text();
+          let msg = t; try { msg = JSON.parse(t).error || t; } catch {}
+          this.showToast('Remove failed: ' + (msg || ('HTTP ' + r.status)), 'error');
+          return;
+        }
+        const d = await r.json();
+        let ok = 0;
+        for (const res of (d.results || [])) {
+          this.reconcileWaitingResult[res.queueId] = { removed: !!res.removed, error: res.error || '' };
+          if (res.removed) { ok++; this.reconcileWaitingSelected[res.queueId] = false; }
+        }
+        const failed = (d.results || []).length - ok;
+        this.showToast('Removed ' + ok + ' waiting release' + (ok === 1 ? '' : 's') + (failed ? ', ' + failed + ' not removed' : ''), failed ? 'error' : 'success');
+      } catch (e) {
+        this.showToast('Remove failed: ' + (e.message || e), 'error');
+      } finally {
+        this.reconcileWaitingRemoving = false;
+      }
+    },
     reconcileSelectedCount() {
       return Object.keys(this.reconcileApplySelected).filter(k => !!this.reconcileApplySelected[k]).length;
     },
@@ -220,6 +296,7 @@ function appReconcile() {
       if (ids.length === 0) { this.showToast('Select at least one redundant download', 'error'); return; }
       this.reconcileApplying = true;
       this.reconcileError = '';
+      const seq = ++this._reconcileSeq;
       try {
         const resp = await this.apiFetch('/api/scan/run', {
           method: 'POST',
@@ -241,8 +318,15 @@ function appReconcile() {
           this.showToast('Reconcile apply failed: ' + this.reconcileError, 'error');
           return;
         }
-        this.reconcileResults = await resp.json();
-        const n = (this.reconcileResults.totals && this.reconcileResults.totals.reconcileRecategorised) || 0;
+        const data = await resp.json();
+        const n = (data.totals && data.totals.reconcileRecategorised) || 0;
+        // The move happened either way; only show its result if no newer
+        // run has replaced the panel meanwhile.
+        if (seq !== this._reconcileSeq) {
+          this.showToast('Recategorised ' + n + ' download' + (n === 1 ? '' : 's'), 'success');
+          return;
+        }
+        this.reconcileResults = data;
         this.showToast('Recategorised ' + n + ' download' + (n === 1 ? '' : 's'), 'success');
         this.reconcileApplySelected = this.reconcileDefaultSelection(this.reconcileResults.reconcile);
       } catch (e) {

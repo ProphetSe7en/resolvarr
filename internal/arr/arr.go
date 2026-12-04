@@ -989,6 +989,10 @@ func (c *Client) ListEpisodes(ctx context.Context, seriesID int) ([]Episode, err
 // (history's grab events often omit the CF score). Sonarr items carry
 // seriesId+episodeId; Radarr items carry movieId.
 type QueueItem struct {
+	// ID is the queue row id, used to remove the row. For a release the
+	// Arr is holding back (status delay / fallback /
+	// downloadClientUnavailable) it identifies the pending release.
+	ID         int    `json:"id"`
 	DownloadID string `json:"downloadId"`
 	Title      string `json:"title"`
 	// Status is the download-client state: "completed" once the download
@@ -1006,6 +1010,34 @@ type QueueItem struct {
 	} `json:"statusMessages,omitempty"`
 	// Protocol is "torrent" or "usenet".
 	Protocol string `json:"protocol,omitempty"`
+	// Added is when the row entered the queue (RFC 3339). For a held-back
+	// release it is when the Arr parked it.
+	Added   string `json:"added,omitempty"`
+	Indexer string `json:"indexer,omitempty"`
+}
+
+// IsWaitingInQueue reports whether a queue row is a release the Arr is
+// holding back instead of a download: it was never sent to a download
+// client, so removing it deletes nothing.
+func (q QueueItem) IsWaitingInQueue() bool {
+	switch strings.ToLower(q.Status) {
+	case "delay", "fallback", "downloadclientunavailable":
+		return true
+	}
+	return false
+}
+
+// RemoveQueueItem removes one queue row (DELETE /api/v3/queue/{id}),
+// never from the download client and never blocklisted. Callers must
+// only pass rows that IsWaitingInQueue, so nothing on disk or in a
+// download client is touched.
+func (c *Client) RemoveQueueItem(ctx context.Context, id int) error {
+	path := fmt.Sprintf("/api/v3/queue/%d?removeFromClient=false&blocklist=false", id)
+	resp, err := c.do(ctx, "DELETE", path, nil)
+	if err != nil {
+		return err
+	}
+	return unwrap(resp)
 }
 
 // QueuePageSize is the single page ListQueue reads. A queue that

@@ -130,7 +130,23 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 	// and counted as 0.
 	var existingScoreUnknown []bool
 
+	narrowed := req.ReconcileOnlyMovieID > 0 || req.ReconcileOnlySeriesID > 0
 	for _, q := range queue {
+		// Releases the Arr parked instead of downloading are listed
+		// separately (full runs only) so they can be removed by hand.
+		if q.IsWaitingInQueue() {
+			if !narrowed {
+				resp.ReconcileWaiting = append(resp.ReconcileWaiting, scanReconcileWaiting{
+					QueueID:  q.ID,
+					Title:    q.Title,
+					Status:   q.Status,
+					Indexer:  q.Indexer,
+					Protocol: q.Protocol,
+					Added:    q.Added,
+				})
+			}
+			continue
+		}
 		// Stuck = the download finished but Arr hasn't imported it.
 		if !strings.EqualFold(q.Status, "completed") {
 			continue
