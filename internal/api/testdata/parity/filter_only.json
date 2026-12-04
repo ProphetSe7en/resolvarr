@@ -1,0 +1,211 @@
+{
+  "all-on": {
+    "1": [
+      "quality-ok"
+    ],
+    "10": [
+      "quality-ok"
+    ],
+    "11": [
+      "quality-ok"
+    ],
+    "12": [
+      "quality-ok"
+    ],
+    "14": [
+      "quality-ok"
+    ],
+    "15": [
+      "quality-ok"
+    ],
+    "2": [
+      "quality-ok"
+    ],
+    "5": [
+      "quality-ok"
+    ],
+    "7": [
+      "quality-ok"
+    ],
+    "8": [
+      "quality-ok"
+    ]
+  },
+  "atmos-only": {
+    "1": [
+      "quality-ok"
+    ],
+    "10": [
+      "quality-ok"
+    ],
+    "11": [
+      "quality-ok"
+    ],
+    "12": [
+      "quality-ok"
+    ],
+    "14": [
+      "quality-ok"
+    ],
+    "8": [
+      "quality-ok"
+    ]
+  },
+  "audio-off": {
+    "1": [
+      "quality-ok"
+    ],
+    "10": [
+      "quality-ok"
+    ],
+    "11": [
+      "quality-ok"
+    ],
+    "12": [
+      "quality-ok"
+    ],
+    "14": [
+      "quality-ok"
+    ],
+    "15": [
+      "quality-ok"
+    ],
+    "2": [
+      "quality-ok"
+    ],
+    "4": [
+      "quality-ok"
+    ],
+    "5": [
+      "quality-ok"
+    ],
+    "6": [
+      "quality-ok"
+    ],
+    "7": [
+      "quality-ok"
+    ],
+    "8": [
+      "quality-ok"
+    ]
+  },
+  "both-off": {
+    "1": [
+      "quality-ok"
+    ],
+    "10": [
+      "quality-ok"
+    ],
+    "11": [
+      "quality-ok"
+    ],
+    "12": [
+      "quality-ok"
+    ],
+    "14": [
+      "quality-ok"
+    ],
+    "15": [
+      "quality-ok"
+    ],
+    "16": [
+      "quality-ok"
+    ],
+    "2": [
+      "quality-ok"
+    ],
+    "3": [
+      "quality-ok"
+    ],
+    "4": [
+      "quality-ok"
+    ],
+    "5": [
+      "quality-ok"
+    ],
+    "6": [
+      "quality-ok"
+    ],
+    "7": [
+      "quality-ok"
+    ],
+    "8": [
+      "quality-ok"
+    ],
+    "9": [
+      "quality-ok"
+    ]
+  },
+  "ma-only": {
+    "1": [
+      "quality-ok"
+    ],
+    "10": [
+      "quality-ok"
+    ],
+    "11": [
+      "quality-ok"
+    ],
+    "12": [
+      "quality-ok"
+    ],
+    "14": [
+      "quality-ok"
+    ],
+    "15": [
+      "quality-ok"
+    ],
+    "5": [
+      "quality-ok"
+    ],
+    "7": [
+      "quality-ok"
+    ]
+  },
+  "nothing-accepted": {},
+  "play-dtsx-only": {
+    "2": [
+      "quality-ok"
+    ]
+  },
+  "quality-off": {
+    "1": [
+      "quality-ok"
+    ],
+    "10": [
+      "quality-ok"
+    ],
+    "11": [
+      "quality-ok"
+    ],
+    "12": [
+      "quality-ok"
+    ],
+    "14": [
+      "quality-ok"
+    ],
+    "15": [
+      "quality-ok"
+    ],
+    "16": [
+      "quality-ok"
+    ],
+    "2": [
+      "quality-ok"
+    ],
+    "5": [
+      "quality-ok"
+    ],
+    "7": [
+      "quality-ok"
+    ],
+    "8": [
+      "quality-ok"
+    ]
+  },
+  "truehd-no-atmos": {
+    "5": [
+      "quality-ok"
+    ]
+  }
+}

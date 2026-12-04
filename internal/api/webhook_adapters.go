@@ -162,6 +162,11 @@ func (s *Server) dispatchTagAudio(
 	if !ed.OK {
 		return functionResult{Function: core.WebhookFnTagAudio, OK: true, Summary: "skipped (no mediaInfo on event payload)"}
 	}
+	// Read the file from the API: same mediaInfo shape as the
+	// Library scan, including videoBitDepth.
+	if inst := findInstanceByID(cfg, rule.InstanceID); inst != nil {
+		s.refreshFileMedia(ctx, s.arrClientFor(inst), rule.AppType, &ed)
+	}
 	// HasMediaInfo guard — when Connect emits before Arr probed mediaInfo
 	// (race on slow imports), engine.AudioTagsForFile would return empty
 	// desired, which would strip ALL existing managed audio tags from
@@ -412,6 +417,11 @@ func (s *Server) dispatchTagDvDetail(
 	ed := extractDownload(rule.AppType, payload)
 	if !ed.OK {
 		return functionResult{Function: core.WebhookFnTagDvDetail, OK: true, Summary: "skipped (no mediaInfo on event payload)"}
+	}
+	// Read the file from the API: same mediaInfo shape as the
+	// Library scan, including videoBitDepth.
+	if inst := findInstanceByID(cfg, rule.InstanceID); inst != nil {
+		s.refreshFileMedia(ctx, s.arrClientFor(inst), rule.AppType, &ed)
 	}
 	// HasMediaInfo guard — see doc-comment above for the rationale.
 	// When Arr emits the event before mediaInfo is populated, we have
@@ -1737,6 +1747,11 @@ func (s *Server) dispatchTagVideo(
 	if !ed.OK {
 		return functionResult{Function: core.WebhookFnTagVideo, OK: true, Summary: "skipped (no mediaInfo on event payload)"}
 	}
+	// Read the file from the API: same mediaInfo shape as the
+	// Library scan, including videoBitDepth.
+	if inst := findInstanceByID(cfg, rule.InstanceID); inst != nil {
+		s.refreshFileMedia(ctx, s.arrClientFor(inst), rule.AppType, &ed)
+	}
 	// HasMediaInfo guard — same race protection as Tag Audio + DV.
 	// Without this, a fresh-import event arriving before mediaInfo is
 	// populated would strip existing managed video tags via empty
@@ -2037,29 +2052,68 @@ func extractDownload(appType string, p downloadEventPayload) extractedDownload {
 		DownloadID:   p.DownloadID,
 		TmdbID:       tmdbID,
 	}
-	if file.MediaInfo != nil {
-		out.HasMediaInfo = true
-		out.MediaInfo = engine.MediaInfo{
-			Width:                   file.MediaInfo.Width,
-			VideoResolution:         file.MediaInfo.VideoResolution,
-			Height:                  file.MediaInfo.Height,
-			VideoCodec:              file.MediaInfo.VideoCodec,
-			VideoBitDepth:           file.MediaInfo.VideoBitDepth,
-			VideoDynamicRangeType:   file.MediaInfo.VideoDynamicRangeType,
-			AudioCodec:              file.MediaInfo.AudioCodec,
-			AudioChannels:           file.MediaInfo.AudioChannels,
-			AudioAdditionalFeatures: file.MediaInfo.AudioAdditionalFeatures,
-		}
-	}
-	// RelativePath + SceneName live on MovieFile, not MediaInfo, so they
-	// carry through regardless of HasMediaInfo. Engine's audio Atmos-
-	// fallback reads RelativePath when audioAdditionalFeatures is blank.
-	out.MediaInfo.RelativePath = file.RelativePath
-	out.MediaInfo.SceneName = file.SceneName
+	out.MediaInfo, out.HasMediaInfo = engineMediaInfo(file.MediaInfo, file.RelativePath, file.SceneName)
 	if file.Quality != nil {
 		out.QualityResolution = file.Quality.Quality.Resolution
 	}
 	return out
+}
+
+// engineMediaInfo converts an Arr mediaInfo block to the engine's
+// shape. The Library scan and the webhook both go through here, so
+// the two read a file the same way. RelativePath + SceneName live on
+// the file, not the mediaInfo, and are kept even when mediaInfo is
+// missing (the Atmos check falls back to the file name). The bool is
+// false when the Arr has no mediaInfo for the file.
+func engineMediaInfo(mi *arr.MediaInfo, relativePath, sceneName string) (engine.MediaInfo, bool) {
+	var out engine.MediaInfo
+	if mi != nil {
+		out = engine.MediaInfo{
+			Width:                   mi.Width,
+			VideoResolution:         mi.VideoResolution,
+			Height:                  mi.Height,
+			VideoCodec:              mi.VideoCodec,
+			VideoBitDepth:           mi.VideoBitDepth,
+			VideoDynamicRangeType:   mi.VideoDynamicRangeType,
+			AudioCodec:              mi.AudioCodec,
+			AudioChannels:           mi.AudioChannels,
+			AudioAdditionalFeatures: mi.AudioAdditionalFeatures,
+		}
+	}
+	out.RelativePath = relativePath
+	out.SceneName = sceneName
+	return out, mi != nil
+}
+
+// refreshFileMedia swaps the Connect payload's mediaInfo for the one
+// the Arr API reports for the same file. The Connect payload is a
+// trimmed copy: it has no videoBitDepth (so a 10-bit SDR file never
+// got the 10bit tag) and sends quality as a bare name without a
+// resolution. Reading the file from the API gives the webhook the
+// same input the Library scan uses.
+//
+// When the read fails the payload's values stay in place, so a
+// temporarily unreachable API degrades to the old behaviour instead
+// of skipping the function.
+func (s *Server) refreshFileMedia(ctx context.Context, client *arr.Client, appType string, ed *extractedDownload) {
+	if ed.FileID <= 0 {
+		return
+	}
+	fm, err := client.GetFileMedia(ctx, appType, ed.FileID)
+	if err != nil {
+		return
+	}
+	rel, scene := fm.RelativePath, fm.SceneName
+	if rel == "" {
+		rel = ed.MediaInfo.RelativePath
+	}
+	if scene == "" {
+		scene = ed.MediaInfo.SceneName
+	}
+	ed.MediaInfo, ed.HasMediaInfo = engineMediaInfo(fm.MediaInfo, rel, scene)
+	if fm.Quality != nil && fm.Quality.Quality.Resolution > 0 {
+		ed.QualityResolution = fm.Quality.Quality.Resolution
+	}
 }
 
 // findInstanceByID returns a pointer into cfg.Instances. Adapters use

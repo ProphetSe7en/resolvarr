@@ -151,28 +151,28 @@ func (s *Server) runAutoTags(
 			continue
 		}
 
-		var mi engine.MediaInfo
-		if item.MovieFile.MediaInfo != nil {
-			mi = engine.MediaInfo{
-				Width:                   item.MovieFile.MediaInfo.Width,
-				VideoResolution:         item.MovieFile.MediaInfo.VideoResolution,
-				Height:                  item.MovieFile.MediaInfo.Height,
-				VideoCodec:              item.MovieFile.MediaInfo.VideoCodec,
-				VideoBitDepth:           item.MovieFile.MediaInfo.VideoBitDepth,
-				VideoDynamicRangeType:   item.MovieFile.MediaInfo.VideoDynamicRangeType,
-				AudioCodec:              item.MovieFile.MediaInfo.AudioCodec,
-				AudioChannels:           item.MovieFile.MediaInfo.AudioChannels,
-				AudioAdditionalFeatures: item.MovieFile.MediaInfo.AudioAdditionalFeatures,
-			}
-		}
-		// Always carry filename context — hasAtmos uses it to fall back
-		// when audioAdditionalFeatures is blank (older Radarr imports +
-		// Atmos-in-EAC3 streams sometimes leave the field empty).
-		mi.RelativePath = item.MovieFile.RelativePath
-		mi.SceneName = item.MovieFile.SceneName
+		mi, hasMediaInfo := engineMediaInfo(item.MovieFile.MediaInfo, item.MovieFile.RelativePath, item.MovieFile.SceneName)
 		var qualityRes int
 		if item.MovieFile.Quality != nil {
 			qualityRes = item.MovieFile.Quality.Quality.Resolution
+		}
+
+		// No mediaInfo: Radarr has not analysed the file, so its tags are
+		// unknown, not empty. Leave the movie alone (the webhook does the
+		// same) instead of stripping its tags or calling it SDR.
+		if !hasMediaInfo {
+			resp.Totals.MissingMediaInfo++
+			resp.Items = append(resp.Items, scanItem{
+				ID:           item.ID,
+				TmdbID:       item.TmdbID,
+				Title:        item.Title,
+				Year:         item.Year,
+				CurrentTags:  item.Tags,
+				ReleaseGroup: item.MovieFile.ReleaseGroup,
+				SceneName:    item.MovieFile.SceneName,
+				RelativePath: item.MovieFile.RelativePath,
+			})
+			continue
 		}
 
 		desired := desiredFn(mi, qualityRes)
