@@ -303,6 +303,8 @@ func (s *Server) dispatchGrabRename(
 //
 // Deduplicates token list — multiple triggers can surface the same
 // token in pathological configs and the embed should show it once.
+var yearMismatchReasonRE = regexp.MustCompile(`torrent (\d{4}), release (\d{4})`)
+
 func summariseGrabRenameRecovery(reasons []string, rg string) (groupRecovered string, tokensRecovered []string, nameCleanup []string) {
 	seen := map[string]bool{}
 	appendToken := func(tok string) {
@@ -336,6 +338,13 @@ func summariseGrabRenameRecovery(reasons []string, rg string) (groupRecovered st
 			appendCleanup("duplicate year")
 		case strings.HasPrefix(r, "file-extension"):
 			appendCleanup("file extension")
+		case strings.HasPrefix(r, "year-mismatch"):
+			// "year-mismatch (torrent 1989, release 1988)" → "year 1989 → 1988"
+			label := "year"
+			if m := yearMismatchReasonRE.FindStringSubmatch(r); m != nil {
+				label = "year " + m[1] + " → " + m[2]
+			}
+			appendCleanup(label)
 		case strings.HasPrefix(r, "movie-version: "):
 			for _, t := range strings.Split(strings.TrimPrefix(r, "movie-version: "), "/") {
 				appendToken(t)
@@ -346,6 +355,14 @@ func summariseGrabRenameRecovery(reasons []string, rg string) (groupRecovered st
 			}
 		case strings.HasPrefix(r, "audio: "):
 			for _, t := range strings.Split(strings.TrimPrefix(r, "audio: "), "/") {
+				appendToken(t)
+			}
+		case strings.HasPrefix(r, "hdr: "):
+			for _, t := range strings.Split(strings.TrimPrefix(r, "hdr: "), "/") {
+				appendToken(t)
+			}
+		case strings.HasPrefix(r, "language: "):
+			for _, t := range strings.Split(strings.TrimPrefix(r, "language: "), "/") {
 				appendToken(t)
 			}
 		case strings.HasPrefix(r, "scene-stripped"):
@@ -384,6 +401,7 @@ func reasonsNeedGrabBase(reasons []string) bool {
 			strings.HasPrefix(r, "hdr:"),
 			strings.HasPrefix(r, "language:"),
 			strings.HasPrefix(r, "scene-stripped"),
+			strings.HasPrefix(r, "year-mismatch"),
 			strings.HasPrefix(r, "custom:"):
 			return true
 		}
@@ -467,6 +485,15 @@ func evaluateGrabRenameTriggers(currentName, grabTitle, rg string, c *core.GrabR
 	if c.TriggerOnFileExtension {
 		if engine.HasFileExtension(currentName) {
 			reasons = append(reasons, "file-extension (.mkv/.mp4 etc in the torrent name)")
+		}
+	}
+
+	// Year mismatch: the torrent name carries a different release year
+	// than the indexer release name. The rename takes the grab title, which
+	// has the right year.
+	if c.TriggerOnYearMismatch {
+		if cur, gr, ok := engine.ReleaseYearMismatch(currentName, grabTitle); ok {
+			reasons = append(reasons, fmt.Sprintf("year-mismatch (torrent %s, release %s)", cur, gr))
 		}
 	}
 

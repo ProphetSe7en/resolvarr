@@ -387,9 +387,10 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 			continue
 		}
 		baseRow.DvDetail = &scanDvDetailFacts{
-			Profile:   detail.Profile,
-			Layer:     detail.Layer,
-			CMVersion: detail.CMVersion,
+			Profile:    detail.Profile,
+			Layer:      detail.Layer,
+			CMVersion:  detail.CMVersion,
+			SubProfile: detail.SubProfile(),
 		}
 
 		// Build the desired set based on extraction outcome:

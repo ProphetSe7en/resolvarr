@@ -10,7 +10,7 @@ function appGrabRenameEditor() {
     // seeds with default values. Defensive ?? || fallbacks keep the
     // helpers safe even if a future entry path forgets to seed.
 
-    // True when ALL six built-in trigger flags are off AND no custom
+    // True when every built-in trigger flag is off AND no custom
     // tokens are defined — backend would reject save with "must enable
     // at least one trigger". Surfaces inline on Step 3b so the user
     // catches it before clicking Save.
@@ -23,6 +23,9 @@ function appGrabRenameEditor() {
       if (c.triggerOnSceneMismatch) return false;
       if (c.triggerOnBadNaming) return false;
       if (c.triggerOnFileExtension) return false;
+      if (c.triggerOnHdrMismatch) return false;
+      if (c.triggerOnLanguageMismatch) return false;
+      if (c.triggerOnYearMismatch) return false;
       if (c.triggerAlways) return false;
       if ((c.customTokens || []).length > 0) return false;
       return true;

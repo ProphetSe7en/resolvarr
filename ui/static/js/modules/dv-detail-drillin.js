@@ -104,7 +104,7 @@ function appDvDetailDrillin() {
       const d = it && (it.dvDetail);
       if (!d) return '';
       const parts = [];
-      if (d.profile)   parts.push('Profile ' + d.profile);
+      if (d.profile)   parts.push('Profile ' + (d.subProfile || d.profile));
       if (d.layer)     parts.push(d.layer.toUpperCase());
       if (d.cmVersion) parts.push('CM v' + (d.cmVersion === 4 ? '4.0' : '2.9'));
       return parts.join(' · ');

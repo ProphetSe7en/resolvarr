@@ -529,3 +529,30 @@ func TestDuplicateYear(t *testing.T) {
 		})
 	}
 }
+
+func TestReleaseYearMismatch(t *testing.T) {
+	cases := []struct {
+		name, current, grab string
+		wantCur, wantGrab   string
+		want                bool
+	}{
+		{"wrong year in torrent name", "Movie.Title.1989.2160p.MA.WEB-DL.DDP5.1.H.265-GRP", "Movie Title 1988 2160p MA WEB-DL DDP5.1 H.265-GRP", "1989", "1988", true},
+		{"same year", "Movie.Title.2024.1080p.WEB-DL-GRP", "Movie Title 2024 1080p WEB-DL-GRP", "", "", false},
+		{"title year plus release year, both agree", "Movie.2049.2017.2160p.WEB-DL-GRP", "Movie 2049 2017 2160p WEB-DL-GRP", "", "", false},
+		{"torrent has only the title year", "1917.2160p.WEB-DL-GRP", "1917 2019 2160p WEB-DL-GRP", "1917", "2019", true},
+		{"grab has only the title year, torrent has both", "1917.2019.2160p.WEB-DL-GRP", "1917 2160p WEB-DL-GRP", "", "", false},
+		{"torrent has no year", "Show.S01E01.1080p.WEB-DL-GRP", "Show 2024 S01E01 1080p WEB-DL-GRP", "", "", false},
+		{"grab has no year", "Show.2024.S01E01.1080p.WEB-DL-GRP", "Show S01E01 1080p WEB-DL-GRP", "", "", false},
+		{"series year differs", "Show.2023.S01E01.1080p.WEB-DL-GRP", "Show 2024 S01E01 1080p WEB-DL-GRP", "2023", "2024", true},
+		{"year after the resolution is ignored", "Movie.1080p.WEB-DL.2024-GRP", "Movie 1080p WEB-DL 2023-GRP", "", "", false},
+		{"resolution is not a year", "Movie.Title.2160p.WEB-DL-GRP", "Movie Title 2020 2160p WEB-DL-GRP", "", "", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			cur, gr, ok := ReleaseYearMismatch(c.current, c.grab)
+			if ok != c.want || cur != c.wantCur || gr != c.wantGrab {
+				t.Errorf("ReleaseYearMismatch(%q, %q) = %q, %q, %v; want %q, %q, %v", c.current, c.grab, cur, gr, ok, c.wantCur, c.wantGrab, c.want)
+			}
+		})
+	}
+}

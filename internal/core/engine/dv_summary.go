@@ -2,6 +2,7 @@ package engine
 
 import (
 	"regexp"
+	"strconv"
 )
 
 // DvDetail captures the three Dolby Vision facts we care about, parsed
@@ -24,12 +25,27 @@ import (
 //     Defaults to 2 when the summary mentions any CM but not v4
 //     (script's behaviour).
 //
+//   - CompatID is the base-layer compatibility ID from the file's DV
+//     configuration record (read from ffmpeg's stream info, not from
+//     the RPU): 1 = HDR10 base (8.1), 4 = HLG base (8.4), 2 = SDR
+//     base (8.2), 6 = Profile 7 (7.6), 0 = none (5.0) or unknown.
+//
 // Zero values mean "couldn't parse" — callers decide whether to fall
 // through to the no-dv tag.
 type DvDetail struct {
 	Profile   int    // 5 / 7 / 8 / 0 (unknown)
 	Layer     string // "fel" / "mel" / "" (n/a or unknown)
 	CMVersion int    // 2 / 4 / 0 (unknown)
+	CompatID  int    `json:",omitempty"` // base-layer compatibility ID; 0 = none or unknown
+}
+
+// SubProfile returns the profile with its compatibility ID ("8.1",
+// "7.6", "5.0"), or "" when the profile is unknown. Display only.
+func (d DvDetail) SubProfile() string {
+	if d.Profile == 0 {
+		return ""
+	}
+	return strconv.Itoa(d.Profile) + "." + strconv.Itoa(d.CompatID)
 }
 
 // Tags emits the bash-script-equivalent tag labels for this detail.
@@ -39,9 +55,14 @@ type DvDetail struct {
 // scan-handler regardless of detail success — this list is just the
 // extra DV-detail tags layered on top.
 //
-// Tag vocabulary matches the upstream bash script's set:
+// Tag vocabulary is the upstream bash script's set plus the two
+// Profile 8 sub-profile values:
 //
-//	mel · fel · dvprofile8 · cm2 · cm4
+//	mel · fel · dvprofile8 · dvprofile8-1 · dvprofile8-4 · cm2 · cm4
+//
+// dvprofile8-1 / dvprofile8-4 are opt-in (see dvDetailOptIn): Tags
+// lists them, the allow-list filter in EmitDvDetailTags drops them
+// unless the user ticked them.
 //
 // Profile 5 and unknown-profile produce no profile/layer tag (the
 // movie still gets the base `dv` tag from the HDR-base layer).
@@ -58,6 +79,12 @@ func (d DvDetail) Tags() []string {
 		}
 	case 8:
 		out = append(out, "dvprofile8")
+		switch d.CompatID {
+		case 1:
+			out = append(out, "dvprofile8-1")
+		case 4:
+			out = append(out, "dvprofile8-4")
+		}
 	}
 	switch d.CMVersion {
 	case 4:
@@ -171,7 +198,27 @@ var reDvHint = regexp.MustCompile(`(?i)\b(DV|dolby)\b`)
 // vocab value added here must therefore land in the parser
 // (DvDetail.Tags) or the no-dv branch as appropriate; the test suite
 // (TestParseDvSummary_* + TestEmitNoDvTag_*) pins the pairs.
-var vocabDvDetail = []string{"mel", "fel", "dvprofile8", "cm2", "cm4", "no-dv"}
+var vocabDvDetail = []string{"mel", "fel", "dvprofile8", "dvprofile8-1", "dvprofile8-4", "cm2", "cm4", "no-dv"}
+
+// dvDetailOptIn lists the vocabulary values that are off unless the
+// user ticks them. "All values" (an empty allow-list outside select
+// mode) means every value except these, so adding a new opt-in value
+// never starts tagging libraries that were set to "all" before it
+// existed.
+var dvDetailOptIn = map[string]bool{"dvprofile8-1": true, "dvprofile8-4": true}
+
+// DvDetailOptInValues returns the opt-in subset of the vocabulary in
+// vocabulary order. The UI uses it to leave these unticked in
+// "all values" mode.
+func DvDetailOptInValues() []string {
+	var out []string
+	for _, v := range vocabDvDetail {
+		if dvDetailOptIn[v] {
+			out = append(out, v)
+		}
+	}
+	return out
+}
 
 // DvDetailVocabulary returns the closed set of DV-detail emit
 // values, copied so callers can't mutate the package state. Used
@@ -192,7 +239,7 @@ func DvDetailVocabulary() []string {
 type DvDetailConfig struct {
 	Enabled       bool
 	Prefix        string
-	AllowedValues []string // nil/empty = all 5 vocab values allowed (when SelectMode != "select")
+	AllowedValues []string // nil/empty = every non-opt-in vocab value (when SelectMode != "select")
 	SelectMode    string   // "" or "all" (default — empty=all-allowed) | "select" (exact list, empty=tag nothing)
 	// Labels is a sparse override map — canonical engine value
 	// ("dvprofile8", "cm2", "mel", etc.) → user-chosen replacement.
@@ -211,8 +258,8 @@ func (c DvDetailConfig) label(value string) string {
 }
 
 // allowedValuesSet builds a lookup set with two-mode semantics:
-//   - SelectMode != "select": back-compat. Nil/empty list returns nil
-//     (downstream interprets nil as "everything allowed").
+//   - SelectMode != "select": back-compat. Nil/empty list returns the
+//     whole vocabulary minus the opt-in values (dvDetailOptIn).
 //   - SelectMode == "select": exact. Empty list returns an empty set
 //     (downstream filters everything out — explicit "tag nothing").
 //
@@ -224,7 +271,14 @@ func dvDetailAllowedValuesSet(allowed []string, selectMode string) map[string]bo
 		if selectMode == "select" {
 			return map[string]bool{} // explicit empty
 		}
-		return nil // legacy: empty == all
+		// "All values" = every vocabulary value except the opt-in ones.
+		out := make(map[string]bool, len(vocabDvDetail))
+		for _, v := range vocabDvDetail {
+			if !dvDetailOptIn[v] {
+				out[v] = true
+			}
+		}
+		return out
 	}
 	out := make(map[string]bool, len(allowed))
 	for _, v := range allowed {

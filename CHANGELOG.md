@@ -2,6 +2,20 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.82-dev: Year mismatch and Dolby Vision 8.1 / 8.4 (2026-12-04)
+
+### Added
+
+- **Grab Rename: Year mismatch.** Renames a torrent when its name has a different year than the release name, for example `Movie.1989` when the release is `Movie 1988`. Some trackers name torrents with the wrong year, and Sonarr/Radarr then refuse the automatic import ("Manual Import required"), leave the download in the queue and can grab it again. Off by default. See [Fixing torrents named with the wrong year](docs/how-to.md#fixing-torrents-named-with-the-wrong-year).
+- **DV detail: Profile 8.1 and 8.4 tags** (#41). `dvprofile8-1` marks Profile 8 files with an HDR10 base layer and `dvprofile8-4` those with an HLG base layer, so custom formats can score them differently. `dvprofile8` is still tagged on both. Off until you tick them; rules set to "all values" do not pick them up on their own. The first DV scan after updating reads every Dolby Vision file again, because older cached results lack the base-layer information. See [Profile 8.1 and 8.4](docs/how-to.md#library-scan--tag-dv-details-profile-81-and-84).
+
+### Fixed
+
+- **Grab Rename with only HDR mismatch or French audio version mismatch ticked** could not get past the Grab Rename step: the rule editor asked for at least one trigger.
+- **Grab Rename notifications** now list recovered HDR and French audio-version tags, like the other recovered tags.
+- **DV detail values on a rule**: unticking one value while all were ticked left only that value ticked. It now unticks just that value, like the audio and video buckets.
+- **DV detail help** listed `dvprofile5` and `dvprofile7` tags that were never made. Profile 7 is covered by `fel` / `mel`, and Profile 5 gets no profile tag.
+
 ## v0.6.81-dev: Run Recover on both instances (2026-12-04)
 
 ### Fixed

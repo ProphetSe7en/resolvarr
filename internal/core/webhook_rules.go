@@ -319,6 +319,16 @@ type GrabRenameCriteria struct {
 	// rules are NOT auto-migrated to this trigger.
 	TriggerOnFileExtension bool `json:"triggerOnFileExtension,omitempty"`
 
+	// TriggerOnYearMismatch: rename when the release year in the torrent
+	// name differs from the one in the indexer release name. Some
+	// trackers name the torrent with the wrong year; Radarr then matches
+	// the movie by ID at grab time but refuses the automatic import
+	// ("Manual Import required"), keeps the download in the queue and can
+	// grab it again. Renaming the torrent to the release name lets it
+	// import. Compares the two names only, never Radarr's own movie year.
+	// Default off.
+	TriggerOnYearMismatch bool `json:"triggerOnYearMismatch,omitempty"`
+
 	// TriggerAlways: bypass all token checks; rename if current qBit
 	// name differs from grab title at all. Cosmetic-churn risk but
 	// useful for users with custom CF setups not covered by the
@@ -449,6 +459,7 @@ func (c *GrabRenameCriteria) MigrateLegacyTriggerFlags() {
 		c.TriggerOnSceneMismatch ||
 		c.TriggerOnBadNaming ||
 		c.TriggerOnFileExtension ||
+		c.TriggerOnYearMismatch ||
 		c.TriggerAlways {
 		return
 	}

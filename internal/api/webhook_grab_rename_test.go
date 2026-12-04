@@ -454,3 +454,34 @@ func TestEvaluateGrabRenameTriggers_BadNamingIgnoresExtension(t *testing.T) {
 		t.Errorf("got %v, want [] (Bad naming must ignore a trailing extension)", got)
 	}
 }
+
+func TestGrabRenameYearMismatchTrigger(t *testing.T) {
+	cur := "Movie.Title.1989.2160p.MA.WEB-DL.DDP5.1.H.265-GRP"
+	grab := "Movie Title 1988 2160p MA WEB-DL DDP5.1 H.265-GRP"
+	off := &core.GrabRenameCriteria{TriggerOnBadNaming: true}
+	if got := evaluateGrabRenameTriggers(cur, grab, "GRP", off); len(got) != 0 {
+		t.Fatalf("trigger off: got %v, want no reasons", got)
+	}
+	on := &core.GrabRenameCriteria{TriggerOnYearMismatch: true}
+	got := evaluateGrabRenameTriggers(cur, grab, "GRP", on)
+	if len(got) != 1 || got[0] != "year-mismatch (torrent 1989, release 1988)" {
+		t.Fatalf("trigger on: got %v", got)
+	}
+	if !reasonsNeedGrabBase(got) {
+		t.Error("year mismatch must rename to the release name (grab base)")
+	}
+	_, _, cleanup := summariseGrabRenameRecovery(got, "GRP")
+	if len(cleanup) != 1 || cleanup[0] != "year 1989 → 1988" {
+		t.Errorf("summary cleanup = %v, want [year 1989 → 1988]", cleanup)
+	}
+	if got := evaluateGrabRenameTriggers("Movie.Title.1988.2160p-GRP", grab, "GRP", on); len(got) != 0 {
+		t.Errorf("matching years: got %v, want none", got)
+	}
+}
+
+func TestSummariseGrabRenameListsHdrAndLanguage(t *testing.T) {
+	_, tokens, _ := summariseGrabRenameRecovery([]string{"hdr: HDR10+", "language: MULTi"}, "GRP")
+	if len(tokens) != 2 || tokens[0] != "HDR10+" || tokens[1] != "MULTi" {
+		t.Errorf("tokens = %v, want [HDR10+ MULTi]", tokens)
+	}
+}

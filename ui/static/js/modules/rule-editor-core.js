@@ -87,19 +87,38 @@ function appRuleEditorCore() {
     ruleDvDetailValueChecked(value) {
       if (!this.editingRule || !this.editingRule.dvDetail) return false;
       const av = this.editingRule.dvDetail.allowedValues;
-      if (!av || av.length === 0) return true;
+      // Empty list = "all values", which leaves the opt-in ones out.
+      if (!av || av.length === 0) return !this.dvDetailIsOptIn(value);
       return av.includes(value);
     },
     ruleToggleDvDetailValue(value) {
       if (!this.editingRule || !this.editingRule.dvDetail) return;
       const dd = this.editingRule.dvDetail;
-      const av = dd.allowedValues || [];
-      const idx = av.indexOf(value);
-      if (idx >= 0) av.splice(idx, 1);
-      else          av.push(value);
+      const defaults = this.dvDetailDefaultValues();
+      // Empty list means "all values": seed the default set before
+      // toggling so unticking one keeps the rest, same as the audio
+      // and video buckets.
+      let av = (dd.allowedValues && dd.allowedValues.length) ? [...dd.allowedValues] : [...defaults];
+      if (av.includes(value)) av = av.filter(v => v !== value);
+      else                    av = [...av, value];
+      if (av.length === 0) {
+        dd.enabled = false;
+        dd.selectMode = '';
+        dd.allowedValues = [];
+        this.showToast('DV detail turned off: no values were left ticked', 'info');
+        return;
+      }
       const order = (v) => this.dvDetailVocab.indexOf(v);
       av.sort((a, b) => order(a) - order(b));
-      dd.allowedValues = av;
+      // Exactly the default set → back to "all" mode; anything else
+      // (including any opt-in value) is an explicit select-list.
+      if (av.length === defaults.length && defaults.every(v => av.includes(v))) {
+        dd.selectMode = '';
+        dd.allowedValues = [];
+      } else {
+        dd.selectMode = 'select';
+        dd.allowedValues = av;
+      }
     },
 
     // ---- Review-step helpers (Quick fix-all + schedule wizard) ----
@@ -258,14 +277,14 @@ function appRuleEditorCore() {
       return 'Plex labels';
     },
 
-    reviewBucketSummary(bucket, vocabSize) {
+    reviewBucketSummary(bucket, vocabSize, allLabel) {
       if (!bucket || !bucket.enabled) return 'Disabled';
       const parts = ['Enabled'];
       const prefix = bucket.prefix && bucket.prefix.trim();
       parts.push(prefix ? 'prefix `' + prefix + '`' : 'bare values');
       const av = bucket.allowedValues || [];
       if (av.length === 0) {
-        parts.push('all values allowed');
+        parts.push(allLabel || 'all values allowed');
       } else if (vocabSize) {
         parts.push(av.length + ' of ' + vocabSize + ' values');
       } else {

@@ -1,6 +1,9 @@
 package engine
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestParseDvSummary_Profile7FEL(t *testing.T) {
 	// Real-world dovi_tool 2.1.2 output for a Profile 7 FEL encode.
@@ -453,4 +456,76 @@ func keysOf(m map[string]string) []string {
 		out = append(out, k)
 	}
 	return out
+}
+
+func TestDvDetailTags_SubProfile(t *testing.T) {
+	cases := []struct {
+		name string
+		in   DvDetail
+		want []string
+	}{
+		{"P8.1", DvDetail{Profile: 8, CMVersion: 4, CompatID: 1}, []string{"dvprofile8", "dvprofile8-1", "cm4"}},
+		{"P8.4", DvDetail{Profile: 8, CMVersion: 4, CompatID: 4}, []string{"dvprofile8", "dvprofile8-4", "cm4"}},
+		{"P8 compat unknown", DvDetail{Profile: 8, CMVersion: 2}, []string{"dvprofile8", "cm2"}},
+		{"P8.2 has no sub-profile tag", DvDetail{Profile: 8, CMVersion: 2, CompatID: 2}, []string{"dvprofile8", "cm2"}},
+		{"P7.6 unchanged", DvDetail{Profile: 7, Layer: "fel", CMVersion: 2, CompatID: 6}, []string{"fel", "cm2"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.in.Tags(); strings.Join(got, ",") != strings.Join(tc.want, ",") {
+				t.Errorf("Tags() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestDvDetailSubProfileString(t *testing.T) {
+	for in, want := range map[DvDetail]string{
+		{Profile: 8, CompatID: 1}: "8.1",
+		{Profile: 8, CompatID: 4}: "8.4",
+		{Profile: 7, CompatID: 6}: "7.6",
+		{Profile: 5}:              "5.0",
+		{}:                        "",
+	} {
+		if got := in.SubProfile(); got != want {
+			t.Errorf("%+v.SubProfile() = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// The 8.1 / 8.4 values are opt-in: "all values" mode leaves them out,
+// so libraries set to "all" before they existed don't start getting
+// new tags. Ticking them in select mode turns them on.
+func TestEmitDvDetailTags_SubProfileOptIn(t *testing.T) {
+	p81 := DvDetail{Profile: 8, CMVersion: 4, CompatID: 1}
+
+	if got := EmitDvDetailTags(p81, DvDetailConfig{Enabled: true}); strings.Join(got, ",") != "dvprofile8,cm4" {
+		t.Errorf("all mode: got %v, want [dvprofile8 cm4]", got)
+	}
+	// Legacy shape on real configs: explicit list without selectMode.
+	legacy := DvDetailConfig{Enabled: true, AllowedValues: []string{"mel", "fel", "dvprofile8", "cm2", "cm4", "no-dv"}}
+	if got := EmitDvDetailTags(p81, legacy); strings.Join(got, ",") != "dvprofile8,cm4" {
+		t.Errorf("legacy explicit list: got %v", got)
+	}
+	got := EmitDvDetailTags(p81, DvDetailConfig{Enabled: true, SelectMode: "select",
+		AllowedValues: []string{"dvprofile8", "dvprofile8-1", "cm4"}})
+	if strings.Join(got, ",") != "dvprofile8,dvprofile8-1,cm4" {
+		t.Errorf("opted in: got %v", got)
+	}
+	got = EmitDvDetailTags(p81, DvDetailConfig{Enabled: true, Prefix: "dv-", SelectMode: "select",
+		AllowedValues: []string{"dvprofile8-1"}, Labels: map[string]string{"dvprofile8-1": "p81"}})
+	if strings.Join(got, ",") != "dv-p81" {
+		t.Errorf("only sub-profile with label: got %v", got)
+	}
+	// The narrow cleanup bound follows the same rule; the broad orphan
+	// bound still covers them so an un-ticked one can be removed.
+	if _, ok := EmittableDvDetailTags(DvDetailConfig{Enabled: true})["dvprofile8-1"]; ok {
+		t.Error("Emittable in all mode includes opt-in dvprofile8-1")
+	}
+	if _, ok := AllPossibleDvDetailTags(DvDetailConfig{Enabled: true})["dvprofile8-4"]; !ok {
+		t.Error("AllPossible is missing dvprofile8-4")
+	}
+	if strings.Join(DvDetailOptInValues(), ",") != "dvprofile8-1,dvprofile8-4" {
+		t.Errorf("DvDetailOptInValues = %v", DvDetailOptInValues())
+	}
 }

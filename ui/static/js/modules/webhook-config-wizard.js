@@ -713,6 +713,9 @@ function appWebhookConfigWizard() {
         if (Array.isArray(data && data.vocabulary)) {
           this.dvDetailVocab = data.vocabulary;
         }
+        if (Array.isArray(data && data.optIn)) {
+          this.dvDetailOptIn = data.optIn;
+        }
       } catch (e) {
         // Silent — config-load is best-effort. saveDvDetail will surface
         // network errors if the user actually tries to write.
@@ -754,7 +757,8 @@ function appWebhookConfigWizard() {
     // value click switches to "select" mode using the full vocab as
     // baseline so the unchecked one disappears as expected.
     toggleDvDetailValue(value) {
-      const fullVocab = [...this.dvDetailVocab];
+      // "All" means every value except the opt-in ones (8.1 / 8.4).
+      const fullVocab = this.dvDetailDefaultValues();
       if (this.dvDetail.selectMode !== 'select') {
         if (!this.dvDetail.allowedValues || this.dvDetail.allowedValues.length === 0) {
           this.dvDetail.allowedValues = [...fullVocab];
@@ -788,8 +792,18 @@ function appWebhookConfigWizard() {
 
     isDvDetailValueAllowed(value) {
       const av = this.dvDetail.allowedValues || [];
-      if (this.dvDetail.selectMode !== 'select' && av.length === 0) return true;
+      if (this.dvDetail.selectMode !== 'select' && av.length === 0) return !this.dvDetailIsOptIn(value);
       return av.includes(value);
+    },
+
+    // Opt-in DV values (dvprofile8-1 / dvprofile8-4) stay off in "all
+    // values" mode and are only tagged once ticked, so a library set to
+    // "all" before they existed doesn't suddenly gain new tags.
+    dvDetailIsOptIn(value) {
+      return (this.dvDetailOptIn || []).includes(value);
+    },
+    dvDetailDefaultValues() {
+      return (this.dvDetailVocab || []).filter(v => !this.dvDetailIsOptIn(v));
     },
 
     async loadDvToolsStatus() {

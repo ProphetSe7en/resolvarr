@@ -835,6 +835,8 @@ function appState() {
     // a future engine vocab change ships to the UI on the next config
     // GET, no separate frontend release needed).
     dvDetailVocab: [],
+    // Values "all" leaves out until ticked (dvprofile8-1 / dvprofile8-4).
+    dvDetailOptIn: [],
     dvDetailRunMode: 'preview',
     // Per-scan cache bypass — checkbox in DV detail Run controls.
     // When true, this scan's request goes out with bypassDvCache=true

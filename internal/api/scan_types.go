@@ -427,6 +427,9 @@ type scanDvDetailFacts struct {
 	Profile   int    `json:"profile,omitempty"`   // 5 / 7 / 8 / 0 (unknown)
 	Layer     string `json:"layer,omitempty"`     // "fel" / "mel" / "" (n/a or unknown)
 	CMVersion int    `json:"cmVersion,omitempty"` // 2 / 4 / 0 (unknown)
+	// SubProfile is the profile with its compatibility ID ("8.1",
+	// "8.4", "7.6", "5.0"). Empty when the profile is unknown.
+	SubProfile string `json:"subProfile,omitempty"`
 }
 
 // scanDvDetailRollup summarises one dv-detail label across the run.

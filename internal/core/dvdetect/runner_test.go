@@ -77,3 +77,31 @@ func TestRunner_BinsSetButMissing(t *testing.T) {
 		t.Errorf("Detect err = %v, want ErrToolsMissing", err)
 	}
 }
+
+func TestParseCompatID(t *testing.T) {
+	// Trimmed ffmpeg 8.1 info-level input dumps.
+	cases := map[string]string{
+		"P8.4 HLG": `Input #0, matroska,webm, from 'x.mkv':
+  Stream #0:0: Video: hevc (Main 10), yuv420p10le(tv, bt2020nc/bt2020/arib-std-b67), 3840x2160, 24 fps
+    Side data:
+      DOVI configuration record: version: 1.0, profile: 8, level: 6, rpu flag: 1, el flag: 0, bl flag: 1, compatibility id: 4, compression: 0
+  Stream #0:1(eng): Audio: dts (dca) (DTS-HD MA), 48000 Hz, 5.1(side), s32p (24 bit)`,
+		"P8.1":      `      DOVI configuration record: version: 1.0, profile: 8, level: 6, rpu flag: 1, el flag: 0, bl flag: 1, compatibility id: 1, compression: 0`,
+		"P7.6":      `      DOVI configuration record: version: 1.0, profile: 7, level: 6, rpu flag: 1, el flag: 1, bl flag: 1, compatibility id: 6, compression: 0`,
+		"no record": `  Stream #0:0: Video: hevc (Main 10), yuv420p10le(tv, bt2020nc/bt2020/smpte2084), 3840x2160`,
+		"empty":     "",
+	}
+	want := map[string]int{"P8.4 HLG": 4, "P8.1": 1, "P7.6": 6, "no record": 0, "empty": 0}
+	for name, in := range cases {
+		if got := ParseCompatID(in); got != want[name] {
+			t.Errorf("%s: ParseCompatID = %d, want %d", name, got, want[name])
+		}
+	}
+}
+
+func TestStderrTail(t *testing.T) {
+	in := "Input #0\n  Stream #0:0: Video\nline3\n\nInvalid data found when processing input\n"
+	if got := stderrTail(in); got != "line3 |  | Invalid data found when processing input" {
+		t.Errorf("stderrTail = %q", got)
+	}
+}
