@@ -487,72 +487,77 @@ func (s *Server) dispatchWebhookFunction(
 	env *connectEventEnvelope,
 	body []byte,
 ) functionResult {
-	switch fn {
-	case core.WebhookFnTagAudio:
-		if r, blocked := requireTagDetails(fn, tagDetailsErr); blocked {
-			return r
+	if bound, ok := webhookRunners[fn]; ok {
+		if bound.needsTagDetails {
+			if r, blocked := requireTagDetails(fn, tagDetailsErr); blocked {
+				return r
+			}
 		}
-		return s.dispatchTagAudio(ctx, rule, cfg, tagDetails, env, body)
-	case core.WebhookFnTagVideo:
-		if r, blocked := requireTagDetails(fn, tagDetailsErr); blocked {
-			return r
-		}
-		return s.dispatchTagVideo(ctx, rule, cfg, tagDetails, env, body)
-	case core.WebhookFnTagDvDetail:
-		if r, blocked := requireTagDetails(fn, tagDetailsErr); blocked {
-			return r
-		}
-		return s.dispatchTagDvDetail(ctx, rule, cfg, tagDetails, env, body)
-	case core.WebhookFnTagReleaseGroups:
-		if r, blocked := requireTagDetails(fn, tagDetailsErr); blocked {
-			return r
-		}
-		return s.dispatchTagReleaseGroups(ctx, rule, cfg, tagDetails, env, body)
-	case core.WebhookFnRecover:
-		// Recover doesn't read or write tags — it patches the file's
-		// releaseGroup field + triggers a RenameFiles command. No
-		// requireTagDetails gate.
-		return s.dispatchRecover(ctx, rule, cfg, env, body)
-	case core.WebhookFnDiscover:
-		// Discover writes to cfg.ReleaseGroups (config), not to Arr
-		// tags — no requireTagDetails gate.
-		return s.dispatchDiscover(ctx, rule, cfg, env, body)
-	case core.WebhookFnSyncToSecondary:
-		// Sync writes to a SECONDARY instance's tags — primary's
-		// tagDetails cache is the wrong instance, so adapter fetches
-		// secondary's tag-details internally. No requireTagDetails
-		// gate (gate operates on the per-rule primary cache).
-		return s.dispatchSyncToSecondary(ctx, rule, cfg, env, body)
-	case core.WebhookFnGrabRename:
-		// Grab Rename touches qBit, not Arr — doesn't read or write
-		// tags. No requireTagDetails gate.
-		return s.dispatchGrabRename(ctx, rule, cfg, env, body)
-	case core.WebhookFnQbitSeTag:
-		// qBit S/E Tag adds qBit tags only; doesn't touch Arr.
-		// Sonarr-only per validator.
-		return s.dispatchQbitSeTag(ctx, rule, cfg, env, body)
-	case core.WebhookFnQbitCategoryFix:
-		// qBit Category Fix reads Arr history (read-only) + writes to
-		// qBit (category swap). Doesn't read or write Arr tags — no
-		// requireTagDetails gate.
-		return s.dispatchQbitCategoryFix(ctx, rule, cfg, env, body)
-	case core.WebhookFnStuckReconcile:
-		// Normally deferred by executeWebhookRule; no tag details needed.
-		return s.dispatchStuckReconcile(ctx, rule, cfg, env, body)
-	case core.WebhookFnPlexLabelSync:
-		// Plex label sync reads the Arr item's current tag set
-		// (post-Tag-functions on this same rule) and propagates
-		// whitelist labels to Plex. Reads tags but doesn't write
-		// them — no requireTagDetails gate (adapter re-fetches the
-		// item from Arr internally to pick up changes made by the
-		// other functions in this dispatch chain).
-		return s.dispatchPlexLabelSync(ctx, rule, cfg, env, body)
+		return bound.run(s, ctx, rule, cfg, tagDetails, env, body)
 	}
 	return functionResult{
 		Function: fn,
 		OK:       true,
 		Summary:  fmt.Sprintf("would fire %s on %s/%s (adapter not yet wired)", fn, rule.AppType, env.EventType),
 	}
+}
+
+// webhookRunner is one webhook function's adapter. needsTagDetails
+// marks adapters that read or write tags on the rule's own instance:
+// they are skipped with an error when the tag list could not be read.
+type webhookRunner struct {
+	needsTagDetails bool
+	run             func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, tagDetails []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult
+}
+
+// webhookRunners binds every registry WebhookFn to its adapter.
+// TestActionRegistry_Bindings checks that the keys match the registry.
+var webhookRunners = map[core.WebhookFunction]webhookRunner{
+	core.WebhookFnTagAudio: {needsTagDetails: true, run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, td []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchTagAudio(ctx, rule, cfg, td, env, body)
+	}},
+	core.WebhookFnTagVideo: {needsTagDetails: true, run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, td []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchTagVideo(ctx, rule, cfg, td, env, body)
+	}},
+	core.WebhookFnTagDvDetail: {needsTagDetails: true, run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, td []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchTagDvDetail(ctx, rule, cfg, td, env, body)
+	}},
+	core.WebhookFnTagReleaseGroups: {needsTagDetails: true, run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, td []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchTagReleaseGroups(ctx, rule, cfg, td, env, body)
+	}},
+	// Recover patches the file's releaseGroup and may trigger a rename;
+	// it does not touch tags.
+	core.WebhookFnRecover: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchRecover(ctx, rule, cfg, env, body)
+	}},
+	// Discover writes release groups to config, not Arr tags.
+	core.WebhookFnDiscover: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchDiscover(ctx, rule, cfg, env, body)
+	}},
+	// Sync writes to the SECONDARY instance's tags, so the primary's
+	// tag list is the wrong one; the adapter reads the secondary's.
+	core.WebhookFnSyncToSecondary: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchSyncToSecondary(ctx, rule, cfg, env, body)
+	}},
+	// Grab Rename, qBit S/E and qBit category fix work on qBit.
+	core.WebhookFnGrabRename: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchGrabRename(ctx, rule, cfg, env, body)
+	}},
+	core.WebhookFnQbitSeTag: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchQbitSeTag(ctx, rule, cfg, env, body)
+	}},
+	core.WebhookFnQbitCategoryFix: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchQbitCategoryFix(ctx, rule, cfg, env, body)
+	}},
+	// Normally deferred by executeWebhookRule.
+	core.WebhookFnStuckReconcile: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchStuckReconcile(ctx, rule, cfg, env, body)
+	}},
+	// Plex label sync reads the item's tags after the other functions
+	// in this chain ran; the adapter re-reads the item itself.
+	core.WebhookFnPlexLabelSync: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchPlexLabelSync(ctx, rule, cfg, env, body)
+	}},
 }
 
 // requireTagDetails is the per-adapter short-circuit when the upstream

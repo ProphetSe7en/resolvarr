@@ -82,16 +82,27 @@ func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.Sch
 	}
 }
 
-// scheduleRunFoundNothing reports whether a successful run made no change
-// and should therefore not notify. Scoped to TBA refresh today (Found==0 =
-// nothing to rename or report); other modes return false so their existing
-// notify-on-success behaviour is unchanged.
+// scheduleRunFoundNothing reports whether a successful run found
+// nothing to tell the user about, in which case it does not notify.
+// Errors always notify (the caller only asks for successful runs).
+//
+//   - combined: no phase found anything (schedule_chain_notify.go)
+//   - tbarefresh: no TBA files
+//   - reconcile: no stuck downloads
+//
+// Other standalone modes keep notifying on every successful run.
 func scheduleRunFoundNothing(mode core.JobMode, summary core.RunSummary) bool {
-	if mode != core.JobModeTbaRefresh {
-		return false
+	switch mode {
+	case core.JobModeCombined:
+		return combinedFoundNothing(summary)
+	case core.JobModeTbaRefresh:
+		res, ok := summary.Result.(tbaRefreshScheduleResult)
+		return ok && res.Found == 0
+	case core.JobModeReconcile:
+		resp, ok := summary.Result.(*scanResponse)
+		return ok && !reconcileFound(resp)
 	}
-	res, ok := summary.Result.(tbaRefreshScheduleResult)
-	return ok && res.Found == 0
+	return false
 }
 
 // scheduleEventMatches returns true when the agent has opted into the
@@ -156,33 +167,13 @@ func buildScheduleFields(inst *core.Instance, job core.ScheduledJob, summary cor
 		fields = append(fields, plexSyncModeField(summary)...)
 	case core.JobModeTbaRefresh:
 		fields = append(fields, tbaRefreshModeField(summary))
+	case core.JobModeReconcile:
+		fields = append(fields, reconcileModeField(summary))
 	case core.JobModeCombined:
-		// Combined schedules can include any phase. Surface a field
-		// block per phase that produced a response. Order matches the
-		// chain run order so the embed reads top-to-bottom the same
-		// way the user configured + watched it run.
+		// One block per phase that found something, in run order. Each
+		// phase recorded its own fields when it ran (schedule_chain.go).
 		if cr, ok := summary.Result.(combinedScheduleResult); ok {
-			if cr.Discover != nil {
-				fields = append(fields, discoverModeField(core.RunSummary{Result: cr.Discover}))
-			}
-			if cr.Recover != nil {
-				fields = append(fields, recoverModeField(core.RunSummary{Result: cr.Recover}))
-			}
-			if cr.Tag != nil {
-				fields = append(fields, tagModeFields(inst, summary)...)
-			}
-			if cr.AudioTags != nil {
-				fields = append(fields, autoTagsModeFields(inst, core.RunSummary{Result: cr.AudioTags}, "Audio tags")...)
-			}
-			if cr.VideoTags != nil {
-				fields = append(fields, autoTagsModeFields(inst, core.RunSummary{Result: cr.VideoTags}, "Video tags")...)
-			}
-			if cr.DvDetail != nil {
-				fields = append(fields, dvDetailModeFields(inst, core.RunSummary{Result: cr.DvDetail})...)
-			}
-			if cr.PlexSync != nil {
-				fields = append(fields, plexSyncModeField(core.RunSummary{Result: cr.PlexSync})...)
-			}
+			fields = append(fields, combinedFields(cr)...)
 		} else {
 			fields = append(fields, tagModeFields(inst, summary)...)
 		}
@@ -550,6 +541,10 @@ func plexSyncModeField(summary core.RunSummary) []agents.PayloadField {
 			continue
 		}
 		lines = append(lines, fmt.Sprintf("%s: %s", l, strings.Join(parts, ", ")))
+	}
+
+	if len(run.Errors) > 0 {
+		lines = append(lines, fmt.Sprintf("Errors: %d (first: %s)", len(run.Errors), run.Errors[0]))
 	}
 
 	// Name a few of the unmatched items so the user can see WHAT didn't

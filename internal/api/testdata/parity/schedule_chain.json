@@ -1,0 +1,2206 @@
+{
+  "r1/combined/all+dv/apply": {
+    "status": "error",
+    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed",
+    "slots": [
+      "audioTags",
+      "discover",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply",
+      "scan-audiotags instance=Radarr mode=apply",
+      "scan-videotags instance=Radarr mode=apply",
+      "scan-dvdetail instance=Radarr mode=apply ERROR"
+    ],
+    "requests": [
+      "GET /api/v3/movie x5",
+      "GET /api/v3/tag/detail x3"
+    ]
+  },
+  "r1/combined/all/": {
+    "status": "ok",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "plexSync",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply",
+      "scan-audiotags instance=Radarr mode=apply",
+      "scan-videotags instance=Radarr mode=apply",
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x6",
+      "GET /api/v3/tag/detail x4",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/combined/all/apply": {
+    "status": "ok",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "plexSync",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply",
+      "scan-audiotags instance=Radarr mode=apply",
+      "scan-videotags instance=Radarr mode=apply",
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x6",
+      "GET /api/v3/tag/detail x4",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/combined/all/fail_api_v2_": {
+    "status": "ok",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "plexSync",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply",
+      "scan-audiotags instance=Radarr mode=apply",
+      "scan-videotags instance=Radarr mode=apply",
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x6",
+      "GET /api/v3/tag/detail x4",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/combined/all/fail_api_v3_episode": {
+    "status": "ok",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "plexSync",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply",
+      "scan-audiotags instance=Radarr mode=apply",
+      "scan-videotags instance=Radarr mode=apply",
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x6",
+      "GET /api/v3/tag/detail x4",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/combined/all/fail_api_v3_history": {
+    "status": "ok",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "plexSync",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply",
+      "scan-audiotags instance=Radarr mode=apply",
+      "scan-videotags instance=Radarr mode=apply",
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x6",
+      "GET /api/v3/tag/detail x4",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/combined/all/fail_api_v3_tag": {
+    "status": "error",
+    "err": "arr list tags: HTTP 500",
+    "summary": "discover: 0; no movies needed recovery",
+    "slots": [
+      "discover",
+      "recover"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply ERROR"
+    ],
+    "requests": [
+      "GET /api/v3/movie x3",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/combined/all/fail_library": {
+    "status": "ok",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "plexSync",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply",
+      "scan-audiotags instance=Radarr mode=apply",
+      "scan-videotags instance=Radarr mode=apply",
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x6",
+      "GET /api/v3/tag/detail x4",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/combined/all/no-configs": {
+    "status": "ok",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed",
+    "slots": [
+      "audioTags",
+      "discover",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply",
+      "scan-audiotags instance=Radarr mode=apply",
+      "scan-videotags instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x5",
+      "GET /api/v3/tag/detail x3"
+    ]
+  },
+  "r1/combined/all/preview": {
+    "status": "ok",
+    "summary": "discover: 0; no movies needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "plexSync",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=preview",
+      "scan-tag instance=Radarr mode=preview",
+      "scan-audiotags instance=Radarr mode=preview",
+      "scan-videotags instance=Radarr mode=preview",
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x6",
+      "GET /api/v3/tag/detail x4",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/combined/all/reversed": {
+    "status": "ok",
+    "summary": "discover: 0; no movies needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "plexSync",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=preview",
+      "scan-tag instance=Radarr mode=preview",
+      "scan-audiotags instance=Radarr mode=preview",
+      "scan-videotags instance=Radarr mode=preview",
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x6",
+      "GET /api/v3/tag/detail x4",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/combined/all/tag-fails/apply": {
+    "status": "error",
+    "err": "no release groups configured for this instance type",
+    "summary": "discover: 0; no movies needed recovery",
+    "slots": [
+      "discover",
+      "recover"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply ERROR"
+    ],
+    "requests": [
+      "GET /api/v3/movie x2"
+    ]
+  },
+  "r1/combined/all/tag-fails/preview": {
+    "status": "error",
+    "err": "no release groups configured for this instance type",
+    "summary": "discover: 0; no movies needed recovery",
+    "slots": [
+      "discover",
+      "recover"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=preview",
+      "scan-tag instance=Radarr mode=preview ERROR"
+    ],
+    "requests": [
+      "GET /api/v3/movie x2"
+    ]
+  },
+  "r1/combined/audiotags/apply": {
+    "status": "ok",
+    "summary": "audio tags: 0 added, 0 removed",
+    "slots": [
+      "audioTags"
+    ],
+    "phases": [
+      "scan-audiotags instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/combined/audiotags/preview": {
+    "status": "ok",
+    "summary": "audio tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTags"
+    ],
+    "phases": [
+      "scan-audiotags instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/combined/autotags/target-both": {
+    "status": "ok",
+    "summary": "audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; audiotags (Radarr 4K): audio tags preview: 0 add, 0 remove; videotags (Radarr 4K): video tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTags",
+      "audioTagsSecondary",
+      "videoTags",
+      "videoTagsSecondary"
+    ],
+    "phases": [
+      "scan-audiotags instance=Radarr mode=preview",
+      "scan-videotags instance=Radarr mode=preview",
+      "scan-audiotags instance=Radarr_4K mode=preview",
+      "scan-videotags instance=Radarr_4K mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x4",
+      "GET /api/v3/tag/detail x4"
+    ]
+  },
+  "r1/combined/autotags/target-primary": {
+    "status": "ok",
+    "summary": "audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTags",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-audiotags instance=Radarr mode=preview",
+      "scan-videotags instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x2",
+      "GET /api/v3/tag/detail x2"
+    ]
+  },
+  "r1/combined/autotags/target-secondary": {
+    "status": "ok",
+    "summary": "audiotags (Radarr 4K): audio tags preview: 0 add, 0 remove; videotags (Radarr 4K): video tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTagsSecondary",
+      "videoTagsSecondary"
+    ],
+    "phases": [
+      "scan-audiotags instance=Radarr_4K mode=preview",
+      "scan-videotags instance=Radarr_4K mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x2",
+      "GET /api/v3/tag/detail x2"
+    ]
+  },
+  "r1/combined/discover/apply": {
+    "status": "ok",
+    "summary": "discover: 0",
+    "slots": [
+      "discover"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1"
+    ]
+  },
+  "r1/combined/discover/preview": {
+    "status": "ok",
+    "summary": "discover: 0",
+    "slots": [
+      "discover"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1"
+    ]
+  },
+  "r1/combined/dvdetail/apply": {
+    "status": "error",
+    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "summary": "",
+    "phases": [
+      "scan-dvdetail instance=Radarr mode=apply ERROR"
+    ],
+    "requests": null
+  },
+  "r1/combined/dvdetail/preview": {
+    "status": "error",
+    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "summary": "",
+    "phases": [
+      "scan-dvdetail instance=Radarr mode=preview ERROR"
+    ],
+    "requests": null
+  },
+  "r1/combined/empty": {
+    "status": "",
+    "err": "combined schedule must include at least one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes/plexsync/tbarefresh/qbitsetag",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/combined/missingepisodes/apply": {
+    "status": "",
+    "err": "combined schedule must include at least one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes/plexsync/tbarefresh/qbitsetag",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/combined/missingepisodes/preview": {
+    "status": "",
+    "err": "combined schedule must include at least one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes/plexsync/tbarefresh/qbitsetag",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/combined/plexsync/apply": {
+    "status": "ok",
+    "summary": "plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "plexSync"
+    ],
+    "phases": [
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/combined/plexsync/preview": {
+    "status": "ok",
+    "summary": "plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "plexSync"
+    ],
+    "phases": [
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/combined/qbitsetag/apply": {
+    "status": "",
+    "err": "combined schedule must include at least one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes/plexsync/tbarefresh/qbitsetag",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/combined/qbitsetag/preview": {
+    "status": "",
+    "err": "combined schedule must include at least one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes/plexsync/tbarefresh/qbitsetag",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/combined/recover/apply": {
+    "status": "ok",
+    "summary": "no movies needed recovery",
+    "slots": [
+      "recover"
+    ],
+    "phases": [
+      "scan-recover instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1"
+    ]
+  },
+  "r1/combined/recover/preview": {
+    "status": "ok",
+    "summary": "no movies needed recovery",
+    "slots": [
+      "recover"
+    ],
+    "phases": [
+      "scan-recover instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1"
+    ]
+  },
+  "r1/combined/tag/apply": {
+    "status": "ok",
+    "summary": "0 added, 0 removed",
+    "slots": [
+      "tag"
+    ],
+    "phases": [
+      "scan-tag instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/combined/tag/preview": {
+    "status": "ok",
+    "summary": "preview: 0 add, 0 remove",
+    "slots": [
+      "tag"
+    ],
+    "phases": [
+      "scan-tag instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/combined/tag/sync+filter-only": {
+    "status": "ok",
+    "summary": "discover: 0; 0 added, 0 removed",
+    "slots": [
+      "discover",
+      "tag"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-tag instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x3",
+      "GET /api/v3/tag/detail x2"
+    ]
+  },
+  "r1/combined/tbarefresh/apply": {
+    "status": "",
+    "err": "combined schedule must include at least one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes/plexsync/tbarefresh/qbitsetag",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/combined/tbarefresh/preview": {
+    "status": "",
+    "err": "combined schedule must include at least one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes/plexsync/tbarefresh/qbitsetag",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/combined/videotags/apply": {
+    "status": "ok",
+    "summary": "video tags: 0 added, 0 removed",
+    "slots": [
+      "videoTags"
+    ],
+    "phases": [
+      "scan-videotags instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/combined/videotags/preview": {
+    "status": "ok",
+    "summary": "video tags preview: 0 add, 0 remove",
+    "slots": [
+      "videoTags"
+    ],
+    "phases": [
+      "scan-videotags instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/discover+all/apply-writeback-enabled": {
+    "status": "ok",
+    "summary": "discover: 1; 1 added + enabled; no movies needed recovery; 3 added, 0 removed, 2 tags created; audio tags: 0 added, 0 removed, 3 missing-mediainfo; video tags: 0 added, 0 removed, 3 missing-mediainfo",
+    "slots": [
+      "audioTags",
+      "discover",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-recover instance=Radarr mode=apply",
+      "scan-tag instance=Radarr mode=apply",
+      "scan-audiotags instance=Radarr mode=apply",
+      "scan-videotags instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x5",
+      "GET /api/v3/tag/detail x3",
+      "POST /api/v3/tag x2",
+      "PUT /api/v3/movie/editor x2"
+    ],
+    "groups": [
+      "radarr FLUX enabled=true",
+      "sonarr NTb enabled=true",
+      "radarr NEWGRP enabled=true"
+    ]
+  },
+  "r1/discover+tag/apply-no-writeback": {
+    "status": "ok",
+    "summary": "discover: 1; 1 added, 0 removed, 1 tag created",
+    "slots": [
+      "discover",
+      "tag"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-tag instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x2",
+      "GET /api/v3/tag/detail x1",
+      "POST /api/v3/tag x1",
+      "PUT /api/v3/movie/editor x1"
+    ],
+    "groups": [
+      "radarr FLUX enabled=true",
+      "sonarr NTb enabled=true"
+    ]
+  },
+  "r1/discover+tag/apply-writeback-disabled": {
+    "status": "ok",
+    "summary": "discover: 1; 1 added (disabled); 1 added, 0 removed, 1 tag created",
+    "slots": [
+      "discover",
+      "tag"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-tag instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x2",
+      "GET /api/v3/tag/detail x1",
+      "POST /api/v3/tag x1",
+      "PUT /api/v3/movie/editor x1"
+    ],
+    "groups": [
+      "radarr FLUX enabled=true",
+      "sonarr NTb enabled=true",
+      "radarr NEWGRP enabled=false"
+    ]
+  },
+  "r1/discover+tag/apply-writeback-enabled": {
+    "status": "ok",
+    "summary": "discover: 1; 1 added + enabled; 3 added, 0 removed, 2 tags created",
+    "slots": [
+      "discover",
+      "tag"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-tag instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x2",
+      "GET /api/v3/tag/detail x1",
+      "POST /api/v3/tag x2",
+      "PUT /api/v3/movie/editor x2"
+    ],
+    "groups": [
+      "radarr FLUX enabled=true",
+      "sonarr NTb enabled=true",
+      "radarr NEWGRP enabled=true"
+    ]
+  },
+  "r1/discover+tag/preview": {
+    "status": "ok",
+    "summary": "discover: 1; preview: 3 add, 0 remove",
+    "slots": [
+      "discover",
+      "tag"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-tag instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x2",
+      "GET /api/v3/tag/detail x1"
+    ],
+    "groups": [
+      "radarr FLUX enabled=true",
+      "sonarr NTb enabled=true"
+    ]
+  },
+  "r1/discover+tag/preview-writeback": {
+    "status": "ok",
+    "summary": "discover: 1; preview: 3 add, 0 remove",
+    "slots": [
+      "discover",
+      "tag"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview",
+      "scan-tag instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x2",
+      "GET /api/v3/tag/detail x1"
+    ],
+    "groups": [
+      "radarr FLUX enabled=true",
+      "sonarr NTb enabled=true"
+    ]
+  },
+  "r1/discover-standalone/apply-writeback-enabled": {
+    "status": "ok",
+    "summary": "1 new release-group candidate — 1 added + enabled",
+    "slots": [
+      "action",
+      "discovered",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1"
+    ],
+    "groups": [
+      "radarr FLUX enabled=true",
+      "sonarr NTb enabled=true",
+      "radarr NEWGRP enabled=true"
+    ]
+  },
+  "r1/standalone/audiotags/apply": {
+    "status": "ok",
+    "summary": "audio tags: 0 added, 0 removed",
+    "slots": [
+      "action",
+      "applied",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-audiotags instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/standalone/audiotags/preview": {
+    "status": "ok",
+    "summary": "audio tags preview: 0 add, 0 remove",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-audiotags instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/standalone/audiotags/target-both": {
+    "status": "ok",
+    "summary": "audiotags (Radarr): audio tags preview: 0 add, 0 remove; audiotags (Radarr 4K): audio tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTags",
+      "audioTagsSecondary"
+    ],
+    "phases": [
+      "scan-audiotags instance=Radarr mode=preview",
+      "scan-audiotags instance=Radarr_4K mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x2",
+      "GET /api/v3/tag/detail x2"
+    ]
+  },
+  "r1/standalone/audiotags/target-primary": {
+    "status": "ok",
+    "summary": "audio tags preview: 0 add, 0 remove",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-audiotags instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/standalone/audiotags/target-secondary": {
+    "status": "ok",
+    "summary": "audiotags (Radarr 4K): audio tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTagsSecondary"
+    ],
+    "phases": [
+      "scan-audiotags instance=Radarr_4K mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/standalone/discover/apply": {
+    "status": "ok",
+    "summary": "0 new release-group candidates",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1"
+    ]
+  },
+  "r1/standalone/discover/preview": {
+    "status": "ok",
+    "summary": "0 new release-group candidates",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-discover instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1"
+    ]
+  },
+  "r1/standalone/dvdetail/apply": {
+    "status": "",
+    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "summary": "",
+    "phases": [
+      "scan-dvdetail instance=Radarr mode=apply ERROR"
+    ],
+    "requests": null
+  },
+  "r1/standalone/dvdetail/preview": {
+    "status": "",
+    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "summary": "",
+    "phases": [
+      "scan-dvdetail instance=Radarr mode=preview ERROR"
+    ],
+    "requests": null
+  },
+  "r1/standalone/missingepisodes/apply": {
+    "status": "",
+    "err": "Radarr schedules do not support \"missingepisodes\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/standalone/missingepisodes/preview": {
+    "status": "",
+    "err": "Radarr schedules do not support \"missingepisodes\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/standalone/plexsync/apply": {
+    "status": "ok",
+    "summary": "No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "durationMs",
+      "itemsTotal",
+      "matched",
+      "runMode",
+      "startedAt",
+      "status",
+      "summary",
+      "trigger",
+      "unmatched"
+    ],
+    "phases": [
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/standalone/plexsync/preview": {
+    "status": "ok",
+    "summary": "Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "durationMs",
+      "itemsTotal",
+      "matched",
+      "runMode",
+      "startedAt",
+      "status",
+      "summary",
+      "trigger",
+      "unmatched"
+    ],
+    "phases": [
+      "scan-plexsync instance=Radarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "r1/standalone/qbitsetag/apply": {
+    "status": "",
+    "err": "Radarr schedules do not support \"qbitsetag\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/standalone/qbitsetag/preview": {
+    "status": "",
+    "err": "Radarr schedules do not support \"qbitsetag\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/standalone/reconcile/apply": {
+    "status": "ok",
+    "summary": "no stuck downloads",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-reconcile instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/downloadclient x1",
+      "GET /api/v3/queue x1"
+    ]
+  },
+  "r1/standalone/reconcile/preview": {
+    "status": "ok",
+    "summary": "no stuck downloads",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-reconcile instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/downloadclient x1",
+      "GET /api/v3/queue x1"
+    ]
+  },
+  "r1/standalone/recover/apply": {
+    "status": "ok",
+    "summary": "no movies needed recovery",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-recover instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1"
+    ]
+  },
+  "r1/standalone/recover/preview": {
+    "status": "ok",
+    "summary": "no movies needed recovery",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-recover instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1"
+    ]
+  },
+  "r1/standalone/tag/apply": {
+    "status": "ok",
+    "summary": "0 added, 0 removed",
+    "slots": [
+      "action",
+      "applied",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-tag instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/standalone/tag/preview": {
+    "status": "ok",
+    "summary": "preview: 0 add, 0 remove",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-tag instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/standalone/tbarefresh/apply": {
+    "status": "",
+    "err": "Radarr schedules do not support \"tbarefresh\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/standalone/tbarefresh/preview": {
+    "status": "",
+    "err": "Radarr schedules do not support \"tbarefresh\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "r1/standalone/videotags/apply": {
+    "status": "ok",
+    "summary": "video tags: 0 added, 0 removed",
+    "slots": [
+      "action",
+      "applied",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-videotags instance=Radarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "r1/standalone/videotags/preview": {
+    "status": "ok",
+    "summary": "video tags preview: 0 add, 0 remove",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-videotags instance=Radarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/movie x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/combined/all+dv/apply": {
+    "status": "error",
+    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed",
+    "slots": [
+      "audioTags",
+      "discover",
+      "recover",
+      "tag",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=apply",
+      "scan-tag instance=Sonarr mode=apply",
+      "scan-audiotags instance=Sonarr mode=apply",
+      "scan-videotags instance=Sonarr mode=apply",
+      "scan-dvdetail instance=Sonarr mode=apply ERROR"
+    ],
+    "requests": [
+      "GET /api/v3/series x5",
+      "GET /api/v3/tag/detail x3"
+    ]
+  },
+  "s1/combined/all/": {
+    "status": "ok",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "missingEpisodes",
+      "plexSync",
+      "qbitSe",
+      "recover",
+      "tag",
+      "tbaRefresh",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=apply",
+      "scan-tag instance=Sonarr mode=apply",
+      "scan-audiotags instance=Sonarr mode=apply",
+      "scan-videotags instance=Sonarr mode=apply",
+      "scan-missingepisodes instance=Sonarr mode=",
+      "scan-plexsync instance=Sonarr mode=",
+      "scan-tbarefresh instance=Sonarr mode=",
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "GET /api/v3/series x8",
+      "GET /api/v3/tag/detail x5",
+      "GET /library/sections/1/all x1",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/combined/all/apply": {
+    "status": "ok",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "missingEpisodes",
+      "plexSync",
+      "qbitSe",
+      "recover",
+      "tag",
+      "tbaRefresh",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=apply",
+      "scan-tag instance=Sonarr mode=apply",
+      "scan-audiotags instance=Sonarr mode=apply",
+      "scan-videotags instance=Sonarr mode=apply",
+      "scan-missingepisodes instance=Sonarr mode=",
+      "scan-plexsync instance=Sonarr mode=",
+      "scan-tbarefresh instance=Sonarr mode=",
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "GET /api/v3/series x8",
+      "GET /api/v3/tag/detail x5",
+      "GET /library/sections/1/all x1",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/combined/all/fail_api_v2_": {
+    "status": "error",
+    "err": "qbit listTorrents: qbit login HTTP 500: boom",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series",
+    "slots": [
+      "audioTags",
+      "discover",
+      "missingEpisodes",
+      "plexSync",
+      "recover",
+      "tag",
+      "tbaRefresh",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=apply",
+      "scan-tag instance=Sonarr mode=apply",
+      "scan-audiotags instance=Sonarr mode=apply",
+      "scan-videotags instance=Sonarr mode=apply",
+      "scan-missingepisodes instance=Sonarr mode=",
+      "scan-plexsync instance=Sonarr mode=",
+      "scan-tbarefresh instance=Sonarr mode=",
+      "scan-qbitsetag instance=Sonarr mode= ERROR"
+    ],
+    "requests": [
+      "GET /api/v3/series x8",
+      "GET /api/v3/tag/detail x5",
+      "GET /library/sections/1/all x1",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/combined/all/fail_api_v3_episode": {
+    "status": "ok",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "missingEpisodes",
+      "plexSync",
+      "qbitSe",
+      "recover",
+      "tag",
+      "tbaRefresh",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=apply",
+      "scan-tag instance=Sonarr mode=apply",
+      "scan-audiotags instance=Sonarr mode=apply",
+      "scan-videotags instance=Sonarr mode=apply",
+      "scan-missingepisodes instance=Sonarr mode=",
+      "scan-plexsync instance=Sonarr mode=",
+      "scan-tbarefresh instance=Sonarr mode=",
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "GET /api/v3/series x8",
+      "GET /api/v3/tag/detail x5",
+      "GET /library/sections/1/all x1",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/combined/all/fail_api_v3_history": {
+    "status": "ok",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "missingEpisodes",
+      "plexSync",
+      "qbitSe",
+      "recover",
+      "tag",
+      "tbaRefresh",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=apply",
+      "scan-tag instance=Sonarr mode=apply",
+      "scan-audiotags instance=Sonarr mode=apply",
+      "scan-videotags instance=Sonarr mode=apply",
+      "scan-missingepisodes instance=Sonarr mode=",
+      "scan-plexsync instance=Sonarr mode=",
+      "scan-tbarefresh instance=Sonarr mode=",
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "GET /api/v3/series x8",
+      "GET /api/v3/tag/detail x5",
+      "GET /library/sections/1/all x1",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/combined/all/fail_api_v3_tag": {
+    "status": "error",
+    "err": "arr list tags: HTTP 500",
+    "summary": "discover: 0; no episode files needed recovery",
+    "slots": [
+      "discover",
+      "recover"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=apply",
+      "scan-tag instance=Sonarr mode=apply ERROR"
+    ],
+    "requests": [
+      "GET /api/v3/series x3",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/combined/all/fail_library": {
+    "status": "ok",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "missingEpisodes",
+      "plexSync",
+      "qbitSe",
+      "recover",
+      "tag",
+      "tbaRefresh",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=apply",
+      "scan-tag instance=Sonarr mode=apply",
+      "scan-audiotags instance=Sonarr mode=apply",
+      "scan-videotags instance=Sonarr mode=apply",
+      "scan-missingepisodes instance=Sonarr mode=",
+      "scan-plexsync instance=Sonarr mode=",
+      "scan-tbarefresh instance=Sonarr mode=",
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "GET /api/v3/series x8",
+      "GET /api/v3/tag/detail x5",
+      "GET /library/sections/1/all x1",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/combined/all/no-configs": {
+    "status": "ok",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; tbarefresh: 0 TBA files across 0 series",
+    "slots": [
+      "audioTags",
+      "discover",
+      "missingEpisodes",
+      "recover",
+      "tag",
+      "tbaRefresh",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=apply",
+      "scan-tag instance=Sonarr mode=apply",
+      "scan-audiotags instance=Sonarr mode=apply",
+      "scan-videotags instance=Sonarr mode=apply",
+      "scan-missingepisodes instance=Sonarr mode=",
+      "scan-tbarefresh instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x7",
+      "GET /api/v3/tag/detail x3"
+    ]
+  },
+  "s1/combined/all/preview": {
+    "status": "ok",
+    "summary": "discover: 0; no episode files needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: 0 taggable, 0 already tagged (preview)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "missingEpisodes",
+      "plexSync",
+      "qbitSe",
+      "recover",
+      "tag",
+      "tbaRefresh",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=preview",
+      "scan-tag instance=Sonarr mode=preview",
+      "scan-audiotags instance=Sonarr mode=preview",
+      "scan-videotags instance=Sonarr mode=preview",
+      "scan-missingepisodes instance=Sonarr mode=",
+      "scan-plexsync instance=Sonarr mode=",
+      "scan-tbarefresh instance=Sonarr mode=",
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "GET /api/v3/series x8",
+      "GET /api/v3/tag/detail x4",
+      "GET /library/sections/1/all x1",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/combined/all/reversed": {
+    "status": "ok",
+    "summary": "discover: 0; no episode files needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: 0 taggable, 0 already tagged (preview)",
+    "slots": [
+      "audioTags",
+      "discover",
+      "missingEpisodes",
+      "plexSync",
+      "qbitSe",
+      "recover",
+      "tag",
+      "tbaRefresh",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=preview",
+      "scan-tag instance=Sonarr mode=preview",
+      "scan-audiotags instance=Sonarr mode=preview",
+      "scan-videotags instance=Sonarr mode=preview",
+      "scan-missingepisodes instance=Sonarr mode=",
+      "scan-plexsync instance=Sonarr mode=",
+      "scan-tbarefresh instance=Sonarr mode=",
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "GET /api/v3/series x8",
+      "GET /api/v3/tag/detail x4",
+      "GET /library/sections/1/all x1",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/combined/all/tag-fails/apply": {
+    "status": "error",
+    "err": "no release groups configured for this instance type",
+    "summary": "discover: 0; no episode files needed recovery",
+    "slots": [
+      "discover",
+      "recover"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=apply",
+      "scan-tag instance=Sonarr mode=apply ERROR"
+    ],
+    "requests": [
+      "GET /api/v3/series x2"
+    ]
+  },
+  "s1/combined/all/tag-fails/preview": {
+    "status": "error",
+    "err": "no release groups configured for this instance type",
+    "summary": "discover: 0; no episode files needed recovery",
+    "slots": [
+      "discover",
+      "recover"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-recover instance=Sonarr mode=preview",
+      "scan-tag instance=Sonarr mode=preview ERROR"
+    ],
+    "requests": [
+      "GET /api/v3/series x2"
+    ]
+  },
+  "s1/combined/audiotags/apply": {
+    "status": "ok",
+    "summary": "audio tags: 0 added, 0 removed",
+    "slots": [
+      "audioTags"
+    ],
+    "phases": [
+      "scan-audiotags instance=Sonarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/combined/audiotags/preview": {
+    "status": "ok",
+    "summary": "audio tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTags"
+    ],
+    "phases": [
+      "scan-audiotags instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/combined/autotags/target-both": {
+    "status": "ok",
+    "summary": "audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; audiotags (Sonarr 4K): audio tags preview: 0 add, 0 remove; videotags (Sonarr 4K): video tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTags",
+      "audioTagsSecondary",
+      "videoTags",
+      "videoTagsSecondary"
+    ],
+    "phases": [
+      "scan-audiotags instance=Sonarr mode=preview",
+      "scan-videotags instance=Sonarr mode=preview",
+      "scan-audiotags instance=Sonarr_4K mode=preview",
+      "scan-videotags instance=Sonarr_4K mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x4",
+      "GET /api/v3/tag/detail x4"
+    ]
+  },
+  "s1/combined/autotags/target-primary": {
+    "status": "ok",
+    "summary": "audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTags",
+      "videoTags"
+    ],
+    "phases": [
+      "scan-audiotags instance=Sonarr mode=preview",
+      "scan-videotags instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x2",
+      "GET /api/v3/tag/detail x2"
+    ]
+  },
+  "s1/combined/autotags/target-secondary": {
+    "status": "ok",
+    "summary": "audiotags (Sonarr 4K): audio tags preview: 0 add, 0 remove; videotags (Sonarr 4K): video tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTagsSecondary",
+      "videoTagsSecondary"
+    ],
+    "phases": [
+      "scan-audiotags instance=Sonarr_4K mode=preview",
+      "scan-videotags instance=Sonarr_4K mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x2",
+      "GET /api/v3/tag/detail x2"
+    ]
+  },
+  "s1/combined/discover/apply": {
+    "status": "ok",
+    "summary": "discover: 0",
+    "slots": [
+      "discover"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/combined/discover/preview": {
+    "status": "ok",
+    "summary": "discover: 0",
+    "slots": [
+      "discover"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/combined/dvdetail/apply": {
+    "status": "error",
+    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "summary": "",
+    "phases": [
+      "scan-dvdetail instance=Sonarr mode=apply ERROR"
+    ],
+    "requests": null
+  },
+  "s1/combined/dvdetail/preview": {
+    "status": "error",
+    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "summary": "",
+    "phases": [
+      "scan-dvdetail instance=Sonarr mode=preview ERROR"
+    ],
+    "requests": null
+  },
+  "s1/combined/missingepisodes/apply": {
+    "status": "ok",
+    "summary": "missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0",
+    "slots": [
+      "missingEpisodes"
+    ],
+    "phases": [
+      "scan-missingepisodes instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/combined/missingepisodes/preview": {
+    "status": "ok",
+    "summary": "missingepisodes: scanned 0 / 0 with gaps / 0 episodes",
+    "slots": [
+      "missingEpisodes"
+    ],
+    "phases": [
+      "scan-missingepisodes instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/combined/plexsync/apply": {
+    "status": "ok",
+    "summary": "plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "plexSync"
+    ],
+    "phases": [
+      "scan-plexsync instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "s1/combined/plexsync/preview": {
+    "status": "ok",
+    "summary": "plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "plexSync"
+    ],
+    "phases": [
+      "scan-plexsync instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "s1/combined/qbitsetag/apply": {
+    "status": "ok",
+    "summary": "qbitsetag: tagged 0 torrent(s)",
+    "slots": [
+      "qbitSe"
+    ],
+    "phases": [
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/combined/qbitsetag/preview": {
+    "status": "ok",
+    "summary": "qbitsetag: 0 taggable, 0 already tagged (preview)",
+    "slots": [
+      "qbitSe"
+    ],
+    "phases": [
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/combined/recover/apply": {
+    "status": "ok",
+    "summary": "no episode files needed recovery",
+    "slots": [
+      "recover"
+    ],
+    "phases": [
+      "scan-recover instance=Sonarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/combined/recover/preview": {
+    "status": "ok",
+    "summary": "no episode files needed recovery",
+    "slots": [
+      "recover"
+    ],
+    "phases": [
+      "scan-recover instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/combined/tag/apply": {
+    "status": "ok",
+    "summary": "0 added, 0 removed",
+    "slots": [
+      "tag"
+    ],
+    "phases": [
+      "scan-tag instance=Sonarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/combined/tag/preview": {
+    "status": "ok",
+    "summary": "preview: 0 add, 0 remove",
+    "slots": [
+      "tag"
+    ],
+    "phases": [
+      "scan-tag instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/combined/tag/sync+filter-only": {
+    "status": "ok",
+    "summary": "discover: 0; 0 added, 0 removed",
+    "slots": [
+      "discover",
+      "tag"
+    ],
+    "phases": [
+      "scan-discover instance=Sonarr mode=preview",
+      "scan-tag instance=Sonarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/series x3",
+      "GET /api/v3/tag/detail x2"
+    ]
+  },
+  "s1/combined/tbarefresh/apply": {
+    "status": "ok",
+    "summary": "tbarefresh: 0 TBA files across 0 series",
+    "slots": [
+      "tbaRefresh"
+    ],
+    "phases": [
+      "scan-tbarefresh instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/combined/tbarefresh/preview": {
+    "status": "ok",
+    "summary": "tbarefresh: 0 TBA files across 0 series",
+    "slots": [
+      "tbaRefresh"
+    ],
+    "phases": [
+      "scan-tbarefresh instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/combined/videotags/apply": {
+    "status": "ok",
+    "summary": "video tags: 0 added, 0 removed",
+    "slots": [
+      "videoTags"
+    ],
+    "phases": [
+      "scan-videotags instance=Sonarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/combined/videotags/preview": {
+    "status": "ok",
+    "summary": "video tags preview: 0 add, 0 remove",
+    "slots": [
+      "videoTags"
+    ],
+    "phases": [
+      "scan-videotags instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/standalone/audiotags/apply": {
+    "status": "ok",
+    "summary": "audio tags: 0 added, 0 removed",
+    "slots": [
+      "action",
+      "applied",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-audiotags instance=Sonarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/standalone/audiotags/preview": {
+    "status": "ok",
+    "summary": "audio tags preview: 0 add, 0 remove",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-audiotags instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/standalone/audiotags/target-both": {
+    "status": "ok",
+    "summary": "audiotags (Sonarr): audio tags preview: 0 add, 0 remove; audiotags (Sonarr 4K): audio tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTags",
+      "audioTagsSecondary"
+    ],
+    "phases": [
+      "scan-audiotags instance=Sonarr mode=preview",
+      "scan-audiotags instance=Sonarr_4K mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x2",
+      "GET /api/v3/tag/detail x2"
+    ]
+  },
+  "s1/standalone/audiotags/target-primary": {
+    "status": "ok",
+    "summary": "audio tags preview: 0 add, 0 remove",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-audiotags instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/standalone/audiotags/target-secondary": {
+    "status": "ok",
+    "summary": "audiotags (Sonarr 4K): audio tags preview: 0 add, 0 remove",
+    "slots": [
+      "audioTagsSecondary"
+    ],
+    "phases": [
+      "scan-audiotags instance=Sonarr_4K mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/standalone/discover/apply": {
+    "status": "",
+    "err": "Sonarr schedules do not support \"discover\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "s1/standalone/discover/preview": {
+    "status": "",
+    "err": "Sonarr schedules do not support \"discover\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "s1/standalone/dvdetail/apply": {
+    "status": "",
+    "err": "Sonarr schedules do not support \"dvdetail\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "s1/standalone/dvdetail/preview": {
+    "status": "",
+    "err": "Sonarr schedules do not support \"dvdetail\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "s1/standalone/missingepisodes/apply": {
+    "status": "ok",
+    "summary": "scanned 0, 0 with gaps, 0 missing episodes, tagged 0 / removed 0",
+    "slots": [
+      "bufferHours",
+      "instanceId",
+      "instanceName",
+      "series",
+      "seriesScanned",
+      "seriesWithGaps",
+      "threshold",
+      "totalMissingEpisodes"
+    ],
+    "phases": [
+      "scan-missingepisodes instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/standalone/missingepisodes/preview": {
+    "status": "ok",
+    "summary": "scanned 0, 0 with gaps, 0 missing episodes",
+    "slots": [
+      "bufferHours",
+      "instanceId",
+      "instanceName",
+      "series",
+      "seriesScanned",
+      "seriesWithGaps",
+      "threshold",
+      "totalMissingEpisodes"
+    ],
+    "phases": [
+      "scan-missingepisodes instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/standalone/plexsync/apply": {
+    "status": "ok",
+    "summary": "No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "durationMs",
+      "itemsTotal",
+      "matched",
+      "runMode",
+      "startedAt",
+      "status",
+      "summary",
+      "trigger",
+      "unmatched"
+    ],
+    "phases": [
+      "scan-plexsync instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "s1/standalone/plexsync/preview": {
+    "status": "ok",
+    "summary": "Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "slots": [
+      "durationMs",
+      "itemsTotal",
+      "matched",
+      "runMode",
+      "startedAt",
+      "status",
+      "summary",
+      "trigger",
+      "unmatched"
+    ],
+    "phases": [
+      "scan-plexsync instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1",
+      "GET /library/sections/1/all x1"
+    ]
+  },
+  "s1/standalone/qbitsetag/apply": {
+    "status": "ok",
+    "summary": "tagged 0 torrent(s)",
+    "slots": [
+      "applied",
+      "failed",
+      "items"
+    ],
+    "phases": [
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/standalone/qbitsetag/preview": {
+    "status": "ok",
+    "summary": "preview: 0 taggable, 0 already tagged",
+    "slots": [
+      "items",
+      "totalAlreadyOk",
+      "totalCategoryFiltered",
+      "totalScanned",
+      "totalSkipped",
+      "totalTaggable"
+    ],
+    "phases": [
+      "scan-qbitsetag instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v2/torrents/info x1",
+      "GET /api/v3/downloadclient x4",
+      "POST /api/v2/auth/login x1"
+    ]
+  },
+  "s1/standalone/reconcile/apply": {
+    "status": "ok",
+    "summary": "no stuck downloads",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-reconcile instance=Sonarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/downloadclient x1",
+      "GET /api/v3/queue x1"
+    ]
+  },
+  "s1/standalone/reconcile/preview": {
+    "status": "ok",
+    "summary": "no stuck downloads",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-reconcile instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/downloadclient x1",
+      "GET /api/v3/queue x1"
+    ]
+  },
+  "s1/standalone/recover/apply": {
+    "status": "ok",
+    "summary": "no episode files needed recovery",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-recover instance=Sonarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/standalone/recover/preview": {
+    "status": "ok",
+    "summary": "no episode files needed recovery",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-recover instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/standalone/tag/apply": {
+    "status": "",
+    "err": "Sonarr schedules do not support \"tag\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "s1/standalone/tag/preview": {
+    "status": "",
+    "err": "Sonarr schedules do not support \"tag\"",
+    "summary": "",
+    "phases": null,
+    "requests": null
+  },
+  "s1/standalone/tbarefresh/apply": {
+    "status": "ok",
+    "summary": "0 TBA files across 0 series",
+    "slots": [
+      "applied",
+      "failed",
+      "found",
+      "queued",
+      "series"
+    ],
+    "phases": [
+      "scan-tbarefresh instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/standalone/tbarefresh/preview": {
+    "status": "ok",
+    "summary": "0 TBA files across 0 series",
+    "slots": [
+      "applied",
+      "failed",
+      "found",
+      "queued",
+      "series"
+    ],
+    "phases": [
+      "scan-tbarefresh instance=Sonarr mode="
+    ],
+    "requests": [
+      "GET /api/v3/series x1"
+    ]
+  },
+  "s1/standalone/videotags/apply": {
+    "status": "ok",
+    "summary": "video tags: 0 added, 0 removed",
+    "slots": [
+      "action",
+      "applied",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-videotags instance=Sonarr mode=apply"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  },
+  "s1/standalone/videotags/preview": {
+    "status": "ok",
+    "summary": "video tags preview: 0 add, 0 remove",
+    "slots": [
+      "action",
+      "instance",
+      "mode",
+      "totals"
+    ],
+    "phases": [
+      "scan-videotags instance=Sonarr mode=preview"
+    ],
+    "requests": [
+      "GET /api/v3/series x1",
+      "GET /api/v3/tag/detail x1"
+    ]
+  }
+}

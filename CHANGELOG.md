@@ -2,6 +2,18 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.86-dev: Schedule notifications show every step (2026-12-04)
+
+### Changed
+
+- **Schedule notifications list only the steps that found something.** A schedule that runs several steps now shows one block per step that changed something, or would in preview, and leaves out the rest. When no step found anything, no notification is sent. Failed runs always notify.
+- **New blocks in schedule notifications:** Missing episodes, TBA refresh, qBit Season/Episode tags, Audio, Video and DV detail tags on the secondary instance, and Stuck downloads. Before, these steps ran without showing up in the notification.
+
+### Fixed
+
+- **TBA refresh notified on every run** when it was part of a schedule saved from the UI, even when it found nothing. It now only notifies when there are files to rename.
+- **The Missing episodes tag stayed on a series after its last gap closed.** A schedule with "Tag affected series" ticked now takes the tag off once the series is complete. If Sonarr fails to return some series during the run, no tags are removed that run.
+
 ## v0.6.85-dev: Sonarr import tags match the Library scan (2026-12-04)
 
 ### Fixed
