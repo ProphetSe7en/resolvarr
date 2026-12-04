@@ -50,21 +50,25 @@ func (r *schedulerRunner) RunSchedule(ctx context.Context, job core.ScheduledJob
 		return core.RunSummary{}, fmt.Errorf("instance %q not found", job.InstanceID)
 	}
 	appType := inst.Type
-	// Per-mode allowlist mirrors scan.go's dispatcher. Sonarr supports
-	// recover (M3c) + audiotags + videotags (M-Sonarr) + combined chains
-	// over those three. Tag, discover, dvdetail are Radarr-only — the
-	// wizard catalog's appliesTo gates prevent saving Sonarr rules with
-	// those modes, but defend at the schedule entry-point too in case a
-	// hand-edited resolvarr.json sneaks one through.
-	if appType == "sonarr" {
-		switch job.Mode {
-		case core.JobModeRecover, core.JobModeAudioTags, core.JobModeVideoTags, core.JobModeMissingEpisodes, core.JobModePlexSync, core.JobModeTbaRefresh, core.JobModeReconcile, core.JobModeCombined:
-			// supported
-		default:
-			return core.RunSummary{}, fmt.Errorf("Sonarr schedules support recover / audiotags / videotags / missingepisodes / plexsync / tbarefresh / reconcile / combined only — got %q", job.Mode)
-		}
-	} else if appType != "radarr" {
+	if appType != "radarr" && appType != "sonarr" {
 		return core.RunSummary{}, fmt.Errorf("schedule against unknown instance type %q", appType)
+	}
+	// Applicability comes from the action registry (core/actions.go).
+	// The wizard only offers modes that apply, but a hand-edited
+	// resolvarr.json can still name one that does not.
+	var run scheduleRunner
+	if job.Mode == core.JobModeCombined {
+		run = (*schedulerRunner).runCombinedEnv
+	} else {
+		def, known := core.ActionByJobMode(job.Mode)
+		bound, ok := scheduleRunners[job.Mode]
+		if !known || !ok {
+			return core.RunSummary{}, fmt.Errorf("unsupported job mode %q", job.Mode)
+		}
+		if !def.Applies(appType) {
+			return core.RunSummary{}, fmt.Errorf("%s schedules do not support %q", arrDisplayName(appType), job.Mode)
+		}
+		run = bound
 	}
 
 	// Overlay schedule's per-rule config snapshots over the global cfg.
@@ -90,36 +94,7 @@ func (r *schedulerRunner) RunSchedule(ctx context.Context, job core.ScheduledJob
 	// the two differ by a few microseconds (instance lookup + filter
 	// pick) which doesn't matter at the second granularity we display.
 	start := time.Now()
-	var summary core.RunSummary
-	var runErr error
-	switch job.Mode {
-	case core.JobModeTag:
-		summary, runErr = r.runTagSchedule(ctx, cfg, inst, appType, filterCfg, job)
-	case core.JobModeDiscover:
-		summary, runErr = r.runDiscoverSchedule(ctx, cfg, inst, appType, filterCfg, job)
-	case core.JobModeRecover:
-		summary, runErr = r.runRecoverSchedule(ctx, inst, appType, job)
-	case core.JobModeAudioTags:
-		summary, runErr = r.runAudioTagsSchedule(ctx, cfg, inst, appType, job)
-	case core.JobModeVideoTags:
-		summary, runErr = r.runVideoTagsSchedule(ctx, cfg, inst, appType, job)
-	case core.JobModeDvDetail:
-		summary, runErr = r.runDvDetailSchedule(ctx, cfg, inst, appType, job)
-	case core.JobModeMissingEpisodes:
-		summary, runErr = r.runMissingEpisodesSchedule(ctx, inst, appType, job)
-	case core.JobModePlexSync:
-		summary, runErr = r.runPlexSyncSchedule(ctx, cfg, inst, appType, job)
-	case core.JobModeTbaRefresh:
-		summary, runErr = r.runTbaRefreshSchedule(ctx, inst, appType, job)
-	case core.JobModeQbitSeTag:
-		summary, runErr = r.runQbitSeSchedule(ctx, cfg, inst, appType, job)
-	case core.JobModeReconcile:
-		summary, runErr = r.runReconcileSchedule(ctx, cfg, inst, appType, job)
-	case core.JobModeCombined:
-		summary, runErr = r.runCombinedSchedule(ctx, cfg, inst, appType, filterCfg, job)
-	default:
-		return core.RunSummary{}, fmt.Errorf("unsupported job mode %q", job.Mode)
-	}
+	summary, runErr := run(r, ctx, scheduleEnv{cfg: cfg, inst: inst, appType: appType, filterCfg: filterCfg, job: job})
 	duration := time.Since(start)
 
 	// Notification dispatch — best-effort, runs after every fire (success
@@ -129,6 +104,60 @@ func (r *schedulerRunner) RunSchedule(ctx context.Context, job core.ScheduledJob
 	// scheduler_notify.go for payload construction.
 	r.notifyScheduleResult(inst, job, summary, runErr, duration)
 	return summary, runErr
+}
+
+// scheduleEnv is what RunSchedule has resolved before handing a run to
+// a mode's runner.
+type scheduleEnv struct {
+	cfg       core.Config
+	inst      *core.Instance
+	appType   string
+	filterCfg engine.FilterConfig
+	job       core.ScheduledJob
+}
+
+type scheduleRunner func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error)
+
+// scheduleRunners binds every registry JobMode to its standalone runner.
+// TestActionRegistry_Bindings checks that the keys match the registry.
+var scheduleRunners = map[core.JobMode]scheduleRunner{
+	core.JobModeTag: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runTagSchedule(ctx, e.cfg, e.inst, e.appType, e.filterCfg, e.job)
+	},
+	core.JobModeDiscover: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runDiscoverSchedule(ctx, e.cfg, e.inst, e.appType, e.filterCfg, e.job)
+	},
+	core.JobModeRecover: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runRecoverSchedule(ctx, e.inst, e.appType, e.job)
+	},
+	core.JobModeAudioTags: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runAudioTagsSchedule(ctx, e.cfg, e.inst, e.appType, e.job)
+	},
+	core.JobModeVideoTags: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runVideoTagsSchedule(ctx, e.cfg, e.inst, e.appType, e.job)
+	},
+	core.JobModeDvDetail: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runDvDetailSchedule(ctx, e.cfg, e.inst, e.appType, e.job)
+	},
+	core.JobModeMissingEpisodes: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runMissingEpisodesSchedule(ctx, e.inst, e.appType, e.job)
+	},
+	core.JobModePlexSync: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runPlexSyncSchedule(ctx, e.cfg, e.inst, e.appType, e.job)
+	},
+	core.JobModeTbaRefresh: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runTbaRefreshSchedule(ctx, e.inst, e.appType, e.job)
+	},
+	core.JobModeQbitSeTag: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runQbitSeSchedule(ctx, e.cfg, e.inst, e.appType, e.job)
+	},
+	core.JobModeReconcile: func(r *schedulerRunner, ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+		return r.runReconcileSchedule(ctx, e.cfg, e.inst, e.appType, e.job)
+	},
+}
+
+func (r *schedulerRunner) runCombinedEnv(ctx context.Context, e scheduleEnv) (core.RunSummary, error) {
+	return r.runCombinedSchedule(ctx, e.cfg, e.inst, e.appType, e.filterCfg, e.job)
 }
 
 // runTagSchedule converts JobOptions → scanRunRequest and runs tag-mode.
@@ -648,20 +677,24 @@ func (r *schedulerRunner) runMissingEpisodesSchedule(ctx context.Context, inst *
 		fmt.Sprintf("%d missing episodes", previewResp.TotalMissingEpisodes),
 	}
 	chainMode := defaultMode(job.Options.RunMode, "apply")
-	if chainMode == "apply" && previewResp.SeriesWithGaps > 0 {
+	// The tag step also runs with no gaps left, so the tag comes off the
+	// series whose last gap just closed. Search only with gaps.
+	if chainMode == "apply" {
 		if meCfg.ActionTag {
 			seriesIDs := make([]int, 0, len(previewResp.Series))
 			for _, s := range previewResp.Series {
 				seriesIDs = append(seriesIDs, s.SeriesID)
 			}
-			tagResp, tagErr := r.server.runMissingEpisodesTag(ctx, inst, meCfg.TagName, seriesIDs, true)
+			// Remove the tag from other series only when every series
+			// was read (see chainMissingEpisodes).
+			tagResp, tagErr := r.server.runMissingEpisodesTag(ctx, inst, meCfg.TagName, seriesIDs, len(previewResp.Errors) == 0)
 			if tagErr != nil {
 				parts = append(parts, "tag failed: "+tagErr.Message)
 			} else {
 				parts = append(parts, fmt.Sprintf("tagged %d / removed %d", tagResp.Applied, tagResp.Removed))
 			}
 		}
-		if meCfg.ActionSearch {
+		if meCfg.ActionSearch && previewResp.SeriesWithGaps > 0 {
 			episodeIDs := make([]int, 0)
 			for _, s := range previewResp.Series {
 				for _, season := range s.Seasons {
@@ -827,500 +860,63 @@ type tbaRefreshScheduleResult struct {
 	RenameError string `json:"renameError,omitempty"`
 }
 
-// runCombinedSchedule chains discover → recover → tag → cleanup →
-// audiotags → videotags → dvdetail per JobOptions.CombinedModes.
-// Phase order mirrors the live-UI Quick fix-all flow:
-//   - Phase 1: Discover (preview-only, never auto-adds)
-//   - Phase 2: Recover (apply-all — patches missing releaseGroup
-//              before Tag pass)
-//   - Phase 3: Tag library (with optional cleanup-tail)
-//   - Phase 4: Audio tags
-//   - Phase 5: Video tags (must run before DV detail so HDR-bucket
-//              "dv" tag exists before DV detail layers profile/CM
-//              tags on top)
-//   - Phase 6: DV detail (slow — fresh-cache extraction)
-//
-// Phases run sequentially; if any phase errors, downstream phases
-// are skipped and the partial result is returned.
+// runCombinedSchedule runs the phases listed in
+// JobOptions.CombinedModes, in the fixed order of chainPhases
+// (schedule_chain.go), which mirrors the Quick fix-all flow. Phases run
+// one after another; if one fails, the ones after it are skipped and
+// the partial result is returned.
 func (r *schedulerRunner) runCombinedSchedule(ctx context.Context, cfg core.Config, inst *core.Instance, appType string, filterCfg engine.FilterConfig, job core.ScheduledJob) (core.RunSummary, error) {
-	includeDiscover := false
-	includeRecover := false
-	includeTag := false
-	includeAudioTags := false
-	includeVideoTags := false
-	includeDvDetail := false
-	includeMissingEpisodes := false
-	includePlexSync := false
-	includeTbaRefresh := false
-	includeQbitSe := false
+	st := &chainState{r: r, ctx: ctx, cfg: cfg, inst: inst, appType: appType, filterCfg: filterCfg, job: job}
+
+	listed := make(map[core.JobMode]bool, len(job.Options.CombinedModes))
 	for _, m := range job.Options.CombinedModes {
-		switch m {
-		case core.JobModeDiscover:
-			includeDiscover = true
-		case core.JobModeRecover:
-			includeRecover = true
-		case core.JobModeTag:
-			includeTag = true
-		case core.JobModeAudioTags:
-			includeAudioTags = true
-		case core.JobModeVideoTags:
-			includeVideoTags = true
-		case core.JobModeDvDetail:
-			includeDvDetail = true
-		case core.JobModeMissingEpisodes:
-			// Sonarr-only — gated below by appType check. Snapshot
-			// config lives on job.MissingEpisodes.
-			if appType == "sonarr" {
-				includeMissingEpisodes = true
-			}
-		case core.JobModePlexSync:
-			// Runs LAST in the chain (after every tag-writing phase) so
-			// Plex reads the final Arr-side tag state. Snapshot config
-			// lives on job.PlexSync; gated below to require it.
-			if job.PlexSync != nil {
-				includePlexSync = true
-			}
-		case core.JobModeTbaRefresh:
-			// Sonarr-only file-rename phase. Independent of the tag
-			// phases. Snapshot config lives on job.TbaRefresh.
-			if appType == "sonarr" {
-				includeTbaRefresh = true
-			}
-		case core.JobModeQbitSeTag:
-			// Sonarr-only qBit-side phase — tags torrents in qBit (not Arr
-			// items). Snapshot config lives on job.QbitSe.
-			if appType == "sonarr" && job.QbitSe != nil {
-				includeQbitSe = true
-			}
+		listed[m] = true
+	}
+	// A listed mode takes part when its gate passes (Arr type, snapshot
+	// config present). The primary / secondary target only picks which
+	// steps of a taking-part mode run.
+	takesPart := func(p chainPhase) bool {
+		return listed[p.mode] && (p.gate == nil || p.gate(job, appType))
+	}
+	anyPhase := false
+	for _, p := range chainPhases {
+		if takesPart(p) {
+			anyPhase = true
+			break
 		}
 	}
-	if !includeDiscover && !includeRecover && !includeTag &&
-		!includeAudioTags && !includeVideoTags && !includeDvDetail && !includeMissingEpisodes && !includePlexSync && !includeTbaRefresh && !includeQbitSe {
+	if !anyPhase {
 		return core.RunSummary{}, fmt.Errorf("combined schedule must include at least one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes/plexsync/tbarefresh/qbitsetag")
 	}
 
-	var combined []string
-
-	// Aggregate result for the history modal — frontend reads .tag and
-	// .discover slots like it does on a live Quick fix-all run, so the
-	// drill-in UI for both panes works identically when replayed.
-	combinedResult := combinedScheduleResult{}
-
-	// Track first phase error so we can surface partial results when the
-	// second phase fails. Without this the discover output would be
-	// silently dropped on tag-phase failures.
+	// The first phase that fails stops the phases after it; results of
+	// the phases that ran are kept so the notification shows both the
+	// completed totals and the error.
 	var phaseErr error
-
-	if includeDiscover {
-		discoverReq := scanRunRequest{
-			InstanceID:   job.InstanceID,
-			Mode:         "preview",
-			Action:       "discover",
-			IncludeKnown: false,
+	for _, p := range chainPhases {
+		if !takesPart(p) || (p.when != nil && !p.when(job)) {
+			continue
 		}
-		resp, apiErr := r.server.runDiscover(ctx, cfg, inst, appType, filterCfg, discoverReq)
-		r.server.auditScan("schedule:"+job.ID, "discover", inst, discoverReq, resp, errMsgOf(apiErr))
-		if apiErr != nil {
-			phaseErr = apiErr
-		} else {
-			combined = append(combined, fmt.Sprintf("discover: %d", resp.Totals.Discovered))
-			combinedResult.Discover = resp
-			// Discover write-back: when the rule asked for auto-add,
-			// persist the new groups AND inject them into the local
-			// cfg.ReleaseGroups used by subsequent phases. Without
-			// the local injection, the Tag phase below would skip
-			// the just-added groups because applyScheduleOverlay
-			// already filtered cfg.ReleaseGroups to the rule's
-			// pre-run RG-ID snapshot. Whole point of running
-			// Discover before Tag in a combined chain is to tag
-			// with the just-found groups in the same run.
-			// Same preview-mode gate as runDiscoverSchedule — preview
-			// chains stay read-only even when the rule has write-back on.
-			combinedChainMode := defaultMode(job.Options.RunMode, "apply")
-			if job.Options.DiscoverWriteBack && combinedChainMode == "apply" && len(resp.Discovered) > 0 {
-				added, persistErr := r.persistDiscoveredGroups(resp.Discovered, inst.Type, job.Options.AutoActivateDiscovered)
-				if persistErr != nil {
-					combined = append(combined, "discover write-back failed: "+persistErr.Error())
-				} else if len(added) > 0 {
-					verb := "added (disabled)"
-					if job.Options.AutoActivateDiscovered {
-						verb = "added + enabled"
-					}
-					combined = append(combined, fmt.Sprintf("%d %s", len(added), verb))
-					// Inject the newly-added groups into the local
-					// cfg so the Tag phase below sees them. We
-					// override the rule-overlay's RG-subset filter
-					// for these specific entries — the rule didn't
-					// pre-select them (couldn't, they didn't exist
-					// at save-time) but the auto-add intent
-					// implicitly selects them for THIS run.
-					cfg.ReleaseGroups = append(cfg.ReleaseGroups, added...)
-					if r.server.Scheduler != nil {
-						r.server.Scheduler.Reload()
-					}
-				}
-			}
-			// Preview-mode ephemeral injection — mirrors the frontend QFA
-			// chain (commit 20f866b). When the chain is in preview the
-			// write-back path above is gated off, but the user still
-			// expects subsequent phases to evaluate against discover's
-			// findings ("show me what would happen if these groups were
-			// added"). Build ephemeral ReleaseGroup entries and append
-			// to the local cfg.ReleaseGroups for THIS run only — no
-			// persistence, scheduler not reloaded.
-			if combinedChainMode == "preview" && len(resp.Discovered) > 0 {
-				seen := make(map[string]bool, len(cfg.ReleaseGroups))
-				for _, g := range cfg.ReleaseGroups {
-					seen[strings.ToLower(g.Tag)] = true
-				}
-				for i, d := range resp.Discovered {
-					tag := strings.ToLower(d.Search)
-					if tag == "" || seen[tag] {
-						continue
-					}
-					seen[tag] = true
-					cfg.ReleaseGroups = append(cfg.ReleaseGroups, core.ReleaseGroup{
-						ID:      fmt.Sprintf("ephemeral-%d", i),
-						Search:  d.Search,
-						Tag:     tag,
-						Display: d.Search,
-						Mode:    "filtered",
-						Type:    inst.Type,
-						Enabled: true,
-					})
-				}
-			}
+		if err := p.run(st); err != nil {
+			phaseErr = err
+			break
 		}
-	}
-
-	if includeRecover && phaseErr == nil {
-		recoverReq := scanRunRequest{
-			InstanceID:    job.InstanceID,
-			Mode:          defaultMode(job.Options.RunMode, "apply"),
-			Action:        "recover",
-			RecoverRename: true, // Match bash RENAME=true default.
-		}
-		resp, apiErr := r.server.runRecover(ctx, inst, appType, recoverReq)
-		r.server.auditScan("schedule:"+job.ID, "recover", inst, recoverReq, resp, errMsgOf(apiErr))
-		if apiErr != nil {
-			phaseErr = apiErr
-		} else {
-			combined = append(combined, summarizeRecoverResponse(resp).Summary)
-			combinedResult.Recover = resp
-		}
-	}
-
-	if includeTag && phaseErr == nil {
-		tagReq := scanRunRequest{
-			InstanceID:        job.InstanceID,
-			Mode:              defaultMode(job.Options.RunMode, "apply"),
-			Action:            "tag",
-			RunGroups:         job.Options.RunForGroups,
-			CleanupUnusedTags: job.Options.CleanupUnusedTags,
-			TagSource:         job.Options.TagSource,
-			FilterOnlyTag:     job.Options.FilterOnlyTag,
-		}
-		if job.Options.SyncToSecondary {
-			tagReq.SyncToInstanceID = resolveSyncTarget(cfg, inst, appType, job.Options.SyncToInstanceID)
-		}
-		// Same filter-only branch as runTagSchedule.
-		var (
-			resp   *scanResponse
-			apiErr *apiError
-		)
-		if tagReq.TagSource == "filter-only" {
-			resp, apiErr = r.server.runTagFilterOnly(ctx, cfg, inst, appType, filterCfg, tagReq)
-		} else {
-			resp, apiErr = r.server.runTag(ctx, cfg, inst, appType, filterCfg, tagReq)
-		}
-		r.server.auditScan("schedule:"+job.ID, "tag", inst, tagReq, resp, errMsgOf(apiErr))
-		if apiErr != nil {
-			phaseErr = apiErr
-		} else {
-			combined = append(combined, summarizeTagResponse(resp).Summary)
-			combinedResult.Tag = resp
-		}
-	}
-
-	// Auto-tag phases (audiotags / videotags / dvdetail) follow the
-	// "A-chain → B-chain" execution model: every phase whose target
-	// includes the primary instance fires first, in fixed order
-	// (audio → video → DV); then every phase whose target includes
-	// the secondary instance fires, in the same order. Token allow-
-	// lists are universal — the per-rule config carried in
-	// AudioTags/VideoTags/DvDetail is applied to whichever instance
-	// the phase fires on.
-	audioTarget := core.ValidJobTarget(job.Options.AudioTagsTarget)
-	videoTarget := core.ValidJobTarget(job.Options.VideoTagsTarget)
-	dvTarget := core.ValidJobTarget(job.Options.DvDetailTarget)
-
-	// A-chain — primary instance.
-	if includeAudioTags && phaseErr == nil && audioTarget.IncludesPrimary() {
-		req := scanRunRequest{
-			InstanceID: job.InstanceID,
-			Mode:       defaultMode(job.Options.RunMode, "apply"),
-			Action:     "audiotags",
-		}
-		resp, apiErr := r.server.runAudioTags(ctx, cfg, inst, appType, req)
-		r.server.auditScan("schedule:"+job.ID, "audiotags", inst, req, resp, errMsgOf(apiErr))
-		if apiErr != nil {
-			phaseErr = apiErr
-		} else {
-			combined = append(combined, summarizeAutoTagsResponse(resp, "audio tags").Summary)
-			combinedResult.AudioTags = resp
-		}
-	}
-	if includeVideoTags && phaseErr == nil && videoTarget.IncludesPrimary() {
-		req := scanRunRequest{
-			InstanceID: job.InstanceID,
-			Mode:       defaultMode(job.Options.RunMode, "apply"),
-			Action:     "videotags",
-		}
-		resp, apiErr := r.server.runVideoTags(ctx, cfg, inst, appType, req)
-		r.server.auditScan("schedule:"+job.ID, "videotags", inst, req, resp, errMsgOf(apiErr))
-		if apiErr != nil {
-			phaseErr = apiErr
-		} else {
-			combined = append(combined, summarizeAutoTagsResponse(resp, "video tags").Summary)
-			combinedResult.VideoTags = resp
-		}
-	}
-	if includeDvDetail && phaseErr == nil && dvTarget.IncludesPrimary() {
-		req := scanRunRequest{
-			InstanceID:    job.InstanceID,
-			Mode:          defaultMode(job.Options.RunMode, "apply"),
-			Action:        "dvdetail",
-			BypassDvCache: job.Options.BypassDvCache,
-		}
-		resp, apiErr := r.server.runDvDetail(ctx, cfg, inst, appType, req)
-		r.server.auditScan("schedule:"+job.ID, "dvdetail", inst, req, resp, errMsgOf(apiErr))
-		if apiErr != nil {
-			phaseErr = apiErr
-		} else {
-			combined = append(combined, summarizeDvDetailResponse(resp).Summary)
-			combinedResult.DvDetail = resp
-		}
-	}
-
-	// B-chain — secondary instance. Each phase resolves the secondary
-	// independently via runAutoTagOnSecondary which uses
-	// SyncToInstanceID (or first-of-same-type fallback). Skipped
-	// silently when no secondary is reachable.
-	if includeAudioTags && phaseErr == nil && audioTarget.IncludesSecondary() {
-		if resp2, secInst := r.runAutoTagOnSecondary(ctx, cfg, inst, appType, job, "audiotags"); resp2 != nil {
-			combined = append(combined, "audiotags ("+secInst.Name+"): "+summarizeAutoTagsResponse(resp2, "audio tags").Summary)
-			combinedResult.AudioTagsSecondary = resp2
-		}
-	}
-	if includeVideoTags && phaseErr == nil && videoTarget.IncludesSecondary() {
-		if resp2, secInst := r.runAutoTagOnSecondary(ctx, cfg, inst, appType, job, "videotags"); resp2 != nil {
-			combined = append(combined, "videotags ("+secInst.Name+"): "+summarizeAutoTagsResponse(resp2, "video tags").Summary)
-			combinedResult.VideoTagsSecondary = resp2
-		}
-	}
-	if includeDvDetail && phaseErr == nil && dvTarget.IncludesSecondary() {
-		if resp2, secInst := r.runAutoTagOnSecondary(ctx, cfg, inst, appType, job, "dvdetail"); resp2 != nil {
-			combined = append(combined, "dvdetail ("+secInst.Name+"): "+summarizeDvDetailResponse(resp2).Summary)
-			combinedResult.DvDetailSecondary = resp2
-		}
-	}
-
-	// Missing Episodes phase — Sonarr only. Snapshot config is read off
-	// job.MissingEpisodes (per-rule snapshot, validated on save). Mirrors
-	// the QFA chain-runner logic: always preview, then conditionally tag
-	// + search based on the snapshot's ActionTag / ActionSearch flags.
-	// Preview mode short-circuits both writes — runMode='preview' keeps
-	// the whole chain read-only.
-	if includeMissingEpisodes && phaseErr == nil {
-		meCfg := job.MissingEpisodes
-		if meCfg == nil {
-			// Defensive: phase enabled but no snapshot. Treat as preview-
-			// only with sensible defaults.
-			meCfg = &core.MissingEpisodesConfig{
-				ThresholdPercent:  70,
-				BufferHours:       24,
-				IncludeContinuing: true,
-				IncludeEnded:      true,
-			}
-		}
-		threshold := float64(meCfg.ThresholdPercent) / 100.0
-		if threshold == 0 {
-			threshold = 0.7
-		}
-		previewResp, apiErr := r.server.runMissingEpisodesPreview(
-			ctx, inst,
-			threshold, meCfg.BufferHours,
-			meCfg.IncludeContinuing, meCfg.IncludeEnded, meCfg.IncludeSpecials,
-		)
-		r.server.auditScan("schedule:"+job.ID, "missingepisodes", inst, scanRunRequest{InstanceID: job.InstanceID, Action: "missingepisodes"}, nil, errMsgOf(apiErr))
-		if apiErr != nil {
-			phaseErr = apiErr
-		} else {
-			combined = append(combined, fmt.Sprintf("missingepisodes: scanned %d / %d with gaps / %d episodes",
-				previewResp.SeriesScanned, previewResp.SeriesWithGaps, previewResp.TotalMissingEpisodes))
-			combinedResult.MissingEpisodes = previewResp
-			chainMode := defaultMode(job.Options.RunMode, "apply")
-			if chainMode == "apply" && previewResp.SeriesWithGaps > 0 {
-				if meCfg.ActionTag {
-					seriesIDs := make([]int, 0, len(previewResp.Series))
-					for _, s := range previewResp.Series {
-						seriesIDs = append(seriesIDs, s.SeriesID)
-					}
-					tagResp, tagErr := r.server.runMissingEpisodesTag(ctx, inst, meCfg.TagName, seriesIDs, true)
-					if tagErr != nil {
-						combined = append(combined, "missingepisodes tag failed: "+tagErr.Message)
-					} else {
-						combined = append(combined, fmt.Sprintf("missingepisodes tag: applied %d / removed %d", tagResp.Applied, tagResp.Removed))
-					}
-				}
-				if meCfg.ActionSearch {
-					episodeIDs := make([]int, 0)
-					for _, s := range previewResp.Series {
-						for _, season := range s.Seasons {
-							for _, ep := range season.MissingEpisodes {
-								episodeIDs = append(episodeIDs, ep.EpisodeID)
-							}
-						}
-					}
-					// Sonarr SearchEpisodes is capped at 500 IDs per call.
-					// Chunk so a big backlog scan doesn't error out.
-					const searchChunkSize = 500
-					triggered := 0
-					var searchErrors int
-					for i := 0; i < len(episodeIDs); i += searchChunkSize {
-						end := i + searchChunkSize
-						if end > len(episodeIDs) {
-							end = len(episodeIDs)
-						}
-						_, searchErr := r.server.runMissingEpisodesSearch(ctx, inst, episodeIDs[i:end])
-						if searchErr != nil {
-							searchErrors++
-						} else {
-							triggered += end - i
-						}
-					}
-					if searchErrors > 0 {
-						combined = append(combined, fmt.Sprintf("missingepisodes search: triggered %d (errors on %d chunks)", triggered, searchErrors))
-					} else if triggered > 0 {
-						combined = append(combined, fmt.Sprintf("missingepisodes search: triggered %d", triggered))
-					}
-				}
-			}
-		}
-	}
-
-	// Plex sync runs LAST — after every Arr-tag-writing phase above so
-	// the labels it mirrors reflect the final tag state of this run.
-	// Mirrors the webhook canonicalFunctionOrder placement (Plex sync
-	// after the Tag* functions).
-	if includePlexSync && phaseErr == nil {
-		chainMode := defaultMode(job.Options.RunMode, "apply")
-		run, syncErr := r.server.runPlexSyncFromConfig(ctx, cfg, job.PlexSync, job.InstanceID, "scheduled", chainMode)
-		errMsg := ""
-		if syncErr != nil {
-			errMsg = syncErr.Error()
-		}
-		r.server.auditScan("schedule:"+job.ID, "plexsync", inst, scanRunRequest{InstanceID: job.InstanceID, Action: "plexsync"}, nil, errMsg)
-		if syncErr != nil {
-			phaseErr = syncErr
-		} else {
-			combined = append(combined, "plexsync: "+run.Summary)
-			combinedResult.PlexSync = &run
-			// Engine-level failure (Plex write 4xx, per-item errors) comes
-			// back with run.Status == "error" and a nil syncErr. Bubble it
-			// into phaseErr so the combined schedule reports error/partial
-			// rather than a misleading "ok" — matches runPlexSyncSchedule,
-			// which maps run.Status onto the standalone RunSummary.
-			if run.Status == "error" {
-				phaseErr = fmt.Errorf("plexsync: %s", run.Summary)
-			}
-		}
-	}
-
-	// TBA refresh — Sonarr-only file rename, independent of the tag
-	// phases. Apply mode renames every TBA file found.
-	if includeTbaRefresh && phaseErr == nil {
-		tbaCfg := job.TbaRefresh
-		if tbaCfg == nil {
-			tbaCfg = &core.TbaRefreshConfig{IncludeContinuing: true, IncludeEnded: true}
-		}
-		preview, apiErr := r.server.runTbaRefreshPreview(ctx, inst, tbaCfg.IncludeContinuing, tbaCfg.IncludeEnded, tbaCfg.IncludeSpecials)
-		r.server.auditScan("schedule:"+job.ID, "tbarefresh", inst, scanRunRequest{InstanceID: job.InstanceID, Action: "tbarefresh"}, nil, errMsgOf(apiErr))
-		if apiErr != nil {
-			phaseErr = apiErr
-		} else {
-			line := fmt.Sprintf("tbarefresh: %d TBA files across %d series", preview.TotalFiles, preview.SeriesWithTba)
-			if defaultMode(job.Options.RunMode, "apply") == "apply" && preview.TotalFiles > 0 {
-				groups := make([]tbaRefreshApplyGroup, 0, len(preview.Series))
-				for _, ser := range preview.Series {
-					ids := make([]int, 0, len(ser.Files))
-					for _, f := range ser.Files {
-						ids = append(ids, f.EpisodeFileID)
-					}
-					groups = append(groups, tbaRefreshApplyGroup{SeriesID: ser.SeriesID, FileIDs: ids})
-				}
-				if applyResp, applyErr := r.server.runTbaRefreshApply(ctx, inst, groups); applyErr != nil {
-					line += ", rename failed: " + applyErr.Message
-				} else {
-					line += fmt.Sprintf(", queued %d renames", applyResp.Queued)
-				}
-			}
-			combined = append(combined, line)
-			combinedResult.TbaRefresh = preview
-		}
-	}
-
-	// qbitsetag runs independently of the Arr-side phases — it tags
-	// torrents in qBit, not Arr items. Sonarr-only; gated above.
-	if includeQbitSe && phaseErr == nil {
-		apply := defaultMode(job.Options.RunMode, "apply") == "apply"
-		res, apiErr := r.server.runQbitSeScanWithRules(ctx, cfg, job.QbitSe, "", nil, apply)
-		r.server.auditScan("schedule:"+job.ID, "qbitsetag", inst, scanRunRequest{InstanceID: job.InstanceID, Action: "qbitsetag"}, nil, errMsgOf(apiErr))
-		if apiErr != nil {
-			phaseErr = apiErr
-		} else {
-			switch v := res.(type) {
-			case qbitSeBacklogApplyResponse:
-				line := fmt.Sprintf("qbitsetag: tagged %d torrent(s)", v.Applied)
-				if v.Failed > 0 {
-					line += fmt.Sprintf(", %d failed", v.Failed)
-				}
-				combined = append(combined, line)
-				combinedResult.QbitSe = v
-			case qbitSeBacklogPreviewResponse:
-				combined = append(combined, fmt.Sprintf("qbitsetag: %d taggable, %d already tagged (preview)", v.TotalTaggable, v.TotalAlreadyOK))
-				combinedResult.QbitSe = v
-			}
-		}
-	}
-
-	if phaseErr != nil {
-		// Partial-result error path — return the error AND any phase
-		// that did succeed so the notification embed shows both the
-		// completed phase's totals and the failed-phase error message.
-		out := core.RunSummary{
-			Status:  "error",
-			Summary: strings.Join(combined, "; "),
-		}
-		if combinedScheduleHasAnyResult(combinedResult) {
-			out.Result = combinedResult
-		}
-		return out, phaseErr
 	}
 
 	out := core.RunSummary{
 		Status:  "ok",
-		Summary: strings.Join(combined, "; "),
+		Summary: strings.Join(st.lines, "; "),
 	}
-	// Only set Result when at least one branch produced a response.
-	// Otherwise writeRunResultFile would persist `{}` to disk because
-	// its nil-check catches `interface{}(nil)` but not zero-value
-	// structs. Today this is unreachable (validation gate above errors
-	// out when no mode is enabled), but cheap defensive guard.
-	if combinedScheduleHasAnyResult(combinedResult) {
-		out.Result = combinedResult
+	if phaseErr != nil {
+		out.Status = "error"
 	}
-	return out, nil
+	// Only set Result when at least one phase produced a response, so
+	// writeRunResultFile does not persist an empty {} (its nil check
+	// catches interface{}(nil) but not a zero-value struct).
+	if combinedScheduleHasAnyResult(st.result) {
+		out.Result = st.result
+	}
+	return out, phaseErr
 }
 
 // combinedScheduleResult shapes the persisted JSON for combined runs
@@ -1346,6 +942,10 @@ type combinedScheduleResult struct {
 	PlexSync           *core.PlexLabelRuleRun          `json:"plexSync,omitempty"`
 	TbaRefresh         *tbaRefreshPreviewResponse      `json:"tbaRefresh,omitempty"`
 	QbitSe             any                             `json:"qbitSe,omitempty"` // qbitSeBacklogApplyResponse (apply) or qbitSeBacklogPreviewResponse (preview)
+
+	// outcomes is each phase's share of the notification, in run order
+	// (schedule_chain_notify.go). Not persisted.
+	outcomes []chainOutcome
 }
 
 // combinedScheduleHasAnyResult returns true when at least one phase

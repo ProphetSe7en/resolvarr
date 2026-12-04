@@ -108,7 +108,8 @@ func AllWebhookFunctions() []WebhookFunction {
 	return append([]WebhookFunction(nil), allWebhookFunctions...)
 }
 
-// WebhookFunctionAppliesTo gates a function against an Arr type. Drives
+// WebhookFunctionAppliesTo gates a function against an Arr type, read
+// from the action registry (actions.go). Drives
 // both the wizard (hide options that don't apply) and the validator
 // (reject a Sonarr rule that ticks Tag Release Groups, etc.).
 //
@@ -117,15 +118,13 @@ func AllWebhookFunctions() []WebhookFunction {
 // "implementation: each feature card carries an appliesTo declaration"
 // rule honest.
 func WebhookFunctionAppliesTo(fn WebhookFunction, appType string) bool {
-	switch fn {
-	case WebhookFnTagReleaseGroups, WebhookFnDiscover, WebhookFnTagDvDetail, WebhookFnSyncToSecondary:
-		return appType == "radarr"
-	case WebhookFnQbitSeTag:
-		return appType == "sonarr"
-	case WebhookFnTagAudio, WebhookFnTagVideo, WebhookFnRecover, WebhookFnFileDeleteClean, WebhookFnGrabRename, WebhookFnQbitCategoryFix, WebhookFnStuckReconcile, WebhookFnPlexLabelSync:
+	if fn == WebhookFnFileDeleteClean {
+		// Retired function, kept so the legacy-rule migration can
+		// still recognise it. Not in the action registry.
 		return appType == "radarr" || appType == "sonarr"
 	}
-	return false
+	a, ok := ActionByWebhookFn(fn)
+	return ok && a.Applies(appType)
 }
 
 // WebhookConnectEvent is the Connect-event discriminator we filter on.

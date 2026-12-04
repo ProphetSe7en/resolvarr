@@ -95,6 +95,9 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 
 	// Scan (M3 — tag / discover / cleanup / recover, dispatched via action field)
 	mux.HandleFunc("POST /api/scan/run", s.handleScanRun)
+	// Action registry: every feature, the Arr types it works on and the
+	// surfaces (scan / schedule / webhook) that run it. Read-only.
+	mux.HandleFunc("GET /api/actions", s.handleListActions)
 
 	// Missing-episodes scanner (Tag Library → Sonarr → Missing episodes).
 	// Sonarr-only. Distinct from the action-dispatched /api/scan/run

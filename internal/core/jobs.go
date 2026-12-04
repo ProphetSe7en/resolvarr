@@ -41,17 +41,15 @@ type ReconcileConfig struct {
 	Targets []StuckReconcileTarget `json:"targets,omitempty"`
 }
 
-// ValidJobMode returns true when m is one of the accepted values.
+// ValidJobMode returns true when m is combined or a mode the action
+// registry (actions.go) declares.
 // Used by handlers to reject garbage before saving a schedule.
 func ValidJobMode(m JobMode) bool {
-	switch m {
-	case JobModeTag, JobModeDiscover, JobModeRecover,
-		JobModeAudioTags, JobModeVideoTags, JobModeDvDetail,
-		JobModeMissingEpisodes, JobModePlexSync, JobModeTbaRefresh, JobModeQbitSeTag,
-		JobModeReconcile, JobModeCombined:
+	if m == JobModeCombined {
 		return true
 	}
-	return false
+	_, ok := ActionByJobMode(m)
+	return ok
 }
 
 // JobTarget picks which instance(s) an auto-tag phase runs on inside

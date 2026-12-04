@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"resolvarr/internal/core"
 	"resolvarr/internal/core/engine"
@@ -221,28 +222,23 @@ func (s *Server) handleScanRun(w http.ResponseWriter, r *http.Request) {
 		req.debugConfigSource = overlaySource(req.OverlayFilters != nil || len(req.OverlayReleaseGroupIDs) > 0)
 	}
 
-	// Per-action Sonarr support is rolling in incrementally — Recover is
-	// the first one (per-series → per-episodefile), the rest still
-	// short-circuit here with 501 until each is ported. Done this way
-	// (per-action gate) so the dispatcher can keep dispatching to all
-	// actions without each handler needing its own boilerplate "501
-	// Sonarr not implemented" branch.
+	// Applicability comes from the action registry (core/actions.go):
+	// an action the registry does not declare for this Arr type is
+	// refused here, so the handlers need no per-type gate of their own.
 	appType := inst.Type
-	switch appType {
-	case "radarr":
-		// every action supported
-	case "sonarr":
-		switch req.Action {
-		case "recover", "audiotags", "videotags", "reconcile", "release-type-overview", "release-type-recover":
-			// supported — recover (M3c) + audio/video tags (M-Sonarr) +
-			// reconcile (reads the queue, works the same on both Arr types) +
-			// release-type-overview/-recover (Sonarr-only, read-only / preview).
-		default:
-			writeError(w, 501, "Sonarr is supported for: recover, reconcile, release-type-overview, release-type-recover, audiotags, videotags. Other actions are coming as separate milestones.")
-			return
-		}
-	default:
+	if appType != "radarr" && appType != "sonarr" {
 		writeError(w, 400, "unknown instance type: "+appType)
+		return
+	}
+	def, known := core.ActionByScanAction(req.Action)
+	run, bound := scanRunners[req.Action]
+	if !known || !bound {
+		writeError(w, 400, fmt.Sprintf("action %q is not a scan action", req.Action))
+		return
+	}
+	if !def.Applies(appType) {
+		writeError(w, 501, fmt.Sprintf("%s is not available for %s. %s supports: %s.",
+			def.Label, arrDisplayName(appType), arrDisplayName(appType), strings.Join(core.ScanActionsFor(appType), ", ")))
 		return
 	}
 
@@ -256,27 +252,68 @@ func (s *Server) handleScanRun(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Per-action dispatch. Each handler owns its own pipeline beyond this
-	// point — the dispatcher's job ends here.
-	switch req.Action {
-	case "discover":
-		s.handleScanDiscover(w, r, cfg, inst, appType, filterCfg, req)
-	case "cleanup":
-		s.handleScanCleanup(w, r, cfg, inst, appType, req)
-	case "recover":
-		s.handleScanRecover(w, r, inst, appType, req)
-	case "release-type-overview":
-		s.handleScanReleaseTypeOverview(w, r, inst, appType, req)
-	case "release-type-recover":
-		s.handleScanReleaseTypeRecover(w, r, cfg, inst, appType, req)
-	case "reconcile":
-		s.handleScanReconcile(w, r, cfg, inst, appType, req)
-	case "tag":
-		s.handleScanTag(w, r, cfg, inst, appType, filterCfg, req)
-	case "audiotags":
-		s.handleScanAudioTags(w, r, cfg, inst, appType, req)
-	case "videotags":
-		s.handleScanVideoTags(w, r, cfg, inst, appType, req)
-	case "dvdetail":
-		s.handleScanDvDetail(w, r, cfg, inst, appType, req)
+	// point; the dispatcher's job ends here.
+	run(s, w, r, scanEnv{cfg: cfg, inst: inst, appType: appType, filterCfg: filterCfg, req: req})
+}
+
+// scanEnv is what the dispatcher has resolved before handing a run to
+// an action's handler.
+type scanEnv struct {
+	cfg       core.Config
+	inst      *core.Instance
+	appType   string
+	filterCfg engine.FilterConfig
+	req       scanRunRequest
+}
+
+type scanRunner func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv)
+
+// scanRunners binds every registry ScanAction to its handler.
+// TestActionRegistry_Bindings checks that the keys match the registry.
+var scanRunners = map[string]scanRunner{
+	"tag": func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv) {
+		s.handleScanTag(w, r, e.cfg, e.inst, e.appType, e.filterCfg, e.req)
+	},
+	"discover": func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv) {
+		s.handleScanDiscover(w, r, e.cfg, e.inst, e.appType, e.filterCfg, e.req)
+	},
+	"cleanup": func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv) {
+		s.handleScanCleanup(w, r, e.cfg, e.inst, e.appType, e.req)
+	},
+	"recover": func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv) {
+		s.handleScanRecover(w, r, e.inst, e.appType, e.req)
+	},
+	"audiotags": func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv) {
+		s.handleScanAudioTags(w, r, e.cfg, e.inst, e.appType, e.req)
+	},
+	"videotags": func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv) {
+		s.handleScanVideoTags(w, r, e.cfg, e.inst, e.appType, e.req)
+	},
+	"dvdetail": func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv) {
+		s.handleScanDvDetail(w, r, e.cfg, e.inst, e.appType, e.req)
+	},
+	"reconcile": func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv) {
+		s.handleScanReconcile(w, r, e.cfg, e.inst, e.appType, e.req)
+	},
+	"release-type-overview": func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv) {
+		s.handleScanReleaseTypeOverview(w, r, e.inst, e.appType, e.req)
+	},
+	"release-type-recover": func(s *Server, w http.ResponseWriter, r *http.Request, e scanEnv) {
+		s.handleScanReleaseTypeRecover(w, r, e.cfg, e.inst, e.appType, e.req)
+	},
+}
+
+func arrDisplayName(appType string) string {
+	switch appType {
+	case "radarr":
+		return "Radarr"
+	case "sonarr":
+		return "Sonarr"
 	}
+	return appType
+}
+
+// handleListActions returns the action registry.
+func (s *Server) handleListActions(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, core.Actions())
 }

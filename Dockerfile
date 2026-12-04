@@ -1,6 +1,6 @@
 FROM golang:1.27-alpine AS builder
 
-ARG VERSION=0.6.85-dev
+ARG VERSION=0.6.86-dev
 
 RUN apk add --no-cache git
 
@@ -80,7 +80,7 @@ RUN apk add --no-cache tini ca-certificates su-exec tzdata && \
 ENV TZ=UTC
 ENTRYPOINT ["/sbin/tini", "--"]
 
-ARG VERSION=0.6.85-dev
+ARG VERSION=0.6.86-dev
 LABEL org.opencontainers.image.version=${VERSION} \
       org.opencontainers.image.title="resolvarr" \
       org.opencontainers.image.description="Helper container for Radarr and Sonarr — release-group tagging, recovery, multi-instance sync, and scheduled scans" \

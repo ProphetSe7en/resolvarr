@@ -87,8 +87,9 @@ func (req *scheduleRequest) validate(cfg core.Config) *apiError {
 		return newAPIError(400, "options.combinedModes is only meaningful when mode = combined")
 	}
 	for _, m := range req.Options.CombinedModes {
-		// reconcile is a standalone mode; the combined runner has no such phase.
-		if !core.ValidJobMode(m) || m == core.JobModeCombined || m == core.JobModeReconcile {
+		// Only registry modes marked CombinedPhase can be a phase
+		// (reconcile is standalone only).
+		if def, ok := core.ActionByJobMode(m); !ok || !def.CombinedPhase {
 			return newAPIError(400, "options.combinedModes entries must be one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes")
 		}
 	}
