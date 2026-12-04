@@ -1,51 +1,11 @@
-// resolvarr UI — DV scan progress module
+// resolvarr UI — DV scan module
 //
-// Dolby Vision detail scan: progress poll + cancel. Composed into the Alpine
+// Dolby Vision detail scan helpers (progress and Cancel live in the shared
+// runs panel, modules/runs.js). Composed into the Alpine
 // root via { ...appDvScan() } in app(); methods use `this` = the Alpine
 // component (bound on spread), so peer calls work exactly as before.
 function appDvScan() {
   return {
-    // ---- DV scan progress poll + cancel ----
-
-    startDvScanPoll() {
-      this.stopDvScanPoll();
-      const tick = async () => {
-        try {
-          const r = await this.apiFetch('/api/scan/dvdetail/progress');
-          if (!r.ok) return;
-          const d = await r.json();
-          if (d && d.running) {
-            this.dvScanProgress = d;
-          }
-        } catch (_) {
-          // Silent — next tick will retry.
-        }
-      };
-      tick(); // immediate first poll so the UI doesn't sit blank
-      // 400ms poll — fast enough that the progress bar visibly
-      // increments per file on remux sources (per-file extraction is
-      // tens of ms, so a 1200ms poll showed 20-file hops which looked
-      // broken). Cost: ~25 GET/sec during a scan that already takes
-      // ~10 seconds for a 200-file library — negligible.
-      this._dvScanPollHandle = setInterval(tick, 400);
-    },
-
-    stopDvScanPoll() {
-      if (this._dvScanPollHandle) {
-        clearInterval(this._dvScanPollHandle);
-        this._dvScanPollHandle = null;
-      }
-    },
-
-    async cancelDvScan() {
-      try {
-        await this.apiFetch('/api/scan/dvdetail/cancel', { method: 'POST' });
-        this.showToast('Cancelling DV scan — partial result will land when current file finishes', 'info');
-      } catch (e) {
-        this.showToast('Cancel failed: ' + e.message, 'error');
-      }
-    },
-
     // Sum of pending tag-changes from the most recent DV detail Preview.
     // Used by the Apply confirm modal so the user sees the actual diff
     // size before committing. Returns 0 when no preview has run yet —

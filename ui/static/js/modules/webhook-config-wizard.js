@@ -900,13 +900,7 @@ function appWebhookConfigWizard() {
         }
       }
       this.scanLoading = true;
-      // Reset progress + start polling. The scan is slow enough
-      // (~1-3s per file × N files) that the user needs both a
-      // current-file label and a way to cancel. Poll runs every 1.2s
-      // — frequent enough to feel live, slow enough that polling
-      // never bottlenecks anything.
-      this.dvScanProgress = { running: true, total: 0, processed: 0, currentTitle: '' };
-      this.startDvScanPoll();
+      // Progress and Cancel show in the shared runs panel.
       try {
         // runAction builds + POSTs uniformly with the run's overlay, not
         // global. On failure it throws; the catch below sets scanError
@@ -929,8 +923,6 @@ function appWebhookConfigWizard() {
         this.showToast('DV detail scan failed: ' + e.message, 'error');
       } finally {
         this.scanLoading = false;
-        this.stopDvScanPoll();
-        this.dvScanProgress = null;
         // Refresh the History tab's scan-list if the user is sitting
         // on it so the just-dumped scan appears without manual reload.
         // No-op when they're elsewhere; the loadScanHistory tick on

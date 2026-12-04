@@ -170,14 +170,11 @@ function appCleanupWizard() {
 
     // Aborts whatever Quick fix-all / rule-edit chain is mid-flight.
     // Sets a flag the chain loop's isCancelled() picks up between
-    // phases AND fires the backend's DV cancel endpoint when a DV
-    // phase is the current slow one. Idempotent — Cancel button +
-    // Esc + wizard close all funnel here.
+    // phases AND cancels the step running on the server right now.
+    // Idempotent — Cancel button + Esc + wizard close all funnel here.
     cancelRunningChain() {
       this.chainCancelRequested = true;
-      if (this.dvScanProgress && this.dvScanProgress.running) {
-        this.cancelDvScan();
-      }
+      this.cancelChainRuns();
     },
 
     // Re-fire the previously-previewed Quick fix-all chain in apply

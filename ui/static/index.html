@@ -3062,11 +3062,8 @@
             </div>
           </div>
 
-          <!-- Live DV scan progress lives at the document root as a
-               fixed-position banner (search "DV-SCAN-PROGRESS-BANNER"
-               below) so it surfaces on every tab — including History
-               when reviewing a saved scan, and Run mode when fired by
-               Quick fix-all. Single state, single render path. -->
+          <!-- Live DV scan progress and Cancel show in the shared runs
+               panel at the document root (search "RUNNING RUNS"). -->
 
           <!-- Tools status — small indicator. Tools (ffmpeg + dovi_tool)
                are baked into the image as of v0.3.5; the dvTools.installed
@@ -4135,24 +4132,11 @@
     </div>
   </div>
 
-  <!-- ============ DV-SCAN-PROGRESS-BANNER ============
-       Fixed-position floating banner showing live DV detail scan
-       progress + Cancel button. Visible on every tab whenever a DV
-       scan is in flight (single in-flight scan per container —
-       enforced by dvScanMu in scan_dv_detail.go), including those
-       fired by Quick fix-all and rule-card Run-now. Polled every
-       1.2s by startDvScanPoll(); the standalone DV detail scan
-       starts the poll itself, runQuickFixChain starts it whenever
-       the dvdetail phase is in the chain.
-
-       Cancellation flips the scan's context; the loop exits cleanly
-       after the current file finishes (typically <3s wait) and the
-       partial result is returned. -->
   <!-- ============ RUNNING RUNS ============
        One card per run in progress, manual or scheduled (GET /api/runs,
        polled by startRunsPoll in runs.js), with progress and Cancel.
-       Stacked bottom-right together with the DV scan card below. -->
-  <div x-show="runsPanelList().length > 0 || (dvScanProgress && dvScanProgress.running)"
+       Stacked bottom-right. -->
+  <div x-show="runsPanelList().length > 0"
        style="position:fixed;bottom:18px;right:18px;width:380px;max-width:calc(100vw - 36px);z-index:1000">
   <div style="display:flex;flex-direction:column;gap:10px">
   <template x-for="v in runsPanelList()" :key="v.id">
@@ -4177,47 +4161,18 @@
       <template x-if="runDetail(v)">
         <div style="font-size:12px;color:var(--text-secondary);margin-top:8px" x-text="runDetail(v)"></div>
       </template>
+      <template x-if="v.progress && v.progress.counts && v.progress.counts.length">
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;display:flex;flex-wrap:wrap;gap:8px">
+          <template x-for="c in v.progress.counts" :key="c.label">
+            <span><span :style="{ color: c.label === 'failed' ? (c.n > 0 ? 'var(--accent-red)' : 'var(--text-muted-secondary)') : 'var(--text-body)' }" x-text="c.n"></span> <span x-text="c.label"></span></span>
+          </template>
+        </div>
+      </template>
       <template x-if="v.progress && v.progress.current">
         <div style="font-size:12px;color:var(--text-body);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" :title="v.progress.current">
           <span style="color:var(--text-muted-secondary)">→ </span><span x-text="v.progress.current"></span>
         </div>
       </template>
-    </div>
-  </template>
-  <template x-if="dvScanProgress && dvScanProgress.running">
-    <div style="background:var(--bg-page);border:1px solid var(--accent-blue);border-radius:10px;padding:12px 14px;box-shadow:0 6px 18px var(--alpha-shadow)">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
-        <span style="font-size:11px;padding:2px 8px;border-radius:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;background:var(--alpha-blue);color:var(--accent-sky)">DV scan</span>
-        <span style="font-size:13px;color:var(--text-body)">
-          <strong x-text="dvScanProgress.processed || 0"></strong>
-          <span style="color:var(--text-secondary)"> / </span>
-          <strong x-text="dvScanProgress.total || 0"></strong>
-        </span>
-        <div style="flex:1"></div>
-        <button class="btn btn-sm btn-danger" @click="cancelDvScan()" title="Stop after the current file — partial result returned">Cancel</button>
-      </div>
-      <div style="height:6px;background:var(--bg-muted);border-radius:3px;overflow:hidden;margin-bottom:8px">
-        <div style="height:100%;background:linear-gradient(90deg, var(--accent-blue), var(--accent-sky));transition:width 0.4s ease"
-             :style="{ width: ((dvScanProgress.total || 0) > 0
-                        ? Math.min(100, Math.round(100 * (dvScanProgress.processed || 0) / dvScanProgress.total))
-                        : 5) + '%' }"></div>
-      </div>
-      <div style="font-size:11px;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-        <span><span style="color:var(--accent-green)" x-text="dvScanProgress.cacheHits || 0"></span> cached</span>
-        <span style="color:var(--text-muted-secondary)">·</span>
-        <span><span style="color:var(--accent-sky)" x-text="dvScanProgress.extracted || 0"></span> extracted</span>
-        <template x-if="(dvScanProgress.failed || 0) > 0">
-          <span><span style="color:var(--text-muted-secondary)">·</span> <span style="color:var(--accent-red)" x-text="dvScanProgress.failed"></span> failed</span>
-        </template>
-      </div>
-      <template x-if="dvScanProgress.currentTitle">
-        <div style="font-size:12px;color:var(--text-body);margin-top:8px;font-family:'SF Mono','Cascadia Mono',Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" :title="dvScanProgress.currentTitle">
-          <span style="color:var(--text-muted-secondary)">→ </span><span x-text="dvScanProgress.currentTitle"></span>
-        </div>
-      </template>
-      <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:6px;line-height:1.4">
-        Runs in the background — switch tabs freely. <strong>Cancel</strong> stops after the current file finishes; the partial result is saved.
-      </div>
     </div>
   </template>
   </div>

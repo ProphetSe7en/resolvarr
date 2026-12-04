@@ -853,11 +853,6 @@ function appState() {
     // status should always be installed=true; the "Tools unreachable"
     // UI branch is defensive against a broken image build.
     dvTools: { installed: false },
-    // DV scan progress — populated by startDvScanPoll while a scan is
-    // running. {running:true, total, processed, extracted, cacheHits,
-    // failed, currentTitle}. Null when no scan is running. Drives the
-    // progress bar + Cancel button on the DV detail tab.
-    dvScanProgress: null,
     _dvScanPollHandle: null,
 
     // Adhoc-scan history viewer (under the History tab). Populated by

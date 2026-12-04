@@ -423,19 +423,7 @@ function appQbitSeBacklog() {
           // Per-rule cache bypass — wizard "Skip DV cache on every fire".
           opts.bypassDvCache = !!r.options.bypassDvCache;
         }
-        const isDv = phase === 'dvdetail';
-        if (isDv) {
-          this.dvScanProgress = { running: true, total: 0, processed: 0, currentTitle: '' };
-          this.startDvScanPoll();
-        }
-        try {
-          return await this.runAction({ instanceId, action: phase, mode: runMode, overlay, options: opts });
-        } finally {
-          if (isDv) {
-            this.stopDvScanPoll();
-            this.dvScanProgress = null;
-          }
-        }
+        return await this.runAction({ instanceId, action: phase, mode: runMode, overlay, options: opts });
       };
 
       // Cancel-mid-chain check: only applies in the wizard flow, where
@@ -1078,18 +1066,6 @@ function appQbitSeBacklog() {
         return;
       }
 
-      // If this rule contains a dvdetail phase, start the global DV
-      // progress poll so the floating DV-scan banner surfaces while
-      // the rule's DV phase runs server-side. activityRunPoll's
-      // cleanup paths below stop it. Backend emits {running: false}
-      // outside the actual DV scan window, so the banner only shows
-      // during the slow phase — earlier phases don't trigger it.
-      const ruleHasDv = sj.mode === 'dvdetail' ||
-        (sj.mode === 'combined' && Array.isArray(sj.options && sj.options.combinedModes) &&
-         sj.options.combinedModes.includes('dvdetail'));
-      if (ruleHasDv) {
-        this.startDvScanPoll();
-      }
 
       // Show a placeholder activityResults entry so the user sees
       // "Run started, waiting for result…" immediately rather than
@@ -1121,8 +1097,6 @@ function appQbitSeBacklog() {
           clearInterval(this.activityRunPoll);
           this.activityRunPoll = null;
           this.scheduleBusyId = null;
-          this.stopDvScanPoll();
-          this.dvScanProgress = null;
           if (this.activityResults && this.activityResults.pending) {
             this.activityResults = null;
             this.showToast('Run-now timed out — check Schedule history', 'error');
@@ -1138,8 +1112,6 @@ function appQbitSeBacklog() {
             clearInterval(this.activityRunPoll);
             this.activityRunPoll = null;
             this.scheduleBusyId = null;
-            this.stopDvScanPoll();
-            this.dvScanProgress = null;
             const startedAt = encodeURIComponent(latest.startedAt);
             try {
               const res = await this.apiFetch('/api/schedules/' + sj.id + '/runs/' + startedAt + '/result');
@@ -1159,8 +1131,6 @@ function appQbitSeBacklog() {
             clearInterval(this.activityRunPoll);
             this.activityRunPoll = null;
             this.scheduleBusyId = null;
-            this.stopDvScanPoll();
-            this.dvScanProgress = null;
             this.activityResults = this.buildActivityResult(updated, latest, null);
           }
         } catch (_) {

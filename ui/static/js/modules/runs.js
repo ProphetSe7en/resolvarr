@@ -25,6 +25,9 @@ function appRunsModule() {
     _runsPollTimer: null,
     _runsCancelling: {},
     _runsFinished: {},
+    // Runs this tab started and is waiting for; chain: started by a
+    // Quick fix-all / rule chain, so the chain's Cancel stops them.
+    _myRuns: {},
 
     async loadActionRegistry() {
       try {
@@ -81,9 +84,29 @@ function appRunsModule() {
       if (start.status === 404) return this.apiFetch(path, opts); // older backend
       if (!start.ok) return start; // 400 / 429: the caller shows the error
       const run = await start.json();
+      const chain = !!(this.ruleEditor && this.ruleEditor.busy);
+      this._myRuns[run.id] = { chain };
       this._trackRun(run);
-      const done = await this._waitRun(run.id);
-      return this._runResponse(done);
+      if (chain && this.chainCancelRequested) this.cancelRun(run.id);
+      let done;
+      try {
+        done = await this._waitRun(run.id);
+      } finally {
+        delete this._myRuns[run.id];
+      }
+      const res = this._runResponse(done);
+      if (res.cancelled && res.ok && !chain) {
+        this.showToast('Cancelled. Showing what was done before it stopped.', 'info');
+      }
+      return res;
+    },
+
+    // cancelChainRuns stops the server runs a chain is waiting for, so
+    // the chain's Cancel doesn't leave the current step running.
+    cancelChainRuns() {
+      for (const id in this._myRuns) {
+        if (this._myRuns[id].chain) this.cancelRun(id);
+      }
     },
 
     // _waitRun polls one run until it leaves "running". The first polls
@@ -119,8 +142,12 @@ function appRunsModule() {
       let status = v.status || (v.state === 'done' ? 200 : 500);
       let data = v.result;
       if (v.state === 'cancelled') {
-        status = 499;
-        data = { error: 'Cancelled' };
+        // A run stopped part-way may still have written what it did
+        // (DV detail returns the files it finished): show that.
+        if (!(data && v.status >= 200 && v.status < 300)) {
+          status = 499;
+          data = { error: 'Cancelled' };
+        }
       } else if (v.resultExpired) {
         // The server keeps only the newest results; never pass this off
         // as an empty "nothing found".
@@ -182,6 +209,9 @@ function appRunsModule() {
       try {
         await this.apiFetch('/api/runs/' + encodeURIComponent(id) + '/cancel', { method: 'POST' });
         this._runsCancelling[id] = true;
+        // Cancelling one step of a chain cancels the chain, so it
+        // doesn't go on to the next step.
+        if (this._myRuns[id] && this._myRuns[id].chain) this.chainCancelRequested = true;
         const i = this.runsActive.findIndex(x => x.id === id);
         if (i >= 0) this.runsActive.splice(i, 1, Object.assign({}, this.runsActive[i], { cancelling: true }));
       } catch (e) {
@@ -215,11 +245,8 @@ function appRunsModule() {
       return parts.join(' · ');
     },
 
-    // The DV scan has its own, more detailed card; skip the generic one
-    // for a manual DV run while that card is up.
     runsPanelList() {
-      const dvCard = this.dvScanProgress && this.dvScanProgress.running;
-      return this.runsActive.filter(v => !(dvCard && v.source === 'manual' && v.action === 'dvdetail'));
+      return this.runsActive;
     },
   };
 }
