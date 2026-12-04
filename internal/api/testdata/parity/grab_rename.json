@@ -1,0 +1,1389 @@
+{
+  "all-triggers": {
+    "audio": {
+      "result": "renamed",
+      "to": "Movie.Title.2019.2160p.UHD.BluRay.TrueHD.7.1.Atmos.x265-GRP",
+      "triggers": [
+        "audio: TrueHD Atmos/Atmos/TrueHD"
+      ],
+      "tokensRecovered": [
+        "TrueHD Atmos",
+        "Atmos",
+        "TrueHD"
+      ]
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "renamed",
+      "to": "Movie.Title.2018.Hybrid.2160p.BluRay.x265-GRP",
+      "triggers": [
+        "movie-version: Hybrid",
+        "custom: Hybrid"
+      ],
+      "tokensRecovered": [
+        "Hybrid"
+      ]
+    },
+    "duplicate-year": {
+      "result": "renamed",
+      "to": "Movie.2026.1080p.AMZN.WEB-DL-KyoGo",
+      "triggers": [
+        "duplicate-year (same year twice; collapsed to one)"
+      ],
+      "nameCleanup": [
+        "duplicate year"
+      ],
+      "cleanedInPlace": true
+    },
+    "file-extension": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.MA.WEB-DL-FLUX",
+      "triggers": [
+        "file-extension (.mkv/.mp4 etc in the torrent name)"
+      ],
+      "nameCleanup": [
+        "file extension"
+      ],
+      "cleanedInPlace": true
+    },
+    "foreign-bracket": {
+      "result": "renamed",
+      "to": "Movie.Title.2020.1080p.WEB-DL-RG",
+      "triggers": [
+        "foreign-bracket-prefix (Radarr would misparse the leading bracket as the release group)"
+      ],
+      "nameCleanup": [
+        "foreign bracket prefix"
+      ],
+      "cleanedInPlace": true
+    },
+    "group-misparsed": {
+      "result": "renamed",
+      "to": "Movie Title (2010) 1080p BluRay x265-RG",
+      "triggers": [
+        "missing-release-group (parser rejected: no-hyphen)"
+      ],
+      "groupRecovered": "RG"
+    },
+    "hdr": {
+      "result": "renamed",
+      "to": "Movie.Title.2022.2160p.WEB-DL.DV.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "hdr: HDR10+/Dolby Vision"
+      ],
+      "tokensRecovered": [
+        "HDR10+",
+        "Dolby Vision"
+      ]
+    },
+    "language": {
+      "result": "renamed",
+      "to": "Movie.Title.2020.MULTi.1080p.BluRay.x264-GRP",
+      "triggers": [
+        "language: MULTi"
+      ],
+      "tokensRecovered": [
+        "MULTi"
+      ]
+    },
+    "missing-group": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.1080p.WEB-DL.DDP5.1.H.264-NTb",
+      "triggers": [
+        "missing-release-group (parser rejected: multi-token)"
+      ],
+      "groupRecovered": "NTb"
+    },
+    "movie-version": {
+      "result": "renamed",
+      "to": "Movie.Title.1999.Directors.Cut.Remastered.1080p.BluRay.x264-GRP",
+      "triggers": [
+        "movie-version: Director's Cut/Remaster"
+      ],
+      "tokensRecovered": [
+        "Director's Cut",
+        "Remaster"
+      ]
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "renamed",
+      "to": "Movie.Title.2021.1080p.NF.WEB-DL.DDP5.1.H.264-GRP",
+      "triggers": [
+        "source: NF/WEB-DL",
+        "scene-stripped (rg not a known scene group)"
+      ],
+      "tokensRecovered": [
+        "NF",
+        "WEB-DL",
+        "scene"
+      ]
+    },
+    "stripped-tokens": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.AMZN.WEB-DL.DDP5.1.Atmos.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "source: AMZN/WEB-DL",
+        "audio: Atmos",
+        "hdr: HDR10+",
+        "scene-stripped (rg not a known scene group)"
+      ],
+      "tokensRecovered": [
+        "AMZN",
+        "WEB-DL",
+        "Atmos",
+        "HDR10+",
+        "scene"
+      ]
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "renamed",
+      "to": "Movie.Title.1988.2160p.WEB-DL-GRP",
+      "triggers": [
+        "year-mismatch (torrent 1989, release 1988)"
+      ],
+      "nameCleanup": [
+        "year 1989 → 1988"
+      ]
+    }
+  },
+  "always": {
+    "audio": {
+      "result": "renamed",
+      "to": "Movie.Title.2019.2160p.UHD.BluRay.TrueHD.7.1.Atmos.x265-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (target equals current after normalisation; from=\"Movie.Title.2024.2160p.MA.WEB-DL.DDP5.1.Atmos.DV.HDR10Plus.H.265-FLUX\"; triggers fired: always-rename)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (target equals current after normalisation; from=\"Movie Title 2024 1080p BluRay DTS-HD MA 5.1 x264-GRP\"; triggers fired: always-rename)"
+    },
+    "custom-token": {
+      "result": "renamed",
+      "to": "Movie.Title.2018.Hybrid.2160p.BluRay.x265-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "duplicate-year": {
+      "result": "renamed",
+      "to": "Movie.2026.1080p.AMZN.WEB-DL-KyoGo",
+      "triggers": [
+        "always-rename"
+      ],
+      "cleanedInPlace": true
+    },
+    "file-extension": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.MA.WEB-DL-FLUX",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "foreign-bracket": {
+      "result": "renamed",
+      "to": "Movie.Title.2020.1080p.WEB-DL-RG",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "group-misparsed": {
+      "result": "renamed",
+      "to": "Movie Title (2010) 1080p BluRay x265-RG",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "hdr": {
+      "result": "renamed",
+      "to": "Movie.Title.2022.2160p.WEB-DL.DV.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "language": {
+      "result": "renamed",
+      "to": "Movie.Title.2020.MULTi.1080p.BluRay.x264-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "missing-group": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.1080p.WEB-DL.DDP5.1.H.264-NTb",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "movie-version": {
+      "result": "renamed",
+      "to": "Movie.Title.1999.Directors.Cut.Remastered.1080p.BluRay.x264-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "multi-subs-not-language": {
+      "result": "renamed",
+      "to": "Movie.Title.2020.Multi-Subs.1080p.BluRay.x264-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (target equals current after normalisation; from=\"Movie.Title.2021.1080p.WEB.h264-CAKES\"; triggers fired: always-rename)"
+    },
+    "scene-unknown-group": {
+      "result": "renamed",
+      "to": "Movie.Title.2021.1080p.NF.WEB-DL.DDP5.1.H.264-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "stripped-tokens": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.AMZN.WEB-DL.DDP5.1.Atmos.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (target equals current after normalisation; from=\"Movie.2049.2017.2160p.WEB-DL-FLUX\"; triggers fired: always-rename)"
+    },
+    "year-mismatch": {
+      "result": "renamed",
+      "to": "Movie.Title.1988.2160p.WEB-DL-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    }
+  },
+  "always-and-file-extension": {
+    "audio": {
+      "result": "renamed",
+      "to": "Movie.Title.2019.2160p.UHD.BluRay.TrueHD.7.1.Atmos.x265-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (target equals current after normalisation; from=\"Movie.Title.2024.2160p.MA.WEB-DL.DDP5.1.Atmos.DV.HDR10Plus.H.265-FLUX\"; triggers fired: always-rename)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (target equals current after normalisation; from=\"Movie Title 2024 1080p BluRay DTS-HD MA 5.1 x264-GRP\"; triggers fired: always-rename)"
+    },
+    "custom-token": {
+      "result": "renamed",
+      "to": "Movie.Title.2018.Hybrid.2160p.BluRay.x265-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "duplicate-year": {
+      "result": "renamed",
+      "to": "Movie.2026.1080p.AMZN.WEB-DL-KyoGo",
+      "triggers": [
+        "always-rename"
+      ],
+      "cleanedInPlace": true
+    },
+    "file-extension": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.MA.WEB-DL-FLUX",
+      "triggers": [
+        "file-extension (.mkv/.mp4 etc in the torrent name)"
+      ],
+      "nameCleanup": [
+        "file extension"
+      ],
+      "cleanedInPlace": true
+    },
+    "foreign-bracket": {
+      "result": "renamed",
+      "to": "Movie.Title.2020.1080p.WEB-DL-RG",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "group-misparsed": {
+      "result": "renamed",
+      "to": "Movie Title (2010) 1080p BluRay x265-RG",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "hdr": {
+      "result": "renamed",
+      "to": "Movie.Title.2022.2160p.WEB-DL.DV.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "language": {
+      "result": "renamed",
+      "to": "Movie.Title.2020.MULTi.1080p.BluRay.x264-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "missing-group": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.1080p.WEB-DL.DDP5.1.H.264-NTb",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "movie-version": {
+      "result": "renamed",
+      "to": "Movie.Title.1999.Directors.Cut.Remastered.1080p.BluRay.x264-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "multi-subs-not-language": {
+      "result": "renamed",
+      "to": "Movie.Title.2020.Multi-Subs.1080p.BluRay.x264-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (target equals current after normalisation; from=\"Movie.Title.2021.1080p.WEB.h264-CAKES\"; triggers fired: always-rename)"
+    },
+    "scene-unknown-group": {
+      "result": "renamed",
+      "to": "Movie.Title.2021.1080p.NF.WEB-DL.DDP5.1.H.264-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "stripped-tokens": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.AMZN.WEB-DL.DDP5.1.Atmos.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (target equals current after normalisation; from=\"Movie.2049.2017.2160p.WEB-DL-FLUX\"; triggers fired: always-rename)"
+    },
+    "year-mismatch": {
+      "result": "renamed",
+      "to": "Movie.Title.1988.2160p.WEB-DL-GRP",
+      "triggers": [
+        "always-rename"
+      ]
+    }
+  },
+  "audio": {
+    "audio": {
+      "result": "renamed",
+      "to": "Movie.Title.2019.2160p.UHD.BluRay.TrueHD.7.1.Atmos.x265-GRP",
+      "triggers": [
+        "audio: TrueHD Atmos/Atmos/TrueHD"
+      ],
+      "tokensRecovered": [
+        "TrueHD Atmos",
+        "Atmos",
+        "TrueHD"
+      ]
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "duplicate-year": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "file-extension": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "foreign-bracket": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "group-misparsed": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "hdr": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "missing-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "movie-version": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "stripped-tokens": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.AMZN.WEB-DL.DDP5.1.Atmos.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "audio: Atmos"
+      ],
+      "tokensRecovered": [
+        "Atmos"
+      ]
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    }
+  },
+  "bad-naming": {
+    "audio": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "duplicate-year": {
+      "result": "renamed",
+      "to": "Movie.2026.1080p.AMZN.WEB-DL-KyoGo",
+      "triggers": [
+        "duplicate-year (same year twice; collapsed to one)"
+      ],
+      "nameCleanup": [
+        "duplicate year"
+      ],
+      "cleanedInPlace": true
+    },
+    "file-extension": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "foreign-bracket": {
+      "result": "renamed",
+      "to": "Movie.Title.2020.1080p.WEB-DL-RG",
+      "triggers": [
+        "foreign-bracket-prefix (Radarr would misparse the leading bracket as the release group)"
+      ],
+      "nameCleanup": [
+        "foreign bracket prefix"
+      ],
+      "cleanedInPlace": true
+    },
+    "group-misparsed": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "hdr": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "missing-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "movie-version": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "stripped-tokens": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    }
+  },
+  "custom": {
+    "audio": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "renamed",
+      "to": "Movie.Title.2018.Hybrid.2160p.BluRay.x265-GRP",
+      "triggers": [
+        "custom: Hybrid"
+      ],
+      "tokensRecovered": [
+        "Hybrid"
+      ]
+    },
+    "duplicate-year": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "file-extension": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "foreign-bracket": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "group-misparsed": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "hdr": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "missing-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "movie-version": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "stripped-tokens": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    }
+  },
+  "file-extension": {
+    "audio": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "duplicate-year": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "file-extension": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.MA.WEB-DL-FLUX",
+      "triggers": [
+        "file-extension (.mkv/.mp4 etc in the torrent name)"
+      ],
+      "nameCleanup": [
+        "file extension"
+      ],
+      "cleanedInPlace": true
+    },
+    "foreign-bracket": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "group-misparsed": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "hdr": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "missing-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "movie-version": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "stripped-tokens": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    }
+  },
+  "hdr": {
+    "audio": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "duplicate-year": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "file-extension": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "foreign-bracket": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "group-misparsed": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "hdr": {
+      "result": "renamed",
+      "to": "Movie.Title.2022.2160p.WEB-DL.DV.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "hdr: HDR10+/Dolby Vision"
+      ],
+      "tokensRecovered": [
+        "HDR10+",
+        "Dolby Vision"
+      ]
+    },
+    "language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "missing-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "movie-version": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "stripped-tokens": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.AMZN.WEB-DL.DDP5.1.Atmos.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "hdr: HDR10+"
+      ],
+      "tokensRecovered": [
+        "HDR10+"
+      ]
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    }
+  },
+  "language": {
+    "audio": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "duplicate-year": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "file-extension": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "foreign-bracket": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "group-misparsed": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "hdr": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "language": {
+      "result": "renamed",
+      "to": "Movie.Title.2020.MULTi.1080p.BluRay.x264-GRP",
+      "triggers": [
+        "language: MULTi"
+      ],
+      "tokensRecovered": [
+        "MULTi"
+      ]
+    },
+    "missing-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "movie-version": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "stripped-tokens": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    }
+  },
+  "missing-group": {
+    "audio": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "duplicate-year": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "file-extension": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "foreign-bracket": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "group-misparsed": {
+      "result": "renamed",
+      "to": "Movie Title (2010) 1080p BluRay x265-RG",
+      "triggers": [
+        "missing-release-group (parser rejected: no-hyphen)"
+      ],
+      "groupRecovered": "RG"
+    },
+    "hdr": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "missing-group": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.1080p.WEB-DL.DDP5.1.H.264-NTb",
+      "triggers": [
+        "missing-release-group (parser rejected: multi-token)"
+      ],
+      "groupRecovered": "NTb"
+    },
+    "movie-version": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "stripped-tokens": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    }
+  },
+  "movie-version": {
+    "audio": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "renamed",
+      "to": "Movie.Title.2018.Hybrid.2160p.BluRay.x265-GRP",
+      "triggers": [
+        "movie-version: Hybrid"
+      ],
+      "tokensRecovered": [
+        "Hybrid"
+      ]
+    },
+    "duplicate-year": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "file-extension": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "foreign-bracket": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "group-misparsed": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "hdr": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "missing-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "movie-version": {
+      "result": "renamed",
+      "to": "Movie.Title.1999.Directors.Cut.Remastered.1080p.BluRay.x264-GRP",
+      "triggers": [
+        "movie-version: Director's Cut/Remaster"
+      ],
+      "tokensRecovered": [
+        "Director's Cut",
+        "Remaster"
+      ]
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "stripped-tokens": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    }
+  },
+  "scene": {
+    "audio": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "duplicate-year": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "file-extension": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "foreign-bracket": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "group-misparsed": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "hdr": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "missing-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "movie-version": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "renamed",
+      "to": "Movie.Title.2021.1080p.NF.WEB-DL.DDP5.1.H.264-GRP",
+      "triggers": [
+        "scene-stripped (rg not a known scene group)"
+      ],
+      "tokensRecovered": [
+        "scene"
+      ]
+    },
+    "stripped-tokens": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.AMZN.WEB-DL.DDP5.1.Atmos.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "scene-stripped (rg not a known scene group)"
+      ],
+      "tokensRecovered": [
+        "scene"
+      ]
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    }
+  },
+  "source": {
+    "audio": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "duplicate-year": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "file-extension": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "foreign-bracket": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "group-misparsed": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "hdr": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "missing-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "movie-version": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "renamed",
+      "to": "Movie.Title.2021.1080p.NF.WEB-DL.DDP5.1.H.264-GRP",
+      "triggers": [
+        "source: NF/WEB-DL"
+      ],
+      "tokensRecovered": [
+        "NF",
+        "WEB-DL"
+      ]
+    },
+    "stripped-tokens": {
+      "result": "renamed",
+      "to": "Movie.Title.2024.2160p.AMZN.WEB-DL.DDP5.1.Atmos.HDR10Plus.H.265-GRP",
+      "triggers": [
+        "source: AMZN/WEB-DL"
+      ],
+      "tokensRecovered": [
+        "AMZN",
+        "WEB-DL"
+      ]
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    }
+  },
+  "year-mismatch": {
+    "audio": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "blocklisted-group": {
+      "result": "skipped",
+      "summary": "skipped (release group \"BADGRP\" is on the blocklist)"
+    },
+    "clean": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "clean-spaces": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "custom-token": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "duplicate-year": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "file-extension": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "foreign-bracket": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "group-misparsed": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "hdr": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "missing-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "movie-version": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "multi-subs-not-language": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-known-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "scene-unknown-group": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "stripped-tokens": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-in-title-not-duplicate": {
+      "result": "skipped",
+      "summary": "skipped (no enabled trigger detected a diff)"
+    },
+    "year-mismatch": {
+      "result": "renamed",
+      "to": "Movie.Title.1988.2160p.WEB-DL-GRP",
+      "triggers": [
+        "year-mismatch (torrent 1989, release 1988)"
+      ],
+      "nameCleanup": [
+        "year 1989 → 1988"
+      ]
+    }
+  }
+}

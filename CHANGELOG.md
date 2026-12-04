@@ -2,6 +2,13 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.84-dev: Grab Rename fixes (2026-12-04)
+
+### Fixed
+
+- **Grab Rename rules with only custom tokens** gained the Missing release group trigger after a restart. They now keep the triggers you picked.
+- **Grab Rename on Sonarr season packs (rename target: files):** with File extension ticked, every episode file in every pack was renamed, because episode files always end in `.mkv`. File extension is about a `.mkv` in the torrent name, and no longer fires on files inside a pack.
+
 ## v0.6.83-dev: Webhook and Library scan tag files the same way (2026-12-04)
 
 ### Changed
