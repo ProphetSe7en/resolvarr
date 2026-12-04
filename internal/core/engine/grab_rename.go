@@ -404,6 +404,54 @@ func CollapseDuplicateYear(name string) string {
 	}
 }
 
+// yearTokenRE matches a standalone year 1900-2099. Resolution tokens
+// (2160p, 1080p) start 21/10 and never match.
+var yearTokenRE = regexp.MustCompile(`\b(?:19|20)\d{2}\b`)
+
+// titleEndRE marks where the title part of a release name ends: the
+// first resolution or season/episode token. The release year is the
+// last year before it, so a year inside the title ("Blade Runner 2049")
+// isn't mistaken for the release year when a real one follows.
+var titleEndRE = regexp.MustCompile(`(?i)\b(?:\d{3,4}p|S\d{1,4}E\d{1,3}|S\d{1,2})\b`)
+
+// titleYears returns every year token in the title part of name (before
+// the first resolution or SxxEyy token; the whole name if there is none).
+func titleYears(name string) []string {
+	head := name
+	if loc := titleEndRE.FindStringIndex(name); loc != nil {
+		head = name[:loc[0]]
+	}
+	return yearTokenRE.FindAllString(head, -1)
+}
+
+// ReleaseYearMismatch compares the release year in the torrent name with
+// the one in the indexer release name (the grab title). It reports a
+// mismatch only when both names carry a year, the years differ, and the
+// grab's year appears nowhere in the torrent name's title part. The last
+// check keeps a title that is itself a year from firing: torrent
+// "1917.2019.2160p" against grab "1917 2160p" has the grab's 1917 in it,
+// so nothing fires, and renaming would only drop a correct year.
+//
+// A torrent name with no year at all is not a mismatch (a missing year
+// is common on TV and harmless). Returns the two years for the summary.
+func ReleaseYearMismatch(current, grab string) (currentYear, grabYear string, ok bool) {
+	cur := titleYears(current)
+	gr := titleYears(grab)
+	if len(cur) == 0 || len(gr) == 0 {
+		return "", "", false
+	}
+	currentYear, grabYear = cur[len(cur)-1], gr[len(gr)-1]
+	if currentYear == grabYear {
+		return "", "", false
+	}
+	for _, y := range cur {
+		if y == grabYear {
+			return "", "", false
+		}
+	}
+	return currentYear, grabYear, true
+}
+
 // HasBadNaming reports whether name carries any objective "bad naming"
 // defect Radarr mis-parses: a leading non-Latin bracket or a same-year
 // duplication. Drives the Bad-naming trigger (whether to fire a rename

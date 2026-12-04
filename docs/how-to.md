@@ -123,6 +123,26 @@ Every movie or series that had the old tag keeps the tag — just with the new n
 
 ---
 
+## Library scan → Tag DV Details: Profile 8.1 and 8.4
+
+**What is it?**
+Two extra Dolby Vision tags that tell Profile 8 files apart by their base layer: `dvprofile8-1` for 8.1 (HDR10 base) and `dvprofile8-4` for 8.4 (HLG base). `dvprofile8` is still tagged on every Profile 8 file.
+
+**Why would I use it?**
+An 8.1 file plays as normal HDR10 on a screen without Dolby Vision. An 8.4 file falls back to HLG, which some TVs and players handle poorly. With separate tags a custom format can score them differently, for example to prefer 8.1 over 8.4.
+
+**How do I set it up?**
+
+1. Open **Library scan → Tag DV Details** and click **Run Tag DV Details** (or open the DV detail step of a webhook or scheduled rule).
+2. On the DV detail step, tick `dvprofile8-1` and/or `dvprofile8-4`.
+3. Run the scan in Preview first to see which movies would get the tags, then Apply.
+
+Both are off until you tick them. A rule set to "all values" keeps tagging what it tagged before and does not pick these up on its own.
+
+Files that were scanned before this version are read again on the next DV scan, so the first scan after updating takes longer than usual.
+
+---
+
 ## Library scan → Profile switcher
 
 **What it does:** automatically switches a movie or series to a different quality profile based on the tags it already carries in Radarr or Sonarr.
@@ -206,6 +226,22 @@ Everything left alone shows on the Stuck downloads page. **Nothing is ever delet
 **When it runs:** in the background about a minute after the import (adjustable). Imports of the same item arriving meanwhile share one check, which waits for the last of them. A download still downloading at that point is picked up by the next import, a manual run, or a `reconcile` schedule.
 
 **Notifications:** you are told when something moved or failed; quiet otherwise. This needs **Notify on fire** on the rule, and an enabled agent under **Settings -> Notifications** with **File import from Sonarr/Radarr** ticked and this action included under **Which actions show in the embed** (an empty list means all actions).
+
+### Fixing torrents named with the wrong year
+
+**What it does:** the **Year mismatch** trigger on Grab Rename renames a torrent when the year in its name differs from the year in the release name Sonarr/Radarr grabbed, for example `Young.Guns.1989` when the release is `Young Guns 1988`.
+
+**Why:** some trackers name the torrent with the wrong year. Sonarr/Radarr grab the release by its ID, but when the download finishes they compare the torrent name with the movie or series, see a different year and stop with "Manual Import required". The download sits in the queue, and they may grab the same release again later. Renaming the torrent to the release name lets the import go through on its own.
+
+**How to set it up:** on a webhook rule with **Grab Rename** ticked, tick **Year mismatch** on the Grab Rename step. Sonarr/Radarr need **On Grab** enabled under Settings -> Connect.
+
+**What is left alone:**
+
+- a torrent name with no year at all;
+- a title that is itself a year, like the film 1917, when the release year is also in the name;
+- any year after the resolution (`2160p`, `1080p`) or the season/episode number.
+
+It only compares the two names. It never looks at the year Sonarr/Radarr have for the movie or series.
 
 ### One Sonarr/Radarr feeding several qBittorrent clients
 

@@ -52,7 +52,10 @@ type Cache struct {
 //        to default Skip cache OFF: file replacements that keep size
 //        (mtime catches them) and dovi_tool upgrades (per-entry
 //        version field catches them) no longer return stale detail.
-const cacheFileVersion = 2
+//   v3: Detail gains CompatID (base-layer compatibility ID, for the
+//        dvprofile8-1 / dvprofile8-4 tags). v2 entries never recorded
+//        it, so they're discarded and each file is read once more.
+const cacheFileVersion = 3
 
 // fileEnvelope wraps the cache map with a schema version. Older
 // dv-cache.json files (no envelope, just a bare map of entries)

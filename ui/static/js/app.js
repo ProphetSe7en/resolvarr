@@ -6343,6 +6343,9 @@ function app() {
         if (Array.isArray(data && data.vocabulary)) {
           this.dvDetailVocab = data.vocabulary;
         }
+        if (Array.isArray(data && data.optIn)) {
+          this.dvDetailOptIn = data.optIn;
+        }
       } catch (e) {
         // Silent — config-load is best-effort. saveDvDetail will surface
         // network errors if the user actually tries to write.
@@ -6384,7 +6387,8 @@ function app() {
     // value click switches to "select" mode using the full vocab as
     // baseline so the unchecked one disappears as expected.
     toggleDvDetailValue(value) {
-      const fullVocab = [...this.dvDetailVocab];
+      // "All" means every value except the opt-in ones (8.1 / 8.4).
+      const fullVocab = this.dvDetailDefaultValues();
       if (this.dvDetail.selectMode !== 'select') {
         if (!this.dvDetail.allowedValues || this.dvDetail.allowedValues.length === 0) {
           this.dvDetail.allowedValues = [...fullVocab];
@@ -6418,8 +6422,18 @@ function app() {
 
     isDvDetailValueAllowed(value) {
       const av = this.dvDetail.allowedValues || [];
-      if (this.dvDetail.selectMode !== 'select' && av.length === 0) return true;
+      if (this.dvDetail.selectMode !== 'select' && av.length === 0) return !this.dvDetailIsOptIn(value);
       return av.includes(value);
+    },
+
+    // Opt-in DV values (dvprofile8-1 / dvprofile8-4) stay off in "all
+    // values" mode and are only tagged once ticked, so a library set to
+    // "all" before they existed doesn't suddenly gain new tags.
+    dvDetailIsOptIn(value) {
+      return (this.dvDetailOptIn || []).includes(value);
+    },
+    dvDetailDefaultValues() {
+      return (this.dvDetailVocab || []).filter(v => !this.dvDetailIsOptIn(v));
     },
 
     async loadDvToolsStatus() {
@@ -7923,19 +7937,38 @@ function app() {
     ruleDvDetailValueChecked(value) {
       if (!this.editingRule || !this.editingRule.dvDetail) return false;
       const av = this.editingRule.dvDetail.allowedValues;
-      if (!av || av.length === 0) return true;
+      // Empty list = "all values", which leaves the opt-in ones out.
+      if (!av || av.length === 0) return !this.dvDetailIsOptIn(value);
       return av.includes(value);
     },
     ruleToggleDvDetailValue(value) {
       if (!this.editingRule || !this.editingRule.dvDetail) return;
       const dd = this.editingRule.dvDetail;
-      const av = dd.allowedValues || [];
-      const idx = av.indexOf(value);
-      if (idx >= 0) av.splice(idx, 1);
-      else          av.push(value);
+      const defaults = this.dvDetailDefaultValues();
+      // Empty list means "all values": seed the default set before
+      // toggling so unticking one keeps the rest, same as the audio
+      // and video buckets.
+      let av = (dd.allowedValues && dd.allowedValues.length) ? [...dd.allowedValues] : [...defaults];
+      if (av.includes(value)) av = av.filter(v => v !== value);
+      else                    av = [...av, value];
+      if (av.length === 0) {
+        dd.enabled = false;
+        dd.selectMode = '';
+        dd.allowedValues = [];
+        this.showToast('DV detail turned off: no values were left ticked', 'info');
+        return;
+      }
       const order = (v) => this.dvDetailVocab.indexOf(v);
       av.sort((a, b) => order(a) - order(b));
-      dd.allowedValues = av;
+      // Exactly the default set → back to "all" mode; anything else
+      // (including any opt-in value) is an explicit select-list.
+      if (av.length === defaults.length && defaults.every(v => av.includes(v))) {
+        dd.selectMode = '';
+        dd.allowedValues = [];
+      } else {
+        dd.selectMode = 'select';
+        dd.allowedValues = av;
+      }
     },
 
     // ---- Review-step helpers (Quick fix-all + schedule wizard) ----
@@ -8094,14 +8127,14 @@ function app() {
       return 'Plex labels';
     },
 
-    reviewBucketSummary(bucket, vocabSize) {
+    reviewBucketSummary(bucket, vocabSize, allLabel) {
       if (!bucket || !bucket.enabled) return 'Disabled';
       const parts = ['Enabled'];
       const prefix = bucket.prefix && bucket.prefix.trim();
       parts.push(prefix ? 'prefix `' + prefix + '`' : 'bare values');
       const av = bucket.allowedValues || [];
       if (av.length === 0) {
-        parts.push('all values allowed');
+        parts.push(allLabel || 'all values allowed');
       } else if (vocabSize) {
         parts.push(av.length + ' of ' + vocabSize + ' values');
       } else {
@@ -11634,7 +11667,7 @@ function app() {
       const d = it && (it.dvDetail);
       if (!d) return '';
       const parts = [];
-      if (d.profile)   parts.push('Profile ' + d.profile);
+      if (d.profile)   parts.push('Profile ' + (d.subProfile || d.profile));
       if (d.layer)     parts.push(d.layer.toUpperCase());
       if (d.cmVersion) parts.push('CM v' + (d.cmVersion === 4 ? '4.0' : '2.9'));
       return parts.join(' · ');
@@ -12965,7 +12998,7 @@ function app() {
     // seeds with default values. Defensive ?? || fallbacks keep the
     // helpers safe even if a future entry path forgets to seed.
 
-    // True when ALL six built-in trigger flags are off AND no custom
+    // True when every built-in trigger flag is off AND no custom
     // tokens are defined — backend would reject save with "must enable
     // at least one trigger". Surfaces inline on Step 3b so the user
     // catches it before clicking Save.
@@ -12975,6 +13008,9 @@ function app() {
       if (c.triggerOnMovieVersionMismatch) return false;
       if (c.triggerOnSourceMismatch) return false;
       if (c.triggerOnAudioMismatch) return false;
+      if (c.triggerOnHdrMismatch) return false;
+      if (c.triggerOnLanguageMismatch) return false;
+      if (c.triggerOnYearMismatch) return false;
       if (c.triggerOnSceneMismatch) return false;
       if (c.triggerOnBadNaming) return false;
       if (c.triggerOnFileExtension) return false;

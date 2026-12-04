@@ -15,6 +15,11 @@
 // extracting the whole stream would be wasteful and slow. The RPU is
 // written to a temp file so dovi_tool info can read it back; deleted
 // after parsing.
+//
+// ffmpeg runs at info level (not error, as the bash script does) so
+// its input dump includes the stream's DOVI configuration record. The
+// base-layer compatibility ID that tells 8.1 from 8.4 lives only
+// there, not in the RPU summary, and reading it costs no extra run.
 package dvdetect
 
 import (
@@ -25,6 +30,8 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -110,7 +117,8 @@ func (r Runner) Detect(ctx context.Context, path string) (engine.DvDetail, bool,
 	rpuTmp.Close()
 	defer os.Remove(rpuPath)
 
-	if err := r.extractRPU(ctx, path, rpuPath); err != nil {
+	ffInfo, err := r.extractRPU(ctx, path, rpuPath)
+	if err != nil {
 		return engine.DvDetail{}, false, err
 	}
 
@@ -127,7 +135,42 @@ func (r Runner) Detect(ctx context.Context, path string) (engine.DvDetail, bool,
 	if strings.TrimSpace(summary) == "" {
 		return engine.DvDetail{}, false, nil
 	}
-	return engine.ParseDvSummary(summary), true, nil
+	d := engine.ParseDvSummary(summary)
+	d.CompatID = ParseCompatID(ffInfo)
+	return d, true, nil
+}
+
+// reDoviCompat matches ffmpeg's dump of the stream's DOVI configuration
+// record, e.g.
+//
+//	DOVI configuration record: version: 1.0, profile: 8, level: 6,
+//	rpu flag: 1, el flag: 0, bl flag: 1, compatibility id: 4, ...
+//
+// (one line in the real output).
+var reDoviCompat = regexp.MustCompile(`DOVI configuration record:[^\n]*?compatibility id: (\d+)`)
+
+// ParseCompatID returns the base-layer compatibility ID from ffmpeg's
+// stream info, or 0 when there is no DOVI configuration record (some
+// muxers leave it out). The first match wins: the video stream with
+// Dolby Vision is the one ffmpeg reads with the default stream pick.
+func ParseCompatID(ffmpegInfo string) int {
+	m := reDoviCompat.FindStringSubmatch(ffmpegInfo)
+	if m == nil {
+		return 0
+	}
+	id, _ := strconv.Atoi(m[1])
+	return id
+}
+
+// stderrTail returns the last few non-empty lines of ffmpeg's stderr.
+// At info level the stream dump comes first, so the reason for a
+// failure is at the end.
+func stderrTail(s string) string {
+	lines := strings.Split(strings.TrimSpace(s), "\n")
+	if len(lines) > 3 {
+		lines = lines[len(lines)-3:]
+	}
+	return strings.TrimSpace(strings.Join(lines, " | "))
 }
 
 // extractRPU pipes ffmpeg's HEVC bitstream into dovi_tool extract-rpu.
@@ -143,11 +186,16 @@ func (r Runner) Detect(ctx context.Context, path string) (engine.DvDetail, bool,
 //     pw.Close() flushes EOF to dovi_tool's stdin so it finishes
 //     processing what it has and exits cleanly.
 //
-// Stderr is captured into capped buffers (32 KiB each) so a misbehaving
-// binary spewing logs can't OOM the container.
-func (r Runner) extractRPU(ctx context.Context, mediaPath, outRPU string) error {
+// Stderr is captured into capped buffers so a misbehaving binary
+// spewing logs can't OOM the container. ffmpeg's buffer is larger
+// (256 KiB) because at info level it holds the input dump, and a file
+// with many chapters and tracks prints a lot before the streams. The
+// returned string is that dump, for ParseCompatID.
+func (r Runner) extractRPU(ctx context.Context, mediaPath, outRPU string) (string, error) {
 	ff := exec.CommandContext(ctx, r.FfBin,
-		"-loglevel", "error",
+		"-hide_banner",
+		"-nostats",
+		"-loglevel", "info",
 		"-i", mediaPath,
 		"-c:v", "copy",
 		"-bsf:v", "hevc_mp4toannexb",
@@ -165,21 +213,20 @@ func (r Runner) extractRPU(ctx context.Context, mediaPath, outRPU string) error 
 	ff.Stdout = pw
 	dv.Stdin = pr
 
-	const stderrCap = 32 * 1024
-	ffErrBuf := newCappedBuffer(stderrCap)
-	dvErrBuf := newCappedBuffer(stderrCap)
+	ffErrBuf := newCappedBuffer(256 * 1024)
+	dvErrBuf := newCappedBuffer(32 * 1024)
 	ff.Stderr = ffErrBuf
 	dv.Stderr = dvErrBuf
 
 	if err := ff.Start(); err != nil {
 		pw.Close()
-		return fmt.Errorf("start ffmpeg: %w", err)
+		return "", fmt.Errorf("start ffmpeg: %w", err)
 	}
 	if err := dv.Start(); err != nil {
 		_ = ff.Process.Kill()
 		_ = ff.Wait()
 		pw.Close()
-		return fmt.Errorf("start dovi_tool extract-rpu: %w", err)
+		return "", fmt.Errorf("start dovi_tool extract-rpu: %w", err)
 	}
 
 	// Wait on both in parallel. dvDone fires first signals "close the
@@ -218,12 +265,12 @@ func (r Runner) extractRPU(ctx context.Context, mediaPath, outRPU string) error 
 	}
 
 	if ffErr != nil {
-		return fmt.Errorf("ffmpeg: %w (stderr: %s)", ffErr, strings.TrimSpace(ffErrBuf.String()))
+		return "", fmt.Errorf("ffmpeg: %w (stderr: %s)", ffErr, stderrTail(ffErrBuf.String()))
 	}
 	if dvErr != nil {
-		return fmt.Errorf("dovi_tool extract-rpu: %w (stderr: %s)", dvErr, strings.TrimSpace(dvErrBuf.String()))
+		return "", fmt.Errorf("dovi_tool extract-rpu: %w (stderr: %s)", dvErr, strings.TrimSpace(dvErrBuf.String()))
 	}
-	return nil
+	return ffErrBuf.String(), nil
 }
 
 // cappedBuffer wraps bytes.Buffer with an upper bound. Writes past

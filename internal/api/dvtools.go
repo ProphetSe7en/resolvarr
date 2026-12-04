@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"resolvarr/internal/core"
@@ -35,6 +36,9 @@ import (
 type dvDetailConfigResponse struct {
 	Config     core.DvDetailConfig `json:"config"`
 	Vocabulary []string            `json:"vocabulary"`
+	// OptIn lists the vocabulary values that "all values" leaves out
+	// (dvprofile8-1 / dvprofile8-4); they're only tagged when ticked.
+	OptIn []string `json:"optIn"`
 }
 
 // handleGetDvDetail returns the persisted DvDetail config plus the
@@ -45,6 +49,7 @@ func (s *Server) handleGetDvDetail(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, dvDetailConfigResponse{
 		Config:     cfg.DvDetail,
 		Vocabulary: engine.DvDetailVocabulary(),
+		OptIn:      engine.DvDetailOptInValues(),
 	})
 }
 
@@ -105,7 +110,7 @@ func validateDvDetailConfig(cfg core.DvDetailConfig) error {
 	}
 	for _, v := range cfg.AllowedValues {
 		if !dvDetailKnownValues[v] {
-			return fmt.Errorf("allowedValues contains unknown value: %q (must be one of: mel, fel, dvprofile8, cm2, cm4, no-dv)", v)
+			return fmt.Errorf("allowedValues contains unknown value: %q (must be one of: %s)", v, strings.Join(engine.DvDetailVocabulary(), ", "))
 		}
 	}
 	if err := validateLabelsMap("dvDetail", cfg.Labels, dvDetailKnownValues); err != nil {

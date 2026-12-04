@@ -510,13 +510,17 @@ func humaniseDvSummary(summary string) string {
 
 // dvDetailHumanLabel maps a single engine DV-detail token to its
 // display form. The recognised vocabulary mirrors engine
-// dv_summary.go's vocabDvDetail: mel / fel / dvprofile8 / cm2 / cm4 /
-// no-dv. Anything else (a custom label, a future token) is returned
+// dv_summary.go's vocabDvDetail: mel / fel / dvprofile8 /
+// dvprofile8-1 / dvprofile8-4 / cm2 / cm4 / no-dv. Anything else (a custom label, a future token) is returned
 // trimmed but otherwise unchanged.
 func dvDetailHumanLabel(token string) string {
 	switch strings.ToLower(strings.TrimSpace(token)) {
 	case "dvprofile8":
 		return "Profile 8"
+	case "dvprofile8-1":
+		return "Profile 8.1"
+	case "dvprofile8-4":
+		return "Profile 8.4"
 	case "mel":
 		return "MEL"
 	case "fel":

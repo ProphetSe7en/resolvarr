@@ -2448,7 +2448,7 @@
                         <template x-if="item.dvDetail">
                           <div style="margin-top:6px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
                             <template x-if="item.dvDetail.profile">
-                              <span><span style="color:var(--text-muted-secondary)">profile:</span> <span style="color:var(--text-body)" x-text="item.dvDetail.profile"></span></span>
+                              <span><span style="color:var(--text-muted-secondary)">profile:</span> <span style="color:var(--text-body)" x-text="item.dvDetail.subProfile || item.dvDetail.profile"></span></span>
                             </template>
                             <template x-if="item.dvDetail.layer">
                               <span><span style="color:var(--text-muted-secondary)">layer:</span> <span style="color:var(--text-body)" x-text="item.dvDetail.layer"></span></span>
@@ -2957,7 +2957,7 @@
           <!-- Section title + description first, help-toggle after,
                run launcher last. Standardised order across the UI. -->
           <div class="settings-section-title">Tag DV Details</div>
-          <div class="settings-section-desc">Layers Dolby Vision profile + layer + CM-version tags (<code>mel</code> / <code>fel</code> / <code>dvprofile8</code> / <code>cm2</code> / <code>cm4</code>) on top of the base <code>dv</code> tag emitted by Video tags → HDR. Cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files.</div>
+          <div class="settings-section-desc">Layers Dolby Vision profile + layer + CM-version tags (<code>mel</code> / <code>fel</code> / <code>dvprofile8</code> / <code>cm2</code> / <code>cm4</code>, plus opt-in <code>dvprofile8-1</code> / <code>dvprofile8-4</code>) on top of the base <code>dv</code> tag emitted by Video tags → HDR. Cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files.</div>
 
           <button class="help-toggle" :class="helpOpen.dvdetail && 'is-open'" @click="helpOpen.dvdetail = !helpOpen.dvdetail" style="margin-top:8px;margin-bottom:8px">
             <span class="help-icon">i</span>
@@ -2971,7 +2971,8 @@
             <div class="help-section">
               <h4>What gets tagged</h4>
               <ul>
-                <li><strong>Profile</strong> — <code>dvprofile5</code> / <code>dvprofile7</code> / <code>dvprofile8</code> (which DV encoding the file uses)</li>
+                <li><strong>Profile 8</strong>: <code>dvprofile8</code> for any Profile 8 file. Profile 7 is covered by the layer tags; Profile 5 gets no profile tag.</li>
+                <li><strong>Profile 8 type (opt-in)</strong>: <code>dvprofile8-1</code> (8.1, HDR10 base layer) and <code>dvprofile8-4</code> (8.4, HLG base layer). Off unless you tick them; <code>dvprofile8</code> is tagged either way.</li>
                 <li><strong>Layer</strong> — <code>fel</code> (Full Enhancement Layer) / <code>mel</code> (Minimal Enhancement Layer)</li>
                 <li><strong>CM version</strong> — <code>cm2</code> / <code>cm4</code> (the metadata generation embedded in the RPU)</li>
                 <li><strong>No-DV fallback</strong> — <code>no-dv</code> when Radarr's mediaInfo flagged the file as DV but extraction couldn't confirm it (no RPU found, or the extraction errored). Lets you write custom formats that prefer files with confirmed DV (real <code>dv</code> + profile/layer tags) over files that <em>claim</em> DV but can't be verified. Untick this in the per-value list if you only want positive detections.</li>
@@ -9481,7 +9482,8 @@
             <div class="help-section">
               <h4>What gets tagged</h4>
               <ul>
-                <li><strong>Profile</strong> — <code>dvprofile5</code> / <code>dvprofile7</code> / <code>dvprofile8</code></li>
+                <li><strong>Profile 8</strong>: <code>dvprofile8</code></li>
+                <li><strong>Profile 8 type (opt-in)</strong>: <code>dvprofile8-1</code> (HDR10 base) / <code>dvprofile8-4</code> (HLG base). Off unless ticked.</li>
                 <li><strong>Layer</strong> — <code>fel</code> (Full Enhancement Layer) / <code>mel</code> (Minimal Enhancement Layer)</li>
                 <li><strong>CM version</strong> — <code>cm2</code> / <code>cm4</code></li>
               </ul>
@@ -9545,7 +9547,8 @@
             </div>
             <div class="value-cluster" :class="!editingRule.dvDetail.enabled && 'value-cluster-disabled'" style="margin-top:8px">
               <template x-for="value in dvDetailVocab" :key="'rule-dv-' + value">
-                <label class="value-check" :class="ruleDvDetailValueChecked(value) && 'is-checked'">
+                <label class="value-check" :class="ruleDvDetailValueChecked(value) && 'is-checked'"
+                       :title="value === 'dvprofile8-1' ? 'Profile 8.1: HDR10 base layer. Off unless ticked.' : (value === 'dvprofile8-4' ? 'Profile 8.4: HLG base layer. Off unless ticked.' : '')">
                   <input type="checkbox"
                          :checked="ruleDvDetailValueChecked(value)"
                          @change="ruleToggleDvDetailValue(value)">
@@ -9553,6 +9556,11 @@
                 </label>
               </template>
             </div>
+            <template x-if="dvDetailOptIn.length">
+              <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5">
+                <code>dvprofile8-1</code> and <code>dvprofile8-4</code> split Profile 8 by base layer: 8.1 plays as HDR10 on screens without Dolby Vision, 8.4 as HLG. They are off unless you tick them, and <code>dvprofile8</code> is still tagged either way.
+              </div>
+            </template>
 
             <!-- Customise labels (collapsible) — DV-detail overrides. -->
             <div x-data="{ open: false }" style="margin-top:10px;border-top:1px dashed var(--border-subtle);padding-top:8px">
@@ -9934,6 +9942,10 @@
               <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
                 <input type="checkbox" x-model="editingRule.grabRename.triggerOnFileExtension" style="accent-color:var(--accent-blue);margin-top:2px">
                 <span><strong>Strip file extension</strong>: rename when the torrent name ends in a video extension (<code>.mkv</code>, <code>.mp4</code>, etc.) and remove it. Leave this off to keep the extension in the name.</span>
+              </label>
+              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
+                <input type="checkbox" x-model="editingRule.grabRename.triggerOnYearMismatch" style="accent-color:var(--accent-blue);margin-top:2px">
+                <span><strong>Year mismatch</strong>: rename when the torrent name has a different year than the release name, for example <code>Movie.1989</code> when the release is <code>Movie 1988</code>. Some trackers name torrents with the wrong year. Sonarr/Radarr then grab the release but won't import it on their own ("Manual Import required"), so it sits in the queue and can be grabbed again. A title that is itself a year, like the film 1917, is left alone.</span>
               </label>
               <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
                 <input type="checkbox" x-model="editingRule.grabRename.triggerAlways" style="accent-color:var(--accent-orange);margin-top:2px">
@@ -11001,7 +11013,7 @@
               <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
                 <div>
                   <strong style="color:var(--text-body)">Bucket:</strong>
-                  <span x-text="reviewBucketSummary(editingRule.dvDetail, dvDetailVocab.length)"></span>
+                  <span x-text="reviewBucketSummary(editingRule.dvDetail, dvDetailVocab.length, dvDetailOptIn.length ? 'all values except the opt-in Profile 8 types' : '')"></span>
                 </div>
                 <div>
                   <strong style="color:var(--text-body)">Remove orphaned DV-detail tags on Apply:</strong>
