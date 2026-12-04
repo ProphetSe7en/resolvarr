@@ -752,6 +752,9 @@ type scanResponse struct {
 	Discovered []scanDiscoveredGroup `json:"discovered,omitempty"` // discover only
 	Recover    []scanRecoverItem     `json:"recover,omitempty"`    // recover only
 	Reconcile  []scanReconcileItem   `json:"reconcile,omitempty"`  // reconcile-stuck-downloads only
+	// ReconcileWaiting lists releases the Arr is holding back in its
+	// queue (never sent to a download client). Full runs only.
+	ReconcileWaiting []scanReconcileWaiting `json:"reconcileWaiting,omitempty"`
 	ReleaseTypeOverview []scanReleaseTypeItem        `json:"releaseTypeOverview,omitempty"`      // release-type-overview only
 	ReleaseTypeRecover  []scanReleaseTypeRecoverItem `json:"releaseTypeRecover,omitempty"`       // release-type-recover only
 	// Reconcile category hints — the Arr's qBittorrent download-client
@@ -810,3 +813,15 @@ const scanTimeout = 180 * time.Second
 // If the field is removed or renamed we want a build break here, not
 // a silent nil deref at runtime.
 var _ = func() any { return arr.Item{}.MovieFile }
+
+// scanReconcileWaiting is one release the Arr parked in its queue
+// instead of downloading (status delay / fallback /
+// downloadClientUnavailable).
+type scanReconcileWaiting struct {
+	QueueID  int    `json:"queueId"`
+	Title    string `json:"title"`
+	Status   string `json:"status"`
+	Indexer  string `json:"indexer,omitempty"`
+	Protocol string `json:"protocol,omitempty"`
+	Added    string `json:"added,omitempty"`
+}

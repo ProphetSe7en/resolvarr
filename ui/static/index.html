@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Resolvarr</title>
 <!-- Browser tab icon: small copies of the app icon (icons/resolvarr.png). -->
-<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png?v=2">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
 <!-- Alpine.js pinned to a specific version + SRI hash. If jsdelivr ever
      serves a tampered/different bundle (CDN compromise, registry
      hijack), the browser refuses to execute it. Dependabot keeps this
@@ -3505,7 +3505,7 @@
           </div>
 
           <div style="margin:14px 0">
-            <button class="btn btn-primary" @click="openReconcileWizard()">Run reconcile</button>
+            <button class="btn btn-primary" @click="openReconcileWizard()" :disabled="reconcileApplying" :title="reconcileApplying ? 'Wait for the move to finish' : ''">Run reconcile</button>
           </div>
 
           <template x-if="reconcileError">
@@ -3521,6 +3521,9 @@
                 <span class="v-num-add" x-text="(reconcileResults.totals.reconcileNeedsAttention || 0)"></span> need attention
                 <template x-if="(reconcileResults.totals.reconcileRecategorised || 0) > 0">
                   <span style="color:var(--accent-green)"> · <span x-text="reconcileResults.totals.reconcileRecategorised"></span> recategorised</span>
+                </template>
+                <template x-if="reconcileWaitingRows().length > 0">
+                  <span> · <span x-text="reconcileWaitingRows().length"></span> waiting in queue</span>
                 </template>
               </div>
 
@@ -3641,6 +3644,47 @@
                         </template>
                       </span>
                     </template>
+                  </div>
+                </div>
+              </template>
+
+              <!-- Releases the Arr parked in its queue instead of downloading
+                   (status delay / fallback / download client unavailable).
+                   Never sent to qBittorrent, so removing them deletes nothing. -->
+              <template x-if="reconcileWaitingRows().length > 0">
+                <div style="margin-top:22px">
+                  <div style="font-size:13px;font-weight:600;color:var(--text-body);margin-bottom:4px">
+                    Waiting in <span x-text="(reconcileResults.instance && reconcileResults.instance.type) === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>
+                    (<span x-text="reconcileWaitingRows().length"></span>) &mdash; held back, never downloaded
+                  </div>
+                  <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px">These releases were accepted but parked in the queue instead of being sent to qBittorrent. One that has waited far longer than your delay profile is usually stuck for good. Removing it only takes it out of the queue: nothing is downloaded, deleted or blocklisted, and a later search can still find it.</div>
+                  <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
+                    <template x-for="w in reconcileWaitingRows()" :key="w.queueId">
+                      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bg-muted)">
+                        <input type="checkbox" :checked="!!reconcileWaitingSelected[w.queueId]" @change="reconcileWaitingSelected[w.queueId] = !reconcileWaitingSelected[w.queueId]" :disabled="!!(reconcileWaitingResult[w.queueId] || {}).removed" style="cursor:pointer;margin-top:3px">
+                        <div style="flex:1;min-width:0">
+                          <div style="font-size:13px;color:var(--text-body);word-break:break-word" x-text="w.title"></div>
+                          <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">
+                            <span x-text="reconcileWaitingStatusLabel(w.status)"></span>
+                            <template x-if="reconcileWaitedFor(w.added)"><span> for <strong x-text="reconcileWaitedFor(w.added)"></strong></span></template>
+                            <template x-if="w.added"><span style="color:var(--text-muted-secondary)"> (since <span x-text="new Date(w.added).toLocaleDateString()"></span>)</span></template>
+                            <template x-if="w.indexer"><span> &middot; <span x-text="w.indexer"></span></span></template>
+                          </div>
+                        </div>
+                        <template x-if="(reconcileWaitingResult[w.queueId] || {}).removed">
+                          <span style="font-size:11px;color:var(--accent-green)">&#10003; removed</span>
+                        </template>
+                        <template x-if="(reconcileWaitingResult[w.queueId] || {}).error">
+                          <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileWaitingResult[w.queueId].error"></span>
+                        </template>
+                      </div>
+                    </template>
+                  </div>
+                  <div style="margin-top:8px">
+                    <button class="btn" @click="removeReconcileWaiting()" :disabled="reconcileWaitingRemoving || reconcileWaitingSelectedIds().length === 0">
+                      <span x-show="!reconcileWaitingRemoving">Remove <span x-text="reconcileWaitingSelectedIds().length"></span> from queue</span>
+                      <span x-show="reconcileWaitingRemoving">Removing…</span>
+                    </button>
                   </div>
                 </div>
               </template>

@@ -436,6 +436,10 @@ function appState() {
     reconcileError: '',
     reconcileResults: null,        // { instance, totals, reconcile: [{downloadId, status, stuckScore, importedScore, ...}] }
     reconcileInstanceId: '',       // the Arr instance the current result ran against (used by per-row Apply)
+    reconcileWaitingSelected: {},  // { [queueId]: true } — parked releases to remove from the Arr queue
+    reconcileWaitingResult: {},    // { [queueId]: {removed, error} } after Remove
+    reconcileWaitingRemoving: false,
+    _reconcileSeq: 0,              // newest reconcile request; older answers are dropped
     reconcileApplySelected: {},    // { [downloadId]: true } — which redundant rows to recategorise
     reconcileQbitInstanceId: '',   // which qBit client holds the downloads (set in the modal)
     reconcilePostCategory: '',     // category to move redundant downloads to (set in the modal)

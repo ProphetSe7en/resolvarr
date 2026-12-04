@@ -2,6 +2,12 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.80-dev: Releases parked in the Sonarr/Radarr queue (2026-12-04)
+
+### Added
+
+- **Releases waiting in the Sonarr/Radarr queue.** The Stuck downloads page now also lists releases that Sonarr/Radarr accepted but parked in the queue instead of sending to qBittorrent (shown there as delayed). Each one shows how long it has waited and which indexer it came from, so one that has sat for weeks stands out. Tick them and **Remove from queue** to take them out. Nothing is downloaded, deleted or blocklisted, and a later search can still find them.
+
 ## v0.6.79-dev: Stuck downloads can clear themselves, across every download client (2026-12-04)
 
 Contributed by @Kisnov in PR #44.
