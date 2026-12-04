@@ -15,6 +15,7 @@ function app() {
     // `this` to the Alpine component at merge time. js/modules/*.js are
     // loaded before app.js in index.html. See frontend-restructure-plan.md.
     ...appRunModule(),
+    ...appRunsModule(),
     ...appState(),
     ...appConfigSnapshots(),
     ...appRuleEditorPlex(),
@@ -207,6 +208,8 @@ function app() {
 
       await this.loadConfig();
       this.applyUIScale();
+      this.loadActionRegistry();
+      this.startRunsPoll();
       try {
         const r = await this.apiFetch('/api/version');
         const d = await r.json();

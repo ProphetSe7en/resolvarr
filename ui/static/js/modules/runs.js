@@ -1,0 +1,197 @@
+// resolvarr UI — runs module
+//
+// Every run (a scan, a one-off action, a scheduled run) goes through the
+// backend's /api/runs: started in the background, followed with progress,
+// stoppable with Cancel. This module is the UI side of that:
+//
+//   - runFetch(path, opts): drop-in for apiFetch on the endpoints that
+//     start a run. It starts the run through POST /api/runs, waits for it,
+//     and resolves with a Response-like object ({ ok, status, json() })
+//     carrying exactly what the blocking endpoint would have returned, so
+//     callers keep their result handling as it is. Paths that are not a
+//     run (apply follow-ups, anything the registry doesn't list) fall
+//     through to apiFetch unchanged.
+//   - runsActive: the running runs, manual and scheduled, polled from
+//     GET /api/runs and shown in the shared progress panel with Cancel.
+//   - actionRegistry: GET /api/actions, the backend's list of actions and
+//     the Arr types they apply to. actionAppliesTo() lets the catalogs
+//     take Arr applicability from it instead of their own copy.
+//
+// Composed into the Alpine root via { ...appRunsModule() } in app().
+function appRunsModule() {
+  return {
+    actionRegistry: [],
+    runsActive: [],
+    _runsPollTimer: null,
+
+    async loadActionRegistry() {
+      try {
+        const r = await this.apiFetch('/api/actions');
+        if (r.ok) this.actionRegistry = await r.json();
+      } catch (e) { /* keep the catalogs' own lists */ }
+    },
+
+    // actionDef finds a registry entry by id, schedule mode, scan action
+    // or webhook function name, so the UI's keys (which use any of those)
+    // all resolve.
+    actionDef(key) {
+      return (this.actionRegistry || []).find(d =>
+        d.id === key || d.jobMode === key || d.scanAction === key || d.webhookFn === key) || null;
+    },
+
+    // actionAppliesTo returns the Arr types the backend says key applies
+    // to, or fallback when the registry doesn't know key (or hasn't
+    // loaded). fallback may be an array or 'radarr' | 'sonarr' | 'both'.
+    actionAppliesTo(key, fallback) {
+      const d = this.actionDef(key);
+      if (d && Array.isArray(d.appliesTo) && d.appliesTo.length) return d.appliesTo;
+      if (fallback === 'both') return ['radarr', 'sonarr'];
+      if (typeof fallback === 'string') return [fallback];
+      return fallback || [];
+    },
+
+    actionLabel(key) {
+      const d = this.actionDef(key);
+      return d ? d.label : key;
+    },
+
+    // _runActionFor maps a request to the registry action it starts, or
+    // null when the request is not a run.
+    _runActionFor(path, body) {
+      if (path === '/api/scan/run') return (body && body.action) || 'tag';
+      const d = (this.actionRegistry || []).find(x => x.oneOffPath && x.oneOffPath === path);
+      return d ? d.id : null;
+    },
+
+    async runFetch(path, opts) {
+      opts = opts || {};
+      let body = {};
+      try { body = opts.body ? JSON.parse(opts.body) : {}; } catch (e) { body = null; }
+      if (!this.actionRegistry.length) await this.loadActionRegistry();
+      const action = body ? this._runActionFor(path, body) : null;
+      if (!action) return this.apiFetch(path, opts);
+
+      const start = await this.apiFetch('/api/runs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, request: body }),
+      });
+      if (start.status === 404) return this.apiFetch(path, opts); // older backend
+      if (!start.ok) return start; // 400 / 429: the caller shows the error
+      const run = await start.json();
+      this._trackRun(run);
+      const done = await this._waitRun(run.id);
+      return this._runResponse(done);
+    },
+
+    // _waitRun polls one run until it leaves "running".
+    async _waitRun(id) {
+      for (;;) {
+        await new Promise(r => setTimeout(r, 700));
+        let v;
+        try {
+          const r = await this.apiFetch('/api/runs/' + encodeURIComponent(id));
+          if (r.status === 404) return { state: 'failed', status: 500, error: 'The run is gone (server restarted?)' };
+          if (!r.ok) continue;
+          v = await r.json();
+        } catch (e) { continue; } // network blip: keep waiting
+        this._trackRun(v);
+        if (v.state !== 'running') return v;
+      }
+    },
+
+    // _runResponse turns a finished run into what fetch would have given
+    // the caller of the blocking endpoint.
+    _runResponse(v) {
+      let status = v.status || (v.state === 'done' ? 200 : 500);
+      let data = v.result;
+      if (v.state === 'cancelled') {
+        status = 499;
+        data = { error: 'Cancelled' };
+      } else if (data === undefined || data === null) {
+        data = v.error ? { error: v.error } : {};
+      }
+      return {
+        ok: status >= 200 && status < 300,
+        status,
+        cancelled: v.state === 'cancelled',
+        json: async () => data,
+        text: async () => JSON.stringify(data),
+      };
+    },
+
+    _trackRun(v) {
+      if (!v || !v.id) return;
+      const i = this.runsActive.findIndex(x => x.id === v.id);
+      if (v.state !== 'running') {
+        if (i >= 0) this.runsActive.splice(i, 1);
+        return;
+      }
+      if (i >= 0) this.runsActive.splice(i, 1, v);
+      else this.runsActive.push(v);
+    },
+
+    // startRunsPoll keeps runsActive current, so runs started elsewhere
+    // (a schedule firing, another tab) show up too. Faster while
+    // something runs; paused while the tab is hidden.
+    startRunsPoll() {
+      if (this._runsPollTimer) return;
+      const tick = async () => {
+        if (!document.hidden) {
+          try {
+            const r = await this.apiFetch('/api/runs');
+            if (r.ok) {
+              const list = await r.json();
+              this.runsActive = (list || []).filter(v => v.state === 'running');
+            }
+          } catch (e) { /* next tick */ }
+        }
+        this._runsPollTimer = setTimeout(tick, this.runsActive.length ? 1500 : 5000);
+      };
+      tick();
+    },
+
+    async cancelRun(id) {
+      try {
+        await this.apiFetch('/api/runs/' + encodeURIComponent(id) + '/cancel', { method: 'POST' });
+        const v = this.runsActive.find(x => x.id === id);
+        if (v) v.cancelling = true;
+      } catch (e) {
+        this.showToast('Could not cancel: ' + e.message, 'error');
+      }
+    },
+
+    // ---- panel helpers ----
+
+    runTitle(v) {
+      const inst = (this.instances || []).find(i => i.id === v.instanceId);
+      let t = v.source === 'schedule'
+        ? ((this.schedules || []).find(s => s.id === v.scheduleId) || {}).name || 'Schedule'
+        : this.actionLabel(v.action);
+      if (inst) t += ' · ' + inst.name;
+      return t;
+    },
+
+    runPercent(v) {
+      const p = v.progress || {};
+      if (p.total > 0) return Math.min(100, Math.round(100 * p.processed / p.total));
+      return null; // unknown: indeterminate bar
+    },
+
+    runDetail(v) {
+      const p = v.progress || {};
+      const parts = [];
+      if (p.phaseCount > 1) parts.push('Step ' + p.phaseIndex + ' of ' + p.phaseCount + (p.phase ? ': ' + p.phase : ''));
+      else if (p.phase) parts.push(p.phase);
+      if (p.total > 0) parts.push(p.processed + ' / ' + p.total);
+      return parts.join(' · ');
+    },
+
+    // The DV scan has its own, more detailed card; skip the generic one
+    // for a manual DV run while that card is up.
+    runsPanelList() {
+      const dvCard = this.dvScanProgress && this.dvScanProgress.running;
+      return this.runsActive.filter(v => !(dvCard && v.source === 'manual' && v.action === 'dvdetail'));
+    },
+  };
+}

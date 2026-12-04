@@ -139,7 +139,7 @@ function appProfileSwitcher() {
             })),
           })),
         };
-        const r = await this.apiFetch('/api/profile-by-tag/run', {
+        const r = await this.runFetch('/api/profile-by-tag/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),

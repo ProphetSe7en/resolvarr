@@ -11,7 +11,7 @@ function appTbaRefresh() {
       this.tbaRefreshLoading = true;
       this.tbaRefreshError = '';
       try {
-        const res = await this.apiFetch('/api/scan/tba-refresh/preview', {
+        const res = await this.runFetch('/api/scan/tba-refresh/preview', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

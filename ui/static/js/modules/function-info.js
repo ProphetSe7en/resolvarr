@@ -20,7 +20,7 @@ function appFunctionInfo() {
       const t = this.ruleEditorInstanceType();
       return Object.values(this.FUNCTION_INFO).filter(fn => {
         // Arr-type gate.
-        if (fn.appliesTo !== 'both' && t && fn.appliesTo !== t) return false;
+        if (t && !this.actionAppliesTo(fn.id, fn.appliesTo).includes(t)) return false;
         // Schedule-only (Cleanup) — only on schedule rules.
         if (fn.scheduleOnly && wantWebhook) return false;
         // Webhook-only (file delete / grab rename / qbit S/E) — only

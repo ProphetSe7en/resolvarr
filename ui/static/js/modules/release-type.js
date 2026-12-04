@@ -19,7 +19,7 @@ function appReleaseType() {
       this.releaseTypeExpanded = {};
       this.releaseTypeFilter = '';
       try {
-        const resp = await this.apiFetch('/api/scan/run', {
+        const resp = await this.runFetch('/api/scan/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ instanceId: id, action: 'release-type-overview', mode: 'preview' }),
@@ -90,7 +90,7 @@ function appReleaseType() {
       const reqBody = { instanceId: id, action: 'release-type-recover', mode: 'preview' };
       if (this.rtrQbitInstanceId) reqBody.releaseTypeQbitInstanceId = this.rtrQbitInstanceId;
       try {
-        const resp = await this.apiFetch('/api/scan/run', {
+        const resp = await this.runFetch('/api/scan/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(reqBody),
@@ -269,7 +269,7 @@ function appReleaseType() {
           };
           if (this.rtrQbitInstanceId) reqBody.releaseTypeQbitInstanceId = this.rtrQbitInstanceId;
           try {
-            const resp = await this.apiFetch('/api/scan/run', {
+            const resp = await this.runFetch('/api/scan/run', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(reqBody),

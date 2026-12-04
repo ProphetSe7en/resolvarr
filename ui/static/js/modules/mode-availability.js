@@ -66,12 +66,12 @@ function appModeAvailability() {
     ruleModeOptionsForInstance() {
       const t = this.ruleEditorInstanceType();
       if (!t) return this.ruleModeCatalog;
-      return this.ruleModeCatalog.filter(o => o.appliesTo.includes(t));
+      return this.ruleModeCatalog.filter(o => this.actionAppliesTo(o.value, o.appliesTo).includes(t));
     },
     ruleCombinedSubstepsForInstance() {
       const t = this.ruleEditorInstanceType();
       if (!t) return this.ruleCombinedSubstepCatalog;
-      return this.ruleCombinedSubstepCatalog.filter(s => s.appliesTo.includes(t));
+      return this.ruleCombinedSubstepCatalog.filter(s => this.actionAppliesTo(s.value, s.appliesTo).includes(t));
     },
     ruleDefaultModeForInstanceType(type) {
       if (type === 'sonarr') return 'recover';

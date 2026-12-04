@@ -57,7 +57,7 @@ function appRunModule() {
           if (o.bypassDvCache !== undefined) body.bypassDvCache = !!o.bypassDvCache;
           break;
       }
-      const res = await this.apiFetch('/api/scan/run', {
+      const res = await this.runFetch('/api/scan/run', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),

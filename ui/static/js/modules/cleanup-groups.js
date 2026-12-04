@@ -19,7 +19,7 @@ function appCleanupGroups() {
       this.cleanupResults = null;
       this.cleanupSelected = {};
       try {
-        const resp = await this.apiFetch('/api/scan/run', {
+        const resp = await this.runFetch('/api/scan/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -87,7 +87,7 @@ function appCleanupGroups() {
       }
       this.cleanupDeleting = true;
       try {
-        const resp = await this.apiFetch('/api/scan/run', {
+        const resp = await this.runFetch('/api/scan/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -131,7 +131,7 @@ function appCleanupGroups() {
     // tag-pass deltas to factor in. Shows a toast with the count.
     async runCleanupApplyAll() {
       try {
-        const resp = await this.apiFetch('/api/scan/run', {
+        const resp = await this.runFetch('/api/scan/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

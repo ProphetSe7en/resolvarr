@@ -36,6 +36,11 @@
 .spinner { display:inline-block;width:10px;height:10px;border:2px solid var(--accent-orange);border-top-color:transparent;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:4px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Progress bar for a run that hasn't reported a total yet. */
+@keyframes run-indeterminate { from { margin-left: -30%; } to { margin-left: 100%; } }
+.run-indeterminate { animation: run-indeterminate 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .run-indeterminate { animation: none; width: 100% !important; opacity: 0.4; } }
+
 /* Modal */
 .modal-overlay { position: fixed; inset: 0; background: var(--alpha-overlay); display: flex; align-items: center; justify-content: center; z-index: 100; }
 /* overscroll-behavior:contain stops the scroll-chain — when a scrollable modal

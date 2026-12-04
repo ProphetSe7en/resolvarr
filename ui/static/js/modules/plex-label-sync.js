@@ -529,7 +529,7 @@ function appPlexLabelSync() {
             targetTypes: (m.targetTypes && m.targetTypes.length > 0) ? m.targetTypes : ['label'],
           },
         };
-        const r = await this.apiFetch('/api/plex-sync/run', {
+        const r = await this.runFetch('/api/plex-sync/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
@@ -587,7 +587,7 @@ function appPlexLabelSync() {
       if (!m || !m.applyConfig || m.applying) return;
       m.applying = true;
       try {
-        const resp = await this.apiFetch('/api/plex-sync/run', {
+        const resp = await this.runFetch('/api/plex-sync/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

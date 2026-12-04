@@ -38,7 +38,7 @@ function appMissingEpisodes() {
         const bufferHours = (bufferHoursRaw === undefined || bufferHoursRaw === null || bufferHoursRaw === '')
           ? 24
           : Number(bufferHoursRaw);
-        const res = await this.apiFetch('/api/scan/missing-episodes/preview', {
+        const res = await this.runFetch('/api/scan/missing-episodes/preview', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

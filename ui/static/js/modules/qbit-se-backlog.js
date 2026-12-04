@@ -103,7 +103,7 @@ function appQbitSeBacklog() {
         const url = this.qbitSeBacklogConfig
           ? '/api/qbit-se/run/preview'
           : '/api/webhook-rules/qbit-se-backlog/preview';
-        const r = await this.apiFetch(url, {
+        const r = await this.runFetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
@@ -153,7 +153,7 @@ function appQbitSeBacklog() {
         const url = this.qbitSeBacklogConfig
           ? '/api/qbit-se/run/apply'
           : '/api/webhook-rules/qbit-se-backlog/apply';
-        const r = await this.apiFetch(url, {
+        const r = await this.runFetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
@@ -577,7 +577,7 @@ function appQbitSeBacklog() {
               includeEnded: !!me.includeEnded,
               includeSpecials: !!me.includeSpecials,
             };
-            const previewRes = await this.apiFetch('/api/scan/missing-episodes/preview', {
+            const previewRes = await this.runFetch('/api/scan/missing-episodes/preview', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(previewBody),
@@ -662,7 +662,7 @@ function appQbitSeBacklog() {
           // mode (the run result itself doesn't carry the input config).
           const phaseRow = { phase: 'plexsync', ok: true, instanceId: r.instanceId, plexConfig: { arrInstanceId: r.instanceId, plexLabelSync } };
           try {
-            const res = await this.apiFetch('/api/plex-sync/run', {
+            const res = await this.runFetch('/api/plex-sync/run', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ arrInstanceId: r.instanceId, runMode: runMode, plexLabelSync }),
@@ -686,7 +686,7 @@ function appQbitSeBacklog() {
           const tc = r.tbaRefresh;
           const phaseRow = { phase: 'tbarefresh', ok: true, instanceId: r.instanceId };
           try {
-            const pr = await this.apiFetch('/api/scan/tba-refresh/preview', {
+            const pr = await this.runFetch('/api/scan/tba-refresh/preview', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -735,7 +735,7 @@ function appQbitSeBacklog() {
           const phaseRow = { phase: 'qbitsetag', ok: true, instanceId: r.instanceId };
           try {
             const url = runMode === 'apply' ? '/api/qbit-se/run/apply' : '/api/qbit-se/run/preview';
-            const res = await this.apiFetch(url, {
+            const res = await this.runFetch(url, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ qbitSe: r.qbitSe }),

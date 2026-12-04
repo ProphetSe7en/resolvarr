@@ -4148,8 +4148,43 @@
        Cancellation flips the scan's context; the loop exits cleanly
        after the current file finishes (typically <3s wait) and the
        partial result is returned. -->
+  <!-- ============ RUNNING RUNS ============
+       One card per run in progress, manual or scheduled (GET /api/runs,
+       polled by startRunsPoll in runs.js), with progress and Cancel.
+       Stacked bottom-right together with the DV scan card below. -->
+  <div x-show="runsPanelList().length > 0 || (dvScanProgress && dvScanProgress.running)"
+       style="position:fixed;bottom:18px;right:18px;width:380px;max-width:calc(100vw - 36px);display:flex;flex-direction:column;gap:10px;z-index:1000">
+  <template x-for="v in runsPanelList()" :key="v.id">
+    <div style="background:var(--bg-page);border:1px solid var(--accent-blue);border-radius:10px;padding:12px 14px;box-shadow:0 6px 18px var(--alpha-shadow)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <span style="font-size:11px;padding:2px 8px;border-radius:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;background:var(--alpha-blue);color:var(--accent-sky);flex-shrink:0"
+              x-text="v.source === 'schedule' ? 'Schedule' : 'Running'"></span>
+        <span style="font-size:13px;color:var(--text-body);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" :title="runTitle(v)" x-text="runTitle(v)"></span>
+        <div style="flex:1"></div>
+        <button class="btn btn-sm btn-danger" style="flex-shrink:0" @click="cancelRun(v.id)" :disabled="!!v.cancelling"
+                title="Stop this run. What it has done so far is kept." x-text="v.cancelling ? 'Cancelling…' : 'Cancel'"></button>
+      </div>
+      <div style="height:6px;background:var(--bg-muted);border-radius:3px;overflow:hidden">
+        <template x-if="runPercent(v) !== null">
+          <div style="height:100%;background:linear-gradient(90deg, var(--accent-blue), var(--accent-sky));transition:width 0.4s ease"
+               :style="{ width: Math.max(2, runPercent(v)) + '%' }"></div>
+        </template>
+        <template x-if="runPercent(v) === null">
+          <div class="run-indeterminate" style="height:100%;width:30%;background:linear-gradient(90deg, var(--accent-blue), var(--accent-sky))"></div>
+        </template>
+      </div>
+      <template x-if="runDetail(v)">
+        <div style="font-size:12px;color:var(--text-secondary);margin-top:8px" x-text="runDetail(v)"></div>
+      </template>
+      <template x-if="v.progress && v.progress.current">
+        <div style="font-size:12px;color:var(--text-body);margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" :title="v.progress.current">
+          <span style="color:var(--text-muted-secondary)">→ </span><span x-text="v.progress.current"></span>
+        </div>
+      </template>
+    </div>
+  </template>
   <template x-if="dvScanProgress && dvScanProgress.running">
-    <div style="position:fixed;bottom:18px;right:18px;width:380px;max-width:calc(100vw - 36px);background:var(--bg-page);border:1px solid var(--accent-blue);border-radius:10px;padding:12px 14px;box-shadow:0 6px 18px var(--alpha-shadow);z-index:1000">
+    <div style="background:var(--bg-page);border:1px solid var(--accent-blue);border-radius:10px;padding:12px 14px;box-shadow:0 6px 18px var(--alpha-shadow)">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">
         <span style="font-size:11px;padding:2px 8px;border-radius:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;background:var(--alpha-blue);color:var(--accent-sky)">DV scan</span>
         <span style="font-size:13px;color:var(--text-body)">
@@ -4184,6 +4219,7 @@
       </div>
     </div>
   </template>
+  </div>
 
   <!-- ============ TAG RELEASE GROUPS MINI-WIZARD ============
        Replaces the legacy Tag library run-card. Four steps:
@@ -12211,6 +12247,7 @@
 <script src="/js/modules/config.js"></script>
 <script src="/js/modules/rule-editor-plex.js"></script>
 <script src="/js/modules/run.js"></script>
+<script src="/js/modules/runs.js"></script>
 <script src="/js/modules/profile-switcher.js"></script>
 <script src="/js/modules/audio-video-tags.js"></script>
 <script src="/js/modules/plex-label-sync.js"></script>

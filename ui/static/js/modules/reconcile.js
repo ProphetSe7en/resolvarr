@@ -100,7 +100,7 @@ function appReconcile() {
           body.reconcileTargets = this.reconcileTargetsPayload();
           // empty reconcileApplyItems → backend acts on ALL redundant
         }
-        const resp = await this.apiFetch('/api/scan/run', {
+        const resp = await this.runFetch('/api/scan/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),
@@ -298,7 +298,7 @@ function appReconcile() {
       this.reconcileError = '';
       const seq = ++this._reconcileSeq;
       try {
-        const resp = await this.apiFetch('/api/scan/run', {
+        const resp = await this.runFetch('/api/scan/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -374,7 +374,7 @@ function appReconcile() {
       this.recoverApplying = true;
       this.recoverError = '';
       try {
-        const resp = await this.apiFetch('/api/scan/run', {
+        const resp = await this.runFetch('/api/scan/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

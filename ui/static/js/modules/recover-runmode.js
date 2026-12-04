@@ -33,7 +33,7 @@ function appRecoverRunMode() {
         this.historicalRunInfo = null;
       }
       try {
-        const resp = await this.apiFetch('/api/scan/run', {
+        const resp = await this.runFetch('/api/scan/run', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
