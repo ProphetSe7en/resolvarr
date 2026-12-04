@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -290,12 +291,20 @@ func TestRunJobs_Progress(t *testing.T) {
 	reportRunPhase(ctx, "Tag", 2, 3)
 	reportRunTotal(ctx, 10)
 	reportRunItem(ctx, 4, "Some Movie")
+	reportRunCounts(ctx, runCount{"cached", 3}, runCount{"failed", 1})
 	p := j.view(false).Progress
-	if p != (runProgress{Phase: "Tag", PhaseIndex: 2, PhaseCount: 3, Processed: 4, Total: 10, Current: "Some Movie"}) {
+	want := runProgress{Phase: "Tag", PhaseIndex: 2, PhaseCount: 3, Processed: 4, Total: 10, Current: "Some Movie",
+		Counts: []runCount{{"cached", 3}, {"failed", 1}}}
+	if !reflect.DeepEqual(p, want) {
 		t.Fatalf("progress = %+v", p)
 	}
+	// The view is a copy: later reports must not change it.
+	reportRunCounts(ctx, runCount{"cached", 9}, runCount{"failed", 1})
+	if p.Counts[0].N != 3 {
+		t.Fatalf("view shares counts with the run: %+v", p.Counts)
+	}
 	reportRunPhase(ctx, "Audio", 3, 3)
-	if p := j.view(false).Progress; p.Total != 0 || p.Processed != 0 || p.Phase != "Audio" {
+	if p := j.view(false).Progress; p.Total != 0 || p.Processed != 0 || p.Phase != "Audio" || len(p.Counts) != 0 {
 		t.Fatalf("new phase should reset counters: %+v", p)
 	}
 }
@@ -339,6 +348,15 @@ func TestRunJobs_ProgressFromRuns(t *testing.T) {
 	_, v = postRun(t, s, "audiotags", map[string]any{"instanceId": "s1", "mode": "preview"})
 	if got := waitRun(t, s, v.ID); got.Progress.Total != 2 || got.Progress.Processed != 2 {
 		t.Fatalf("sonarr audio tags progress = %+v", got.Progress)
+	}
+
+	// DV detail reports its cached / extracted / failed tallies.
+	env := newAutoEnv(t)
+	rs := env.server(t, env.library(t, nil, false), func(c *core.Config) { c.DvDetail = core.DvDetailConfig{Enabled: true, Prefix: "dv-"} })
+	_, v = postRun(t, rs, "dvdetail", map[string]any{"instanceId": "radarr-1", "mode": "preview", "bypassDvCache": true})
+	if got := waitRun(t, rs, v.ID); got.Progress.Total == 0 || len(got.Progress.Counts) != 3 ||
+		got.Progress.Counts[1].Label != "extracted" || got.Progress.Counts[1].N == 0 {
+		t.Fatalf("dv detail progress = %+v (%s %s)", got.Progress, got.State, got.Error)
 	}
 
 	cr := newChainServer(t, chainScenario{Inst: "r1", Mode: core.JobModeCombined, Run: "preview",

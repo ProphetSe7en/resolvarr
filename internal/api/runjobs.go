@@ -69,6 +69,14 @@ type runProgress struct {
 	Processed  int    `json:"processed"`
 	Total      int    `json:"total"`
 	Current    string `json:"current,omitempty"` // item being worked on
+	// Counts are action-specific tallies shown beside the bar, in
+	// order (DV: cached / extracted / failed).
+	Counts []runCount `json:"counts,omitempty"`
+}
+
+type runCount struct {
+	Label string `json:"label"`
+	N     int    `json:"n"`
 }
 
 type runJob struct {
@@ -121,6 +129,7 @@ func (j *runJob) view(withResult bool) runJobView {
 		ScheduleID: j.scheduleID, State: j.state, StartedAt: j.startedAt,
 		Progress: j.progress, Status: j.status, Error: j.errMsg,
 	}
+	v.Progress.Counts = append([]runCount(nil), j.progress.Counts...)
 	if !j.finishedAt.IsZero() {
 		t := j.finishedAt
 		v.FinishedAt = &t
@@ -338,6 +347,15 @@ func reportRunStep(ctx context.Context, current string) {
 		j.mu.Lock()
 		j.progress.Processed++
 		j.progress.Current = current
+		j.mu.Unlock()
+	}
+}
+
+// reportRunCounts replaces the current step's tallies.
+func reportRunCounts(ctx context.Context, counts ...runCount) {
+	if j := runJobFrom(ctx); j != nil {
+		j.mu.Lock()
+		j.progress.Counts = append(j.progress.Counts[:0:0], counts...)
 		j.mu.Unlock()
 	}
 }
