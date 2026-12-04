@@ -215,6 +215,16 @@ func newFakeLibrary(t *testing.T, items []arr.Item, labels []string, preTag bool
 	mux.HandleFunc("/api/v3/movie", func(w http.ResponseWriter, r *http.Request) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
+		if q := r.URL.Query().Get("tmdbId"); q != "" {
+			out := []arr.Item{}
+			for _, it := range f.items {
+				if strconv.Itoa(it.TmdbID) == q {
+					out = append(out, it)
+				}
+			}
+			writeJSONTest(w, out)
+			return
+		}
 		writeJSONTest(w, f.items)
 	})
 	mux.HandleFunc("/api/v3/movie/", func(w http.ResponseWriter, r *http.Request) {

@@ -253,11 +253,8 @@ func (s *Server) runAutoTagsSonarr(
 		eps := make([]engine.EpisodeInput, 0, len(epfiles))
 		episodeViews := make([]scanSeriesEpisode, 0, len(epfiles))
 		for _, ef := range epfiles {
-			mi, hasMediaInfo := engineMediaInfo(ef.MediaInfo, ef.RelativePath, ef.SceneName)
-			qr := 0
-			if ef.Quality != nil {
-				qr = ef.Quality.Quality.Resolution
-			}
+			in, hasMediaInfo := sonarrEpisodeInput(ef)
+			mi, qr := in.Info, in.QualityResolution
 			// An episode Sonarr has not analysed tells us nothing, so it
 			// does not take part in the series tags (the webhook skips
 			// such files the same way). It still shows in the drill-in.
@@ -274,7 +271,7 @@ func (s *Server) runAutoTagsSonarr(
 			if missingMediaInfoFn(mi, qr) {
 				resp.Totals.MissingMediaInfo++
 			}
-			eps = append(eps, engine.EpisodeInput{Info: mi, QualityResolution: qr})
+			eps = append(eps, in)
 
 			ev := scanSeriesEpisode{
 				EpisodeFileID:   ef.ID,
