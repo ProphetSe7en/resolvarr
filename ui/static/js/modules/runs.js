@@ -23,6 +23,8 @@ function appRunsModule() {
     actionRegistry: [],
     runsActive: [],
     _runsPollTimer: null,
+    _runsCancelling: {},
+    _runsFinished: {},
 
     async loadActionRegistry() {
       try {
@@ -84,17 +86,28 @@ function appRunsModule() {
       return this._runResponse(done);
     },
 
-    // _waitRun polls one run until it leaves "running".
+    // _waitRun polls one run until it leaves "running". The first polls
+    // come quickly so short runs don't wait; then every 700 ms. Gives up
+    // after about two minutes of errors in a row.
     async _waitRun(id) {
-      for (;;) {
-        await new Promise(r => setTimeout(r, 700));
-        let v;
+      const delays = [0, 100, 300];
+      let errors = 0;
+      for (let i = 0; ; i++) {
+        await new Promise(r => setTimeout(r, i < delays.length ? delays[i] : 700));
+        let v = null;
         try {
           const r = await this.apiFetch('/api/runs/' + encodeURIComponent(id));
-          if (r.status === 404) return { state: 'failed', status: 500, error: 'The run is gone (server restarted?)' };
-          if (!r.ok) continue;
-          v = await r.json();
-        } catch (e) { continue; } // network blip: keep waiting
+          if (r.status === 404) return { id, state: 'failed', status: 500, error: 'The run is gone (server restarted?)' };
+          if (r.ok) v = await r.json();
+        } catch (e) { /* network blip: keep waiting */ }
+        if (!v) {
+          if (++errors >= 170) {
+            this._trackRun({ id, state: 'failed' });
+            return { id, state: 'failed', status: 500, error: 'Lost contact with the server. The run may still finish; check History.' };
+          }
+          continue;
+        }
+        errors = 0;
         this._trackRun(v);
         if (v.state !== 'running') return v;
       }
@@ -108,6 +121,11 @@ function appRunsModule() {
       if (v.state === 'cancelled') {
         status = 499;
         data = { error: 'Cancelled' };
+      } else if (v.resultExpired) {
+        // The server keeps only the newest results; never pass this off
+        // as an empty "nothing found".
+        status = 410;
+        data = { error: 'The run finished, but its result is no longer kept. See History.' };
       } else if (data === undefined || data === null) {
         data = v.error ? { error: v.error } : {};
       }
@@ -125,8 +143,12 @@ function appRunsModule() {
       const i = this.runsActive.findIndex(x => x.id === v.id);
       if (v.state !== 'running') {
         if (i >= 0) this.runsActive.splice(i, 1);
+        delete this._runsCancelling[v.id];
+        this._runsFinished[v.id] = Date.now();
         return;
       }
+      if (this._runsFinished[v.id]) return; // a stale poll answer
+      v.cancelling = !!this._runsCancelling[v.id];
       if (i >= 0) this.runsActive.splice(i, 1, v);
       else this.runsActive.push(v);
     },
@@ -136,13 +158,18 @@ function appRunsModule() {
     // something runs; paused while the tab is hidden.
     startRunsPoll() {
       if (this._runsPollTimer) return;
+      this._runsPollTimer = true; // claim before the first await
       const tick = async () => {
         if (!document.hidden) {
           try {
             const r = await this.apiFetch('/api/runs');
             if (r.ok) {
               const list = await r.json();
-              this.runsActive = (list || []).filter(v => v.state === 'running');
+              const now = Date.now();
+              for (const k in this._runsFinished) if (now - this._runsFinished[k] > 60000) delete this._runsFinished[k];
+              this.runsActive = (list || [])
+                .filter(v => v.state === 'running' && !this._runsFinished[v.id])
+                .map(v => Object.assign(v, { cancelling: !!this._runsCancelling[v.id] }));
             }
           } catch (e) { /* next tick */ }
         }
@@ -154,8 +181,9 @@ function appRunsModule() {
     async cancelRun(id) {
       try {
         await this.apiFetch('/api/runs/' + encodeURIComponent(id) + '/cancel', { method: 'POST' });
-        const v = this.runsActive.find(x => x.id === id);
-        if (v) v.cancelling = true;
+        this._runsCancelling[id] = true;
+        const i = this.runsActive.findIndex(x => x.id === id);
+        if (i >= 0) this.runsActive.splice(i, 1, Object.assign({}, this.runsActive[i], { cancelling: true }));
       } catch (e) {
         this.showToast('Could not cancel: ' + e.message, 'error');
       }

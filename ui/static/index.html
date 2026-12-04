@@ -4153,7 +4153,8 @@
        polled by startRunsPoll in runs.js), with progress and Cancel.
        Stacked bottom-right together with the DV scan card below. -->
   <div x-show="runsPanelList().length > 0 || (dvScanProgress && dvScanProgress.running)"
-       style="position:fixed;bottom:18px;right:18px;width:380px;max-width:calc(100vw - 36px);display:flex;flex-direction:column;gap:10px;z-index:1000">
+       style="position:fixed;bottom:18px;right:18px;width:380px;max-width:calc(100vw - 36px);z-index:1000">
+  <div style="display:flex;flex-direction:column;gap:10px">
   <template x-for="v in runsPanelList()" :key="v.id">
     <div style="background:var(--bg-page);border:1px solid var(--accent-blue);border-radius:10px;padding:12px 14px;box-shadow:0 6px 18px var(--alpha-shadow)">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
@@ -4219,6 +4220,7 @@
       </div>
     </div>
   </template>
+  </div>
   </div>
 
   <!-- ============ TAG RELEASE GROUPS MINI-WIZARD ============
