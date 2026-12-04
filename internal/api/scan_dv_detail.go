@@ -443,6 +443,11 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 			}
 		}
 
+		s.dvScanMu.Lock()
+		counts := []runCount{{"cached", st.CacheHits}, {"extracted", st.Extracted}, {"failed", st.Failed}}
+		s.dvScanMu.Unlock()
+		reportRunCounts(ctx, counts...)
+
 		baseRow.DvStatus = status
 
 		// Skip diff phase for non-emit statuses. The row still goes into

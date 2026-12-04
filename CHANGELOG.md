@@ -2,6 +2,12 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.88-dev: DV detail progress counts for every run (2026-12-05)
+
+### Added
+
+- **DV detail runs report how many files were cached, extracted or failed** while they run, through `/api/runs`. The progress panel in the preview UI shows these counts next to the progress bar.
+
 ## v0.6.87-dev: Groundwork for progress and Cancel on every run (2026-12-04)
 
 ### Added
