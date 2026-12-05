@@ -3683,25 +3683,43 @@
              Detection rides Sonarr's GET /api/v3/rename preview filtered
              to TBA-in-current-name. Apply fires RenameFiles per series. -->
         <div x-show="scanSection === 'tba-refresh'" x-cloak>
-          <div class="settings-section-title">TBA refresh</div>
-          <div class="settings-section-desc">When Sonarr imports an episode right at release, the title is often still "TBA" and gets baked into the filename. Later, once the real title is known, Sonarr updates the episode but leaves the file named "TBA" on disk. This finds those files and triggers Sonarr to rename them to the real title (per your naming pattern).</div>
-
-          <div style="display:flex;flex-direction:column;gap:10px;padding:14px 18px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:14px;margin-top:8px">
-            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-                <input type="checkbox" x-model="tbaRefreshConfig.includeContinuing">
-                <span>Include continuing series</span>
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-                <input type="checkbox" x-model="tbaRefreshConfig.includeEnded">
-                <span>Include ended series</span>
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px" title="Season 0 = specials. Skipped by default.">
-                <input type="checkbox" x-model="tbaRefreshConfig.includeSpecials">
-                <span>Include specials (season 0)</span>
-              </label>
-              <div style="flex:1"></div>
-              <button class="btn btn-primary"
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">TBA titles</div>
+              <p class="pg-desc">Find episode files that are still named &quot;TBA&quot; after Sonarr learned the real title, and have Sonarr rename them.</p>
+            </div>
+          </div>
+          <div class="pg-meta">
+            <template x-if="pgInstances().length">
+              <span class="pg-instance">
+                <img :src="iconUrl(scanAppType, (pgInstance() || {}).iconVariant || 'standard')" alt="">
+                <span>Sonarr:</span>
+                <template x-if="pgInstances().length === 1">
+                  <strong x-text="pgInstance() ? pgInstance().name : 'none picked'"></strong>
+                </template>
+                <template x-if="pgInstances().length > 1">
+                  <select class="input" :value="scanInstanceId" @change="pgSetInstance($event.target.value)"
+                          :disabled="!!(tbaRefreshLoading || tbaRefreshApplying)"
+                          :title="(tbaRefreshLoading || tbaRefreshApplying) ? 'Wait until the current run finishes' : ''">
+                    <template x-for="inst in pgInstances()" :key="inst.id">
+                      <option :value="inst.id" :selected="inst.id === scanInstanceId" x-text="inst.name"></option>
+                    </template>
+                  </select>
+                </template>
+              </span>
+            </template>
+          </div>
+          <div class="pg-card">
+            <div class="pg-fields">
+              <label>Include</label>
+              <div class="pg-field pg-checks">
+                <label><input type="checkbox" x-model="tbaRefreshConfig.includeContinuing"> Continuing series</label>
+                <label><input type="checkbox" x-model="tbaRefreshConfig.includeEnded"> Ended series</label>
+                <label title="Season 0 = specials. Skipped by default."><input type="checkbox" x-model="tbaRefreshConfig.includeSpecials"> Specials (season 0)</label>
+              </div>
+            </div>
+            <div class="pg-card-foot">
+              <button class="btn btn-primary btn-sm"
                       @click="runTbaRefreshScan()"
                       :disabled="tbaRefreshLoading || !scanInstanceId || (!tbaRefreshConfig.includeContinuing && !tbaRefreshConfig.includeEnded)"
                       :title="(!tbaRefreshConfig.includeContinuing && !tbaRefreshConfig.includeEnded) ? 'Enable Continuing or Ended series filter first' : 'Preview only — nothing is renamed until you click Rename selected below'">
@@ -3709,7 +3727,7 @@
                 <span x-show="tbaRefreshLoading">Scanning…</span>
               </button>
             </div>
-            <div style="font-size:11px;color:var(--text-secondary)">Preview only — no files are renamed until you click <strong>Rename selected</strong> in the result panel below.</div>
+            <div class="pg-note">Nothing is renamed until you click <strong>Rename selected</strong> in the results.</div>
           </div>
 
           <!-- Results -->
@@ -3785,9 +3803,11 @@
              Rules don't fire on their own yet — the engine + triggers
              ship in later phases. This is CRUD-only today. -->
         <div x-show="scanSection === 'plex-sync'" x-cloak>
-          <div style="margin-bottom:14px">
-            <div class="settings-section-title">Plex label sync</div>
-            <div class="settings-section-desc">Sync Arr tags to Plex as labels or collections — pick which tag-names travel from Radarr/Sonarr to a Plex library, then run it. This is a one-off run: nothing is saved here. To run it automatically, add a <strong>Sync to Plex</strong> step on a Schedule or a Webhook rule. Only the tags you pick are touched; manual Plex labels you've added yourself are left alone.</div>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Plex labels</div>
+              <p class="pg-desc">Copy tags from Radarr or Sonarr to Plex as labels or collections. Only the tags you pick are touched; labels you added in Plex yourself stay as they are.</p>
+            </div>
           </div>
 
           <!-- Pre-flight banner — both lists must be populated before any
@@ -3796,12 +3816,12 @@
                surface the gate up front instead of as a save-time error. -->
           <template x-if="plexInstances.length === 0">
             <div style="margin-bottom:14px;padding:10px 14px;background:var(--alpha-blue);border:1px solid var(--accent-blue-strong);border-radius:6px;font-size:13px;color:var(--accent-sky);line-height:1.5">
-              ℹ No Plex instances configured. Go to <strong>Settings → Plex</strong>, add a server, then click <strong>Fetch libraries</strong> on its row so the rule editor can pick libraries from the cached list.
+              ℹ No Plex server added yet. Go to <strong>Connections → Plex</strong>, add a server, then click <strong>Fetch libraries</strong> on its row so you can pick them here from the cached list.
             </div>
           </template>
           <template x-if="plexInstances.length > 0 && instances.length === 0">
             <div style="margin-bottom:14px;padding:10px 14px;background:var(--alpha-blue);border:1px solid var(--accent-blue-strong);border-radius:6px;font-size:13px;color:var(--accent-sky);line-height:1.5">
-              ℹ No Radarr or Sonarr instances configured. Add one under <strong>Settings → Instances</strong> before creating a label-sync rule.
+              ℹ No Radarr or Sonarr added yet. Add one under <strong>Connections → Radarr &amp; Sonarr</strong> first.
             </div>
           </template>
 
@@ -3810,14 +3830,18 @@
                The form (and the run result) live in the
                plexLabelRuleModal / plexLabelRunModal modals. -->
           <template x-if="plexInstances.length > 0 && instances.length > 0">
-            <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:24px;text-align:center">
-              <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.5">
-                Run a sync for your <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> library now — pick the instance, the tags to mirror, and the Plex libraries, then run preview or apply.
+            <div class="pg-card">
+              <ul class="pg-list">
+                <li>The first step asks for the <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>, the tags to copy and the Plex libraries.</li>
+                <li>Then run it as a preview or apply it. Nothing is saved for later.</li>
+                <li>To keep Plex in step automatically, add a <strong>Sync to Plex</strong> step to a rule.</li>
+              </ul>
+              <div class="pg-card-foot">
+                <button class="btn btn-primary btn-sm"
+                        @click="openPlexLabelRuleModal()"
+                        :disabled="plexLabelRuleAvailableInstances().length === 0"
+                        :title="plexLabelRuleAvailableInstances().length === 0 ? 'No ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' added yet. Add one under Connections first.' : ''">Set up and run</button>
               </div>
-              <button class="btn btn-primary"
-                      @click="openPlexLabelRuleModal()"
-                      :disabled="plexLabelRuleAvailableInstances().length === 0"
-                      :title="plexLabelRuleAvailableInstances().length === 0 ? 'No ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instances configured — add one under Settings → Instances first' : ''">Configure and run Plex label sync</button>
             </div>
           </template>
         </div>
@@ -3828,78 +3852,84 @@
              the shared backlog-scan modal via the /api/qbit-se/run/*
              endpoints. Automatic on-grab tagging lives on webhook rules. -->
         <div x-show="scanSection === 'qbit-se' && scanAppType === 'sonarr'" x-cloak>
-          <div class="settings-section-title">qBit S/E tags</div>
-          <div class="settings-section-desc">Tag your qBittorrent torrents by what the release name looks like: an episode (S01E05 or a daily-show date), a season pack (S01), or neither. This is a one-off sweep of the current backlog. Nothing is saved here. To tag automatically when Sonarr grabs a release, add the qBit S/E function to a webhook rule instead.</div>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">qBit Season/Episode</div>
+              <p class="pg-desc">Tag your torrents in qBittorrent by what the release name looks like: an episode (S01E05 or a daily-show date), a season pack (S01) or neither. Runs once on what is in qBittorrent now.</p>
+            </div>
+          </div>
 
           <template x-if="(qbitInstances || []).length === 0">
-            <div style="padding:12px 14px;background:var(--bg-page);border:1px solid var(--accent-orange);border-radius:8px;color:var(--accent-orange);font-size:13px;margin:12px 0">
-              Add a qBittorrent instance under <strong>Settings → qBittorrent</strong> first, then come back here to run a backlog sweep.
-            </div>
+            <div class="pg-card pg-note" style="margin-top:0">Add a qBittorrent under <strong>Connections → qBittorrent</strong> first.</div>
           </template>
 
           <template x-if="(qbitInstances || []).length > 0">
-            <div style="max-width:660px">
-              <div class="form-group">
-                <label class="label">qBittorrent instance</label>
-                <select class="input" x-model="qbitSeRunForm.qbitInstanceId" style="max-width:320px"
+            <div>
+              <div class="pg-meta">
+                <span class="pg-instance">
+                  <span>qBittorrent:</span>
+                  <select class="input" x-model="qbitSeRunForm.qbitInstanceId"
                         x-effect="if (scanSection === 'qbit-se' && scanAppType === 'sonarr' && !qbitSeRunForm.qbitInstanceId) { const d = defaultQbitForArr(scanInstanceId); if (d) $nextTick(() => { qbitSeRunForm.qbitInstanceId = d; $el.value = d }) }">
                   <option value="">— pick an instance —</option>
                   <template x-for="q in qbitInstances" :key="q.id">
                     <option :value="q.id" x-text="q.name"></option>
                   </template>
                 </select>
+                </span>
               </div>
-
-              <div class="form-group">
-                <label class="label">Which torrents to tag</label>
-                <div style="display:flex;flex-direction:column;gap:8px">
-                  <label style="display:flex;align-items:center;gap:8px;font-size:13px">
-                    <input type="checkbox" x-model="qbitSeRunForm.episodeEnabled" style="accent-color:var(--accent-blue)">
-                    <span style="min-width:170px">Episodes (S01E05, dailies)</span>
-                    <span style="color:var(--text-muted-secondary)">tag:</span>
-                    <input class="input" type="text" x-model="qbitSeRunForm.episodeTag" :disabled="!qbitSeRunForm.episodeEnabled" placeholder="Episode" style="width:150px;font-size:12px;padding:4px 8px">
-                  </label>
-                  <label style="display:flex;align-items:center;gap:8px;font-size:13px">
-                    <input type="checkbox" x-model="qbitSeRunForm.seasonEnabled" style="accent-color:var(--accent-blue)">
-                    <span style="min-width:170px">Season packs (S01)</span>
-                    <span style="color:var(--text-muted-secondary)">tag:</span>
-                    <input class="input" type="text" x-model="qbitSeRunForm.seasonTag" :disabled="!qbitSeRunForm.seasonEnabled" placeholder="Season" style="width:150px;font-size:12px;padding:4px 8px">
-                  </label>
-                  <label style="display:flex;align-items:center;gap:8px;font-size:13px">
-                    <input type="checkbox" x-model="qbitSeRunForm.unmatchedEnabled" style="accent-color:var(--accent-blue)">
-                    <span style="min-width:170px">Everything else</span>
-                    <span style="color:var(--text-muted-secondary)">tag:</span>
-                    <input class="input" type="text" x-model="qbitSeRunForm.unmatchedTag" :disabled="!qbitSeRunForm.unmatchedEnabled" placeholder="Unmatched" style="width:150px;font-size:12px;padding:4px 8px">
-                  </label>
+              <div class="pg-card">
+                <div class="pg-fields">
+              <label><input type="checkbox" x-model="qbitSeRunForm.episodeEnabled" style="margin-right:6px">Episodes (S01E05)</label>
+              <div class="pg-field">
+                <span>tag</span>
+                <input class="input" type="text" x-model="qbitSeRunForm.episodeTag" :disabled="!qbitSeRunForm.episodeEnabled" placeholder="Episode" style="width:160px">
+              </div>
+              <label><input type="checkbox" x-model="qbitSeRunForm.seasonEnabled" style="margin-right:6px">Season packs (S01)</label>
+              <div class="pg-field">
+                <span>tag</span>
+                <input class="input" type="text" x-model="qbitSeRunForm.seasonTag" :disabled="!qbitSeRunForm.seasonEnabled" placeholder="Season" style="width:160px">
+              </div>
+              <label><input type="checkbox" x-model="qbitSeRunForm.unmatchedEnabled" style="margin-right:6px">Everything else</label>
+              <div class="pg-field">
+                <span>tag</span>
+                <input class="input" type="text" x-model="qbitSeRunForm.unmatchedTag" :disabled="!qbitSeRunForm.unmatchedEnabled" placeholder="Unmatched" style="width:160px">
+              </div>
+                  <label>Only category</label>
+                  <div class="pg-field">
+                    <input class="input" type="text" x-model="qbitSeRunForm.categoryFilter" placeholder="e.g. sonarr" autocomplete="off" style="width:160px">
+                    <span class="pg-hint">Optional. Leave empty to check every torrent.</span>
+                  </div>
                 </div>
-                <div style="font-size:11px;color:var(--text-secondary);margin-top:6px">Each torrent gets one tag, decided in order: Episode, then Season, then Everything else. Tag names: letters, digits, dashes, underscores.</div>
-              </div>
-
-              <div class="form-group">
-                <label class="label">Limit to qBit category (optional)</label>
-                <input class="input" type="text" x-model="qbitSeRunForm.categoryFilter" placeholder="e.g. sonarr" autocomplete="off" style="max-width:280px">
-                <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Leave blank to scan every torrent. Match is case-insensitive.</div>
-              </div>
-
-              <button class="btn btn-primary" @click="openQbitSeRunFromConfig()"
+                <div class="pg-note">Each torrent gets one tag, checked in this order: episode, season pack, everything else. Tag names: letters, numbers, - and _.</div>
+                <div class="pg-card-foot">
+                  <button class="btn btn-primary btn-sm" @click="openQbitSeRunFromConfig()"
                       :disabled="!qbitSeRunForm.qbitInstanceId || (!qbitSeRunForm.episodeEnabled && !qbitSeRunForm.seasonEnabled && !qbitSeRunForm.unmatchedEnabled)">
-                Run preview
+                Preview
               </button>
+                </div>
+                <div class="pg-note">You see the result first and choose what to apply. To tag new grabs automatically, use a webhook rule.</div>
+              </div>
             </div>
           </template>
         </div>
 
         <!-- ===== Stuck downloads (reconcile-stuck-downloads) ===== -->
         <div x-show="scanSection === 'reconcile'" x-cloak>
-          <div class="settings-section-title">Stuck downloads</div>
-          <div class="settings-section-desc">
-            Finds downloads sitting in the queue that finished but never imported, usually because a better release of the same thing imported first (a higher-tier group grabbed seconds later). For each, this checks whether the episode or movie already has a file that scores as good or better. If it does, the stuck download is redundant and you can move it to another qBittorrent category so your cleanup handles it. Items that are NOT redundant (nothing imported, or the stuck one is actually better) are listed for you to look at, never touched. Nothing is deleted.
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Stuck downloads</div>
+              <p class="pg-desc">Find finished downloads that never imported because an equal or better release came first, and move them to another qBittorrent category so your own cleanup removes them. Nothing is deleted.</p>
+            </div>
           </div>
-
-          <div style="margin:14px 0">
-            <button class="btn btn-primary" @click="openReconcileWizard()" :disabled="reconcileApplying" :title="reconcileApplying ? 'Wait for the move to finish' : ''">Run reconcile</button>
+          <div class="pg-card">
+            <ul class="pg-list">
+              <li>The first step asks for the instance, the download clients and the categories.</li>
+              <li>Downloads already replaced by an equal or better file are usually ticked for you. Anything else is listed to check and only moved if you tick it.</li>
+            </ul>
+            <div class="pg-card-foot">
+              <button class="btn btn-primary btn-sm" @click="openReconcileWizard()" :disabled="reconcileApplying" :title="reconcileApplying ? 'Wait for the move to finish' : ''">Find stuck downloads</button>
+            </div>
           </div>
-
           <template x-if="reconcileError">
             <div style="padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;color:var(--accent-red);font-size:13px;margin-bottom:14px" x-text="reconcileError"></div>
           </template>
@@ -4086,18 +4116,41 @@
 
         <!-- ===== Release types (release-type-overview): read-only Sonarr view ===== -->
         <div x-show="scanSection === 'release-type-overview' && scanAppType === 'sonarr'" x-cloak>
-          <div class="settings-section-title">Release types</div>
-          <div class="settings-section-desc">
-            Shows how Sonarr has classified every episode file on disk: Single Episode, Multi-Episode, Season Pack, or Unknown. Sonarr stores this but never lists it anywhere, so here is a read-only overview per series and per season. Nothing is changed. Note: a file's release type can only be changed by re-importing it in Sonarr, not from here.
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Release types</div>
+              <p class="pg-desc">See how Sonarr has classified each episode file: Single Episode, Multi-Episode, Season Pack or Unknown. Read only, nothing is changed.</p>
+            </div>
           </div>
-
-          <div style="margin:14px 0">
-            <button class="btn btn-primary" @click="runReleaseTypeOverview()" :disabled="releaseTypeLoading || !scanAvailableInstances().some(i => i.type === 'sonarr')">
-              <span x-show="!releaseTypeLoading">Run scan</span>
-              <span x-show="releaseTypeLoading">Scanning…</span>
-            </button>
+          <div class="pg-meta">
+            <template x-if="pgInstances().length">
+              <span class="pg-instance">
+                <img :src="iconUrl(scanAppType, (pgInstance() || {}).iconVariant || 'standard')" alt="">
+                <span>Sonarr:</span>
+                <template x-if="pgInstances().length === 1">
+                  <strong x-text="pgInstance() ? pgInstance().name : 'none picked'"></strong>
+                </template>
+                <template x-if="pgInstances().length > 1">
+                  <select class="input" :value="scanInstanceId" @change="pgSetInstance($event.target.value)"
+                          :disabled="!!(releaseTypeLoading)"
+                          :title="(releaseTypeLoading) ? 'Wait until the current run finishes' : ''">
+                    <template x-for="inst in pgInstances()" :key="inst.id">
+                      <option :value="inst.id" :selected="inst.id === scanInstanceId" x-text="inst.name"></option>
+                    </template>
+                  </select>
+                </template>
+              </span>
+            </template>
           </div>
-
+          <div class="pg-card">
+            <div class="pg-note" style="margin-top:0">A file's release type only changes when Sonarr imports it again. For files marked Unknown, <strong>Recover release types</strong> can work out what they really are.</div>
+            <div class="pg-card-foot">
+              <button class="btn btn-primary btn-sm" @click="runReleaseTypeOverview()" :disabled="releaseTypeLoading || !scanAvailableInstances().some(i => i.type === 'sonarr')">
+                <span x-show="!releaseTypeLoading">Scan</span>
+                <span x-show="releaseTypeLoading">Scanning…</span>
+              </button>
+            </div>
+          </div>
           <template x-if="releaseTypeError">
             <div style="padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;color:var(--accent-red);font-size:13px;margin-bottom:14px" x-text="releaseTypeError"></div>
           </template>
@@ -4162,47 +4215,52 @@
 
         <!-- ===== Recover release types (release-type-recover): preview ===== -->
         <div x-show="scanSection === 'release-type-recover' && scanAppType === 'sonarr'" x-cloak>
-          <div class="settings-section-title">Recover release types</div>
-          <div class="settings-section-desc">
-            For episode files Sonarr lists as Unknown, this reads the grab history to work out what the release actually was (Season Pack, Single Episode, or Multi-Episode) and previews what it would set. It matches on the grab's release group and the season/episode pattern in the grab name, and leaves anything unclear alone. This is a preview only. Note: actually applying a fix re-imports the file in Sonarr (the only way to set release type), which is coming in a later step.
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Recover release types</div>
+              <p class="pg-desc">For episode files Sonarr lists as Unknown, work out the real release type from the grab history. Preview first, then fix the files you pick: Sonarr imports them again with the right type. Anything unclear is left alone.</p>
+            </div>
           </div>
-
-          <!-- Sonarr instance picker (when 2+ configured). -->
-          <template x-if="scanAvailableInstances().filter(i => i.type === 'sonarr').length > 1">
-            <div class="form-group" style="max-width:340px">
-              <label class="label">Sonarr instance</label>
-              <select class="input" x-model="scanInstanceId"
-                      x-init="$nextTick(() => { if (scanInstanceId) $el.value = scanInstanceId })">
-                <template x-for="inst in scanAvailableInstances().filter(i => i.type === 'sonarr')" :key="inst.id">
-                  <option :value="inst.id" x-text="inst.name"></option>
+          <div class="pg-meta">
+            <template x-if="pgInstances().length">
+              <span class="pg-instance">
+                <img :src="iconUrl(scanAppType, (pgInstance() || {}).iconVariant || 'standard')" alt="">
+                <span>Sonarr:</span>
+                <template x-if="pgInstances().length === 1">
+                  <strong x-text="pgInstance() ? pgInstance().name : 'none picked'"></strong>
                 </template>
-              </select>
+                <template x-if="pgInstances().length > 1">
+                  <select class="input" :value="scanInstanceId" @change="pgSetInstance($event.target.value)"
+                          :disabled="!!(rtrLoading || rtrApplying || rtrApplyConfirm)"
+                          :title="(rtrLoading || rtrApplying || rtrApplyConfirm) ? 'Wait until the current run finishes' : ''">
+                    <template x-for="inst in pgInstances()" :key="inst.id">
+                      <option :value="inst.id" :selected="inst.id === scanInstanceId" x-text="inst.name"></option>
+                    </template>
+                  </select>
+                </template>
+              </span>
+            </template>
+          </div>
+          <div class="pg-card">
+            <div class="pg-fields">
+              <label>Check with qBittorrent</label>
+              <div class="pg-field">
+                <select class="input" x-model="rtrQbitInstanceId" style="max-width:280px">
+                  <option value="">No, use grab history only</option>
+                  <template x-for="q in (qbitInstances || [])" :key="q.id">
+                    <option :value="q.id" x-text="q.name"></option>
+                  </template>
+                </select>
+                <span class="pg-hint">Optional. Finds each file's torrent by exact size to confirm the type.</span>
+              </div>
             </div>
-          </template>
-
-          <!-- Optional qBittorrent verification (Tier 2). Confirms each
-               candidate by matching the file to a torrent on exact byte
-               size, the only way to settle Unconfirmed items for real. -->
-          <div class="form-group" style="max-width:420px">
-            <label class="label">Verify with qBittorrent (optional)</label>
-            <select class="input" x-model="rtrQbitInstanceId">
-              <option value="">Don't verify, use grab history only</option>
-              <template x-for="q in (qbitInstances || [])" :key="q.id">
-                <option :value="q.id" x-text="q.name"></option>
-              </template>
-            </select>
-            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;line-height:1.5">
-              When picked, resolvarr matches each file to the torrent that holds it by exact byte size and reads the real release type from it. This settles Unconfirmed items and double-checks the rest. Leave it off to rely on grab history alone.
+            <div class="pg-card-foot">
+              <button class="btn btn-primary btn-sm" @click="runReleaseTypeRecover()" :disabled="rtrLoading || !scanAvailableInstances().some(i => i.type === 'sonarr')">
+                <span x-show="!rtrLoading">Preview fixes</span>
+                <span x-show="rtrLoading">Scanning…</span>
+              </button>
             </div>
           </div>
-
-          <div style="margin:14px 0">
-            <button class="btn btn-primary" @click="runReleaseTypeRecover()" :disabled="rtrLoading || !scanAvailableInstances().some(i => i.type === 'sonarr')">
-              <span x-show="!rtrLoading">Preview fixes</span>
-              <span x-show="rtrLoading">Scanning…</span>
-            </button>
-          </div>
-
           <template x-if="rtrError">
             <div style="padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;color:var(--accent-red);font-size:13px;margin-bottom:14px" x-text="rtrError"></div>
           </template>

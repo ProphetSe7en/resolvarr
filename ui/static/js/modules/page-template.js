@@ -17,11 +17,19 @@ function appPageTemplateModule() {
     },
 
     // Same side effects as the old page-level instance picker, plus the
-    // Missing episodes preview, which belongs to the previous instance.
+    // Library fixes results, which belong to the previous instance (TBA
+    // renames and missing-episode searches act on the picked one).
     pgSetInstance(id) {
       if (id === this.scanInstanceId) return;
       this.scanInstanceId = id;
       this.missingEpisodesPreview = null;
+      this.tbaRefreshPreview = null;
+      this.tbaRefreshSelected = {};
+      this.tbaRefreshError = '';
+      this.releaseTypeResults = null;
+      this.releaseTypeError = '';
+      this.rtrResults = null;
+      this.rtrError = '';
       this.onGroupsInstanceChange();
     },
 
