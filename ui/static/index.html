@@ -1161,7 +1161,7 @@
                     class="qfa-phase-row"
                     @click="viewQuickFixPhaseDetails(p.phase, idx)"
                     title="Click to see the per-movie / per-group breakdown">
-              <span class="pill blue" style="text-transform:capitalize;min-width:80px;text-align:center" x-text="p.phase"></span>
+              <span class="pill blue" style="min-width:80px;text-align:center" x-text="actionLabel(p.phase)"></span>
               <template x-if="['audiotags','videotags','dvdetail','tag'].includes(p.phase) && quickFixResults.phases.filter(x => x.phase === p.phase).length > 1">
                 <span style="font-size:11px;color:var(--accent-sky);background:var(--alpha-blue);padding:2px 8px;border-radius:8px" x-text="(p.response && p.response.instance && p.response.instance.name) || ''"></span>
               </template>
@@ -1236,7 +1236,7 @@
                     class="qfa-phase-row"
                     @click="viewPhaseDetails(p)"
                     title="Click to see the per-movie / per-group breakdown">
-              <span class="pill blue" style="text-transform:capitalize;min-width:80px;text-align:center" x-text="p.phase"></span>
+              <span class="pill blue" style="min-width:80px;text-align:center" x-text="actionLabel(p.phase)"></span>
               <template x-if="['audiotags','videotags','dvdetail','tag'].includes(p.phase) && activityResults.phases.filter(x => x.phase === p.phase).length > 1">
                 <span style="font-size:11px;color:var(--accent-sky);background:var(--alpha-blue);padding:2px 8px;border-radius:8px" x-text="(p.response && p.response.instance && p.response.instance.name) || ''"></span>
               </template>

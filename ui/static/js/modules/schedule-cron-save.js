@@ -804,7 +804,7 @@ function appScheduleCronSave() {
         fileDeleteClean: 'File-delete strip',
         autoStripTagRgOnDelete: 'Auto-strip on delete',
       };
-      return map[fn] || fn || '(unknown)';
+      return this.actionLabel(fn, map[fn]) || '(unknown)';
     },
 
     // Icon character per status bucket. Plain unicode so we don't add

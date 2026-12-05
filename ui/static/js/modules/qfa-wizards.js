@@ -188,7 +188,7 @@ function appQfaWizards() {
       };
       this.editingRule = {
         id: '',
-        name: titleByAction[action] || 'Run',
+        name: this.actionLabel(action, titleByAction[action] || 'Run'),
         mode: 'combined',
         instanceId: inst,
         preset: 'daily', hour: 3, minute: 0, hour12: 3, ampm: 'AM', dow: 0, dom: 1,

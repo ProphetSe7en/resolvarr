@@ -56,9 +56,13 @@ function appRunsModule() {
       return fallback || [];
     },
 
-    actionLabel(key) {
+    // actionLabel: the backend's name for an action (id, schedule mode,
+    // scan action or webhook function), or fallback (else key) when the
+    // registry doesn't know it or hasn't loaded.
+    actionLabel(key, fallback) {
       const d = this.actionDef(key);
-      return d ? d.label : key;
+      if (d && d.label) return d.label;
+      return fallback || key;
     },
 
     // _runActionFor maps a request to the registry action it starts, or

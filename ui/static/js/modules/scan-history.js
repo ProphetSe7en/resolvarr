@@ -87,8 +87,10 @@ function appScanHistory() {
     },
 
     scanHistoryActionLabel(action) {
+      // Rows use the backend's action name; the filter chips keep their
+      // short labels.
       const t = this.scanHistoryTypes.find(x => x.action === action);
-      return t ? t.label : action;
+      return this.actionLabel(action, t ? t.label : action);
     },
 
     // Click a row → fetch the dump + auto-pop the matching per-phase

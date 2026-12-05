@@ -801,9 +801,9 @@ function appQbitSeBacklog() {
           missingepisodes: 'Missing episodes',
         };
         if (!overrideRule && fixedAction && actionLabels[fixedAction]) {
-          this.showToast(actionLabels[fixedAction] + ' ' + verb, 'success');
+          this.showToast(this.actionLabel(fixedAction, actionLabels[fixedAction]) + ' ' + verb, 'success');
         } else {
-          this.showToast('Quick fix-all ' + verb + ': ' + ranList.join(', '), 'success');
+          this.showToast('Quick fix-all ' + verb + ': ' + ranList.map(x => this.actionLabel(x)).join(', '), 'success');
         }
         // Pop the standalone result modal for per-action runs so
         // users see the result in-place (Discover does this via

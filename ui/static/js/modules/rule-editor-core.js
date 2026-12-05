@@ -307,9 +307,10 @@ function appRuleEditorCore() {
         dvdetail: 'Tag DV Details',
         combined: 'Combined chain',
       };
-      const label = map[m] || m;
+      const name = (x) => x === 'combined' ? map.combined : this.actionLabel(x, map[x]);
+      const label = name(m);
       if (m !== 'combined') return label;
-      const cm = (this.editingRule.options.combinedModes || []).map(x => map[x] || x);
+      const cm = (this.editingRule.options.combinedModes || []).map(name);
       return label + (cm.length ? ' — ' + cm.join(' → ') : ' — (no phases picked)');
     },
 

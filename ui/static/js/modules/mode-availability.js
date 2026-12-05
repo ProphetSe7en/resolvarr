@@ -71,8 +71,10 @@ function appModeAvailability() {
     },
     ruleCombinedSubstepsForInstance() {
       const t = this.ruleEditorInstanceType();
-      if (!t) return this.ruleCombinedSubstepCatalog;
-      return this.ruleCombinedSubstepCatalog.filter(s => this.actionAppliesTo(s.value, s.appliesTo).includes(t));
+      // Names come from the backend's action list (own label as fallback).
+      const named = this.ruleCombinedSubstepCatalog.map(s => ({ ...s, label: this.actionLabel(s.value, s.label) }));
+      if (!t) return named;
+      return named.filter(s => this.actionAppliesTo(s.value, s.appliesTo).includes(t));
     },
     ruleDefaultModeForInstanceType(type) {
       if (type === 'sonarr') return 'recover';
