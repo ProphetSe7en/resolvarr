@@ -8,7 +8,7 @@ function appHashRouting() {
     //   #scan/<appType>/<scanSection>[/<groupsSection>] — Tag Library
     //   #tags/<tagsAppType>                              — Tag inventory
     //   #lists                                           — Lists (M5 placeholder)
-    //   #webhooks                                        — Webhooks
+    //   #webhooks/<webhookAppType>[/<webhookSection>]   — Webhooks
     //   #settings/<section>                              — Settings sub-section
     //
     // setCurrentPage / setScanSection / setSettingsSection / setScanAppType
@@ -18,11 +18,17 @@ function appHashRouting() {
     // for "where was I" on a fresh tab open with no hash; the hash wins
     // when present (handled in init via restoreFromHash).
 
+    // Every section a link or a saved "last visited" value may name.
+    validScanSections: ['run', 'groups', 'recover', 'audio', 'video', 'dvdetail',
+      'missing-episodes', 'tba-refresh', 'plex-sync', 'qbit-se', 'reconcile',
+      'release-type-overview', 'release-type-recover', 'profile-by-tag', 'history'],
+    validSettingsSections: ['instances', 'qbit', 'plex', 'notifications', 'security', 'display', 'logging', 'about'],
+
     buildNavHash() {
       const p = this.currentPage;
       if (p === 'tags')     return '#tags/' + (this.tagsAppType || 'radarr');
       if (p === 'lists')    return '#lists';
-      if (p === 'webhooks') return '#webhooks/' + (this.webhookAppType || 'radarr');
+      if (p === 'webhooks') return '#webhooks/' + (this.webhookAppType || 'radarr') + '/' + (this.webhookSection || 'setup');
       if (p === 'settings') return '#settings/' + (this.section || 'instances');
       // 'scan' (Tag Library) — appType + scan section + optional groups sub.
       const app = this.scanAppType || 'radarr';
@@ -40,7 +46,7 @@ function appHashRouting() {
     navHref(page, opts = {}) {
       if (page === 'tags')     return '#tags/' + (opts.tagsAppType || this.tagsAppType || 'radarr');
       if (page === 'lists')    return '#lists';
-      if (page === 'webhooks') return '#webhooks/' + (opts.webhookAppType || this.webhookAppType || 'radarr');
+      if (page === 'webhooks') return '#webhooks/' + (opts.webhookAppType || this.webhookAppType || 'radarr') + '/' + (opts.webhookSection || this.webhookSection || 'setup');
       if (page === 'settings') return '#settings/' + (opts.settingsSection || this.section || 'instances');
       const app = opts.appType || this.scanAppType || 'radarr';
       const sec = opts.scanSection || this.scanSection || 'run';
@@ -71,15 +77,17 @@ function appHashRouting() {
       const page = parts[0];
       const validPages = ['scan', 'tags', 'lists', 'webhooks', 'settings'];
       if (!validPages.includes(page)) return false;
-      const validScanSections = ['run', 'groups', 'recover', 'audio', 'video', 'dvdetail', 'history'];
+      const validScanSections = this.validScanSections;
       const validGroupsSections = ['active', 'discovered'];
-      const validSettings = ['instances', 'qbit', 'notifications', 'security', 'display', 'logging', 'about'];
+      const validSettings = this.validSettingsSections;
       this._navSkipPush = true;
       try {
         if (page === 'scan') {
           this.currentPage = 'scan';
           if (parts[1] === 'radarr' || parts[1] === 'sonarr') this.scanAppType = parts[1];
-          if (parts[2] && validScanSections.includes(parts[2])) this.scanSection = parts[2];
+          if (parts[2] && validScanSections.includes(parts[2])) {
+            this.scanSection = (parts[2] === 'recover' || parts[2] === 'tag') ? 'groups' : parts[2];
+          }
           if (this.scanSection === 'groups' && parts[3] && validGroupsSections.includes(parts[3])) {
             this.groupsSection = parts[3];
           }
@@ -99,6 +107,11 @@ function appHashRouting() {
         } else if (page === 'webhooks') {
           this.currentPage = 'webhooks';
           if (parts[1] === 'radarr' || parts[1] === 'sonarr') this.webhookAppType = parts[1];
+          if (['setup', 'activity', 'qbit'].includes(parts[2])) this.webhookSection = parts[2];
+          if (this.webhookSection === 'qbit' && (this.qbitInstances || []).length) {
+            if (!this.qbitActivityInstanceId) this.qbitActivityInstanceId = this.qbitInstances[0].id;
+            this.loadQbitWebhookEvents(this.qbitActivityInstanceId);
+          }
           // Side-effects (loadWebhookSetupPage / loadWebhookRules)
           // deferred to _dispatchPageMountEffects after loadConfig
           // resolves — restoreFromHash fires during init BEFORE
@@ -109,6 +122,10 @@ function appHashRouting() {
           this.currentPage = 'settings';
           if (parts[1] && validSettings.includes(parts[1])) this.section = parts[1];
         }
+        // One Radarr / Sonarr choice for every page: the link names the
+        // type for its own page only. Before the config has loaded
+        // (first paint) init() does this instead.
+        if ((this.instances || []).length) this.syncAppTypes();
         // Mirror localStorage so a refresh without the hash also lands
         // back here — both surfaces stay aligned.
         localStorage.setItem('resolvarr-page', this.currentPage);

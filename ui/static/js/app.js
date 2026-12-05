@@ -16,6 +16,7 @@ function app() {
     // loaded before app.js in index.html. See frontend-restructure-plan.md.
     ...appRunModule(),
     ...appRunsModule(),
+    ...appSidebarNavModule(),
     ...appState(),
     ...appConfigSnapshots(),
     ...appRuleEditorPlex(),
@@ -110,6 +111,7 @@ function app() {
       // first paint; this re-applies it once Alpine state exists so setTheme()
       // works reactively from the Settings UI.
       this.applyTheme();
+      this.initSidebar();
       try {
         matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
           if (this.theme === 'system') this.applyTheme();
@@ -127,7 +129,7 @@ function app() {
       // refreshes land where the user left off. Validated against known values
       // to guard against stale keys from older versions.
       const savedPage = localStorage.getItem('resolvarr-page');
-      if (['scan','tags','settings'].includes(savedPage)) this.currentPage = savedPage;
+      if (['scan','tags','webhooks','settings'].includes(savedPage)) this.currentPage = savedPage;
       // Migrate stale 'groups' → 'scan' with groups sub-tab active.
       if (savedPage === 'groups') {
         this.currentPage = 'scan';
@@ -136,7 +138,7 @@ function app() {
         localStorage.setItem('resolvarr-scan-section', 'groups');
       }
       const savedSection = localStorage.getItem('resolvarr-settings-section');
-      if (['instances','notifications','display','about'].includes(savedSection)) this.section = savedSection;
+      if (this.validSettingsSections.includes(savedSection)) this.section = savedSection;
       const savedScanSection = localStorage.getItem('resolvarr-scan-section');
       // M4 split: legacy 'extra' (the old Extra tags fane) folds into
       // 'video' as the sensible default. 'dvdetail' has been a stable
@@ -158,7 +160,7 @@ function app() {
         // hidden section with no nav back. Migrate forward.
         this.scanSection = 'groups';
         localStorage.setItem('resolvarr-scan-section', 'groups');
-      } else if (['run','groups','audio','video','dvdetail','history'].includes(savedScanSection)) {
+      } else if (this.validScanSections.includes(savedScanSection)) {
         this.scanSection = savedScanSection;
       }
       const savedGroupsSection = localStorage.getItem('resolvarr-groups-section');
@@ -254,6 +256,8 @@ function app() {
           localStorage.setItem('resolvarr-scan-app-type', other);
         }
       }
+      // One Radarr / Sonarr choice for every page (the sidebar switcher).
+      this.syncAppTypes();
       // If we landed on the Tags page, load its data now.
       if (this.currentPage === 'tags' && this.tagsInstanceId) this.loadTags();
       // If we landed on Scan tab, run initial setup. Groups data loads only when the Groups sub-tab is active.
@@ -306,7 +310,10 @@ function app() {
         // the Webhooks page directly (refresh / bookmark / hash) before
         // visiting Settings → qBit leaves both dropdowns empty and the
         // Next-button gate stuck on "Pick a qBit instance".
-        this.loadQbitInstances();
+        if (this.webhookSection === 'activity') this.setWebhookSection('activity');
+        this.loadQbitInstances().then(() => {
+          if (this.webhookSection === 'qbit') this.setWebhookSection('qbit');
+        });
         // Plex instances feed the Plex label sync step's dropdown.
         // Same reasoning as the qBit case above.
         this.loadPlexInstances();

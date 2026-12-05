@@ -1246,6 +1246,8 @@ function appQbitSeBacklog() {
     applyUIScale() {
       // CSS zoom: scales every element (fonts, padding, images) uniformly.
       document.documentElement.style.zoom = this.uiScale;
+      // Fixed-height pieces (the sidebar) divide 100vh by this.
+      document.documentElement.style.setProperty('--ui-scale', this.uiScale);
     },
 
     async setUIScale(value) {

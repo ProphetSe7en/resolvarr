@@ -112,6 +112,15 @@
   --banner-warn-bg: #5a1f1f;
   --banner-warn-border: #8b2d2d;
   --banner-warn-text: #ffdada;
+
+  /* App colours (same as clonarr): the Radarr / Sonarr you're working
+     with tints the sidebar, the bar above the page and the active row. */
+  --radarr-color: #ffc230;
+  --radarr-glow: rgba(255, 194, 48, 0.18);
+  --sonarr-color: #35c5f4;
+  --sonarr-glow: rgba(53, 197, 244, 0.18);
+  --neutral-app-color: #8b9bb0;
+  --neutral-app-glow: rgba(139, 155, 176, 0.14);
 }
 
 :root[data-theme="light"] {
@@ -205,4 +214,17 @@
   --banner-warn-bg: #ffebe9;
   --banner-warn-border: #ffcecb;
   --banner-warn-text: #82071e;
+
+  --radarr-color: #c47800;
+  --radarr-glow: rgba(196, 120, 0, 0.12);
+  --sonarr-color: #1a9fd0;
+  --sonarr-glow: rgba(26, 159, 208, 0.12);
+  --neutral-app-color: #5b6b80;
+  --neutral-app-glow: rgba(91, 107, 128, 0.10);
 }
+
+/* --app-color follows data-app on <body>: radarr | sonarr | resolvarr
+   (neutral, for Connections and Settings). */
+body { --app-color: var(--radarr-color); --app-glow: var(--radarr-glow); }
+body[data-app="sonarr"] { --app-color: var(--sonarr-color); --app-glow: var(--sonarr-glow); }
+body[data-app="resolvarr"] { --app-color: var(--neutral-app-color); --app-glow: var(--neutral-app-glow); }

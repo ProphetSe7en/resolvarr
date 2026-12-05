@@ -26,7 +26,7 @@
 <script src="/js/theme-init.js"></script>
 <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body x-data="app()" x-init="init()">
+<body x-data="app()" x-init="init()" class="has-sidebar" :data-app="appTheme()" :class="{ 'sidebar-is-collapsed': sidebarIsCollapsed() }">
   <!-- Dev-only section-id badge — shows the stable section-id of the
        active page/sub-tab (docs/resolvarr/ui-section-map.md) so a bug
        report names the same section we read in the code. Fixed corner,
@@ -34,7 +34,7 @@
   <template x-if="isDevBuild">
     <div x-text="currentSectionId()"
          title="Section id (dev build) — see docs/resolvarr/ui-section-map.md"
-         style="position:fixed;bottom:8px;left:8px;z-index:9999;font-family:monospace;font-size:10px;font-weight:700;letter-spacing:0.5px;padding:2px 7px;border-radius:6px;background:var(--accent-orange-bg, #3a2a10);color:var(--accent-orange, #e0a030);border:1px solid var(--accent-orange, #e0a030);pointer-events:none;opacity:0.85"></div>
+         style="position:fixed;bottom:8px;left:calc(var(--sidebar-w-collapsed) + 8px);z-index:9999;pointer-events:none;font-family:monospace;font-size:10px;font-weight:700;letter-spacing:0.5px;padding:2px 7px;border-radius:6px;background:var(--accent-orange-bg, #3a2a10);color:var(--accent-orange, #e0a030);border:1px solid var(--accent-orange, #e0a030);pointer-events:none;opacity:0.85"></div>
   </template>
   <!-- Dev-build banner. Visible on every -dev build until the user dismisses
        THIS version (stored in localStorage); a new dev build shows it again. -->
@@ -45,43 +45,116 @@
       <button @click="dismissDevBanner()" title="Hide until the next dev version" style="flex:none;background:transparent;border:none;cursor:pointer;color:var(--text-muted-secondary);font-size:16px;line-height:1;padding:2px 6px">✕</button>
     </div>
   </template>
-  <div class="topnav">
-    <div class="logo">Resolvarr</div>
-    <div class="version" x-text="'v' + version"></div>
-    <!-- Top-level nav tabs are real <a> elements with hash hrefs so
-         right-click → "Open in new tab" / "Copy link address" / browser
-         hover-preview all work. @click side-effects still fire for
-         init helpers (initScan, lazy-load tags); the hash-routing
-         restoreFromHash mirrors the page-level state so deep-links
-         from a fresh tab load to the right state. Loop-guard in
-         pushNav prevents double-dispatch when both fire. -->
-    <div class="tabs">
-      <a class="tab" :class="currentPage === 'scan' && 'active'" :href="navHref('scan')" @click="setCurrentPage('scan'); initScan()">Tag Library</a>
-      <a class="tab" :class="currentPage === 'tags' && 'active'" :href="navHref('tags')" @click="setCurrentPage('tags'); if (!tagsInstanceId && instances.length > 0) { tagsInstanceId = instances[0].id; loadTags(); }">Tag inventory</a>
-      <!-- Future-feature tabs — disabled placeholders so test users
-           can see what's coming. Each navigates to a "coming soon"
-           page describing the feature scope. -->
-      <a class="tab" :class="currentPage === 'lists' && 'active'" :href="navHref('lists')" @click="setCurrentPage('lists')" style="opacity:0.7" title="Coming with M5">Lists <span style="font-size:10px;color:var(--accent-orange);background:var(--accent-orange-bg);padding:1px 6px;border-radius:8px;margin-left:4px;font-weight:500">M5</span></a>
-      <a class="tab" :class="currentPage === 'webhooks' && 'active'" :href="navHref('webhooks')" @click="setCurrentPage('webhooks')" title="Receive Sonarr and Radarr Connect events and run per-event rules (tag, grab rename, recover, season and episode tagging, category fix)">Webhooks</a>
-      <a class="tab" :class="currentPage === 'settings' && 'active'" :href="navHref('settings')" @click="setCurrentPage('settings')">Settings</a>
+  <!-- ============ SIDEBAR ============
+       The one place to move around the app (see js/modules/sidebar-nav.js).
+       Every row sets the same page state the old tabs did. -->
+  <aside class="sidebar" :class="{ collapsed: sidebarIsCollapsed() }" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <img class="sidebar-logo" src="/icons/resolvarr.png?v=2" alt="">
+      <span class="sidebar-name" x-show="!sidebarIsCollapsed()">Resolvarr</span>
+      <span class="sidebar-version" x-show="!sidebarIsCollapsed()" x-text="version ? 'v' + version : ''"></span>
     </div>
-    <!-- Right-side area: logout. Pushed to far right via margin-left:auto.
-         Only shown when authenticated; handleLogout POSTs /logout then
-         redirects to /login. -->
-    <div style="margin-left:auto;display:flex;align-items:center;gap:8px">
-      <button class="topnav-action" @click="logout()" title="Sign out of resolvarr — your other sessions stay active">
-        <svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14" style="vertical-align:-2px;margin-right:4px"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M6.5 3.5h-3v9h3 M11 8H6 M9 5.5L11.5 8L9 10.5"/></svg>
-        Logout
+    <div class="sidebar-strip"></div>
+    <button type="button" class="sidebar-collapse-toggle" @click="toggleSidebar()" x-show="!sidebarNarrow"
+            :aria-label="sidebarIsCollapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
+            :title="sidebarIsCollapsed() ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'">
+      <span class="sidebar-collapse-chev" :class="{ flip: sidebarIsCollapsed() }">&lsaquo;</span>
+      <span x-show="!sidebarIsCollapsed()">Collapse sidebar</span>
+    </button>
+    <div class="sidebar-app-switcher">
+      <div class="sidebar-app-pill">
+        <button type="button" class="sidebar-app-btn"
+                :class="{ active: !isGlobalPage() && scanAppType === 'radarr' }"
+                :disabled="!scanAppTypeAvailable('radarr')"
+                :title="scanAppTypeAvailable('radarr') ? 'Work with Radarr' : 'No Radarr added yet: add one under Connections, Radarr & Sonarr'"
+                @click="switchAppType('radarr')">
+          <img class="sidebar-app-logo" src="/icons/radarrNew.png" alt="">
+          <span x-show="!sidebarIsCollapsed()">Radarr</span>
+          <span class="sidebar-app-num" x-show="!sidebarIsCollapsed()" x-text="appTypeCount('radarr')"></span>
+        </button>
+        <button type="button" class="sidebar-app-btn"
+                :class="{ active: !isGlobalPage() && scanAppType === 'sonarr' }"
+                :disabled="!scanAppTypeAvailable('sonarr')"
+                :title="scanAppTypeAvailable('sonarr') ? 'Work with Sonarr' : 'No Sonarr added yet: add one under Connections, Radarr & Sonarr'"
+                @click="switchAppType('sonarr')">
+          <img class="sidebar-app-logo" src="/icons/sonarr.png" alt="">
+          <span x-show="!sidebarIsCollapsed()">Sonarr</span>
+          <span class="sidebar-app-num" x-show="!sidebarIsCollapsed()" x-text="appTypeCount('sonarr')"></span>
+        </button>
+      </div>
+    </div>
+    <nav class="sidebar-nav" aria-label="Sections">
+      <template x-for="g in navGroups()" :key="g.group || 'settings'">
+        <div class="sidebar-group" :class="{ 'sidebar-group-global': g.global }">
+          <div class="sidebar-section-label" x-show="g.group && !sidebarIsCollapsed()" x-text="g.group"></div>
+          <template x-for="it in g.items" :key="it.id">
+            <div>
+              <a class="sidebar-nav-item" :class="{ active: navIsActive(it) }"
+                 :href="navHrefFor(it)" @click="navClick($event, it)"
+                 :aria-current="navIsActive(it) ? 'page' : null"
+                 :title="sidebarIsCollapsed() ? it.label : null"
+                 @mouseenter="navFlyoutOpen(it, $el)" @mouseleave="navFlyoutClose()">
+                <span class="sidebar-nav-icon" x-html="navIcon(it.id)"></span>
+                <span class="sidebar-nav-label" x-show="!sidebarIsCollapsed()" x-text="it.label"></span>
+              </a>
+              <div class="sidebar-subnav" x-show="navShowSub(it)">
+                <template x-for="sub in (it.sub || [])" :key="sub.to">
+                  <a class="sidebar-subnav-item" :class="{ active: navSubIsActive(sub) }"
+                     :href="navHrefFor(sub)" @click="navClick($event, sub)" x-text="sub.label"></a>
+                </template>
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+    </nav>
+    <div class="sidebar-foot">
+      <button type="button" class="sidebar-nav-item sidebar-logout" @click="logout()"
+              :title="sidebarIsCollapsed() ? 'Log out' : 'Sign out of resolvarr. Your other sessions stay active.'">
+        <span class="sidebar-nav-icon" x-html="navIcon('logout')"></span>
+        <span class="sidebar-nav-label" x-show="!sidebarIsCollapsed()">Log out</span>
       </button>
+    </div>
+  </aside>
+  <!-- Collapsed sidebar: sub-rows of the hovered item, beside the icon.
+       Outside <aside> so its overflow doesn't clip it. -->
+  <template x-if="navFlyout && sidebarIsCollapsed()">
+    <div class="sidebar-flyout" :style="{ top: navFlyout.top + 'px' }"
+         @mouseenter="navFlyoutKeep()" @mouseleave="navFlyoutClose()">
+      <div class="sidebar-flyout-title" x-text="navFlyout.item.label"></div>
+      <template x-for="sub in navFlyout.item.sub" :key="sub.to">
+        <a class="sidebar-subnav-item" :class="{ active: navSubIsActive(sub) }"
+           :href="navHrefFor(sub)" @click="navClick($event, sub)" x-text="sub.label"></a>
+      </template>
+    </div>
+  </template>
+
+  <!-- Bar above every page: where you are, in the colour of the app
+       you're working with. -->
+  <div class="app-banner">
+    <template x-if="!isGlobalPage()">
+      <img class="app-banner-logo" :src="scanAppType === 'sonarr' ? '/icons/sonarr.png' : '/icons/radarrNew.png'" alt="">
+    </template>
+    <div class="app-banner-text">
+      <span class="app-banner-app" x-show="!isGlobalPage()" x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>
+      <span class="app-banner-sep" x-show="!isGlobalPage() && navCurrentLabel().group">›</span>
+      <span class="app-banner-group" x-show="navCurrentLabel().group" x-text="navCurrentLabel().group"></span>
+      <span class="app-banner-sep" x-show="navCurrentLabel().group">›</span>
+      <span class="app-banner-page" x-text="navCurrentLabel().page"></span>
+      <template x-if="navCurrentLabel().sub">
+        <span><span class="app-banner-sep">›</span><span class="app-banner-page" x-text="navCurrentLabel().sub"></span></span>
+      </template>
     </div>
   </div>
 
   <!-- ============ SETTINGS PAGE ============ -->
   <div class="page" x-show="currentPage === 'settings'" x-cloak>
+    <div class="page-legacy-head">
     <div class="section-title">Settings</div>
     <div class="section-subtitle">Configure your Radarr/Sonarr instances, notifications, and UI appearance.</div>
+    </div>
 
-    <div class="settings-layout">
+    <div class="settings-layout page-has-sidebar-nav">
       <!-- Sidebar -->
       <div class="settings-sidebar">
         <a class="settings-nav" :class="section === 'instances' && 'settings-nav-active'" :href="navHref('settings', { settingsSection: 'instances' })" @click="setSettingsSection('instances')">Instances</a>
@@ -602,8 +675,10 @@
        on the right. The sidebar is always visible while working in any sub-tab — no
        travel-to-top to switch. -->
   <div class="page" x-show="currentPage === 'scan'" x-cloak>
+    <div class="page-legacy-head">
     <div class="section-title">Tag Library</div>
     <div class="section-subtitle">Manage tags across your library. Each sub-tab covers one tagging surface — release-group tagging (with Discover + Recover actions), audio / video / Dolby Vision tags, plus the filters and history that drive them. Pick the app type and instance below; the sub-tabs adapt to what each app supports.</div>
+    </div>
 
     <!-- App-type pills — same pattern as Tag inventory. Picks Radarr or
          Sonarr at the page level; the instance dropdown filters to that
@@ -611,7 +686,7 @@
          lives under Release Groups, Audio / Video / DV detail) collapse
          out of the sidebar. Sonarr currently supports Recover only —
          the rest stays Radarr-only until each is ported. -->
-    <div style="display:flex;gap:14px;align-items:baseline;margin-bottom:10px">
+    <div class="page-apptype-pills" style="display:flex;gap:14px;align-items:baseline;margin-bottom:10px">
       <button type="button"
               class="apptype-pill"
               :class="{ 'is-active': scanAppType === 'radarr', 'is-disabled': !scanAppTypeAvailable('radarr') }"
@@ -640,11 +715,11 @@
     </template>
     <template x-if="instances.length > 0 && (instances || []).filter(i => i.type === scanAppType).length === 0">
       <div style="font-size:13px;color:var(--accent-orange);padding:12px 16px;background:var(--bg-page);border:1px solid var(--accent-orange);border-radius:8px;margin-bottom:18px">
-        No <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instances configured. Switch app-type above or add one under <strong>Settings → Instances</strong>.
+        No <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instances added yet. Switch to the other app at the top of the sidebar, or add one under <strong>Connections → Radarr &amp; Sonarr</strong>.
       </div>
     </template>
 
-    <div class="settings-layout">
+    <div class="settings-layout page-has-sidebar-nav">
       <!-- Sidebar — focused sub-tabs: Run mode (operations + saved rules),
            Release Groups (the active list), Filters (rules + filter-
            driven actions Discover + Cleanup), Audio / Video / DV detail
@@ -5494,7 +5569,7 @@
 
   <!-- ============ TAGS PAGE ============ -->
   <div class="page" x-show="currentPage === 'tags'" x-cloak>
-    <div class="section-title">Tag inventory</div>
+    <div class="section-title page-legacy-head">Tag inventory</div>
     <div class="section-subtitle">Every tag on the selected instance, with a count of how many movies/series carry it. Click into a row to see exactly which items have the tag.</div>
 
     <!-- Help toggle. -->
@@ -5523,7 +5598,7 @@
       </div>
       <div class="help-section">
         <h4>Pick Radarr or Sonarr first</h4>
-        <p>The two buttons at the top — <strong>Radarr</strong> and <strong>Sonarr</strong> — decide what kind of instances show up below. Click <strong>Radarr</strong> and the dropdown only lists your Radarr instances; click <strong>Sonarr</strong> and you get your Sonarr instances. Everything on the page (tags, search, rename, delete) only touches the instance you have picked. If a button is greyed out, you simply don't have any instance of that kind set up yet — go to <strong>Settings → Instances</strong> to add one.</p>
+        <p>The <strong>Radarr</strong> and <strong>Sonarr</strong> buttons at the top of the sidebar decide what kind of instances show up below. Pick <strong>Radarr</strong> and the dropdown only lists your Radarr instances; pick <strong>Sonarr</strong> and you get your Sonarr instances. Everything on the page (tags, search, rename, delete) only touches the instance you have picked. If a button is greyed out, you don't have an instance of that kind yet: add one under <strong>Connections → Radarr &amp; Sonarr</strong>.</p>
       </div>
       <div class="help-section">
         <h4>Rename one tag</h4>
@@ -5556,7 +5631,7 @@
          actions are scoped to one type at a time. The dropdown below is
          filtered to only show instances of the active type. -->
     <div style="margin-bottom:18px;max-width:420px">
-      <div style="display:flex;gap:14px;align-items:baseline;margin-bottom:10px">
+      <div class="page-apptype-pills" style="display:flex;gap:14px;align-items:baseline;margin-bottom:10px">
         <button type="button"
                 class="apptype-pill"
                 :class="{ 'is-active': tagsAppType === 'radarr', 'is-disabled': !tagsAppTypeAvailable('radarr') }"
@@ -6095,16 +6170,18 @@
        grouping of webhook configuration; rename criteria + qBit-side
        actions live under the On Grab sub-tab where they belong. -->
   <div class="page" x-show="currentPage === 'webhooks'" x-cloak>
+    <div class="page-legacy-head">
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
       <div class="section-title">Webhooks</div>
     </div>
     <div class="section-subtitle">Receive Sonarr / Radarr Connect events. The Setup tab handles the per-instance webhook URL + your Rules — each rule fires functions automatically when a Connect event matching its instance arrives. The Recent activity tab shows received events so you can verify your Connect setup.</div>
+    </div>
 
     <!-- App-type pills — same layout as Tag Library / Tag inventory.
          Page filters to the picked Arr-type so Radarr and Sonarr
          configurations stay visually separate. Instance card list +
          rule list both filter on this. -->
-    <div style="display:flex;gap:14px;align-items:baseline;margin-bottom:14px;margin-top:10px">
+    <div class="page-apptype-pills" style="display:flex;gap:14px;align-items:baseline;margin-bottom:14px;margin-top:10px">
       <button type="button"
               class="apptype-pill"
               :class="{ 'is-active': webhookAppType === 'radarr', 'is-disabled': !webhookAppTypeAvailable('radarr') }"
@@ -6119,7 +6196,7 @@
               @click="setWebhookAppType('sonarr')">Sonarr</button>
     </div>
 
-    <div class="settings-layout">
+    <div class="settings-layout page-has-sidebar-nav">
       <!-- Sidebar — two sub-tabs only.
            2026-05-07: dropped placeholder Grab / Import / Delete
            sub-tabs that suggested per-event-type GLOBAL settings.
@@ -6216,7 +6293,7 @@
           </template>
           <template x-if="(instances || []).length > 0 && webhookInstancesForAppType().length === 0">
             <div style="background:var(--bg-card);border:1px dashed var(--accent-orange);border-radius:8px;padding:18px 20px;color:var(--accent-orange);font-size:13px;line-height:1.5">
-              No <span x-text="webhookAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instances configured. Switch app-type above or add one under <strong>Settings → Instances</strong>.
+              No <span x-text="webhookAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instances added yet. Switch to the other app at the top of the sidebar, or add one under <strong>Connections → Radarr &amp; Sonarr</strong>.
             </div>
           </template>
 
@@ -12244,6 +12321,7 @@
 <script src="/js/modules/rule-editor-core.js"></script>
 <script src="/js/modules/webhook-config-wizard.js"></script>
 <script src="/js/modules/release-type.js"></script>
+<script src="/js/modules/sidebar-nav.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>
