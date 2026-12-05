@@ -3161,21 +3161,38 @@
              deeper DV detail (profile / layer / CM-version) lives
              on its own sub-tab because it requires ffmpeg + dovi_tool. -->
         <div x-show="scanSection === 'video'" x-cloak>
-
-          <!-- Section title + description first, help-toggle after,
-               run launcher last. Standardised order across the UI. -->
-          <div class="settings-section-title">Tag Video</div>
-          <template x-if="scanAppType === 'sonarr'">
-            <div class="settings-section-desc">Tags every series with the video info from its episodes (resolution, codec, HDR). Three groups, each with its own switch and prefix — turn off any group you don't want.</div>
-          </template>
-          <template x-if="scanAppType !== 'sonarr'">
-            <div class="settings-section-desc">Tags every movie with the video info from its file (resolution, codec, HDR). Three groups, each with its own switch and prefix — turn off any group you don't want.</div>
-          </template>
-
-          <button class="help-toggle" :class="helpOpen.video && 'is-open'" @click="helpOpen.video = !helpOpen.video" style="margin-top:8px;margin-bottom:8px">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.video ? 'Hide help' : 'How it works'"></span>
-          </button>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Video tags</div>
+              <p class="pg-desc" x-text="scanAppType === 'sonarr'
+                ? 'Tag each series with the video of its episodes: resolution, codec and HDR, for example 2160p, h265 and dv.'
+                : 'Tag each movie with the video of its file: resolution, codec and HDR, for example 2160p, h265 and dv.'"></p>
+            </div>
+          </div>
+          <div class="pg-meta">
+            <template x-if="pgRunPool().length">
+              <span class="pg-instance">
+                <img :src="iconUrl(scanAppType, ((pgRunPool().find(i => i.id === pgTargetFor('videotags'))) || pgRunPool()[0] || {}).iconVariant || 'standard')" alt="">
+                <span x-text="(scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ':'"></span>
+                <template x-if="pgRunPool().length === 1">
+                  <strong x-text="pgRunPool()[0].name"></strong>
+                </template>
+                <template x-if="pgRunPool().length > 1">
+                  <select class="input" @change="pgSetTarget('videotags', $event.target.value)"
+                          :disabled="pgRunBusy()" :title="pgRunBusy() ? 'Wait until the current run finishes' : ''">
+                    <template x-for="inst in pgRunPool()" :key="inst.id">
+                      <option :value="inst.id" :selected="pgTargetFor('videotags') === inst.id" x-text="inst.name"></option>
+                    </template>
+                    <option value="__both__" :selected="pgTargetFor('videotags') === '__both__'">Both instances</option>
+                  </select>
+                </template>
+              </span>
+            </template>
+            <button class="help-toggle" :class="helpOpen.video && 'is-open'" @click="helpOpen.video = !helpOpen.video">
+              <span class="help-icon">i</span>
+              <span x-text="helpOpen.video ? 'Hide help' : 'How it works'"></span>
+            </button>
+          </div>
           <div class="help-panel" x-show="helpOpen.video" x-cloak>
             <div class="help-section">
               <h4>What this does</h4>
@@ -3210,7 +3227,7 @@
             </div>
             <div class="help-section">
               <h4>"Remove orphaned video tags" — what that toggle does</h4>
-              <p>When you run the scan, the wizard has a <strong>Remove orphaned video tags on Apply</strong> toggle:</p>
+              <p><strong>Edit settings</strong> has a <strong>Remove orphaned video tags on Apply</strong> toggle:</p>
               <ul>
                 <li><strong>Off</strong> (default): if you uncheck a value like <code>1080p</code>, new tags stop being added but existing <code>1080p</code> tags on your movies stay where they are.</li>
                 <li><strong>On</strong>: same uncheck, but the scan also removes <code>1080p</code> from movies that already have it. Use this when you want the checkbox list to be the truth — anything not ticked gets cleaned up.</li>
@@ -3230,32 +3247,46 @@
             </template>
           </div>
 
-          <!-- Run launcher row — title/desc moved above the help-toggle
-               for consistent header → desc → help → action ordering. -->
-          <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
-            <button class="btn btn-primary btn-sm"
-                    :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || scanLoading"
-                    :title="(instances || []).filter(i => i.type === scanAppType).length === 0 ? 'Add an instance first' : 'Open the Tag Video wizard — pick instance, preview/apply, tweak buckets per-run'"
-                    @click="openVideoWizard()">
-              <span x-show="!scanLoading">Run Tag Video</span>
-              <span x-show="scanLoading">Running…</span>
-            </button>
+          <div class="pg-card">
+            <template x-if="pgSummary('videotags')">
+              <div class="pg-fields">
+                <template x-for="row in pgSummary('videotags')" :key="row[0]">
+                  <div style="display:contents">
+                    <label x-text="row[0]"></label>
+                    <div class="pg-field pg-value" x-text="row[1]"></div>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <template x-if="!pgSummary('videotags')">
+              <div class="pg-note" style="margin-top:0">Video tagging is off. Click <strong>Edit settings</strong> to turn it on and pick what to tag.</div>
+            </template>
+            <div class="pg-card-foot">
+              <button class="btn btn-primary btn-sm"
+                      :disabled="!pgRunPool().length || pgRunBusy() || !pgSummary('videotags')"
+                      :title="!pgRunPool().length ? 'Add an instance first' : (!pgSummary('videotags') ? 'Turn on video tagging under Edit settings first' : 'See what would change. Nothing is written.')"
+                      @click="pgRun('videotags', 'preview')">
+                <span x-show="!pgRunBusy()">Preview</span>
+                <span x-show="pgRunBusy()">Running…</span>
+              </button>
+              <button class="btn btn-sm"
+                      :disabled="!pgRunPool().length || pgRunBusy() || !pgSummary('videotags')"
+                      :title="!pgRunPool().length ? 'Add an instance first' : (!pgSummary('videotags') ? 'Turn on video tagging under Edit settings first' : 'Write the tags now')"
+                      @click="pgRun('videotags', 'apply')">Tag video</button>
+              <button class="btn btn-ghost btn-sm"
+                      :disabled="!pgRunPool().length || pgRunBusy()"
+                      @click="pgEditSettings('videotags')">Edit settings</button>
+              <template x-if="pgHasSavedSettings('videotags')">
+                <button class="btn btn-ghost btn-sm" style="margin-left:auto" @click="pgResetSettings('videotags')" :disabled="pgRunBusy()"
+                        title="Forget the choices made here and start from your defaults again">Reset to defaults</button>
+              </template>
+            </div>
+            <ul class="pg-list pg-note" style="margin-top:12px">
+              <li><strong>Preview</strong> shows what would change and writes nothing. You can apply the result from there.</li>
+              <li><strong>Tag video</strong> writes the tags straight away.</li>
+              <li>Your settings are remembered for next time.</li>
+            </ul>
           </div>
-
-          <!-- Bucket-config edit moved into the wizard 2026-05-07.
-               Click Run Tag Video above; the wizard's Video step
-               carries the full edit surface (resolution / codec /
-               HDR allow-lists, per-bucket prefix, Remove orphaned
-               video tags toggle). Settings persist to globals on
-               each successful run, so next open pre-fills with your
-               last picks. Want stable settings forever? Save a Rule
-               via Run mode → Create rule. -->
-          <div style="margin-top:16px;padding:14px 18px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:8px;font-size:13px;color:var(--text-secondary);line-height:1.55">
-            Bucket config (resolution / codec / HDR / per-bucket prefix / remove-orphaned) lives inside the wizard now. Click <strong>Run Tag Video</strong> above, configure on the Video step, fire — your last picks become the new default.
-          </div>
-
-          <!-- ===== Video tags result panel ===== -->
-          <!-- Video tags results render in the QFA detail modal once scanResults.videoTags is set (auto-pop). -->
 
         </div>
 
@@ -3265,16 +3296,36 @@
              everyone — the base "dv" tag from the Video tags HDR
              bucket already says "this file is Dolby Vision". -->
         <div x-show="scanSection === 'dvdetail'" x-cloak>
-
-          <!-- Section title + description first, help-toggle after,
-               run launcher last. Standardised order across the UI. -->
-          <div class="settings-section-title">Tag DV Details</div>
-          <div class="settings-section-desc">Layers Dolby Vision profile + layer + CM-version tags (<code>mel</code> / <code>fel</code> / <code>dvprofile8</code> / <code>cm2</code> / <code>cm4</code>, plus opt-in <code>dvprofile8-1</code> / <code>dvprofile8-4</code>) on top of the base <code>dv</code> tag emitted by Video tags → HDR. Cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files.</div>
-
-          <button class="help-toggle" :class="helpOpen.dvdetail && 'is-open'" @click="helpOpen.dvdetail = !helpOpen.dvdetail" style="margin-top:8px;margin-bottom:8px">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.dvdetail ? 'Hide help' : 'How it works'"></span>
-          </button>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Dolby Vision tags</div>
+              <p class="pg-desc">Tag each movie with the Dolby Vision details of its file: profile, layer and CM version, for example dvprofile8, fel and cm4. Reads each file, so the first run takes a while.</p>
+            </div>
+          </div>
+          <div class="pg-meta">
+            <template x-if="pgRunPool().length">
+              <span class="pg-instance">
+                <img :src="iconUrl(scanAppType, ((pgRunPool().find(i => i.id === pgTargetFor('dvdetail'))) || pgRunPool()[0] || {}).iconVariant || 'standard')" alt="">
+                <span x-text="(scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ':'"></span>
+                <template x-if="pgRunPool().length === 1">
+                  <strong x-text="pgRunPool()[0].name"></strong>
+                </template>
+                <template x-if="pgRunPool().length > 1">
+                  <select class="input" @change="pgSetTarget('dvdetail', $event.target.value)"
+                          :disabled="pgRunBusy()" :title="pgRunBusy() ? 'Wait until the current run finishes' : ''">
+                    <template x-for="inst in pgRunPool()" :key="inst.id">
+                      <option :value="inst.id" :selected="pgTargetFor('dvdetail') === inst.id" x-text="inst.name"></option>
+                    </template>
+                    <option value="__both__" :selected="pgTargetFor('dvdetail') === '__both__'">Both instances</option>
+                  </select>
+                </template>
+              </span>
+            </template>
+            <button class="help-toggle" :class="helpOpen.dvdetail && 'is-open'" @click="helpOpen.dvdetail = !helpOpen.dvdetail">
+              <span class="help-icon">i</span>
+              <span x-text="helpOpen.dvdetail ? 'Hide help' : 'How it works'"></span>
+            </button>
+          </div>
           <div class="help-panel" x-show="helpOpen.dvdetail" x-cloak>
             <div class="help-section">
               <h4>What DV detail tags do</h4>
@@ -3292,7 +3343,7 @@
             </div>
             <div class="help-section">
               <h4>How it works</h4>
-              <p>Radarr's mediaInfo doesn't expose <strong>RPU</strong> detail (the embedded Dolby Vision metadata layer that carries profile / layer / CM-version) — so DV detail has to read each file directly with <code>ffmpeg</code> + <code>dovi_tool</code>. Both tools ship baked into the image, so DV detail works zero-config out of the box. Results are cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files. The Enable toggle below is off by default — turn it on when you want DV-detail tags layered on top of the base <code>dv</code> tag from Video tags.</p>
+              <p>Radarr's mediaInfo doesn't expose <strong>RPU</strong> detail (the embedded Dolby Vision metadata layer that carries profile / layer / CM-version) — so DV detail has to read each file directly with <code>ffmpeg</code> + <code>dovi_tool</code>. Both tools ship baked into the image, so DV detail works zero-config out of the box. Results are cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files. Dolby Vision tagging is off by default. Turn it on under <strong>Edit settings</strong> when you want these tags on top of the base <code>dv</code> tag from Video tags.</p>
             </div>
             <div class="help-section">
               <h4>File access — the one DV-specific gotcha</h4>
@@ -3311,7 +3362,7 @@
             </div>
             <div class="help-section">
               <h4>"Remove orphaned DV-detail tags" — what that toggle does</h4>
-              <p>When you run the scan, the wizard has a <strong>Remove orphaned DV-detail tags on Apply</strong> toggle:</p>
+              <p><strong>Edit settings</strong> has a <strong>Remove orphaned DV-detail tags on Apply</strong> toggle:</p>
               <ul>
                 <li><strong>Off</strong> (default): if you uncheck a value like <code>fel</code>, new tags stop being added but existing <code>fel</code> tags on your movies stay where they are.</li>
                 <li><strong>On</strong>: same uncheck, but the scan also removes <code>fel</code> from movies that already have it. Use this when you want the checkbox list to be the truth — anything not ticked gets cleaned up.</li>
@@ -3326,18 +3377,51 @@
             </div>
           </div>
 
-          <!-- Run launcher row — title/desc moved above the help-toggle
-               for consistent header → desc → help → action ordering.
-               The Skip-cache toggle moves into the wizard via
-               editingRule.options.bypassDvCache, kept off the page. -->
-          <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
-            <button class="btn btn-primary btn-sm"
-                    :disabled="(instances || []).filter(i => i.type === 'radarr').length === 0 || !dvTools.installed || scanLoading"
-                    :title="(instances || []).filter(i => i.type === 'radarr').length === 0 ? 'Add a Radarr instance first — DV detail is Radarr-only' : (!dvTools.installed ? 'DV tools not yet ready — see banner below' : 'Open the Tag DV Details wizard — pick instance, preview/apply, tweak DV allow-lists per-run')"
-                    @click="openDvWizard()">
-              <span x-show="!scanLoading">Run Tag DV Details</span>
-              <span x-show="scanLoading">Running…</span>
-            </button>
+          <div class="pg-card">
+            <template x-if="pgSummary('dvdetail')">
+              <div class="pg-fields">
+                <template x-for="row in pgSummary('dvdetail')" :key="row[0]">
+                  <div style="display:contents">
+                    <label x-text="row[0]"></label>
+                    <div class="pg-field pg-value" x-text="row[1]"></div>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <template x-if="!pgSummary('dvdetail')">
+              <div class="pg-note" style="margin-top:0">Dolby Vision tagging is off. Click <strong>Edit settings</strong> to turn it on and pick what to tag.</div>
+            </template>
+            <label class="pg-checks" style="margin-top:14px;font-size:13px">
+              <span style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-body)">
+                <input type="checkbox" x-model="pgDvFresh">
+                Read every file again instead of using the cache (slow)
+              </span>
+            </label>
+            <div class="pg-card-foot">
+              <button class="btn btn-primary btn-sm"
+                      :disabled="!pgRunPool().length || pgRunBusy() || !pgSummary('dvdetail') || !dvTools.installed"
+                      :title="!pgRunPool().length ? 'Add an instance first' : (!dvTools.installed ? 'The Dolby Vision tools are not ready, see below' : (!pgSummary('dvdetail') ? 'Turn on Dolby Vision tagging under Edit settings first' : 'See what would change. Nothing is written.'))"
+                      @click="pgRun('dvdetail', 'preview')">
+                <span x-show="!pgRunBusy()">Preview</span>
+                <span x-show="pgRunBusy()">Running…</span>
+              </button>
+              <button class="btn btn-sm"
+                      :disabled="!pgRunPool().length || pgRunBusy() || !pgSummary('dvdetail') || !dvTools.installed"
+                      :title="!pgRunPool().length ? 'Add an instance first' : (!dvTools.installed ? 'The Dolby Vision tools are not ready, see below' : (!pgSummary('dvdetail') ? 'Turn on Dolby Vision tagging under Edit settings first' : 'Write the tags now'))"
+                      @click="pgRun('dvdetail', 'apply')">Tag Dolby Vision</button>
+              <button class="btn btn-ghost btn-sm"
+                      :disabled="!pgRunPool().length || pgRunBusy()"
+                      @click="pgEditSettings('dvdetail')">Edit settings</button>
+              <template x-if="pgHasSavedSettings('dvdetail')">
+                <button class="btn btn-ghost btn-sm" style="margin-left:auto" @click="pgResetSettings('dvdetail')" :disabled="pgRunBusy()"
+                        title="Forget the choices made here and start from your defaults again">Reset to defaults</button>
+              </template>
+            </div>
+            <ul class="pg-list pg-note" style="margin-top:12px">
+              <li><strong>Preview</strong> shows what would change and writes nothing. You can apply the result from there.</li>
+              <li><strong>Tag Dolby Vision</strong> writes the tags straight away.</li>
+              <li>Your settings are remembered for next time.</li>
+            </ul>
           </div>
 
           <!-- Cache panel — sits between the Run controls and the Tools-status banner.
@@ -3400,20 +3484,9 @@
             </template>
           </div>
 
-          <!-- Bucket-config edit moved into the wizard 2026-05-07.
-               Click Run Tag DV Details above; the wizard's DV detail
-               step carries the full edit surface (profile / layer /
-               cm-version allow-list, prefix, Remove orphaned DV-detail
-               tags toggle). Settings persist to globals on each
-               successful run, so next open pre-fills with your last
-               picks. The DV cache panel below is unrelated to bucket
-               config and stays here. -->
-          <div style="margin-top:16px;padding:14px 18px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:8px;font-size:13px;color:var(--text-secondary);line-height:1.55">
-            DV-detail bucket config (profile / layer / cm-version allow-list, prefix, remove-orphaned) lives inside the wizard now. Click <strong>Run Tag DV Details</strong> above, configure on the DV detail step, fire — your last picks become the new default.
-          </div>
-
           <!-- DV detail result panel. -->
           <!-- DV detail results render in the QFA detail modal once scanResults.dvDetail is set (auto-pop). -->
+
 
         </div>
 
@@ -8413,7 +8486,7 @@
       <div style="flex:0 0 auto;padding:18px 22px 0">
         <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:8px">
           <div class="modal-title" style="margin:0" x-text="
-            ruleEditor.settingsOnly ? (ruleEditor.fixedAction === 'audiotags' ? 'Audio settings' : 'Settings') :
+            ruleEditor.settingsOnly ? pgSettingsTitle() :
             ruleEditor.fixedAction === 'audiotags' ? 'Tag Audio' :
             ruleEditor.fixedAction === 'videotags' ? 'Tag Video' :
             ruleEditor.fixedAction === 'dvdetail'  ? 'Tag DV Details' :
@@ -9309,9 +9382,7 @@
             </template>
           </div>
 
-          <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px">
-            Used each time you click Tag audio on the Audio page. Rules keep their own audio settings.
-          </div>
+          <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px" x-text="pgSettingsNote()"></div>
           <div x-show="!ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
             Per-rule snapshot of the Audio tags config. Empty prefix = bare-value tags (<code>truehd</code>, <code>5-1</code>, <code>atmos</code>); set a prefix like <code>audio-</code> for namespacing.
           </div>
@@ -9517,7 +9588,8 @@
             </template>
           </div>
 
-          <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px" x-text="pgSettingsNote()"></div>
+          <div x-show="!ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
             Per-rule snapshot of the Video tags config. Three buckets read from <code>mediaInfo</code>: resolution, codec + bit depth, HDR / Dolby Vision (base flag).
           </div>
 
@@ -9664,7 +9736,8 @@
             </div>
           </div>
 
-          <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px" x-text="pgSettingsNote()"></div>
+          <div x-show="!ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
             Per-rule snapshot of the DV detail config. Layers profile / layer / CM-version tags on top of the base <code>dv</code> tag emitted by Video tags → HDR.
           </div>
 
@@ -9764,12 +9837,12 @@
             </label>
           </template>
 
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin:0 0 14px 0">
+          <label x-show="!ruleEditor.settingsOnly" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin:0 0 14px 0">
             <input type="checkbox" x-model="editingRule.options.bypassDvCache" style="accent-color:var(--accent-orange)">
             <span>Skip DV cache on every fire <span style="color:var(--accent-orange)">— forces fresh ffmpeg + dovi_tool extraction</span></span>
           </label>
 
-          <div style="font-size:11px;color:var(--text-secondary);margin-top:6px">Requires <code>ffmpeg</code> + <code>dovi_tool</code> installed on Library scan → DV detail. Per-rule allow-lists — empty = "use all values"; explicit list = "only these". Skip cache forces re-extraction every fire; useful for occasional refresh after a <code>dovi_tool</code> upgrade, less so as a daily-cron default.</div>
+          <div x-show="!ruleEditor.settingsOnly" style="font-size:11px;color:var(--text-secondary);margin-top:6px">Requires <code>ffmpeg</code> + <code>dovi_tool</code> installed on Library scan → DV detail. Per-rule allow-lists — empty = "use all values"; explicit list = "only these". Skip cache forces re-extraction every fire; useful for occasional refresh after a <code>dovi_tool</code> upgrade, less so as a daily-cron default.</div>
         </div>
       </template>
 

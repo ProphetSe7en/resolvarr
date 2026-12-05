@@ -33,15 +33,36 @@ function appPageTemplateModule() {
     // step. The values are the ones the wizard has always started from:
     // the choices remembered for this action over the saved defaults.
     pgSettingsRev: 0,
-    _pgSettingsStep: { audiotags: 'audio' },
+    _pgSettingsStep: { audiotags: 'audio', videotags: 'video', dvdetail: 'dvdetail' },
+    _pgSettingsKey:  { audiotags: 'audioTags', videotags: 'videoTags', dvdetail: 'dvDetail' },
+    _pgText: {
+      audiotags: { run: 'Tag audio', what: 'audio tags', settings: 'Audio settings', page: 'Audio' },
+      videotags: { run: 'Tag video', what: 'video tags', settings: 'Video settings', page: 'Video' },
+      dvdetail:  { run: 'Tag Dolby Vision', what: 'Dolby Vision tags', settings: 'Dolby Vision settings', page: 'Dolby Vision' },
+    },
+    // Dolby Vision only: read every file again instead of using the cache.
+    pgDvFresh: false,
 
     _pgArrType() { return this.scanAppType === 'sonarr' ? 'sonarr' : 'radarr'; },
 
-    pgAudioSettings() {
+    pgSettingsFor(action) {
       void this.pgSettingsRev;
-      const base = this.snapshotGlobalAudioTags();
-      const saved = this._loadPerActionState('audiotags', this._pgArrType());
-      return saved && saved.audioTags ? this._mergeBucketSnapshot(saved.audioTags, base) : base;
+      const base = action === 'videotags' ? this.snapshotGlobalVideoTags()
+        : action === 'dvdetail' ? this.snapshotGlobalDvDetail()
+        : this.snapshotGlobalAudioTags();
+      const key = this._pgSettingsKey[action];
+      const saved = this._loadPerActionState(action, this._pgArrType());
+      return saved && saved[key] ? this._mergeBucketSnapshot(saved[key], base) : base;
+    },
+
+    pgAudioSettings() { return this.pgSettingsFor('audiotags'); },
+
+    _pgRenamed(bucket) {
+      return Object.values((bucket && bucket.labels) || {}).filter(v => v && String(v).trim()).length;
+    },
+
+    _pgPrefixText(pre, example) {
+      return pre ? pre + ' (tags like ' + pre + example + ')' : 'None (tags like ' + example + ')';
     },
 
     // An empty allow-list means every value.
@@ -63,12 +84,67 @@ function appPageTemplateModule() {
         ['Codecs', this._pgPicked(av, this.audioVocab.codecs)],
         ['Channels', this._pgPicked(av, this.audioVocab.channels)],
         ['Atmos', (!av.length || av.includes('atmos')) ? 'Yes' : 'No'],
-        ['Tag prefix', pre ? pre + ' (tags like ' + pre + 'truehd)' : 'None (tags like truehd)'],
+        ['Tag prefix', this._pgPrefixText(pre, 'truehd')],
       ];
-      const renamed = Object.values(a.labels || {}).filter(v => v && String(v).trim()).length;
+      const renamed = this._pgRenamed(a);
       if (renamed) rows.push(['Renamed tags', renamed + (renamed === 1 ? ' value' : ' values')]);
       rows.push(['Remove old tags', t.removeOrphanedTags ? 'Yes, when you Apply' : 'No']);
       return rows;
+    },
+
+    pgVideoSummary() {
+      const t = this.pgSettingsFor('videotags');
+      const rows = [];
+      let any = false, renamed = 0;
+      for (const [k, label] of [['resolution', 'Resolution'], ['codec', 'Codec'], ['hdr', 'HDR']]) {
+        const b = t[k] || {};
+        if (!b.enabled) { rows.push([label, 'Off']); continue; }
+        any = true;
+        renamed += this._pgRenamed(b);
+        let v = this._pgPicked(b.allowedValues || [], (this.videoVocab && this.videoVocab[k]) || []);
+        if (b.prefix) v += ' · prefix ' + b.prefix;
+        rows.push([label, v]);
+      }
+      if (!any) return null;
+      const on = ['resolution', 'codec', 'hdr'].filter(k => t[k] && t[k].enabled);
+      if (!on.some(k => t[k].prefix)) rows.push(['Tag prefix', this._pgPrefixText('', { resolution: '2160p', codec: 'h265', hdr: 'dv' }[on[0]])]);
+      if (renamed) rows.push(['Renamed tags', renamed + (renamed === 1 ? ' value' : ' values')]);
+      rows.push(['Remove old tags', t.removeOrphanedTags ? 'Yes, when you Apply' : 'No']);
+      return rows;
+    },
+
+    // Empty allow-list means every value except the opt-in ones
+    // (dvprofile8-1 / 8-4), as in the editor's checkboxes.
+    pgDvSummary() {
+      const d = this.pgSettingsFor('dvdetail');
+      if (!d.enabled) return null;
+      const av = d.allowedValues || [];
+      const vocab = this.dvDetailVocab || [];
+      const on = av.length ? vocab.filter(v => av.includes(v)) : vocab.filter(v => !this.dvDetailIsOptIn(v));
+      const rows = [
+        ['Tags', on.length ? on.join(', ') : 'None'],
+        ['Tag prefix', this._pgPrefixText(d.prefix || '', 'fel')],
+      ];
+      const renamed = this._pgRenamed(d);
+      if (renamed) rows.push(['Renamed tags', renamed + (renamed === 1 ? ' value' : ' values')]);
+      rows.push(['Remove old tags', d.removeOrphanedTags ? 'Yes, when you Apply' : 'No']);
+      return rows;
+    },
+
+    pgSummary(action) {
+      if (action === 'videotags') return this.pgVideoSummary();
+      if (action === 'dvdetail') return this.pgDvSummary();
+      return this.pgAudioSummary();
+    },
+
+    pgSettingsTitle() {
+      const t = this._pgText[(this.ruleEditor || {}).fixedAction];
+      return t ? t.settings : 'Settings';
+    },
+
+    pgSettingsNote() {
+      const t = this._pgText[(this.ruleEditor || {}).fixedAction];
+      return t ? 'Used each time you click ' + t.run + ' on the ' + t.page + ' page. Rules keep their own settings.' : '';
     },
 
     pgHasSavedSettings(action) {
@@ -139,10 +215,11 @@ function appPageTemplateModule() {
       if (this.pgRunBusy()) return;
       const target = this.pgTargetFor(action);
       if (!target) return;
+      const tx = this._pgText[action] || this._pgText.audiotags;
       if (mode === 'apply' && !await this.confirmDialog({
-        title:       'Tag audio now?',
-        message:     'This writes audio tags in ' + this.pgTargetLabel(action) + '. Use Preview first if you want to see the changes before anything is written.',
-        confirmText: 'Tag audio',
+        title:       tx.run + ' now?',
+        message:     'This writes ' + tx.what + ' in ' + this.pgTargetLabel(action) + '. Use Preview first if you want to see the changes before anything is written.',
+        confirmText: tx.run,
       })) return;
       this.openSpecificActionWizard(action);
       const re = this.ruleEditor;
@@ -157,9 +234,13 @@ function appPageTemplateModule() {
           this.ruleEditorOnInstanceChange();
         }
         this.editingRule.options.runMode = mode === 'apply' ? 'apply' : 'preview';
+        if (action === 'dvdetail') this.editingRule.options.bypassDvCache = !!this.pgDvFresh;
         await this.saveRuleEditor();
       } finally {
         this.pgRunning = false;
+        // Reading every file again is for one run; the next one uses
+        // the cache unless ticked again.
+        if (action === 'dvdetail') this.pgDvFresh = false;
       }
       if (re.error) this.showToast(re.error, 'error');
       // A run that stopped early leaves the hidden rule behind.
@@ -178,11 +259,16 @@ function appPageTemplateModule() {
       const blocked = this.ruleEditorStepBlockedReason();
       if (blocked) return blocked;
       const r = this.editingRule;
-      const a = r && r.audioTags && r.audioTags.audio;
-      if (this.ruleEditor && this.ruleEditor.fixedAction === 'audiotags' && a) {
-        if (!this.autoTagPrefixRule.test(a.prefix || '')) return 'The tag prefix can only use a-z, 0-9 and -.';
-        if (this.audioFullVocab().some(v => !this.bucketLabelValid(a, v))) return 'A renamed tag can only use a-z, 0-9 and -.';
-        if (this.bucketHasLabelCollision(a)) return 'Two renamed tags end up with the same name.';
+      const fa = (this.ruleEditor || {}).fixedAction;
+      if (!r || !this._pgSettingsStep[fa]) return '';
+      const buckets = fa === 'audiotags' ? [[r.audioTags && r.audioTags.audio, this.audioFullVocab()]]
+        : fa === 'videotags' ? ['resolution', 'codec', 'hdr'].map(k => [r.videoTags && r.videoTags[k], (this.videoVocab && this.videoVocab[k]) || []])
+        : [[r.dvDetail, this.dvDetailVocab || []]];
+      for (const [b, vocab] of buckets) {
+        if (!b) continue;
+        if (!this.autoTagPrefixRule.test(b.prefix || '')) return 'A tag prefix can only use a-z, 0-9 and -.';
+        if (vocab.some(v => !this.bucketLabelValid(b, v))) return 'A renamed tag can only use a-z, 0-9 and -.';
+        if (this.bucketHasLabelCollision(b)) return 'Two renamed tags end up with the same name.';
       }
       return '';
     },
