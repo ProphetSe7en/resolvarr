@@ -43,6 +43,7 @@ function appRulesPageModule() {
     // and opens no live stream, which belong to the Webhooks page.
     async _rulesLoadWebhookConfigs() {
       const insts = this.instances || [];
+      const before = { ...(this.webhookConfigs || {}) };
       const results = await Promise.all(insts.map(async inst => {
         try {
           const r = await this.apiFetch('/api/instances/' + inst.id + '/webhook');
@@ -51,7 +52,9 @@ function appRulesPageModule() {
         return null;
       }));
       const next = { ...(this.webhookConfigs || {}) };
-      for (const r of results) if (r) next[r[0]] = r[1];
+      // Skip any instance whose setting changed while this was loading
+      // (the webhook wizard saved it): that value is newer.
+      for (const r of results) if (r && next[r[0]] === before[r[0]]) next[r[0]] = r[1];
       this.webhookConfigs = next;
       this.webhookConfigsLoaded = true;
     },
@@ -187,8 +190,12 @@ function appRulesPageModule() {
       if (anyDay && dow === '*' && isNum(m) && h === '*') return 'Every hour';
       if (anyDay && dow === '*' && isNum(m) && /^\*\/\d+$/.test(h)) return this._every(h.slice(2), 'hour');
       if (anyDay && dow === '*' && /^\*\/\d+$/.test(m) && h === '*') return this._every(m.slice(2), 'minute');
-      if (anyDay && /^[0-6](,[0-6])*$/.test(dow) && isNum(m) && isNum(h)) {
-        return 'Weekly on ' + dow.split(',').map(d => DAYS[Number(d)]).join(', ') + ' at ' + this._cronTime(h, m);
+      if (anyDay && /^[0-7](-[0-7])?(,[0-7](-[0-7])?)*$/.test(dow) && isNum(m) && isNum(h)) {
+        const days = dow.split(',').map(part => {
+          const [a, b] = part.split('-');
+          return b === undefined ? DAYS[Number(a)] : DAYS[Number(a)] + ' to ' + DAYS[Number(b)];
+        });
+        return 'Weekly on ' + days.join(', ') + ' at ' + this._cronTime(h, m);
       }
       if (isNum(dom) && mon === '*' && dow === '*' && isNum(m) && isNum(h)) {
         return 'Monthly on day ' + dom + ' at ' + this._cronTime(h, m);

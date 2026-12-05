@@ -103,7 +103,7 @@
 }
 
 /* Grid / List switch, as on clonarr's Profiles. */
-.rl-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rl-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .rl-count { font-size: 13px; color: var(--text-secondary); }
 .rl-view-toggle {
   margin-left: auto; display: inline-flex; overflow: hidden;
@@ -138,4 +138,3 @@
   padding-top: 10px; border-top: 1px solid var(--bg-muted);
 }
 .rl-actions-top { display: flex; align-items: center; gap: 8px; }
-.rl-toolbar { margin-bottom: 14px; }
