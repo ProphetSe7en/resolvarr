@@ -3031,22 +3031,20 @@
              prefix because they're conceptually "everything you'd
              say about the audio stream". -->
         <div x-show="scanSection === 'audio'" x-cloak>
-
-          <!-- Section title + description first, help-toggle after,
-               run launcher last. Standardised order across the UI:
-               header → desc → help → action. -->
-          <div class="settings-section-title">Tag Audio</div>
-          <template x-if="scanAppType === 'sonarr'">
-            <div class="settings-section-desc">Tags every series with the audio info from its episodes (codec, channels, Atmos). Leave the prefix empty for bare tags like <code>truehd</code>, or set a prefix like <code>audio-</code> to namespace them.</div>
-          </template>
-          <template x-if="scanAppType !== 'sonarr'">
-            <div class="settings-section-desc">Tags every movie with the audio info from its file (codec, channels, Atmos). Leave the prefix empty for bare tags like <code>truehd</code>, or set a prefix like <code>audio-</code> to namespace them.</div>
-          </template>
-
-          <button class="help-toggle" :class="helpOpen.audio && 'is-open'" @click="helpOpen.audio = !helpOpen.audio" style="margin-top:8px;margin-bottom:8px">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.audio ? 'Hide help' : 'How it works'"></span>
-          </button>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Audio tags</div>
+              <p class="pg-desc" x-text="scanAppType === 'sonarr'
+                ? 'Tag each series with the audio of its episodes: codec, channels and Atmos, for example truehd, 7-1 and atmos.'
+                : 'Tag each movie with the audio of its file: codec, channels and Atmos, for example truehd, 7-1 and atmos.'"></p>
+            </div>
+          </div>
+          <div class="pg-meta">
+            <button class="help-toggle" :class="helpOpen.audio && 'is-open'" @click="helpOpen.audio = !helpOpen.audio">
+              <span class="help-icon">i</span>
+              <span x-text="helpOpen.audio ? 'Hide help' : 'How it works'"></span>
+            </button>
+          </div>
           <div class="help-panel" x-show="helpOpen.audio" x-cloak>
             <div class="help-section">
               <h4>What this does</h4>
@@ -3090,32 +3088,22 @@
             </template>
           </div>
 
-          <!-- Run launcher row — title/desc moved above the
-               help-toggle so header → desc → help → action stays
-               consistent. 2026-05-07: bucket-config edit panels
-               removed — wizard is the single editing surface.
-               Wizard saves bucket configs back to globals on each
-               successful run, so next open pre-fills with last picks. -->
-          <div style="display:flex;justify-content:flex-end;margin-bottom:8px">
-            <button class="btn btn-primary btn-sm"
+          <div class="pg-card">
+            <ul class="pg-list">
+              <li>The first step asks which <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> to use. Then you pick the codecs, channels and tag prefix you want.</li>
+              <li>It runs as a preview unless you choose Apply in that step. A preview changes nothing.</li>
+              <li>Leave the tag prefix empty for plain tags like <code>truehd</code>, or set one like <code>audio-</code> to get <code>audio-truehd</code>.</li>
+              <li>Your choices are remembered after each run.</li>
+            </ul>
+            <div class="pg-card-foot">
+              <button class="btn btn-primary btn-sm"
                     :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || scanLoading"
                     :title="(instances || []).filter(i => i.type === scanAppType).length === 0 ? 'Add an instance first' : 'Open the Tag Audio wizard — pick instance, preview/apply, tweak buckets per-run'"
                     @click="openAudioWizard()">
-              <span x-show="!scanLoading">Run Tag Audio</span>
+              <span x-show="!scanLoading">Tag audio</span>
               <span x-show="scanLoading">Running…</span>
             </button>
-          </div>
-
-          <!-- Bucket-config edit moved into the wizard 2026-05-07.
-               Click Run Tag Audio above; the wizard's Audio step
-               carries the full edit surface (codec / channels / flags
-               allow-list, prefix, Remove orphaned audio tags toggle).
-               Settings persist to globals on each successful run, so
-               next open pre-fills with your last picks. Want stable
-               settings forever? Save a Rule via Run mode → Create
-               rule. -->
-          <div style="margin-top:16px;padding:14px 18px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:8px;font-size:13px;color:var(--text-secondary);line-height:1.55">
-            Bucket config (codec / channels / atmos / prefix / remove-orphaned) lives inside the wizard now. Click <strong>Run Tag Audio</strong> above, configure on the Audio step, fire — your last picks become the new default.
+            </div>
           </div>
 
           <!-- ===== Audio tags result panel =====
@@ -3395,14 +3383,34 @@
              row or bulk; optional series-level tag with auto-cleanup on
              follow-up scans. Tag Library tool — no webhook integration. -->
         <div x-show="scanSection === 'missing-episodes'" x-cloak>
-
-          <div class="settings-section-title">Missing episodes</div>
-          <div class="settings-section-desc">Scans your Sonarr library for seasons that have fully aired but are still missing one or more episodes. Helpful for catching the case where a season-pack import missed an episode mid-season, or a single grab got skipped. You can trigger Sonarr's normal search per row or in bulk, and optionally apply a tag to the affected series.</div>
-
-          <button class="help-toggle" :class="helpOpen.missingEpisodes && 'is-open'" @click="helpOpen.missingEpisodes = !helpOpen.missingEpisodes" style="margin-top:8px;margin-bottom:8px">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.missingEpisodes ? 'Hide help' : 'How it works'"></span>
-          </button>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Missing episodes</div>
+              <p class="pg-desc">Find finished seasons that are still missing episodes. Then search for them in Sonarr, or tag the series.</p>
+            </div>
+          </div>
+          <div class="pg-meta">
+            <div class="pg-instance" x-show="pgInstances().length">
+              <img :src="iconUrl(scanAppType, (pgInstance() || {}).iconVariant || 'standard')" alt="">
+              <span x-text="scanAppType === 'sonarr' ? 'Sonarr:' : 'Radarr:'"></span>
+              <template x-if="pgInstances().length === 1">
+                <strong x-text="pgInstance() ? pgInstance().name : 'none picked'"></strong>
+              </template>
+              <template x-if="pgInstances().length > 1">
+                <select class="input" :value="scanInstanceId" @change="pgSetInstance($event.target.value)"
+                        :disabled="!!(missingEpisodesLoading || missingEpisodesApplying)"
+                        :title="(missingEpisodesLoading || missingEpisodesApplying) ? 'Wait until the current run finishes' : ''">
+                  <template x-for="i in pgInstances()" :key="i.id">
+                    <option :value="i.id" x-text="i.name" :selected="i.id === scanInstanceId"></option>
+                  </template>
+                </select>
+              </template>
+            </div>
+            <button class="help-toggle" :class="helpOpen.missingEpisodes && 'is-open'" @click="helpOpen.missingEpisodes = !helpOpen.missingEpisodes">
+              <span class="help-icon">i</span>
+              <span x-text="helpOpen.missingEpisodes ? 'Hide help' : 'How it works'"></span>
+            </button>
+          </div>
           <div class="help-panel" x-show="helpOpen.missingEpisodes" x-cloak>
             <div class="help-section">
               <h4>What does this scan?</h4>
@@ -3436,59 +3444,48 @@
             </div>
             <div class="help-section">
               <h4>What about specials (season 0)?</h4>
-              <p>By default, specials (season 0) are skipped — they're typically ad-hoc content (OVAs, behind-the-scenes, holiday episodes) that the user doesn't curate via Sonarr search. Most libraries have sparse, irregular specials with weird or missing air-dates, and flagging them tends to clutter the result list with false positives. Tick <strong>Include specials</strong> if you do actively maintain a complete specials collection and want gaps flagged.</p>
+              <p>By default, specials (season 0) are skipped — they're typically ad-hoc content (OVAs, behind-the-scenes, holiday episodes) that the user doesn't curate via Sonarr search. Most libraries have sparse, irregular specials with weird or missing air-dates, and flagging them tends to clutter the result list with false positives. Tick <strong>Specials (season 0)</strong> if you do actively maintain a complete specials collection and want gaps flagged.</p>
             </div>
           </div>
 
-          <!-- Run controls -->
-          <div style="display:flex;flex-direction:column;gap:10px;padding:14px 18px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:14px;margin-top:8px">
-            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-              <div style="display:flex;align-items:center;gap:6px">
-                <label style="font-size:13px;color:var(--text-secondary)">Coverage threshold:</label>
-                <input type="number" min="0" max="100" step="5" x-model.number="missingEpisodesConfig.thresholdPercent" style="width:64px;font-size:13px;padding:4px 8px">
-                <span style="font-size:13px;color:var(--text-secondary)">% of aired episodes on disk</span>
+          <div class="pg-card">
+            <div class="pg-fields">
+              <label>Flag a season when</label>
+              <div class="pg-field">
+                <input class="input" type="number" min="0" max="100" step="5" x-model.number="missingEpisodesConfig.thresholdPercent">
+                <span>% or more of its aired episodes are on disk</span>
               </div>
-              <div style="display:flex;align-items:center;gap:6px">
-                <label style="font-size:13px;color:var(--text-secondary)" title="0 = any aired episode, 24 = standard buffer (Sonarr's own default), up to 672 = 28 days">Buffer:</label>
-                <input type="number" min="0" max="672" x-model.number="missingEpisodesConfig.bufferHours" style="width:64px;font-size:13px;padding:4px 8px">
-                <span style="font-size:13px;color:var(--text-secondary)" title="Hours to wait after airing before flagging an episode as missing">hours after airing</span>
+              <label>Wait</label>
+              <div class="pg-field">
+                <input class="input" type="number" min="0" max="672" x-model.number="missingEpisodesConfig.bufferHours">
+                <span>hours after an episode airs</span>
               </div>
-              <div style="flex:1"></div>
-              <button class="btn btn-primary"
+              <label>Include</label>
+              <div class="pg-checks">
+                <label><input type="checkbox" x-model="missingEpisodesConfig.includeContinuing"> Continuing series</label>
+                <label><input type="checkbox" x-model="missingEpisodesConfig.includeEnded"> Ended series</label>
+                <label><input type="checkbox" x-model="missingEpisodesConfig.includeSpecials"> Specials (season 0)</label>
+              </div>
+              <label>Tag name</label>
+              <div class="pg-field">
+                <input class="input" type="text"
+                       :value="missingEpisodesConfig.tagName"
+                       @input="missingEpisodesConfig.tagName = $event.target.value.toLowerCase().replace(/\s+/g, '-')"
+                       placeholder="missing-episodes"
+                       style="width:220px;font-family:ui-monospace,monospace">
+                <span class="pg-hint">Used by Tag series. Lowercase letters, numbers, - and _. Spaces become -. Start with a letter or number.</span>
+              </div>
+            </div>
+            <div class="pg-card-foot">
+              <button class="btn btn-primary btn-sm"
                       @click="runMissingEpisodesScan()"
                       :disabled="missingEpisodesLoading || !scanInstanceId || (!missingEpisodesConfig.includeContinuing && !missingEpisodesConfig.includeEnded)"
                       :title="(!missingEpisodesConfig.includeContinuing && !missingEpisodesConfig.includeEnded) ? 'Enable Continuing or Ended series filter first' : 'Preview only — no changes are made to Sonarr until you click Search or Tag in the result panel'">
-                <span x-show="!missingEpisodesLoading">Preview missing episodes</span>
+                <span x-show="!missingEpisodesLoading">Find missing episodes</span>
                 <span x-show="missingEpisodesLoading">Scanning…</span>
               </button>
             </div>
-            <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-                <input type="checkbox" x-model="missingEpisodesConfig.includeContinuing">
-                <span>Include continuing series</span>
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-                <input type="checkbox" x-model="missingEpisodesConfig.includeEnded">
-                <span>Include ended series</span>
-              </label>
-              <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px" title="Season 0 = ad-hoc specials. Skipped by default since they're rarely curated via Sonarr search.">
-                <input type="checkbox" x-model="missingEpisodesConfig.includeSpecials">
-                <span>Include specials (season 0)</span>
-              </label>
-              <div style="flex:1"></div>
-              <div style="display:flex;flex-direction:column;gap:2px">
-                <div style="display:flex;align-items:center;gap:6px">
-                  <label style="font-size:13px;color:var(--text-secondary)">Tag name:</label>
-                  <input type="text"
-                         :value="missingEpisodesConfig.tagName"
-                         @input="missingEpisodesConfig.tagName = $event.target.value.toLowerCase().replace(/\s+/g, '-')"
-                         placeholder="missing-episodes"
-                         style="width:200px;font-size:13px;padding:4px 8px;font-family:ui-monospace,monospace">
-                </div>
-                <div style="font-size:11px;color:var(--text-secondary);margin-left:64px">Lowercase letters, digits, hyphens, underscores. Spaces auto-converted to hyphens. Start with a letter or digit.</div>
-              </div>
-            </div>
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:8px">Preview only — no changes are made to Sonarr until you click <strong>Search selected</strong> or <strong>Tag series</strong> in the result panel below.</div>
+            <div class="pg-note" style="margin-top:10px">Nothing changes in Sonarr until you click <strong>Search selected</strong> or <strong>Tag series</strong> in the results.</div>
           </div>
 
           <!-- Results -->
@@ -4271,32 +4268,42 @@
         </div><!-- /release-type-recover section -->
 
 
-        <!-- ===== Profile by tag sub-tab (launcher; wizard + result are modals) ===== -->
+        <!-- ===== Profile switcher (launcher; wizard + result are modals) ===== -->
         <div x-show="scanSection === 'profile-by-tag'" x-cloak>
-          <div style="margin-bottom:14px">
-            <div class="settings-section-title">Profile switcher</div>
-            <div class="settings-section-desc">Automatically switch a <span x-text="scanAppType === 'sonarr' ? 'series' : 'movie'"></span> to a different quality profile based on the tags it carries in <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>.</div>
-          </div>
-          <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:16px;display:flex;align-items:center;gap:16px;max-width:720px">
-            <div style="flex:1;font-size:13px;color:var(--text-secondary);line-height:1.6">
-              Set up rules like <code>anime OR cartoon → Anime</code> or <code>anime AND uhd → Anime UHD</code>, then scan your library. Preview first — nothing changes until you apply.
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Profile switcher</div>
+              <p class="pg-desc">Move a <span x-text="scanAppType === 'sonarr' ? 'series' : 'movie'"></span> to another quality profile based on its tags. For example <code>anime OR cartoon</code> → Anime.</p>
             </div>
-            <button class="btn btn-primary" @click="openProfileByTagWizard()" :disabled="pbtAvailableInstances().length === 0">Configure and run</button>
           </div>
           <template x-if="pbtAvailableInstances().length === 0">
-            <div style="margin-top:10px;font-size:13px;color:var(--text-muted);font-style:italic">No <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instances configured.</div>
+            <div class="pg-note" style="margin:0 0 12px">No <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> added yet. Add one under Connections.</div>
           </template>
-
-          <!-- How it works -->
-          <div style="margin-top:16px;max-width:720px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 16px">
-            <div style="font-size:13px;font-weight:600;color:var(--text-body);margin-bottom:8px">How it works</div>
-            <ul style="margin:0;padding-left:18px;font-size:13px;color:var(--text-secondary);line-height:1.7">
+          <div class="pg-meta">
+            <button class="help-toggle" :class="helpOpen.profileByTag && 'is-open'" @click="helpOpen.profileByTag = !helpOpen.profileByTag">
+              <span class="help-icon">i</span>
+              <span x-text="helpOpen.profileByTag ? 'Hide help' : 'How it works'"></span>
+            </button>
+          </div>
+          <div class="help-panel" x-show="helpOpen.profileByTag" x-cloak>
+            <div class="help-section">
+              <ul >
               <li>You build rules: pick one or more tags (combine with <strong>AND / OR</strong>, and use <strong>NOT</strong> to exclude a tag) and the quality profile that matching items should use.</li>
               <li>resolvarr scans the library. For each item, if its tags match a rule, it switches that item to the rule's profile.</li>
               <li><strong>Preview</strong> shows every switch first (from → to, and which rule matched). <strong>Apply</strong> writes the changes.</li>
               <li>If an item's tags match two rules pointing to <strong>different</strong> profiles, it's flagged as a <strong>conflict</strong> and left unchanged.</li>
               <li>Switching the profile doesn't start a search. Radarr or Sonarr will pick up upgrades on their own next search if the new profile allows a better release.</li>
             </ul>
+            </div>
+          </div>
+          <div class="pg-card">
+            <ul class="pg-list">
+              <li>You make the rules in the first step: which tags lead to which quality profile.</li>
+              <li>A preview shows every change before anything is written.</li>
+            </ul>
+            <div class="pg-card-foot">
+              <button class="btn btn-primary btn-sm" @click="openProfileByTagWizard()" :disabled="pbtAvailableInstances().length === 0">Set up and run</button>
+            </div>
           </div>
         </div>
 
@@ -12355,6 +12362,7 @@
 <script src="/js/modules/release-type.js"></script>
 <script src="/js/modules/sidebar-nav.js"></script>
 <script src="/js/modules/connections.js"></script>
+<script src="/js/modules/page-template.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

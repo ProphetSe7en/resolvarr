@@ -133,6 +133,7 @@ function appState() {
       // Connections pages.
       instances: false,
       qbitConn: false,
+      profileByTag: false,
       // Wizard-step help panels — same toggle pattern as the Library
       // scan fanes. Each wizard step renders its own collapsible
       // "How it works" panel so the inline form copy can stay short.

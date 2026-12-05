@@ -18,6 +18,7 @@ function app() {
     ...appRunsModule(),
     ...appSidebarNavModule(),
     ...appConnectionsModule(),
+    ...appPageTemplateModule(),
     ...appState(),
     ...appConfigSnapshots(),
     ...appRuleEditorPlex(),
