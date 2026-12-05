@@ -353,6 +353,7 @@ type scanTotals struct {
 	ReconcileStuck          int `json:"reconcileStuck,omitempty"`          // stuck queue items examined
 	ReconcileRedundant      int `json:"reconcileRedundant,omitempty"`      // superseded — eligible to recategorise
 	ReconcileNeedsAttention int `json:"reconcileNeedsAttention,omitempty"` // not imported, or the stuck one is better
+	ReconcileLoops          int `json:"reconcileLoops,omitempty"`          // stuck items grabbed 2+ times without importing
 	ReconcileRecategorised  int `json:"reconcileRecategorised,omitempty"`  // apply-only: qBit category changed
 	ReconcileFailed         int `json:"reconcileFailed,omitempty"`         // apply-only: category change errored
 
@@ -520,6 +521,13 @@ type scanReconcileItem struct {
 	// lost the race: e.g. stuck grabbed 01:04:42, the file-on-disk's
 	// release grabbed 01:05:40.
 	StuckGrabDate    string `json:"stuckGrabDate,omitempty"`
+	// QueueID is the Arr queue row, used by Blocklist.
+	QueueID int `json:"queueId,omitempty"`
+	// LoopGrabs counts the grabs of this release that never imported
+	// (engine.DetectGrabLoop); 2 or more is a loop. LoopSince is the
+	// oldest of those grabs (RFC 3339).
+	LoopGrabs        int    `json:"loopGrabs,omitempty"`
+	LoopSince        string `json:"loopSince,omitempty"`
 	ImportedGrabDate string `json:"importedGrabDate,omitempty"`
 	Error            string `json:"error,omitempty"` // apply-only: category-change error
 	// Apply only: the client and category the download was moved to.

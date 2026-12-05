@@ -1079,6 +1079,19 @@ func (c *Client) RemoveQueueItem(ctx context.Context, id int) error {
 	return unwrap(resp)
 }
 
+// BlocklistQueueItem removes one queue row and adds its release to the
+// Arr's blocklist (DELETE /api/v3/queue/{id}?blocklist=true), so the Arr
+// stops grabbing it and searches for another release. The download stays
+// in the download client (removeFromClient=false); nothing is deleted.
+func (c *Client) BlocklistQueueItem(ctx context.Context, id int) error {
+	path := fmt.Sprintf("/api/v3/queue/%d?removeFromClient=false&blocklist=true", id)
+	resp, err := c.do(ctx, "DELETE", path, nil)
+	if err != nil {
+		return err
+	}
+	return unwrap(resp)
+}
+
 // QueuePageSize is the single page ListQueue reads. A queue that
 // fills it may have more rows than were returned.
 const QueuePageSize = 1000

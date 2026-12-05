@@ -147,16 +147,7 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 			}
 			continue
 		}
-		// Stuck = the download finished but Arr hasn't imported it.
-		if !strings.EqualFold(q.Status, "completed") {
-			continue
-		}
-		if q.TrackedDownloadState != "importPending" && q.TrackedDownloadState != "importBlocked" {
-			continue
-		}
-		// Only torrents can be moved; a Usenet download in the same
-		// queue would otherwise fail as "not found".
-		if q.Protocol != "" && q.Protocol != "torrent" {
+		if !reconcileIsStuckRow(q) {
 			continue
 		}
 		// The webhook narrows the sweep to the imported movie/series.
@@ -169,6 +160,7 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 		resp.Totals.ReconcileStuck++
 
 		row := scanReconcileItem{
+			QueueID:      q.ID,
 			DownloadID:   strings.TrimSpace(q.DownloadID),
 			Title:        q.Title,
 			AppType:      appType,
@@ -238,6 +230,7 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 				}
 			}
 			row.StuckGrabDate, row.ImportedGrabDate = reconcileGrabDates(movieHistory[q.MovieID], row.DownloadID, 0)
+			reconcileMarkLoop(&row, movieHistory[q.MovieID], 0)
 
 		case "sonarr":
 			row.SeriesID = q.SeriesID
@@ -270,6 +263,7 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 				seriesHistory[q.SeriesID] = h
 			}
 			row.StuckGrabDate, row.ImportedGrabDate = reconcileGrabDates(seriesHistory[q.SeriesID], row.DownloadID, q.EpisodeID)
+			reconcileMarkLoop(&row, seriesHistory[q.SeriesID], q.EpisodeID)
 		}
 
 		// Import evaluation (best-effort): the per-file CF score the queued
@@ -317,6 +311,9 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 		effectiveScore := row.StuckScore
 		if row.ImportScoreKnown {
 			effectiveScore = row.ImportScore
+		}
+		if row.LoopGrabs >= engine.GrabLoopMinGrabs {
+			resp.Totals.ReconcileLoops++
 		}
 		verdict := engine.ClassifyStuckDownload(effectiveScore, targets)
 		row.Status = string(verdict)
@@ -485,11 +482,35 @@ func reconcileGrabDates(history []arr.HistoryRecord, stuckDownloadID string, epi
 	return stuck, imported
 }
 
-// reconcileIsImport reports whether an event type is an import event.
-func reconcileIsImport(t string) bool {
-	switch t {
-	case "downloadFolderImported", "movieFileImported", "episodeFileImported":
-		return true
+// reconcileIsStuckRow reports whether a queue row is a stuck download:
+// finished, not imported, and a torrent (only torrents can be moved; a
+// Usenet download in the same queue would fail as "not found").
+func reconcileIsStuckRow(q arr.QueueItem) bool {
+	if !strings.EqualFold(q.Status, "completed") {
+		return false
 	}
-	return false
+	if q.TrackedDownloadState != "importPending" && q.TrackedDownloadState != "importBlocked" {
+		return false
+	}
+	return q.Protocol == "" || q.Protocol == "torrent"
 }
+
+// reconcileMarkLoop fills the row's Loop Guard fields from the item's
+// history (episodeID > 0 keeps only that episode's events).
+func reconcileMarkLoop(row *scanReconcileItem, history []arr.HistoryRecord, episodeID int) {
+	events := make([]engine.LoopEvent, 0, len(history))
+	for _, h := range history {
+		if episodeID > 0 && h.EpisodeID != episodeID {
+			continue
+		}
+		events = append(events, engine.LoopEvent{Type: h.EventType, Date: h.Date, SourceTitle: h.SourceTitle, DownloadID: h.DownloadID})
+	}
+	loop := engine.DetectGrabLoop(events, row.DownloadID)
+	row.LoopGrabs = loop.Grabs
+	if !loop.FirstGrab.IsZero() {
+		row.LoopSince = loop.FirstGrab.UTC().Format(time.RFC3339)
+	}
+}
+
+// reconcileIsImport reports whether an event type is an import event.
+func reconcileIsImport(t string) bool { return engine.IsImportEvent(t) }
