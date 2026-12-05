@@ -808,6 +808,7 @@ function appQbitSeBacklog() {
         // previous decision shouldn't re-save. See frontend-restructure-plan.md.
         if (!overrideRule && this.ruleEditor && this.ruleEditor.fixedAction) {
           this._savePerActionState(this.ruleEditor.fixedAction, this.ruleEditor.appType || 'radarr', r);
+          this.pgSettingsRev++;
         }
         // QFA proper (no fixedAction) saves to its own localStorage
         // bucket per Arr-type. Independent of globals — per-action

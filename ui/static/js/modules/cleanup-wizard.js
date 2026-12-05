@@ -65,6 +65,7 @@ function appCleanupWizard() {
     // so the time-of-day pickers can render it back; non-standard cron
     // expressions land in 'custom' so the user can edit raw.
     openEditRuleModal(sj) {
+      if (this.pgWizardBlocked()) return;
       const copy = JSON.parse(JSON.stringify(sj));
       // Manual-only rules persist with cron="" — derive the UI flag
       // from that and substitute a sane default cron so the pickers

@@ -564,6 +564,7 @@ function appRuleEditorCore() {
 
     // ---- Open / close ----
     openCreateRuleWizard() {
+      if (this.pgWizardBlocked()) return;
       if (!this.instances || this.instances.length === 0) {
         this.showToast('Configure at least one instance first', 'error');
         return;
@@ -653,6 +654,7 @@ function appRuleEditorCore() {
     // as Create) so the user lands on Review with sensible defaults
     // and can fire-fast by clicking through Next-Next-Next-RunNow.
     openQuickFixWizard() {
+      if (this.pgWizardBlocked()) return;
       if (!this.instances || this.instances.length === 0) {
         this.showToast('Configure at least one instance first', 'error');
         return;

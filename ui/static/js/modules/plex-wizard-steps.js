@@ -145,6 +145,7 @@ function appPlexWizardSteps() {
     // a webhook-rule skeleton + sets ruleEditor.kind = 'webhook' so the
     // Basics step + visibleSteps + save flow branch correctly.
     openWebhookRuleEditor(instanceId) {
+      if (this.pgWizardBlocked()) return;
       if (!instanceId) {
         this.showToast('Pick an instance first', 'error');
         return;
@@ -258,6 +259,7 @@ function appPlexWizardSteps() {
     // (cross-type "edit" is effectively a different rule; user must
     // delete + recreate). Same constraint openEditRuleModal applies.
     openEditWebhookRuleModal(rule) {
+      if (this.pgWizardBlocked()) return;
       if (!rule || !rule.id) {
         this.showToast('Cannot edit: rule has no id', 'error');
         return;

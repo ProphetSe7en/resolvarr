@@ -30,7 +30,7 @@
 
 /* Label + control rows inside a card. */
 .pg-fields { display: grid; grid-template-columns: 170px 1fr; gap: 12px 16px; align-items: center; font-size: 13px; }
-.pg-fields > label { color: var(--text-secondary); }
+.pg-fields label { color: var(--text-secondary); }
 .pg-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--text-secondary); }
 .pg-field input[type=number] { width: 72px; }
 .pg-checks { display: flex; gap: 18px; flex-wrap: wrap; }
@@ -49,3 +49,6 @@
 /* The page's one primary action sits at the end of its card, where
    reading and choosing ends. */
 .pg-card-foot { display: flex; align-items: center; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--bg-muted); }
+
+/* Read-only value in a settings summary. */
+.pg-value { color: var(--text-body); }

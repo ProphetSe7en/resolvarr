@@ -148,6 +148,7 @@ function appQfaWizards() {
     // Cleanup is handled by a separate small wizard (cleanup isn't
     // a combinedModes phase today).
     openSpecificActionWizard(action) {
+      if (this.pgWizardBlocked()) return;
       if (!this.instances || this.instances.length === 0) {
         this.showToast('Configure at least one instance first', 'error');
         return;

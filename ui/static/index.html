@@ -3040,6 +3040,24 @@
             </div>
           </div>
           <div class="pg-meta">
+            <template x-if="pgRunPool().length">
+              <span class="pg-instance">
+                <img :src="iconUrl(scanAppType, ((pgRunPool().find(i => i.id === pgTargetFor('audiotags'))) || pgRunPool()[0] || {}).iconVariant || 'standard')" alt="">
+                <span x-text="(scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ':'"></span>
+                <template x-if="pgRunPool().length === 1">
+                  <strong x-text="pgRunPool()[0].name"></strong>
+                </template>
+                <template x-if="pgRunPool().length > 1">
+                  <select class="input" @change="pgSetTarget('audiotags', $event.target.value)"
+                          :disabled="pgRunBusy()" :title="pgRunBusy() ? 'Wait until the current run finishes' : ''">
+                    <template x-for="inst in pgRunPool()" :key="inst.id">
+                      <option :value="inst.id" :selected="pgTargetFor('audiotags') === inst.id" x-text="inst.name"></option>
+                    </template>
+                    <option value="__both__" :selected="pgTargetFor('audiotags') === '__both__'">Both instances</option>
+                  </select>
+                </template>
+              </span>
+            </template>
             <button class="help-toggle" :class="helpOpen.audio && 'is-open'" @click="helpOpen.audio = !helpOpen.audio">
               <span class="help-icon">i</span>
               <span x-text="helpOpen.audio ? 'Hide help' : 'How it works'"></span>
@@ -3071,7 +3089,7 @@
             </div>
             <div class="help-section">
               <h4>"Remove orphaned audio tags" — what that toggle does</h4>
-              <p>When you run the scan, the wizard has a <strong>Remove orphaned audio tags on Apply</strong> toggle:</p>
+              <p><strong>Edit settings</strong> has a <strong>Remove orphaned audio tags on Apply</strong> toggle:</p>
               <ul>
                 <li><strong>Off</strong> (default): if you uncheck a value like <code>truehd</code>, new tags stop being added but existing <code>truehd</code> tags on your movies stay where they are.</li>
                 <li><strong>On</strong>: same uncheck, but the scan also removes <code>truehd</code> from movies that already have it. Use this when you want the checkbox list to be the truth — anything not ticked gets cleaned up.</li>
@@ -3089,21 +3107,44 @@
           </div>
 
           <div class="pg-card">
-            <ul class="pg-list">
-              <li>The first step asks which <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> to use. Then you pick the codecs, channels and tag prefix you want.</li>
-              <li>It runs as a preview unless you choose Apply in that step. A preview changes nothing.</li>
-              <li>Leave the tag prefix empty for plain tags like <code>truehd</code>, or set one like <code>audio-</code> to get <code>audio-truehd</code>.</li>
-              <li>Your choices are remembered after each run.</li>
-            </ul>
+            <template x-if="pgAudioSummary()">
+              <div class="pg-fields">
+                <template x-for="row in pgAudioSummary()" :key="row[0]">
+                  <div style="display:contents">
+                    <label x-text="row[0]"></label>
+                    <div class="pg-field pg-value" x-text="row[1]"></div>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <template x-if="!pgAudioSummary()">
+              <div class="pg-note" style="margin-top:0">Audio tagging is off. Click <strong>Edit settings</strong> to turn it on and pick what to tag.</div>
+            </template>
             <div class="pg-card-foot">
               <button class="btn btn-primary btn-sm"
-                    :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || scanLoading"
-                    :title="(instances || []).filter(i => i.type === scanAppType).length === 0 ? 'Add an instance first' : 'Open the Tag Audio wizard — pick instance, preview/apply, tweak buckets per-run'"
-                    @click="openAudioWizard()">
-              <span x-show="!scanLoading">Tag audio</span>
-              <span x-show="scanLoading">Running…</span>
-            </button>
+                      :disabled="!pgRunPool().length || pgRunBusy() || !pgAudioSummary()"
+                      :title="!pgRunPool().length ? 'Add an instance first' : (!pgAudioSummary() ? 'Turn on audio tagging under Edit settings first' : 'See what would change. Nothing is written.')"
+                      @click="pgRun('audiotags', 'preview')">
+                <span x-show="!pgRunBusy()">Preview</span>
+                <span x-show="pgRunBusy()">Running…</span>
+              </button>
+              <button class="btn btn-sm"
+                      :disabled="!pgRunPool().length || pgRunBusy() || !pgAudioSummary()"
+                      :title="!pgRunPool().length ? 'Add an instance first' : (!pgAudioSummary() ? 'Turn on audio tagging under Edit settings first' : 'Write the tags now')"
+                      @click="pgRun('audiotags', 'apply')">Tag audio</button>
+              <button class="btn btn-ghost btn-sm"
+                      :disabled="!pgRunPool().length || pgRunBusy()"
+                      @click="pgEditSettings('audiotags')">Edit settings</button>
+              <template x-if="pgHasSavedSettings('audiotags')">
+                <button class="btn btn-ghost btn-sm" style="margin-left:auto" @click="pgResetSettings('audiotags')" :disabled="pgRunBusy()"
+                        title="Forget the choices made here and start from your defaults again">Reset to defaults</button>
+              </template>
             </div>
+            <ul class="pg-list pg-note" style="margin-top:12px">
+              <li><strong>Preview</strong> shows what would change and writes nothing. You can apply the result from there.</li>
+              <li><strong>Tag audio</strong> writes the tags straight away.</li>
+              <li>Your settings are remembered for next time.</li>
+            </ul>
           </div>
 
           <!-- ===== Audio tags result panel =====
@@ -8372,16 +8413,17 @@
       <div style="flex:0 0 auto;padding:18px 22px 0">
         <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:8px">
           <div class="modal-title" style="margin:0" x-text="
+            ruleEditor.settingsOnly ? (ruleEditor.fixedAction === 'audiotags' ? 'Audio settings' : 'Settings') :
             ruleEditor.fixedAction === 'audiotags' ? 'Tag Audio' :
             ruleEditor.fixedAction === 'videotags' ? 'Tag Video' :
             ruleEditor.fixedAction === 'dvdetail'  ? 'Tag DV Details' :
             ruleEditor.fixedAction === 'recover'   ? 'Run Recover' :
             (ruleEditor.isQuickFix ? 'Quick fix-all' : (ruleEditor.isCreate ? ('New ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule') : ('Edit ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule')))
           "></div>
-          <div style="font-size:12px;color:var(--text-secondary)" x-show="ruleEditor.isCreate">
+          <div style="font-size:12px;color:var(--text-secondary)" x-show="ruleEditor.isCreate && !ruleEditor.settingsOnly">
             Step <span x-text="ruleEditor.step + 1"></span> of <span x-text="ruleEditorVisibleSteps().length"></span>
           </div>
-          <div x-show="ruleEditor.isQuickFix" style="font-size:11px;color:var(--accent-orange);background:var(--accent-orange-bg);padding:2px 8px;border-radius:8px;font-weight:500">one-shot — won't be saved</div>
+          <div x-show="ruleEditor.isQuickFix && !ruleEditor.settingsOnly" style="font-size:11px;color:var(--accent-orange);background:var(--accent-orange-bg);padding:2px 8px;border-radius:8px;font-weight:500">one-shot — won't be saved</div>
         </div>
 
         <!-- Edit-mode: tab strip (jump between sections freely). -->
@@ -8399,7 +8441,7 @@
         </template>
 
         <!-- Wizard-mode: slim progress strip. -->
-        <template x-if="ruleEditor.isCreate">
+        <template x-if="ruleEditor.isCreate && !ruleEditor.settingsOnly">
           <div style="display:flex;gap:4px;margin:8px 0 0;font-size:12px;color:var(--text-secondary);flex-wrap:wrap">
             <template x-for="(s, idx) in ruleEditorVisibleSteps()" :key="s">
               <div style="display:flex;align-items:center;gap:6px">
@@ -9267,7 +9309,10 @@
             </template>
           </div>
 
-          <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px">
+            Used each time you click Tag audio on the Audio page. Rules keep their own audio settings.
+          </div>
+          <div x-show="!ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
             Per-rule snapshot of the Audio tags config. Empty prefix = bare-value tags (<code>truehd</code>, <code>5-1</code>, <code>atmos</code>); set a prefix like <code>audio-</code> for namespacing.
           </div>
 
@@ -11230,17 +11275,22 @@
              buttons so the user sees the reason before clicking the
              greyed-out Next. Only renders during create-flow steps
              (not in tabbed-edit, where the validation is per-save). -->
-        <template x-if="ruleEditor.isCreate && !ruleEditorIsLastStep() && ruleEditorStepBlockedReason()">
+        <template x-if="ruleEditor.isCreate && (!ruleEditorIsLastStep() || ruleEditor.settingsOnly) && (ruleEditor.settingsOnly ? pgSettingsError() : ruleEditorStepBlockedReason())">
           <div style="display:flex;align-items:flex-start;gap:8px;color:var(--accent-orange);font-size:12px;margin-bottom:10px;line-height:1.5">
             <span style="font-size:14px">⚠</span>
-            <span x-text="ruleEditorStepBlockedReason()"></span>
+            <span x-text="ruleEditor.settingsOnly ? pgSettingsError() : ruleEditorStepBlockedReason()"></span>
           </div>
         </template>
 
         <div class="modal-actions" style="margin:0">
           <button class="btn" @click="closeRuleEditor()" :disabled="ruleEditor.busy">Cancel</button>
           <div style="flex:1"></div>
-          <template x-if="ruleEditor.isCreate">
+          <template x-if="ruleEditor.settingsOnly">
+            <button class="btn btn-primary" @click="pgSaveSettings()"
+                    :disabled="!!pgSettingsError()"
+                    :title="pgSettingsError() || ''">Save settings</button>
+          </template>
+          <template x-if="ruleEditor.isCreate && !ruleEditor.settingsOnly">
             <div style="display:flex;gap:8px">
               <button class="btn" @click="ruleEditorPrev()" :disabled="ruleEditor.step === 0">← Back</button>
               <template x-if="!ruleEditorIsLastStep()">
