@@ -1,0 +1,34 @@
+/* Shared wizard frame. Every stepped wizard uses the same parts:
+     .wz       the modal box (fixed height range, column layout)
+     .wz-head  title + numbered steps (current filled, done ticked)
+     .wz-body  the scrolling step content
+     .wz-intro one plain sentence at the top of a step, no box
+     .wz-foot  Cancel on the left, Back / Next / the run button right */
+
+.modal.wz { width: 680px; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column; padding: 0; }
+.wz-head { flex: 0 0 auto; padding: 18px 22px 14px; border-bottom: 1px solid var(--border-subtle); }
+.wz-title-row { display: flex; align-items: center; gap: 10px; }
+.wz-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+.wz-tag { font-size: 11px; color: var(--text-secondary); background: var(--bg-muted); padding: 2px 8px; border-radius: 8px; }
+.wz-steps { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--text-muted-secondary); }
+.wz-step { display: inline-flex; align-items: center; gap: 6px; }
+.wz-step .wz-n {
+  width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border-subtle);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 600;
+}
+.wz-step.is-current { color: var(--text-primary); font-weight: 600; }
+.wz-step.is-current .wz-n { background: var(--accent-green-strong); border-color: transparent; color: var(--text-on-accent); }
+.wz-step.is-done { color: var(--text-secondary); }
+.wz-step.is-done .wz-n { border-color: var(--accent-green); color: var(--accent-green); }
+.wz-body { flex: 1 1 auto; overflow-y: auto; padding: 18px 22px; }
+.wz-intro { font-size: 13px; color: var(--text-secondary); line-height: 1.55; margin: 0 0 14px; }
+.wz-foot { flex: 0 0 auto; padding: 12px 22px; border-top: 1px solid var(--border-subtle); background: var(--bg-page); display: flex; align-items: center; gap: 8px; }
+
+/* Rule editor in edit mode: plain tabs instead of buttons. */
+.wz-tabs { display: flex; gap: 2px; margin-top: 10px; border-bottom: 1px solid var(--border-subtle); }
+.wz-tab {
+  background: none; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  padding: 7px 12px; font: inherit; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+}
+.wz-tab:hover { color: var(--text-primary); }
+.wz-tab.is-active { color: var(--text-primary); font-weight: 600; border-bottom-color: var(--accent-green); }

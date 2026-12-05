@@ -4655,24 +4655,21 @@
        scanCleanupUnusedTags state. No new endpoint. -->
   <!-- ===== Profile by tag — wizard modal (mirror Tag quality releases) ===== -->
   <div class="modal-overlay" x-show="profileByTagWizard.open" x-cloak @keydown.escape.window="if (profileByTagWizard.open) closeProfileByTagWizard()">
-    <div class="modal" style="width:680px;max-width:95vw;max-height:90vh;display:flex;flex-direction:column;padding:0">
+    <div class="modal wz">
       <!-- Header -->
-      <div style="flex:0 0 auto;padding:18px 22px 0">
-        <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:8px">
-          <div class="modal-title" style="margin:0">Profile switcher</div>
-          <div style="font-size:12px;color:var(--text-secondary)">Step <span x-text="profileByTagWizard.step + 1"></span> of 3</div>
-        </div>
-        <div style="display:flex;gap:8px;font-size:11px;color:var(--text-muted-secondary);margin-top:4px">
-          <span :style="profileByTagWizard.step === 0 ? 'color:var(--accent-blue);font-weight:600' : ''">Instance</span>
-          <span>›</span>
-          <span :style="profileByTagWizard.step === 1 ? 'color:var(--accent-blue);font-weight:600' : ''">Rules</span>
-          <span>›</span>
-          <span :style="profileByTagWizard.step === 2 ? 'color:var(--accent-blue);font-weight:600' : ''">Review</span>
+      <div class="wz-head">
+        <div class="wz-title">Profile switcher</div>
+        <div class="wz-steps">
+          <template x-for="(s, idx) in ['Instance', 'Rules', 'Review']" :key="s">
+            <span class="wz-step" :class="{ 'is-current': idx === profileByTagWizard.step, 'is-done': idx < profileByTagWizard.step }">
+              <span class="wz-n" x-text="idx < profileByTagWizard.step ? '✓' : idx + 1"></span><span x-text="s"></span>
+            </span>
+          </template>
         </div>
       </div>
 
       <!-- Body -->
-      <div style="flex:1 1 auto;overflow-y:auto;padding:18px 22px">
+      <div class="wz-body">
         <template x-if="profileByTagWizard.pickersError">
           <div style="margin-bottom:12px;padding:10px 14px;border:1px solid var(--accent-red);border-radius:8px;background:var(--bg-card);font-size:13px;color:var(--text-body)" x-text="'Could not load tags / profiles: ' + profileByTagWizard.pickersError"></div>
         </template>
@@ -4777,12 +4774,12 @@
       </div>
 
       <!-- Footer -->
-      <div style="flex:0 0 auto;padding:14px 22px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;gap:8px">
+      <div class="wz-foot">
         <button class="btn" @click="closeProfileByTagWizard()" :disabled="profileByTagWizard.busy">Cancel</button>
         <div style="flex:1"></div>
-        <button class="btn" @click="pbtPrev()" :disabled="profileByTagWizard.step === 0 || profileByTagWizard.busy">← Back</button>
+        <button class="btn" @click="pbtPrev()" :disabled="profileByTagWizard.step === 0 || profileByTagWizard.busy">Back</button>
         <template x-if="profileByTagWizard.step < 2">
-          <button class="btn btn-primary" @click="pbtNext()" :disabled="!pbtStepValid(profileByTagWizard.step) || profileByTagWizard.busy">Next →</button>
+          <button class="btn btn-primary" @click="pbtNext()" :disabled="!pbtStepValid(profileByTagWizard.step) || profileByTagWizard.busy">Next</button>
         </template>
         <template x-if="profileByTagWizard.step === 2">
           <button class="btn btn-primary" @click="pbtRun(profileByTagWizard.runMode)" :disabled="profileByTagWizard.busy || !pbtRulesValid()">
@@ -4888,30 +4885,26 @@
   </div>
 
   <div class="modal-overlay" x-show="tagRgWizard.open" x-cloak @keydown.escape.window="if (tagRgWizard.open) closeTagRgWizard()">
-    <div class="modal" style="width:680px;max-width:95vw;max-height:90vh;display:flex;flex-direction:column;padding:0">
+    <div class="modal wz">
       <!-- Header — pinned. -->
-      <div style="flex:0 0 auto;padding:18px 22px 0">
-        <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:8px">
-          <div class="modal-title" style="margin:0">Tag quality releases</div>
-          <div style="font-size:12px;color:var(--text-secondary)">
-            Step <span x-text="tagRgWizard.step + 1"></span> of <span x-text="tagRgWizardVisibleSteps().length"></span>
-          </div>
-        </div>
-        <!-- Step indicator strip -->
-        <div style="display:flex;gap:4px;font-size:11px;color:var(--text-muted-secondary);margin-top:4px">
+      <div class="wz-head">
+        <div class="wz-title">Tag quality releases</div>
+        <div class="wz-steps">
           <template x-for="(s, idx) in tagRgWizardVisibleSteps()" :key="s">
-            <span :style="idx === tagRgWizard.step ? 'color:var(--accent-blue);font-weight:600' : ''" x-text="s"></span>
+            <span class="wz-step" :class="{ 'is-current': idx === tagRgWizard.step, 'is-done': idx < tagRgWizard.step }">
+              <span class="wz-n" x-text="idx < tagRgWizard.step ? '✓' : idx + 1"></span><span x-text="s"></span>
+            </span>
           </template>
         </div>
       </div>
 
       <!-- Body — scrollable. -->
-      <div style="flex:1 1 auto;overflow-y:auto;padding:18px 22px">
+      <div class="wz-body">
 
         <!-- ===== Step 1 — Choices ===== -->
         <template x-if="tagRgWizardVisibleSteps()[tagRgWizard.step] === 'Choices'">
           <div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+            <div class="wz-intro">
               Tag every movie whose release-group passes the filter. Pick where the list of release-groups comes from, plus optional sync + cleanup.
             </div>
 
@@ -5101,7 +5094,7 @@
         <!-- ===== Step 2 — Filter ===== -->
         <template x-if="tagRgWizardVisibleSteps()[tagRgWizard.step] === 'Filter'">
           <div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+            <div class="wz-intro">
               At least one filter must be enabled to continue. Filters gate which releases earn a tag — only releases passing Quality + Audio rules qualify. The toggles below are the live filter config; changes save on each click and stay set as your defaults for next run.
             </div>
 
@@ -5160,7 +5153,7 @@
         <!-- ===== Step 3 — Active groups (only when source === 'active') ===== -->
         <template x-if="tagRgWizardVisibleSteps()[tagRgWizard.step] === 'Active groups'">
           <div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+            <div class="wz-intro">
               Toggle <strong>Enabled</strong> per row to control which groups participate in this run. Disabled groups stay on the list for later — they just won't tag anything this round.
             </div>
 
@@ -5221,12 +5214,12 @@
       </div>
 
       <!-- Footer — pinned. -->
-      <div style="flex:0 0 auto;padding:14px 22px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;gap:8px">
+      <div class="wz-foot">
         <button class="btn" @click="closeTagRgWizard()" :disabled="tagRgWizard.busy">Cancel</button>
         <div style="flex:1"></div>
-        <button class="btn" @click="tagRgWizardPrev()" :disabled="tagRgWizard.step === 0 || tagRgWizard.busy">← Back</button>
+        <button class="btn" @click="tagRgWizardPrev()" :disabled="tagRgWizard.step === 0 || tagRgWizard.busy">Back</button>
         <template x-if="tagRgWizard.step < tagRgWizardVisibleSteps().length - 1">
-          <button class="btn btn-primary" @click="tagRgWizardNext()" :disabled="!tagRgWizardCanAdvance() || tagRgWizard.busy">Next →</button>
+          <button class="btn btn-primary" @click="tagRgWizardNext()" :disabled="!tagRgWizardCanAdvance() || tagRgWizard.busy">Next</button>
         </template>
         <template x-if="tagRgWizard.step === tagRgWizardVisibleSteps().length - 1">
           <button class="btn btn-primary" @click="runTagRgWizard()" :disabled="tagRgWizard.busy">
@@ -5246,27 +5239,24 @@
        calls runDiscover(). Result modal pops automatically when
        scanResults.discover lands. -->
   <div class="modal-overlay" x-show="discoverWizard.open" x-cloak @keydown.escape.window="if (discoverWizard.open) closeDiscoverWizard()">
-    <div class="modal" style="width:680px;max-width:95vw;max-height:90vh;display:flex;flex-direction:column;padding:0">
-      <div style="flex:0 0 auto;padding:18px 22px 0">
-        <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:8px">
-          <div class="modal-title" style="margin:0">Run Discover</div>
-          <div style="font-size:12px;color:var(--text-secondary)">
-            Step <span x-text="discoverWizard.step + 1"></span> of <span x-text="discoverWizardVisibleSteps().length"></span>
-          </div>
-        </div>
-        <div style="display:flex;gap:4px;font-size:11px;color:var(--text-muted-secondary);margin-top:4px">
+    <div class="modal wz">
+      <div class="wz-head">
+        <div class="wz-title">Run Discover</div>
+        <div class="wz-steps">
           <template x-for="(s, idx) in discoverWizardVisibleSteps()" :key="s">
-            <span :style="idx === discoverWizard.step ? 'color:var(--accent-blue);font-weight:600' : ''" x-text="s"></span>
+            <span class="wz-step" :class="{ 'is-current': idx === discoverWizard.step, 'is-done': idx < discoverWizard.step }">
+              <span class="wz-n" x-text="idx < discoverWizard.step ? '✓' : idx + 1"></span><span x-text="s"></span>
+            </span>
           </template>
         </div>
       </div>
 
-      <div style="flex:1 1 auto;overflow-y:auto;padding:18px 22px">
+      <div class="wz-body">
 
         <!-- ===== Step 1 — Choices ===== -->
         <template x-if="discoverWizardVisibleSteps()[discoverWizard.step] === 'Choices'">
           <div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+            <div class="wz-intro">
               Discover walks your library and surfaces release groups that pass your filter but aren't on the Active list yet. After the scan you'll see a list of candidates — tick the ones you want and click <strong>Add Selected</strong> to add them.
             </div>
 
@@ -5347,7 +5337,7 @@
         <!-- ===== Step 2 — Filter ===== -->
         <template x-if="discoverWizardVisibleSteps()[discoverWizard.step] === 'Filter'">
           <div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+            <div class="wz-intro">
               At least one filter must be enabled to continue. Discover uses these to decide which release groups qualify — running with no filter would surface every group in the library. The toggles below are the live filter config; changes save on each click and stay set as your defaults.
             </div>
 
@@ -5423,12 +5413,12 @@
 
       </div>
 
-      <div style="flex:0 0 auto;padding:14px 22px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;gap:8px">
+      <div class="wz-foot">
         <button class="btn" @click="closeDiscoverWizard()" :disabled="discoverWizard.busy">Cancel</button>
         <div style="flex:1"></div>
-        <button class="btn" @click="discoverWizardPrev()" :disabled="discoverWizard.step === 0 || discoverWizard.busy">← Back</button>
+        <button class="btn" @click="discoverWizardPrev()" :disabled="discoverWizard.step === 0 || discoverWizard.busy">Back</button>
         <template x-if="discoverWizard.step < discoverWizardVisibleSteps().length - 1">
-          <button class="btn btn-primary" @click="discoverWizardNext()" :disabled="!discoverWizardCanAdvance() || discoverWizard.busy">Next →</button>
+          <button class="btn btn-primary" @click="discoverWizardNext()" :disabled="!discoverWizardCanAdvance() || discoverWizard.busy">Next</button>
         </template>
         <template x-if="discoverWizard.step === discoverWizardVisibleSteps().length - 1">
           <button class="btn btn-primary" @click="runDiscoverWizard()" :disabled="discoverWizard.busy">
@@ -7949,22 +7939,19 @@
        'Enable logging' is wired; per-function checkboxes are
        placeholders for later releases. -->
   <div class="modal-overlay" x-show="webhookWizard.open" x-cloak @keydown.escape.window="if (webhookWizard.open) closeWebhookWizard()">
-    <div class="modal" style="width:680px;max-width:95vw;max-height:90vh;display:flex;flex-direction:column;padding:0">
-      <div style="flex:0 0 auto;padding:18px 22px 0">
-        <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:8px">
-          <div class="modal-title" style="margin:0">Configure webhook</div>
-          <div style="font-size:12px;color:var(--text-secondary)">
-            Step <span x-text="webhookWizard.step + 1"></span> of <span x-text="webhookWizardVisibleSteps().length"></span>
-          </div>
-        </div>
-        <div style="display:flex;gap:4px;font-size:11px;color:var(--text-muted-secondary);margin-top:4px">
+    <div class="modal wz">
+      <div class="wz-head">
+        <div class="wz-title">Configure webhook</div>
+        <div class="wz-steps">
           <template x-for="(s, idx) in webhookWizardVisibleSteps()" :key="s">
-            <span :style="idx === webhookWizard.step ? 'color:var(--accent-blue);font-weight:600' : ''" x-text="s"></span>
+            <span class="wz-step" :class="{ 'is-current': idx === webhookWizard.step, 'is-done': idx < webhookWizard.step }">
+              <span class="wz-n" x-text="idx < webhookWizard.step ? '✓' : idx + 1"></span><span x-text="s"></span>
+            </span>
           </template>
         </div>
       </div>
 
-      <div style="flex:1 1 auto;overflow-y:auto;padding:18px 22px">
+      <div class="wz-body">
 
         <!-- ===== Step 1 — Choices =====
              Configure webhook now scopes only to the per-instance URL +
@@ -7976,7 +7963,7 @@
              the wizard inherits it without a duplicate selector. -->
         <template x-if="webhookWizardVisibleSteps()[webhookWizard.step] === 'Choices'">
           <div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+            <div class="wz-intro">
               Pick the <span x-text="webhookWizard.appType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instance to configure. The next step shows the URL to paste into Sonarr/Radarr's Connect setup. After that, use <strong>+ Add rule</strong> on the instance card to pick which functions fire on each received event.
             </div>
 
@@ -8109,13 +8096,13 @@
 
       </div>
 
-      <div style="flex:0 0 auto;padding:14px 22px;border-top:1px solid var(--border-subtle);display:flex;align-items:center;gap:8px">
+      <div class="wz-foot">
         <button class="btn" @click="closeWebhookWizard()" :disabled="webhookWizard.busy" x-text="webhookWizardVisibleSteps()[webhookWizard.step] === 'Summary' ? 'Close' : 'Cancel'"></button>
         <div style="flex:1"></div>
-        <button class="btn" @click="webhookWizardPrev()" :disabled="webhookWizard.step === 0 || webhookWizard.busy" x-show="webhookWizardVisibleSteps()[webhookWizard.step] !== 'Choices'">← Back</button>
+        <button class="btn" @click="webhookWizardPrev()" :disabled="webhookWizard.step === 0 || webhookWizard.busy" x-show="webhookWizardVisibleSteps()[webhookWizard.step] !== 'Choices'">Back</button>
         <template x-if="webhookWizardVisibleSteps()[webhookWizard.step] === 'Choices'">
           <button class="btn btn-primary" @click="webhookWizardNext()" :disabled="!webhookWizardCanAdvance() || webhookWizard.busy">
-            <span x-show="!webhookWizard.busy">Next →</span>
+            <span x-show="!webhookWizard.busy">Next</span>
             <span x-show="webhookWizard.busy">Saving…</span>
           </button>
         </template>
@@ -8541,9 +8528,9 @@
     <div class="modal" style="width:760px;max-width:95vw;height:min(760px, 92vh);display:flex;flex-direction:column;padding:0">
 
       <!-- Header: title + step indicator + tab/step strip. Pinned, never scrolls. -->
-      <div style="flex:0 0 auto;padding:18px 22px 0">
-        <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:8px">
-          <div class="modal-title" style="margin:0" x-text="
+      <div class="wz-head" :style="{ paddingBottom: ruleEditor.isCreate ? '14px' : '0', borderBottom: ruleEditor.isCreate ? '' : '0' }">
+        <div class="wz-title-row">
+          <div class="wz-title" x-text="
             ruleEditor.settingsOnly ? pgSettingsTitle() :
             ruleEditor.fixedAction === 'audiotags' ? 'Tag Audio' :
             ruleEditor.fixedAction === 'videotags' ? 'Tag Video' :
@@ -8551,35 +8538,29 @@
             ruleEditor.fixedAction === 'recover'   ? 'Run Recover' :
             (ruleEditor.isQuickFix ? 'Quick fix-all' : (ruleEditor.isCreate ? ('New ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule') : ('Edit ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule')))
           "></div>
-          <div style="font-size:12px;color:var(--text-secondary)" x-show="ruleEditor.isCreate && !ruleEditor.settingsOnly">
-            Step <span x-text="ruleEditor.step + 1"></span> of <span x-text="ruleEditorVisibleSteps().length"></span>
-          </div>
-          <div x-show="ruleEditor.isQuickFix && !ruleEditor.settingsOnly" style="font-size:11px;color:var(--accent-orange);background:var(--accent-orange-bg);padding:2px 8px;border-radius:8px;font-weight:500">one-shot — won't be saved</div>
+          <div x-show="ruleEditor.isQuickFix && !ruleEditor.settingsOnly" class="wz-tag">One-off run, not saved</div>
         </div>
 
         <!-- Edit-mode: tab strip (jump between sections freely). -->
         <template x-if="!ruleEditor.isCreate">
-          <div style="display:flex;gap:4px;border-bottom:1px solid var(--border-subtle);margin:8px 0 0">
+          <div class="wz-tabs">
             <template x-for="t in ruleEditorVisibleTabs()" :key="t.id">
               <button type="button"
-                      class="btn btn-sm"
-                      :class="ruleEditor.activeTab === t.id ? 'btn-primary' : ''"
-                      style="border-radius:6px 6px 0 0;border-bottom-color:transparent"
+                      class="wz-tab"
+                      :class="ruleEditor.activeTab === t.id && 'is-active'"
                       @click="ruleEditorJumpToTab(t.id)"
                       x-text="t.label"></button>
             </template>
           </div>
         </template>
 
-        <!-- Wizard-mode: slim progress strip. -->
+        <!-- Wizard-mode: numbered steps. -->
         <template x-if="ruleEditor.isCreate && !ruleEditor.settingsOnly">
-          <div style="display:flex;gap:4px;margin:8px 0 0;font-size:12px;color:var(--text-secondary);flex-wrap:wrap">
+          <div class="wz-steps">
             <template x-for="(s, idx) in ruleEditorVisibleSteps()" :key="s">
-              <div style="display:flex;align-items:center;gap:6px">
-                <span :style="idx === ruleEditor.step ? 'color:var(--accent-blue);font-weight:600' : (idx < ruleEditor.step ? 'color:var(--accent-green)' : '')"
-                      x-text="(idx + 1) + '. ' + ruleEditorStepLabel(s)"></span>
-                <span x-show="idx < ruleEditorVisibleSteps().length - 1" style="opacity:0.4">→</span>
-              </div>
+              <span class="wz-step" :class="{ 'is-current': idx === ruleEditor.step, 'is-done': idx < ruleEditor.step }">
+                <span class="wz-n" x-text="idx < ruleEditor.step ? '✓' : idx + 1"></span><span x-text="ruleEditorStepLabel(s)"></span>
+              </span>
             </template>
           </div>
         </template>
@@ -8588,7 +8569,7 @@
       <!-- Scrollable content area. Fixed flex height absorbs all step
            variations so the footer never moves and the Next button
            stays under the cursor. -->
-      <div style="flex:1 1 auto;overflow-y:auto;padding:14px 22px">
+      <div class="wz-body">
 
       <!-- ===== Basics ===== -->
       <!-- ===== Basics step — webhook-rule mode =====
@@ -9283,7 +9264,7 @@
                list (sources: empty / "active" / "discover"). -->
           <template x-if="!ruleAffectsTag() || editingRule.options.tagSource !== 'filter-only'">
             <div>
-              <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+              <div class="wz-intro">
                 Pick which release-groups this rule operates on. The list is filtered to the rule's instance type. Per-group config (search string, tag label, display name) is managed globally under <strong>Library scan → Release Groups</strong> — this picker just selects which groups apply to <em>this rule</em>. Filtered / simple behaviour is set in the previous step.
               </div>
 
@@ -9356,7 +9337,7 @@
             <span style="font-size:12px;color:var(--text-secondary)" x-text="ruleEffectiveMode() === 'simple' ? '— every release-group match gets tagged, no quality/audio gating' : '— releases must pass the active checks below to get tagged'"></span>
           </div>
 
-          <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div class="wz-intro">
             <p style="margin:0">Turn either master switch on to enable filters (filtered mode); leave both off to tag every match (simple mode). The chip above updates live. Extra tags ignore filters either way — they tag straight from media-info.</p>
           </div>
 
@@ -9441,7 +9422,7 @@
           </div>
 
           <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px" x-text="pgSettingsNote()"></div>
-          <div x-show="!ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div x-show="!ruleEditor.settingsOnly" class="wz-intro">
             Per-rule snapshot of the Audio tags config. Empty prefix = bare-value tags (<code>truehd</code>, <code>5-1</code>, <code>atmos</code>); set a prefix like <code>audio-</code> for namespacing.
           </div>
 
@@ -9647,7 +9628,7 @@
           </div>
 
           <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px" x-text="pgSettingsNote()"></div>
-          <div x-show="!ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div x-show="!ruleEditor.settingsOnly" class="wz-intro">
             Per-rule snapshot of the Video tags config. Three buckets read from <code>mediaInfo</code>: resolution, codec + bit depth, HDR / Dolby Vision (base flag).
           </div>
 
@@ -9795,7 +9776,7 @@
           </div>
 
           <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px" x-text="pgSettingsNote()"></div>
-          <div x-show="!ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div x-show="!ruleEditor.settingsOnly" class="wz-intro">
             Per-rule snapshot of the DV detail config. Layers profile / layer / CM-version tags on top of the base <code>dv</code> tag emitted by Video tags → HDR.
           </div>
 
@@ -10123,7 +10104,7 @@
             </div>
           </div>
 
-          <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div class="wz-intro">
             Per-rule snapshot of the qBit Grab Rename criteria. Renames the torrent's display name in qBit only — the file on disk stays untouched.
           </div>
 
@@ -10338,7 +10319,7 @@
             </div>
           </div>
 
-          <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div class="wz-intro">
             Per-rule snapshot of the qBit tag rules. <strong>Sonarr only</strong> — Radarr Grab events don't carry the same metadata model. Three rules evaluated in order, first match wins, one tag per torrent.
           </div>
 
@@ -10526,7 +10507,7 @@
             </div>
           </div>
 
-          <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div class="wz-intro">
             Per-rule snapshot of the qBit category-fix config. Categories pull live from <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> on every fire so renames propagate automatically — the saved snapshot is the fallback when the Arr is unreachable.
           </div>
 
@@ -10668,7 +10649,7 @@
             </div>
           </div>
 
-          <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
+          <div class="wz-intro">
             After every import, look for downloads of the same <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span> that finished but never imported, and move the redundant ones out of the way. Never deletes.
           </div>
 
@@ -11398,7 +11379,7 @@
       </div><!-- /scrollable content area -->
 
       <!-- ===== Footer (error + actions) — pinned, never scrolls ===== -->
-      <div style="flex:0 0 auto;padding:12px 22px 18px;border-top:1px solid var(--border-subtle);background:var(--bg-page)">
+      <div class="wz-foot" style="display:block">
         <div x-show="ruleEditor.error" style="color:var(--accent-red);font-size:12px;margin-bottom:10px" x-text="ruleEditor.error"></div>
 
         <!-- Per-step "you can't continue because..." hint. Same yellow
@@ -11423,12 +11404,12 @@
           </template>
           <template x-if="ruleEditor.isCreate && !ruleEditor.settingsOnly">
             <div style="display:flex;gap:8px">
-              <button class="btn" @click="ruleEditorPrev()" :disabled="ruleEditor.step === 0">← Back</button>
+              <button class="btn" @click="ruleEditorPrev()" :disabled="ruleEditor.step === 0">Back</button>
               <template x-if="!ruleEditorIsLastStep()">
                 <button class="btn btn-primary"
                         @click="ruleEditorNext()"
                         :disabled="!!ruleEditorStepBlockedReason()"
-                        :title="ruleEditorStepBlockedReason() || ''">Next →</button>
+                        :title="ruleEditorStepBlockedReason() || ''">Next</button>
               </template>
               <template x-if="ruleEditorIsLastStep()">
                 <button class="btn btn-primary" @click="saveRuleEditor()" :disabled="ruleEditor.busy">
