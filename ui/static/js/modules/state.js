@@ -443,6 +443,9 @@ function appState() {
     reconcileWaitingSelected: {},  // { [queueId]: true } — parked releases to remove from the Arr queue
     reconcileWaitingResult: {},    // { [queueId]: {removed, error} } after Remove
     reconcileWaitingRemoving: false,
+    // Loop Guard: Blocklist confirm modal + per-queue-row results.
+    reconcileBlocklist: { open: false, queueIds: [], rows: [], move: 'cleanup', otherCategory: '', busy: false },
+    reconcileBlocklistResult: {},  // { [queueId]: {blocklisted, moved, movedTo, sameDownload, error} }
     _reconcileSeq: 0,              // newest reconcile request; older answers are dropped
     reconcileApplySelected: {},    // { [downloadId]: true } — which redundant rows to recategorise
     reconcileQbitInstanceId: '',   // which qBit client holds the downloads (set in the modal)

@@ -117,6 +117,7 @@ function appReconcile() {
         this.reconcileInstanceId = id;
         this.reconcileWaitingSelected = {};
         this.reconcileWaitingResult = {};
+        this.reconcileBlocklistResult = {};
         if (this.reconcileResults.reconcilePreCategory) this.reconcilePreCategory = this.reconcileResults.reconcilePreCategory;
         if (!this.reconcilePostCategory.trim() && this.reconcileResults.reconcilePostCategory) this.reconcilePostCategory = this.reconcileResults.reconcilePostCategory;
         // Default-select redundant downloads for the result panel's per-row Apply.
@@ -284,6 +285,111 @@ function appReconcile() {
         this.reconcileWaitingRemoving = false;
       }
     },
+    // ===== Loop Guard =====
+    // A stuck row is looping when the same release was grabbed 2+ times
+    // without importing (counted by the backend).
+    reconcileIsLoop(it) { return (it.loopGrabs || 0) >= 2; },
+    reconcileLoopText(it) {
+      let since = '';
+      if (it.loopSince) {
+        const d = new Date(it.loopSince);
+        const opts = { day: 'numeric', month: 'short' };
+        if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
+        since = ' since ' + d.toLocaleDateString(undefined, opts);
+      }
+      return 'Grabbed ' + it.loopGrabs + ' times' + since + ', never imported';
+    },
+    reconcileBlocklistDone(it) { return !!(this.reconcileBlocklistResult[it.queueId] || {}).blocklisted; },
+    // Looping rows not blocklisted yet (a pack has one row per episode;
+    // the backend blocklists the download once).
+    reconcileLoopRows() {
+      return (this.reconcileResults && this.reconcileResults.reconcile || [])
+        .filter(it => it.queueId && this.reconcileIsLoop(it) && !this.reconcileBlocklistDone(it) && it.status !== 'recategorised');
+    },
+    // Looping downloads, counted once per download.
+    reconcileLoopCount() {
+      return new Set(this.reconcileLoopRows().map(it => it.downloadId)).size;
+    },
+    openReconcileBlocklist(rows) {
+      rows = (rows || []).filter(it => it.queueId && !this.reconcileBlocklistDone(it));
+      if (rows.length === 0) return;
+      const hasTargets = this.reconcileTargetsPayload().length > 0;
+      this.reconcileBlocklist = {
+        open: true,
+        queueIds: rows.map(it => it.queueId),
+        // One line per download, not per episode.
+        rows: rows.filter((it, i) => rows.findIndex(x => x.downloadId === it.downloadId) === i),
+        move: hasTargets ? 'cleanup' : 'none',
+        otherCategory: '',
+        busy: false,
+      };
+    },
+    closeReconcileBlocklist() { if (!this.reconcileBlocklist.busy) this.reconcileBlocklist.open = false; },
+    // The targets the Blocklist request sends: the Stuck downloads
+    // targets, the same clients with another category, or none.
+    reconcileBlocklistTargets() {
+      const b = this.reconcileBlocklist;
+      const targets = this.reconcileTargetsPayload();
+      if (b.move === 'cleanup') return targets;
+      if (b.move === 'other') {
+        const cat = (b.otherCategory || '').trim();
+        return cat ? targets.map(t => ({ qbitInstanceId: t.qbitInstanceId, postCategory: cat })) : [];
+      }
+      return [];
+    },
+    reconcileBlocklistError() {
+      const b = this.reconcileBlocklist;
+      if (b.move !== 'none' && this.reconcileTargetsPayload().length === 0) return 'Pick a download client in Find stuck downloads first, or choose Don\'t move';
+      if (b.move === 'other' && !(b.otherCategory || '').trim()) return 'Enter the category to move to';
+      return '';
+    },
+    async confirmReconcileBlocklist() {
+      const b = this.reconcileBlocklist;
+      if (b.busy || this.reconcileBlocklistError() || !this.reconcileResults) return;
+      const instId = (this.reconcileResults.instance && this.reconcileResults.instance.id) || this.reconcileInstanceId;
+      b.busy = true;
+      try {
+        const r = await this.apiFetch('/api/instances/' + encodeURIComponent(instId) + '/queue/blocklist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ queueIds: b.queueIds, targets: this.reconcileBlocklistTargets() }),
+        });
+        if (!r.ok) {
+          const t = await r.text();
+          let msg = t; try { msg = JSON.parse(t).error || t; } catch {}
+          this.showToast('Blocklist failed: ' + (msg || ('HTTP ' + r.status)), 'error');
+          return;
+        }
+        const d = await r.json();
+        const rowsById = {};
+        for (const it of (this.reconcileResults.reconcile || [])) rowsById[it.queueId] = it;
+        const doneDl = new Set(), failedDl = new Set();
+        for (const res of (d.results || [])) {
+          this.reconcileBlocklistResult[res.queueId] = {
+            blocklisted: !!res.blocklisted, moved: !!res.moved, movedTo: res.movedTo || '',
+            sameDownload: !!res.sameDownload, error: res.error || '',
+          };
+          const it = rowsById[res.queueId];
+          if (!it) continue;
+          if (res.blocklisted) { doneDl.add(it.downloadId); this.reconcileApplySelected[it.downloadId] = false; }
+          else failedDl.add(it.downloadId);
+        }
+        // A pack is blocklisted once: mark its other episode rows too.
+        for (const it of (this.reconcileResults.reconcile || [])) {
+          if (doneDl.has(it.downloadId) && !this.reconcileBlocklistDone(it)) {
+            this.reconcileBlocklistResult[it.queueId] = { blocklisted: true, sameDownload: true };
+          }
+        }
+        const ok = doneDl.size, failed = [...failedDl].filter(x => !doneDl.has(x)).length;
+        this.showToast('Blocklisted ' + ok + ' download' + (ok === 1 ? '' : 's') + (failed ? ', ' + failed + ' not blocklisted' : ''), failed ? 'error' : 'success');
+        b.open = false;
+      } catch (e) {
+        this.showToast('Blocklist failed: ' + (e.message || e), 'error');
+      } finally {
+        b.busy = false;
+      }
+    },
+
     reconcileSelectedCount() {
       return Object.keys(this.reconcileApplySelected).filter(k => !!this.reconcileApplySelected[k]).length;
     },
@@ -327,6 +433,10 @@ function appReconcile() {
           return;
         }
         this.reconcileResults = data;
+        // Keep only "blocklisted" marks; old errors would show on the new rows.
+        for (const k of Object.keys(this.reconcileBlocklistResult)) {
+          if (!this.reconcileBlocklistResult[k].blocklisted) delete this.reconcileBlocklistResult[k];
+        }
         this.showToast('Recategorised ' + n + ' download' + (n === 1 ? '' : 's'), 'success');
         this.reconcileApplySelected = this.reconcileDefaultSelection(this.reconcileResults.reconcile);
       } catch (e) {

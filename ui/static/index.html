@@ -3944,6 +3944,9 @@
                 <template x-if="(reconcileResults.totals.reconcileRecategorised || 0) > 0">
                   <span style="color:var(--accent-green)"> · <span x-text="reconcileResults.totals.reconcileRecategorised"></span> recategorised</span>
                 </template>
+                <template x-if="reconcileLoopCount() > 0">
+                  <span style="color:var(--accent-red)"> · <span x-text="reconcileLoopCount()"></span> looping</span>
+                </template>
                 <template x-if="reconcileWaitingRows().length > 0">
                   <span> · <span x-text="reconcileWaitingRows().length"></span> waiting in queue</span>
                 </template>
@@ -3960,9 +3963,12 @@
                   <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
                     <template x-for="it in reconcileRedundantRows()" :key="it.downloadId + '-' + (it.episodeId || it.movieId || '')">
                       <div :style="'display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bg-muted)'">
-                        <input type="checkbox" :checked="!!reconcileApplySelected[it.downloadId]" @change="reconcileApplySelected[it.downloadId] = !reconcileApplySelected[it.downloadId]" :disabled="it.status === 'recategorised'" style="cursor:pointer;margin-top:3px">
+                        <input type="checkbox" :checked="!!reconcileApplySelected[it.downloadId]" @change="reconcileApplySelected[it.downloadId] = !reconcileApplySelected[it.downloadId]" :disabled="it.status === 'recategorised' || reconcileBlocklistDone(it)" style="cursor:pointer;margin-top:3px">
                         <div style="flex:1;min-width:0">
                           <div style="font-size:13px;color:var(--text-body);font-weight:500;word-break:break-word" x-text="it.title"></div>
+                          <template x-if="reconcileIsLoop(it)">
+                            <div style="font-size:12px;color:var(--accent-red);margin-top:2px" x-text="reconcileLoopText(it)"></div>
+                          </template>
                           <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;line-height:1.65">
                             <div>
                               <span style="color:var(--text-muted-secondary)">In queue:</span>
@@ -3978,6 +3984,15 @@
                             <template x-if="it.autoMoveHold && it.status === 'redundant'"><div style="color:var(--accent-orange);margin-top:1px">Not ticked automatically: <span x-text="it.autoMoveHold"></span>. Tick it yourself if you're sure.</div></template>
                           </div>
                         </div>
+                        <template x-if="reconcileBlocklistDone(it)">
+                          <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">✓ blocklisted<template x-if="(reconcileBlocklistResult[it.queueId] || {}).movedTo"><span style="display:block">moved to <code x-text="reconcileBlocklistResult[it.queueId].movedTo"></code></span></template></span>
+                        </template>
+                        <template x-if="(reconcileBlocklistResult[it.queueId] || {}).error">
+                          <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
+                        </template>
+                        <template x-if="reconcileIsLoop(it) && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
+                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
+                        </template>
                         <template x-if="it.status === 'recategorised'">
                           <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">
                             <span x-text="it.alreadyInCategory ? '✓ already in' : '✓ moved to'"></span><template x-if="it.qbitCategory"><span> <code x-text="it.qbitCategory"></code></span></template>
@@ -4007,9 +4022,12 @@
                   <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
                     <template x-for="it in reconcileNeedsAttentionRows()" :key="it.downloadId + '-' + (it.episodeId || it.movieId || '')">
                       <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bg-muted)">
-                        <input type="checkbox" :checked="!!reconcileApplySelected[it.downloadId]" @change="reconcileApplySelected[it.downloadId] = !reconcileApplySelected[it.downloadId]" :disabled="it.status === 'recategorised'" style="cursor:pointer;margin-top:3px">
+                        <input type="checkbox" :checked="!!reconcileApplySelected[it.downloadId]" @change="reconcileApplySelected[it.downloadId] = !reconcileApplySelected[it.downloadId]" :disabled="it.status === 'recategorised' || reconcileBlocklistDone(it)" style="cursor:pointer;margin-top:3px">
                         <div style="flex:1;min-width:0">
                           <div style="font-size:13px;color:var(--text-body);word-break:break-word" x-text="it.title"></div>
+                          <template x-if="reconcileIsLoop(it)">
+                            <div style="font-size:12px;color:var(--accent-red);margin-top:2px" x-text="reconcileLoopText(it)"></div>
+                          </template>
                           <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;line-height:1.65">
                             <div>
                               <span style="color:var(--text-muted-secondary)">In queue:</span>
@@ -4024,6 +4042,15 @@
                             <template x-if="!it.rejection && it.statusMessage && it.statusMessage !== it.title"><div style="color:var(--text-muted-secondary);margin-top:1px" x-text="it.statusMessage"></div></template>
                           </div>
                         </div>
+                        <template x-if="reconcileBlocklistDone(it)">
+                          <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">✓ blocklisted<template x-if="(reconcileBlocklistResult[it.queueId] || {}).movedTo"><span style="display:block">moved to <code x-text="reconcileBlocklistResult[it.queueId].movedTo"></code></span></template></span>
+                        </template>
+                        <template x-if="(reconcileBlocklistResult[it.queueId] || {}).error">
+                          <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
+                        </template>
+                        <template x-if="reconcileIsLoop(it) && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
+                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
+                        </template>
                         <template x-if="it.status === 'recategorised'">
                           <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">
                             <span x-text="it.alreadyInCategory ? '✓ already in' : '✓ moved to'"></span><template x-if="it.qbitCategory"><span> <code x-text="it.qbitCategory"></code></span></template>
@@ -4055,6 +4082,11 @@
                       </span>
                       <span x-show="reconcileApplying">Applying…</span>
                     </button>
+                    <template x-if="reconcileLoopCount() > 0">
+                      <button class="btn" @click="openReconcileBlocklist(reconcileLoopRows())" :disabled="reconcileApplying" title="Stop Radarr/Sonarr grabbing the looping releases again">
+                        Blocklist all looping (<span x-text="reconcileLoopCount()"></span>)
+                      </button>
+                    </template>
                   </div>
                   <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:6px">
                     <template x-if="reconcilePreCategory"><span>Stuck downloads sit in category <code x-text="reconcilePreCategory"></code>. </span></template>
@@ -5434,6 +5466,53 @@
        Single-step pick-instance-and-run modal. Cleanup runs in
        preview style (lists tags with 0 usage); the result modal
        handles the per-tag delete / Delete-all step. -->
+  <!-- Loop Guard: Blocklist confirm. Lists the downloads, asks where to
+       move them in qBittorrent (Stuck downloads category, another one, or
+       not at all) and blocklists them in Radarr/Sonarr. -->
+  <div class="modal-overlay" x-show="reconcileBlocklist.open" x-cloak @keydown.escape.window="if (reconcileBlocklist.open) closeReconcileBlocklist()">
+    <div class="modal" style="width:560px;max-width:95vw;max-height:90vh;overflow-y:auto">
+      <div class="modal-title" x-text="'Blocklist ' + reconcileBlocklist.rows.length + ' download' + (reconcileBlocklist.rows.length === 1 ? '' : 's') + '?'"></div>
+      <p class="wz-intro">
+        <span x-text="(reconcileResults && reconcileResults.instance && reconcileResults.instance.type) === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>
+        stops grabbing these releases. If its Redownload Failed setting is on, it searches for another release. Nothing is deleted. If a release is only stuck on its name (for example the wrong year), renaming it can fix it instead.
+      </p>
+      <div style="border:1px solid var(--border-subtle);border-radius:8px;max-height:200px;overflow-y:auto;margin-bottom:16px">
+        <template x-for="it in reconcileBlocklist.rows" :key="it.queueId">
+          <div style="padding:8px 12px;border-bottom:1px solid var(--bg-muted);font-size:12px">
+            <div style="color:var(--text-body);word-break:break-word" x-text="it.title"></div>
+            <template x-if="reconcileIsLoop(it)"><div style="color:var(--accent-red)" x-text="reconcileLoopText(it)"></div></template>
+          </div>
+        </template>
+      </div>
+      <div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:8px">Move in qBittorrent</div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-body)">
+        <label :style="{ opacity: reconcileTargetsPayload().length ? 1 : 0.5 }">
+          <input type="radio" value="cleanup" x-model="reconcileBlocklist.move" :disabled="!reconcileTargetsPayload().length">
+          To the Stuck downloads category
+          <template x-if="reconcileTargetsPayload().length === 1"><code x-text="reconcileTargetsPayload()[0].postCategory"></code></template>
+        </label>
+        <label :style="{ opacity: reconcileTargetsPayload().length ? 1 : 0.5 }" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span><input type="radio" value="other" x-model="reconcileBlocklist.move" :disabled="!reconcileTargetsPayload().length"> To another category</span>
+          <input class="input" type="text" x-model="reconcileBlocklist.otherCategory" placeholder="category name" autocomplete="off" style="width:180px" :disabled="!reconcileTargetsPayload().length" @focus="reconcileBlocklist.move = 'other'">
+        </label>
+        <label><input type="radio" value="none" x-model="reconcileBlocklist.move"> Don't move, leave it where it is</label>
+      </div>
+      <template x-if="!reconcileTargetsPayload().length">
+        <div class="pg-hint" style="margin-top:8px">To move them, pick a download client in <strong>Find stuck downloads</strong> first.</div>
+      </template>
+      <template x-if="reconcileBlocklistError()">
+        <div style="color:var(--accent-orange);font-size:12px;margin-top:10px" x-text="reconcileBlocklistError()"></div>
+      </template>
+      <div class="modal-actions">
+        <button class="btn" @click="closeReconcileBlocklist()" :disabled="reconcileBlocklist.busy">Cancel</button>
+        <div style="flex:1"></div>
+        <button class="btn btn-primary" @click="confirmReconcileBlocklist()" :disabled="reconcileBlocklist.busy || !!reconcileBlocklistError()">
+          <span x-show="!reconcileBlocklist.busy">Blocklist</span><span x-show="reconcileBlocklist.busy">Blocklisting…</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ RECONCILE STUCK DOWNLOADS — config modal ============ -->
   <div class="modal-overlay" x-show="reconcileWizard.open" x-cloak @keydown.escape.window="if (reconcileWizard.open) closeReconcileWizard()">
     <div class="modal" style="width:520px">
