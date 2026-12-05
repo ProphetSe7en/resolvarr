@@ -37,7 +37,11 @@ FROM alpine:3.24 AS dv-tools
 
 ARG DOVI_VERSION=2.1.2
 
+# apk upgrade first: the base tag can lag behind published Alpine fixes
+# (openssl among them), and ffmpeg's libraries are copied from here into
+# the runtime image.
 RUN set -o pipefail && \
+    apk upgrade --no-cache && \
     apk add --no-cache ffmpeg wget && \
     mkdir -p /staging/usr/bin /staging/usr/lib && \
     cp /usr/bin/ffmpeg /staging/usr/bin/ && \
@@ -73,7 +77,9 @@ FROM alpine:3.24
 #   ca-certificates - HTTPS to Radarr, Sonarr and webhooks
 #   su-exec         - drop to PUID/PGID in the entrypoint
 #   tzdata          - honours the TZ env var in log timestamps
-RUN apk add --no-cache tini ca-certificates su-exec tzdata && \
+#   apk upgrade picks up Alpine fixes published after the base tag
+RUN apk upgrade --no-cache && \
+    apk add --no-cache tini ca-certificates su-exec tzdata && \
     mkdir -p /config && \
     chown 99:100 /config
 
