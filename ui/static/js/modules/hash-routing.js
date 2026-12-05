@@ -125,7 +125,16 @@ function appHashRouting() {
         // One Radarr / Sonarr choice for every page: the link names the
         // type for its own page only. Before the config has loaded
         // (first paint) init() does this instead.
-        if ((this.instances || []).length) this.syncAppTypes();
+        if ((this.instances || []).length) {
+          this.syncAppTypes();
+          // Pick the instance the way a sidebar click does, so back /
+          // forward never lands on a page with nothing picked.
+          if (this.currentPage === 'scan' && !this.scanInstanceId) {
+            this.initScan();
+            if (this.scanSection === 'groups') this.loadGroups();
+          }
+          if (this.currentPage === 'webhooks') this.setWebhookSection(this.webhookSection);
+        }
         if (this.currentPage === 'settings' && this.section === 'instances' && (this.instances || []).length) this.loadConnectionsPage();
         if (this.currentPage === 'settings' && this.section === 'qbit') this.loadQbitInstances();
         if (this.currentPage === 'settings' && this.section === 'plex') { this.loadPlexInstances(); this.loadConnectionUsage(); }

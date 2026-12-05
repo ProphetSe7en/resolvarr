@@ -590,7 +590,7 @@
           </template>
 
           <template x-if="!agentsLoadError && !agentsLoading && agents.length === 0">
-            <div style="color:var(--text-muted);font-size:13px;padding:8px 0">No notification agents configured. Add Discord, Gotify, NTFY, Pushover, or Apprise to get scheduled-run alerts.</div>
+            <div style="color:var(--text-muted);font-size:13px;padding:8px 0">No notification services yet. Add Discord, Gotify, NTFY, Pushover or Apprise to get a message when a rule has run.</div>
           </template>
 
           <template x-for="agent in agents" :key="agent.id">
