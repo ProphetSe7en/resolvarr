@@ -1,4 +1,4 @@
-// resolvarr UI — shared page template helpers
+// resolvarr UI: shared page template helpers
 //
 // The instance line under a page title (.pg-meta): shows which Radarr or
 // Sonarr the page works on, as plain text when there is one and as a

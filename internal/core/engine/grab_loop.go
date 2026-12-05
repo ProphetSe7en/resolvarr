@@ -1,6 +1,6 @@
 package engine
 
-// grab_loop.go — Loop Guard detection for Stuck downloads. A download
+// grab_loop.go: Loop Guard detection for Stuck downloads. A download
 // "loops" when the Arr grabs the same release again and again but never
 // imports it (for example a torrent whose name carries the wrong year:
 // Radarr sees a higher score, grabs it, can't import it, grabs it again).

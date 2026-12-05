@@ -1,6 +1,6 @@
 package api
 
-// queue_blocklist.go — Loop Guard's Blocklist action on Stuck downloads.
+// queue_blocklist.go: Loop Guard's Blocklist action on Stuck downloads.
 // A stuck download the Arr keeps grabbing without importing is removed
 // from the queue and added to the Arr's blocklist, so the Arr stops
 // grabbing it. Optionally the torrent is first moved to a qBittorrent

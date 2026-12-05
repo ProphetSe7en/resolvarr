@@ -1,4 +1,4 @@
-// resolvarr UI — Connections pages
+// resolvarr UI: Connections pages
 //
 // Connections → Radarr & Sonarr shows one card per instance with
 // everything about it: whether it connects, its webhook (URL, secret,

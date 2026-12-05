@@ -1,6 +1,6 @@
 package api
 
-// reconcile_waiting_auto.go — automatic removal of releases the Arr
+// reconcile_waiting_auto.go: automatic removal of releases the Arr
 // parked in its queue, for schedules with Stuck downloads. A parked
 // release (status delay and similar) was never sent to a download
 // client, so removing it from the queue deletes nothing. A legitimate

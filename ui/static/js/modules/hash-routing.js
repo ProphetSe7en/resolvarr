@@ -8,7 +8,7 @@ function appHashRouting() {
     //   #scan/<appType>/<scanSection>[/<groupsSection>] — Tag Library
     //   #tags/<tagsAppType>                              — Tag inventory
     //   #lists                                           — Lists (M5 placeholder)
-    //   #webhooks/<webhookAppType>[/<webhookSection>]   — Webhooks
+    //   #webhooks/<webhookAppType>[/<webhookSection>]   Webhooks
     //   #settings/<section>                              — Settings sub-section
     //
     // setCurrentPage / setScanSection / setSettingsSection / setScanAppType

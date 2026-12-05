@@ -1,4 +1,4 @@
-/* sidebar.css — the left navigation, the bar above each page, and the
+/* sidebar.css: the left navigation, the bar above each page, and the
    Radarr / Sonarr colouring. Mirrors clonarr's sidebar. Colours come
    from tokens.css (--app-color / --app-glow follow data-app on <body>). */
 

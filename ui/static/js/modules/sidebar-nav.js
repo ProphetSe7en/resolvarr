@@ -1,4 +1,4 @@
-// resolvarr UI — sidebar navigation
+// resolvarr UI: sidebar navigation
 //
 // The left sidebar is the one place to move around the app. It does not
 // own any page state of its own: every item maps onto the state the pages

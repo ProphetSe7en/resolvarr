@@ -3343,7 +3343,7 @@
             </div>
             <div class="help-section">
               <h4>How it works</h4>
-              <p>Radarr's mediaInfo doesn't expose <strong>RPU</strong> detail (the embedded Dolby Vision metadata layer that carries profile / layer / CM-version) — so DV detail has to read each file directly with <code>ffmpeg</code> + <code>dovi_tool</code>. Both tools ship baked into the image, so DV detail works zero-config out of the box. Results are cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files. Dolby Vision tagging is off by default. Turn it on under <strong>Edit settings</strong> when you want these tags on top of the base <code>dv</code> tag from Video tags.</p>
+              <p>Radarr's mediaInfo doesn't expose <strong>RPU</strong> detail (the embedded Dolby Vision metadata layer that carries profile / layer / CM-version), so DV detail has to read each file directly with <code>ffmpeg</code> + <code>dovi_tool</code>. Both tools ship baked into the image, so DV detail works zero-config out of the box. Results are cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files. Dolby Vision tagging is off by default. Turn it on under <strong>Edit settings</strong> when you want these tags on top of the base <code>dv</code> tag from Video tags.</p>
             </div>
             <div class="help-section">
               <h4>File access — the one DV-specific gotcha</h4>
@@ -3558,7 +3558,7 @@
             </div>
             <div class="help-section">
               <h4>What about specials (season 0)?</h4>
-              <p>By default, specials (season 0) are skipped — they're typically ad-hoc content (OVAs, behind-the-scenes, holiday episodes) that the user doesn't curate via Sonarr search. Most libraries have sparse, irregular specials with weird or missing air-dates, and flagging them tends to clutter the result list with false positives. Tick <strong>Specials (season 0)</strong> if you do actively maintain a complete specials collection and want gaps flagged.</p>
+              <p>By default, specials (season 0) are skipped. They're typically ad-hoc content (OVAs, behind-the-scenes, holiday episodes) that the user doesn't curate via Sonarr search. Most libraries have sparse, irregular specials with weird or missing air-dates, and flagging them tends to clutter the result list with false positives. Tick <strong>Specials (season 0)</strong> if you do actively maintain a complete specials collection and want gaps flagged.</p>
             </div>
           </div>
 
@@ -9952,7 +9952,7 @@
             <span>Skip DV cache on every fire <span style="color:var(--accent-orange)">— forces fresh ffmpeg + dovi_tool extraction</span></span>
           </label>
 
-          <div x-show="!ruleEditor.settingsOnly" style="font-size:11px;color:var(--text-secondary);margin-top:6px">Requires <code>ffmpeg</code> + <code>dovi_tool</code> installed on Library scan → DV detail. Per-rule allow-lists — empty = "use all values"; explicit list = "only these". Skip cache forces re-extraction every fire; useful for occasional refresh after a <code>dovi_tool</code> upgrade, less so as a daily-cron default.</div>
+          <div x-show="!ruleEditor.settingsOnly" style="font-size:11px;color:var(--text-secondary);margin-top:6px">Requires <code>ffmpeg</code> + <code>dovi_tool</code> installed on Library scan → DV detail. Per-rule allow-lists: empty = "use all values"; explicit list = "only these". Skip cache forces re-extraction every fire; useful for occasional refresh after a <code>dovi_tool</code> upgrade, less so as a daily-cron default.</div>
         </div>
       </template>
 
