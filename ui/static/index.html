@@ -170,42 +170,72 @@
       <!-- Content -->
       <div class="settings-content">
 
-        <!-- Instances -->
+        <!-- Instances: Connections → Radarr & Sonarr. One card per
+             instance with everything about it (connection, webhook,
+             linked qBittorrent, what uses it). Helpers in
+             js/modules/connections.js. -->
         <div x-show="section === 'instances'">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px">
             <div>
-              <div class="settings-section-title">Instances</div>
-              <div class="settings-section-desc">Connect your Radarr and Sonarr instances.</div>
+              <div class="settings-section-title">Radarr &amp; Sonarr</div>
+              <div class="settings-section-desc">Your Radarr and Sonarr servers.</div>
             </div>
-            <button class="btn btn-sm btn-primary" @click="openInstanceModal()">+ Add Instance</button>
+            <button class="btn btn-sm btn-primary" style="white-space:nowrap" @click="openInstanceModal()">+ Add instance</button>
           </div>
 
-          <!-- Primary vs Secondary primer. Resolvarr has no stored "role"
-               concept — primary is whichever instance you point a scan
-               (or rule) at; secondary is the mirror target you pick
-               when sync is enabled. This explainer is the canonical
-               place for that nuance; the rule editor and Library scan
-               link back here implicitly via the same vocabulary. -->
-          <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px;margin-bottom:16px;font-size:13px;line-height:1.6;color:var(--text-body)">
-            <div style="font-weight:600;color:var(--text-primary);margin-bottom:6px">Primary vs Secondary — quick primer</div>
-            <p style="margin:0 0 8px"><strong style="color:var(--accent-blue)">Primary</strong> is whichever instance a scan or rule is pointed at — the one whose library gets walked, decisions evaluated, and tags written.</p>
-            <p style="margin:0 0 8px"><strong style="color:var(--accent-blue)">Secondary</strong> is the mirror target you pick when "sync" is enabled. For each movie tagged on the primary, the same tag is added/removed on the secondary by matching <strong>TmdbID</strong>. Movies present on the primary but missing on the secondary are simply skipped.</p>
-            <p style="margin:0;color:var(--text-secondary)">There's no stored "role" — both fields below just describe an instance. Whichever one a given scan/rule targets is its primary for that run; the other instance(s) of the same type are eligible secondaries.</p>
+          <button class="help-toggle" :class="helpOpen.instances && 'is-open'" @click="helpOpen.instances = !helpOpen.instances" style="margin-bottom:12px">
+            <span class="help-icon">i</span>
+            <span x-text="helpOpen.instances ? 'Hide help' : 'How it works'"></span>
+          </button>
+          <div class="help-panel" x-show="helpOpen.instances" x-cloak>
+            <div class="help-section">
+              <h4>The webhook</h4>
+              <p>Sonarr and Radarr tell resolvarr when something is grabbed or imported, so it can be tagged right away. Click <strong>Set up webhook</strong>, then copy the URL into Sonarr or Radarr under Settings → Connect.</p>
+            </div>
+            <div class="help-section">
+              <h4>URL, Secret and password</h4>
+              <ul>
+                <li><strong>URL</strong>: where Sonarr or Radarr sends its messages. Keep it private.</li>
+                <li><strong>Secret</strong>: a password that proves the message came from your Sonarr or Radarr.</li>
+                <li><strong>Require password</strong>: refuse messages without the right Secret. Turn it on once the Test in Sonarr or Radarr works.</li>
+              </ul>
+            </div>
+            <div class="help-section">
+              <h4>Primary and secondary</h4>
+              <p><strong>Primary</strong> is the instance a rule runs on. <strong>Secondary</strong> is an optional second instance that gets the same tags (Sync to secondary). Movies and series it doesn't have are skipped.</p>
+            </div>
+          </div>
+
+          <div class="gs-card" x-show="gettingStartedVisible()" x-cloak>
+            <div class="gs-head">
+              <div class="gs-title">Getting started</div>
+              <button class="gs-close" @click="dismissGettingStarted()" title="Hide this list">Hide</button>
+            </div>
+            <ol class="gs-steps">
+              <template x-for="(st, n) in gettingStartedSteps()" :key="st.key">
+                <li class="gs-step" :class="st.done && 'is-done'">
+                  <span class="gs-num" x-text="st.done ? '✓' : (n + 1)"></span>
+                  <div class="gs-body">
+                    <div class="gs-step-title" x-text="st.title"></div>
+                    <div class="gs-step-text" x-text="st.text"></div>
+                  </div>
+                  <button class="btn btn-sm" x-show="!st.done && (n === 0 || gettingStartedSteps()[0].done)" @click="gettingStartedGo(st)" x-text="st.action"></button>
+                </li>
+              </template>
+            </ol>
           </div>
 
           <template x-if="instances.length === 0">
-            <div style="color:var(--text-muted);font-size:13px;padding:8px 0">No instances configured. Add your first Radarr or Sonarr instance.</div>
+            <div class="conn-empty">No instances yet. Add your first Radarr or Sonarr instance to get started.</div>
           </template>
-          <template x-for="inst in [...instances].sort((a,b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name))" :key="inst.id">
-            <div class="inst-row">
-              <img class="inst-icon" :src="iconUrl(inst.type, inst.iconVariant || 'standard')" :alt="inst.type" style="background:transparent">
-              <div style="font-size:13px;font-weight:500;min-width:80px" x-text="inst.name"></div>
-              <!-- URL intentionally not shown at rest — the user picked
-                   the icon variant + name, and surfacing host:port on
-                   every page view is connection metadata noise. Edit
-                   modal still shows the URL when explicitly opened.
-                   Same principle as the qBit + webhook rows. -->
-              <div style="margin-left:auto;text-align:right;white-space:nowrap">
+
+          <div class="conn-list">
+          <template x-for="inst in instancesSorted()" :key="inst.id">
+            <div class="conn-card" :class="'conn-card-' + inst.type">
+              <div class="conn-card-head">
+                <img class="inst-icon" :src="iconUrl(inst.type, inst.iconVariant || 'standard')" :alt="inst.type" style="background:transparent">
+                <div class="conn-card-name" x-text="inst.name"></div>
+                <div style="margin-left:auto;text-align:right;white-space:nowrap">
                 <template x-if="instStatus[inst.id] === 'testing'">
                   <span class="status-testing"><span class="spinner"></span>Testing</span>
                 </template>
@@ -220,12 +250,125 @@
                 <template x-if="!instStatus[inst.id]">
                   <span style="font-size:12px;color:var(--text-muted)">Not tested</span>
                 </template>
+                </div>
+                <button class="btn btn-sm" @click="testInstance(inst)">Test</button>
+                <button class="btn btn-sm" @click="openInstanceModal(inst)">Edit</button>
+                <button class="btn btn-sm btn-quiet-danger" @click="deleteInstance(inst)" :title="'Remove ' + inst.name + ' from resolvarr'">Delete</button>
               </div>
-              <button class="btn btn-sm" style="margin-left:8px" @click="testInstance(inst)">Test</button>
-              <button class="btn btn-sm" style="margin-left:4px" @click="openInstanceModal(inst)">Edit</button>
-              <button class="btn btn-sm btn-danger" style="margin-left:4px" @click="deleteInstance(inst)">Delete</button>
+
+              <div class="conn-rows">
+                <div class="conn-row">
+                  <div class="conn-label">Webhook</div>
+                  <div class="conn-value">
+                    <span class="conn-status" :class="'conn-' + instWebhookState(inst)"><span class="conn-dot"></span><span x-text="instWebhookText(inst)"></span></span>
+                  </div>
+                  <div class="conn-actions">
+                    <template x-if="instWebhookState(inst) === 'none'">
+                      <button class="btn btn-sm" @click="openWebhookWizardFor(inst)">Set up webhook</button>
+                    </template>
+                    <template x-if="instWebhook(inst)">
+                      <span style="display:inline-flex;gap:6px">
+                        <button class="btn btn-sm" @click="copyWebhookUrl(inst.id)" title="Copy the URL to paste into Radarr or Sonarr → Settings → Connect">Copy URL</button>
+                        <button class="btn btn-sm" @click="toggleWebhookDetails(inst.id)" x-text="webhookDetailsExpanded[inst.id] ? 'Hide details' : 'Details'"></button>
+                      </span>
+                    </template>
+                  </div>
+                </div>
+
+                <template x-if="instWebhook(inst) && webhookDetailsExpanded[inst.id]">
+                  <div class="conn-details">
+                    <div class="conn-field">
+                      <label>URL</label>
+                      <div class="conn-field-row">
+                        <input class="input conn-mono" readonly :value="webhookConfigs[inst.id].url || ''">
+                        <button class="btn btn-sm" @click="copyWebhookUrl(inst.id)">Copy</button>
+                      </div>
+                    </div>
+                    <div class="conn-field">
+                      <label>Secret</label>
+                      <div class="conn-field-row">
+                        <template x-if="webhookConfigs[inst.id].secret">
+                          <input class="input conn-mono" readonly :value="webhookSecretDisplay(inst.id)">
+                        </template>
+                        <template x-if="!webhookConfigs[inst.id].secret">
+                          <input class="input conn-mono conn-muted" readonly value="No secret yet">
+                        </template>
+                        <template x-if="webhookConfigs[inst.id].secret">
+                          <span style="display:inline-flex;gap:6px">
+                            <button class="btn btn-sm" @click="toggleWebhookSecretReveal(inst.id)" x-text="webhookSecretRevealed[inst.id] ? 'Hide' : 'Show'"></button>
+                            <button class="btn btn-sm" @click="copyWebhookSecret(inst.id)">Copy</button>
+                          </span>
+                        </template>
+                        <button class="btn btn-sm" @click="rotateWebhookSecret(inst.id)"
+                                :title="webhookConfigs[inst.id].secret ? 'Make a new Secret. The URL stays the same; paste the new Secret into ' + (inst.type === 'sonarr' ? 'Sonarr' : 'Radarr') + '.' : 'Make a Secret. The URL stays the same.'"
+                                x-text="webhookConfigs[inst.id].secret ? 'New secret' : 'Create secret'"></button>
+                      </div>
+                    </div>
+
+                    <div class="conn-steps">
+                      <div class="conn-steps-title">In <span x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>: Settings → Connect → + → Webhook</div>
+                      <ol>
+                        <li>URL: paste the URL above. Method: <code>POST</code>.</li>
+                        <li>Username: <code>resolvarr</code>. Password: the Secret above.</li>
+                        <li>Turn on:
+                          <template x-if="webhookEventsForInstance(inst.id).length > 0">
+                            <span><template x-for="ev in webhookEventsForInstance(inst.id)" :key="ev"><span class="conn-event" x-text="ev"></span></template></span>
+                          </template>
+                          <template x-if="webhookEventsForInstance(inst.id).length === 0">
+                            <span class="conn-muted">nothing yet. Add a webhook rule first.</span>
+                          </template>
+                        </li>
+                        <li>Click <strong>Test</strong>, then <strong>Save</strong>.</li>
+                        <li>Tick <strong>Require password</strong> below.</li>
+                      </ol>
+                    </div>
+
+                    <label class="conn-check">
+                      <input type="checkbox" :checked="webhookConfigs[inst.id].requireSignature" @change="toggleWebhookRequireSignature(inst.id, $event.target.checked)">
+                      <span>Require password <span class="conn-muted">(recommended, stops fake events)</span></span>
+                    </label>
+                    <label class="conn-check">
+                      <input type="checkbox" :checked="webhookConfigs[inst.id].loggingEnabled" @change="toggleWebhookLogging(inst.id, $event.target.checked)">
+                      <span>Keep a log of events <span class="conn-muted">(shown under Webhooks → Recent activity)</span></span>
+                    </label>
+
+                    <div class="conn-details-foot">
+                      <button class="btn btn-sm" @click="confirmRegenerateWebhookToken(inst.id, inst.name)" title="Make a new URL and Secret. The old URL stops working at once, so paste the new URL and Secret into Radarr or Sonarr.">New URL</button>
+                      <button class="btn btn-sm btn-quiet-danger" @click="confirmDeleteWebhook(inst.id, inst.name)" title="Remove the webhook. The URL stops working at once. The event log is kept.">Remove webhook</button>
+                    </div>
+                  </div>
+                </template>
+
+                <div class="conn-row">
+                  <div class="conn-label">qBittorrent</div>
+                  <div class="conn-value">
+                    <template x-if="instLinkedQbit(inst)">
+                      <span :class="instLinkedQbit(inst).missing ? 'conn-warn' : ''" x-text="instLinkedQbit(inst).name"></span>
+                    </template>
+                    <template x-if="!instLinkedQbit(inst)">
+                      <span class="conn-muted">None</span>
+                    </template>
+                  </div>
+                  <div class="conn-actions">
+                    <button class="btn btn-sm btn-ghost" @click="openInstanceModal(inst)">Change</button>
+                  </div>
+                </div>
+
+                <div class="conn-row">
+                  <div class="conn-label">Used by</div>
+                  <div class="conn-value">
+                    <template x-if="instUsageParts(inst).length === 0">
+                      <span class="conn-muted">No rules yet</span>
+                    </template>
+                    <template x-for="(u, ui) in instUsageParts(inst)" :key="u.text">
+                      <span><span x-show="ui > 0" class="conn-muted"> · </span><a class="conn-link" href="#" @click.prevent="goToInstanceUsage(inst, u.go)" x-text="u.text"></a></span>
+                    </template>
+                  </div>
+                </div>
+              </div>
             </div>
           </template>
+          </div>
         </div>
 
         <!-- qBittorrent (M7 placeholder) — connection block + backlog-scan trigger.
@@ -244,15 +387,34 @@
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
             <div>
               <div class="settings-section-title">qBittorrent</div>
-              <div class="settings-section-desc">Configured qBittorrent instances. Webhook handlers + backlog scans pick from this list. Three URL forms supported: direct (<code>http://192.168.1.100:8080</code>), reverse-proxied (<code>https://qbit.example.com/qbit</code>), and qui client proxy (<code>http://qui:7476/proxy/&lt;hex&gt;</code>) — for qui, leave the username + password blank.</div>
+              <div class="settings-section-desc">Your qBittorrent clients. Needed for Stuck downloads and qBit Season / Episode tags.</div>
             </div>
-            <button class="btn btn-primary" @click="openQbitInstanceModal()">+ Add qBittorrent</button>
+            <button class="btn btn-sm btn-primary" style="white-space:nowrap" @click="openQbitInstanceModal()">+ Add qBittorrent</button>
+          </div>
+
+          <button class="help-toggle" :class="helpOpen.qbitConn && 'is-open'" @click="helpOpen.qbitConn = !helpOpen.qbitConn" style="margin-bottom:12px">
+            <span class="help-icon">i</span>
+            <span x-text="helpOpen.qbitConn ? 'Hide help' : 'How it works'"></span>
+          </button>
+          <div class="help-panel" x-show="helpOpen.qbitConn" x-cloak>
+            <div class="help-section">
+              <h4>The qBittorrent webhook (optional)</h4>
+              <p>Optional. Also catches torrents added outside Sonarr and Radarr, such as cross-seeds. Only used by qBit Season / Episode tags.</p>
+            </div>
+            <div class="help-section">
+              <h4>Linked to</h4>
+              <p>The Sonarr or Radarr that downloads with this qBittorrent. It is picked for you automatically. Change it with Edit on the Sonarr or Radarr.</p>
+            </div>
+            <div class="help-section">
+              <h4>Supported URL forms</h4>
+              <p>For example <code>http://192.168.1.100:8080</code>, a reverse proxy URL, or a qui proxy URL (<code>http://qui:7476/proxy/…</code>, leave username and password blank).</p>
+            </div>
           </div>
 
           <!-- Empty state -->
           <template x-if="(qbitInstances || []).length === 0">
             <div style="background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:8px;padding:24px;text-align:center;color:var(--text-muted-secondary);font-size:13px">
-              No qBittorrent instances configured yet. Click <strong>+ Add qBittorrent</strong> to add one.
+              No qBittorrent yet. You only need one for Stuck downloads and qBit Season / Episode tags.
             </div>
           </template>
 
@@ -264,11 +426,12 @@
                carries the masked URL for verification when needed.
                Status pill is auto-refreshed every 60s in the same
                poll cycle as Arr instances. -->
-          <div>
+          <div class="conn-list">
             <template x-for="qi in (qbitInstances || [])" :key="qi.id">
-              <div class="inst-row">
-                <div style="font-size:13px;font-weight:500;min-width:120px" x-text="qi.name"></div>
-                <div style="margin-left:auto;display:flex;align-items:center;gap:10px;white-space:nowrap">
+              <div class="conn-card">
+                <div class="conn-card-head">
+                  <div class="conn-card-name" x-text="qi.name"></div>
+                  <div style="margin-left:auto;text-align:right;white-space:nowrap">
                   <template x-if="qbitStatus[qi.id] === 'testing'">
                     <span class="status-testing"><span class="spinner"></span>Testing</span>
                   </template>
@@ -283,10 +446,39 @@
                   <template x-if="!qbitStatus[qi.id]">
                     <span style="font-size:12px;color:var(--text-muted)">Not tested</span>
                   </template>
-                  <div style="display:flex;gap:6px">
-                    <button class="btn btn-sm" @click="testQbitInstance(qi.id)" :disabled="qbitStatus[qi.id] === 'testing'">Test</button>
-                    <button class="btn btn-sm" @click="openQbitInstanceModal(qi)">Edit</button>
-                    <button class="btn btn-sm btn-danger" @click="confirmDeleteQbitInstance(qi)">Delete</button>
+                  </div>
+                  <button class="btn btn-sm" @click="testQbitInstance(qi.id)" :disabled="qbitStatus[qi.id] === 'testing'">Test</button>
+                  <button class="btn btn-sm" @click="openQbitInstanceModal(qi)">Edit</button>
+                  <button class="btn btn-sm btn-quiet-danger" @click="confirmDeleteQbitInstance(qi)">Delete</button>
+                </div>
+                <div class="conn-rows">
+                  <div class="conn-row">
+                    <div class="conn-label">Webhook</div>
+                    <div class="conn-value">
+                      <span class="conn-status" :class="qi.webhookConfiguredInQbit ? 'conn-receiving' : 'conn-none'" :title="qi.webhookConfiguredInQbit ? 'resolvarr last wrote its command into qBittorrent\'s Run external program setting. A later change made in qBittorrent itself won\'t show here; Edit webhook checks the current value.' : ''"><span class="conn-dot"></span>
+                        <span x-text="qi.webhookConfiguredInQbit ? 'Set up in qBittorrent' : 'Not set up (optional)'"></span></span>
+                    </div>
+                    <div class="conn-actions">
+                      <button class="btn btn-sm" @click="openQbitWebhookModal(qi)" x-text="qi.webhookConfiguredInQbit ? 'Edit webhook' : 'Set up webhook'"></button>
+                    </div>
+                  </div>
+                  <div class="conn-row">
+                    <div class="conn-label">Linked to</div>
+                    <div class="conn-value">
+                      <template x-if="qbitLinkedArrs(qi).length === 0">
+                        <span class="conn-muted">Not linked yet</span>
+                      </template>
+                      <template x-for="(a, ai) in qbitLinkedArrs(qi)" :key="a.id">
+                        <span class="conn-chip"><img :src="iconUrl(a.type, a.iconVariant || 'standard')" alt=""><span x-text="a.name"></span></span>
+                      </template>
+                    </div>
+                  </div>
+                  <div class="conn-row">
+                    <div class="conn-label">Events</div>
+                    <div class="conn-value"></div>
+                    <div class="conn-actions">
+                      <button class="btn btn-sm btn-ghost" @click="openQbitEvents(qi)">Show events</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -305,15 +497,15 @@
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
             <div>
               <div class="settings-section-title">Plex</div>
-              <div class="settings-section-desc">Plex Media Servers used by the label-sync feature. Each instance carries an X-Plex-Token; libraries are cached after the first <strong>Fetch libraries</strong> click so the rule editor's library picker has real data to show.</div>
+              <div class="settings-section-desc">Your Plex servers. Needed for Plex labels.</div>
             </div>
-            <button class="btn btn-primary" @click="openPlexInstanceModal()">+ Add Plex</button>
+            <button class="btn btn-sm btn-primary" style="white-space:nowrap" @click="openPlexInstanceModal()">+ Add Plex</button>
           </div>
 
           <!-- Empty state -->
           <template x-if="(plexInstances || []).length === 0">
             <div style="background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:8px;padding:24px;text-align:center;color:var(--text-muted-secondary);font-size:13px">
-              No Plex instances configured yet. Click <strong>+ Add Plex</strong> to add one.
+              No Plex server yet. You only need one for the Plex labels step.
             </div>
           </template>
 
@@ -321,19 +513,12 @@
                name + status pill + actions on one line. Library-count
                pill sits inline as a quick visual on whether the cache
                has been populated since the user added the instance. -->
-          <div>
+          <div class="conn-list">
             <template x-for="pi in (plexInstances || [])" :key="pi.id">
-              <div class="inst-row">
-                <div style="font-size:13px;font-weight:500;min-width:120px" x-text="pi.name"></div>
-                <template x-if="(pi.libraries || []).length > 0">
-                  <span style="font-size:11px;font-weight:500;background:var(--alpha-blue);color:var(--accent-sky);padding:2px 8px;border-radius:8px"
-                        :title="(pi.libraries || []).map(l => l.title + ' (' + l.type + ')').join(', ')"
-                        x-text="(pi.libraries || []).length + ' librar' + ((pi.libraries || []).length === 1 ? 'y' : 'ies')"></span>
-                </template>
-                <template x-if="(pi.libraries || []).length === 0">
-                  <span style="font-size:11px;color:var(--text-secondary)">No libraries fetched yet</span>
-                </template>
-                <div style="margin-left:auto;display:flex;align-items:center;gap:10px;white-space:nowrap">
+              <div class="conn-card">
+                <div class="conn-card-head">
+                  <div class="conn-card-name" x-text="pi.name"></div>
+                  <div style="margin-left:auto;text-align:right;white-space:nowrap">
                   <template x-if="plexStatus[pi.id] === 'testing'">
                     <span class="status-testing"><span class="spinner"></span>Testing</span>
                   </template>
@@ -348,14 +533,37 @@
                   <template x-if="!plexStatus[pi.id]">
                     <span style="font-size:12px;color:var(--text-muted)">Not tested</span>
                   </template>
-                  <div style="display:flex;gap:6px">
-                    <button class="btn btn-sm" @click="testPlexInstance(pi.id)" :disabled="plexStatus[pi.id] === 'testing'">Test</button>
-                    <button class="btn btn-sm" @click="fetchPlexLibraries(pi.id)" :disabled="plexLibrariesBusy[pi.id] === true">
-                      <span x-show="plexLibrariesBusy[pi.id] !== true">Fetch libraries</span>
-                      <span x-show="plexLibrariesBusy[pi.id] === true">Fetching…</span>
-                    </button>
-                    <button class="btn btn-sm" @click="openPlexInstanceModal(pi)">Edit</button>
-                    <button class="btn btn-sm btn-danger" @click="confirmDeletePlexInstance(pi)">Delete</button>
+                  </div>
+                  <button class="btn btn-sm" @click="testPlexInstance(pi.id)" :disabled="plexStatus[pi.id] === 'testing'">Test</button>
+                  <button class="btn btn-sm" @click="openPlexInstanceModal(pi)">Edit</button>
+                  <button class="btn btn-sm btn-quiet-danger" @click="confirmDeletePlexInstance(pi)">Delete</button>
+                </div>
+                <div class="conn-rows">
+                  <div class="conn-row">
+                    <div class="conn-label">Libraries</div>
+                    <div class="conn-value">
+                      <template x-if="(pi.libraries || []).length > 0">
+                        <span x-text="(pi.libraries || []).map(l => l.title).join(', ')"></span>
+                      </template>
+                      <template x-if="(pi.libraries || []).length === 0">
+                        <span class="conn-muted">Not loaded yet</span>
+                      </template>
+                    </div>
+                    <div class="conn-actions">
+                      <button class="btn btn-sm" @click="fetchPlexLibraries(pi.id)" :disabled="plexLibrariesBusy[pi.id] === true"
+                              x-text="plexLibrariesBusy[pi.id] === true ? 'Fetching…' : ((pi.libraries || []).length ? 'Refresh' : 'Fetch libraries')"></button>
+                    </div>
+                  </div>
+                  <div class="conn-row">
+                    <div class="conn-label">Used by</div>
+                    <div class="conn-value">
+                      <template x-if="plexUsageParts(pi).length === 0">
+                        <span class="conn-muted">No rules yet. Add a Plex labels step to a rule or webhook rule.</span>
+                      </template>
+                      <template x-for="(u, ui) in plexUsageParts(pi)" :key="u.text">
+                        <span><span x-show="ui > 0" class="conn-muted"> · </span><a class="conn-link" href="#" @click.prevent="_goWithType(u.type, u.go)" x-text="u.text"></a></span>
+                      </template>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -372,7 +580,7 @@
           <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
             <div>
               <div class="settings-section-title">Notifications</div>
-              <div class="settings-section-desc">Scheduled-run notifications via Discord, Gotify, NTFY, Pushover, or Apprise. Live UI scans don't notify — you have the page open.</div>
+              <div class="settings-section-desc">Get a message when a rule has run. Each service below picks which messages it gets.</div>
             </div>
             <button class="btn btn-sm btn-primary" @click="openAgentModal()" :disabled="agentsLoading">+ Add notification agent</button>
           </div>
@@ -3523,7 +3731,7 @@
               <div class="form-group">
                 <label class="label">qBittorrent instance</label>
                 <select class="input" x-model="qbitSeRunForm.qbitInstanceId" style="max-width:320px"
-                        x-init="$nextTick(() => { if (!qbitSeRunForm.qbitInstanceId) { const d = defaultQbitForArr(scanInstanceId); if (d) qbitSeRunForm.qbitInstanceId = d } })">
+                        x-effect="if (scanSection === 'qbit-se' && scanAppType === 'sonarr' && !qbitSeRunForm.qbitInstanceId) { const d = defaultQbitForArr(scanInstanceId); if (d) $nextTick(() => { qbitSeRunForm.qbitInstanceId = d; $el.value = d }) }">
                   <option value="">— pick an instance —</option>
                   <template x-for="q in qbitInstances" :key="q.id">
                     <option :value="q.id" x-text="q.name"></option>
@@ -6217,8 +6425,8 @@
 
         <!-- ===== Setup ===== -->
         <div x-show="webhookSection === 'setup'" x-cloak>
-          <div class="settings-section-title">Setup</div>
-          <div class="settings-section-desc">Per-instance webhook URL to paste into Sonarr/Radarr's Connect → Webhook entry. Each instance gets its own random URL token — that's the auth bit; treat the URL like a credential.</div>
+          <div class="settings-section-title">Webhook rules</div>
+          <div class="settings-section-desc">What resolvarr does when something is grabbed or imported. Set up the webhook first under <a class="conn-link" :href="navHref('settings', { settingsSection: 'instances' })" @click.prevent="_navGo({ kind: 'settings', to: 'instances' })">Connections</a>.</div>
 
           <!-- Help toggle — sits between section description and the
                action buttons / cards below, matching the standardised
@@ -6234,17 +6442,8 @@
           <div class="help-panel" x-show="helpOpen.webhooks" x-cloak>
             <div class="help-section">
               <h4>What does this page do?</h4>
-              <p>Sonarr and Radarr have a <strong>Connect</strong> feature that tells external services when something happens — a file imported, a torrent grabbed, a file deleted. resolvarr listens for those messages and runs actions on them: tag the imported file with audio/video info, recover a missing release group, mirror tags to a second instance, rename the qBit torrent for cleaner imports.</p>
-              <p>This page is where you set it up. Two steps: <strong>(1)</strong> Configure webhook on each Sonarr/Radarr instance — done once per instance, opens the line so messages can reach resolvarr. <strong>(2)</strong> Add a rule with the actions you want — usually ONE rule per Sonarr/Radarr with all the actions ticked you care about. More than one rule is only needed if you want different settings for different kinds of files on the same Sonarr/Radarr (see below).</p>
-              <p><strong>qBit webhook (separate, optional):</strong> if you also want resolvarr to react to torrents added to qBit that don't go through Sonarr/Radarr (cross-seed and manual adds), there's a separate <strong>qBit webhooks</strong> section further down on this page. Only matters if you have a rule with <strong>qBit S/E tag</strong> turned on — other rules ignore qBit-add events entirely.</p>
-            </div>
-            <div class="help-section">
-              <h4>Configure webhook vs Add rule</h4>
-              <ul>
-                <li><strong>Configure webhook</strong> — done once per Sonarr/Radarr. Gives you a unique URL to paste into that Sonarr/Radarr's Connect settings. It just opens the line so messages from Sonarr/Radarr can reach resolvarr — it doesn't decide what to do with them.</li>
-                <li><strong>+ Add rule</strong> — this is where you pick what should actually happen when a message arrives. <strong>Tick all the actions you want on the same rule</strong> — most setups need just one rule per Sonarr/Radarr with several actions ticked. Each rule does its own job when its trigger happens.</li>
-              </ul>
-              <p>First-time flow: Configure webhook → paste URL into Sonarr/Radarr → click Test there to check the message arrives → come back here and Add ONE rule with all the actions you want.</p>
+              <p>A rule decides what resolvarr does when Sonarr or Radarr grabs or imports something, for example tag the audio and video of a new movie.</p>
+              <p>Each Sonarr or Radarr needs its webhook set up first, under <strong>Connections</strong>. Then add one rule and tick everything you want.</p>
             </div>
             <div class="help-section">
               <h4>When would I want more than one rule on the same Sonarr/Radarr?</h4>
@@ -6259,28 +6458,6 @@
               <h4>What about Recent activity?</h4>
               <p>Switch to the <strong>Recent activity</strong> sub-tab on the left to see the last 100 events received per instance. Useful for verifying your Sonarr/Radarr setup is working — click <strong>Test</strong> in Connect there, then check Recent activity here for the event arriving within ~1 second. Each instance has its own logging toggle on the card; turn it off if you don't want the noise once everything's working.</p>
             </div>
-            <div class="help-section">
-              <h4>Secret + Require signature — what's the difference?</h4>
-              <p>Each webhook configuration gives you <strong>two</strong> pieces of information:</p>
-              <ul>
-                <li><strong>URL</strong> — where Sonarr/Radarr sends events. Goes in the Connect → Webhook URL field.</li>
-                <li><strong>Secret</strong> — a password that proves the event is from your Sonarr/Radarr (not a third party who somehow got hold of the URL). Goes in the Connect → Webhook <strong>Password</strong> field. For Username use any non-empty value, e.g. <code>resolvarr</code>.</li>
-              </ul>
-              <p><strong>Require signature</strong> is the switch that turns the Secret check on. With it off, resolvarr accepts any event that lands on the URL (logging unsigned events as a warning). With it on, events without the matching Secret are rejected — so even if your URL leaks (in a screenshot, a log, an old chat), an attacker can't fake events without also knowing the Secret.</p>
-              <p>Recommended setup: paste both URL and Secret into Sonarr/Radarr → click Test → verify it arrives → come back here and flip Require signature on.</p>
-            </div>
-          </div>
-
-          <!-- + Configure webhook lives below the help-toggle so the
-               header → desc → help → action ordering is consistent
-               with the rest of the UI. Button text + size mirrors the
-               qBit Webhook buttons further down so the Webhooks page
-               reads as one coherent surface. -->
-          <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
-            <button class="btn btn-sm btn-primary" @click="openWebhookWizard()" :disabled="(instances || []).length === 0"
-                    :title="(instances || []).length === 0 ? 'Add an Arr instance first' : 'Walks you through ' + (webhookAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' → instance → enable logging, then shows the URL + setup steps for the Arr side'">
-              <span x-text="'+ Configure ' + (webhookAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' webhook'"></span>
-            </button>
           </div>
 
           <!-- Empty states — first checks zero instances, then
@@ -6288,7 +6465,7 @@
                Tag Library uses. -->
           <template x-if="(instances || []).length === 0">
             <div style="background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:8px;padding:24px;text-align:center;color:var(--text-muted-secondary);font-size:13px">
-              Add a Sonarr or Radarr instance under <strong>Settings → Instances</strong> first, then come back here to configure its webhook.
+              Add a Radarr or Sonarr instance under <strong>Connections → Radarr &amp; Sonarr</strong> first.
             </div>
           </template>
           <template x-if="(instances || []).length > 0 && webhookInstancesForAppType().length === 0">
@@ -6307,14 +6484,9 @@
                 <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
                   <div style="font-size:14px;font-weight:600;color:var(--text-primary)" x-text="inst.name"></div>
                   <span class="app-badge" :class="inst.type === 'sonarr' ? 'app-sonarr' : 'app-radarr'" x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>
-                  <template x-if="webhookConfigs[inst.id] && webhookConfigs[inst.id].token">
-                    <span class="pill green" style="font-size:11px">configured</span>
-                  </template>
-                  <template x-if="!webhookConfigs[inst.id] || !webhookConfigs[inst.id].token">
-                    <span class="pill gray" style="font-size:11px">not configured</span>
-                  </template>
                   <div style="flex:1"></div>
-                  <span style="font-size:12px;color:var(--text-muted-secondary)" x-text="webhookLastReceivedLabel(inst.id)"></span>
+                  <span class="conn-status" :class="'conn-' + instWebhookState(inst)"><span class="conn-dot"></span><span x-text="instWebhookText(inst)"></span></span>
+                  <a class="conn-link" style="font-size:12px;margin-left:8px" :href="navHref('settings', { settingsSection: 'instances' })" @click.prevent="_navGo({ kind: 'settings', to: 'instances' })">Webhook setup</a>
                 </div>
 
                 <!-- Configured: actions strip + dynamic Connect-events
@@ -6322,114 +6494,14 @@
                      card just shows a "Configure webhook" prompt. -->
                 <template x-if="webhookConfigs[inst.id] && webhookConfigs[inst.id].token">
                   <div>
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;margin-bottom:8px">
-                      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-body)">
-                        <input type="checkbox" :checked="webhookConfigs[inst.id].loggingEnabled" @change="toggleWebhookLogging(inst.id, $event.target.checked)" style="accent-color:var(--accent-blue)">
-                        <span>Enable logging <span style="color:var(--text-secondary)">— append received events to Recent activity below</span></span>
-                      </label>
-                      <div style="flex:1"></div>
-                      <button class="btn btn-sm btn-primary" @click="openWebhookRuleEditor(inst.id)" style="font-size:12px;padding:4px 12px" title="Pick which functions fire on Connect events from this instance. Each rule saves Filters / Audio / Video / DV / Active groups snapshots so it fires consistently.">+ Add rule</button>
-                      <button class="btn btn-sm" @click="toggleWebhookDetails(inst.id)" :title="webhookDetailsExpanded[inst.id] ? 'Hide URL + Secret details' : 'Show URL + Secret — copy them into Sonarr/Radarr Connect settings'">
-                        <span x-show="!webhookDetailsExpanded[inst.id]">Show details</span>
-                        <span x-show="webhookDetailsExpanded[inst.id]">Hide details</span>
-                      </button>
-                      <button class="btn btn-sm" @click="copyWebhookUrl(inst.id)" title="Copy this instance's webhook URL to the clipboard for pasting into Sonarr/Radarr → Connect.">Copy URL</button>
-                      <button class="btn btn-sm" @click="confirmRegenerateWebhookToken(inst.id, inst.name)" title="Generate a new token + secret. The old URL stops working immediately — you'll need to paste the new URL AND new Secret into Sonarr/Radarr.">Regenerate URL</button>
-                      <button class="btn btn-sm btn-danger" @click="confirmDeleteWebhook(inst.id, inst.name)" title="Remove the webhook configuration. The current URL stops working immediately. Recent activity log is kept (clear it from the Activity tab if you also want to wipe events).">Delete</button>
-                    </div>
-
-                    <!-- Webhook details panel — collapsed by default.
-                         Opens when user clicks "Show details" above.
-                         Shows the URL + Secret with copy-to-clipboard
-                         and a reveal toggle for the secret. Lets the
-                         user fix the "Received without Authorization
-                         header" warning without regenerating. -->
-                    <template x-if="webhookDetailsExpanded[inst.id]">
-                      <div style="padding:14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:6px;margin-bottom:14px;display:flex;flex-direction:column;gap:14px">
-                        <div style="font-size:12px;color:var(--text-secondary);line-height:1.5">
-                          To verify webhook authenticity, paste these values into <strong x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></strong> → Settings → Connect → <em x-text="inst.name"></em>:
-                        </div>
-                        <div>
-                          <label class="label" style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">URL (paste into Connect "URL" field)</label>
-                          <div style="display:flex;gap:6px;align-items:stretch;margin-top:4px">
-                            <input class="input" readonly :value="webhookConfigs[inst.id].url || ''" style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:11px;flex:1">
-                            <button class="btn btn-sm" @click="copyWebhookUrl(inst.id)" style="white-space:nowrap">Copy</button>
-                          </div>
-                        </div>
-                        <div>
-                          <label class="label" style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">Secret (paste into Connect "Password" field)</label>
-                          <div style="display:flex;gap:6px;align-items:stretch;margin-top:4px">
-                            <template x-if="webhookConfigs[inst.id] && webhookConfigs[inst.id].secret">
-                              <input class="input" readonly :value="webhookSecretDisplay(inst.id)" style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:11px;flex:1">
-                            </template>
-                            <template x-if="!webhookConfigs[inst.id] || !webhookConfigs[inst.id].secret">
-                              <input class="input" readonly value="(not yet generated)" style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:11px;flex:1;color:var(--text-muted-secondary);font-style:italic">
-                            </template>
-                            <template x-if="webhookConfigs[inst.id] && webhookConfigs[inst.id].secret">
-                              <button class="btn btn-sm" @click="toggleWebhookSecretReveal(inst.id)" style="white-space:nowrap" x-text="webhookSecretRevealed[inst.id] ? 'Hide' : 'Reveal'"></button>
-                            </template>
-                            <template x-if="webhookConfigs[inst.id] && webhookConfigs[inst.id].secret">
-                              <button class="btn btn-sm" @click="copyWebhookSecret(inst.id)" style="white-space:nowrap">Copy</button>
-                            </template>
-                            <button class="btn btn-sm"
-                                    :class="webhookConfigs[inst.id] && webhookConfigs[inst.id].secret ? '' : 'btn-primary'"
-                                    @click="rotateWebhookSecret(inst.id)"
-                                    style="white-space:nowrap"
-                                    :title="webhookConfigs[inst.id] && webhookConfigs[inst.id].secret ? 'Generate a new Secret. URL stays the same; you must re-paste the new Secret into Sonarr/Radarr.' : 'Generate a Secret. URL stays the same; paste the Secret into Sonarr/Radarr → Connect → Password.'"
-                                    x-text="webhookConfigs[inst.id] && webhookConfigs[inst.id].secret ? 'Rotate' : 'Generate'"></button>
-                          </div>
-                          <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:6px;line-height:1.5">
-                            Setup steps in <span x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>:
-                            <ol style="margin:4px 0 0 18px;padding:0">
-                              <li>Settings → Connect → click the resolvarr webhook</li>
-                              <li>Paste URL above into the URL field</li>
-                              <li>Set Method to <code>POST</code></li>
-                              <li>Username: any non-empty value, e.g. <code>resolvarr</code> (only the password is checked)</li>
-                              <li>Password: paste Secret above</li>
-                              <li>Click Test — should land as a clean Test event in Recent activity (not "(unsigned)")</li>
-                              <li>Save in Sonarr/Radarr → come back here → turn on <strong>Require signature</strong> below</li>
-                            </ol>
-                          </div>
-                        </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;margin-bottom:10px">
+                      <div style="color:var(--text-secondary);flex:1;min-width:240px">
+                        <template x-if="webhookEventsForInstance(inst.id).length > 0">
+                          <span>Events to turn on in <span x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> → Connect:
+                            <span style="color:var(--text-body)" x-text="webhookEventsForInstance(inst.id).join(', ')"></span></span>
+                        </template>
                       </div>
-                    </template>
-                    <!-- Require signature toggle — strict mode for the
-                         shared-secret-as-Basic-auth-password validation.
-                         Users typically flip this on from the wizard's
-                         Summary step after pasting the Secret into
-                         Sonarr/Radarr, but the toggle stays available
-                         here for later edits. Phase 2 Slice B. -->
-                    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;margin-bottom:14px">
-                      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-body)">
-                        <input type="checkbox" :checked="webhookConfigs[inst.id].requireSignature" @change="toggleWebhookRequireSignature(inst.id, $event.target.checked)" style="accent-color:var(--accent-blue)">
-                        <span>Require signature <span style="color:var(--text-secondary)">— only accept events that include the Secret. Without this, anyone who knows the webhook URL could send fake events.</span></span>
-                      </label>
-                    </div>
-
-                    <!-- Connect events panel — derived from logging
-                         toggle + the active rules' functions. Always
-                         visible so the user knows exactly which event
-                         triggers to enable in Sonarr/Radarr → Connect.
-                         Updates live as rules / logging change. -->
-                    <div style="padding:10px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:6px;font-size:12px;margin-bottom:14px">
-                      <div style="font-weight:600;color:var(--text-body);margin-bottom:6px">
-                        Toggle these notification triggers in
-                        <span x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>
-                        → Connect → <em x-text="inst.name"></em>:
-                      </div>
-                      <template x-if="webhookEventsForInstance(inst.id).length === 0">
-                        <div style="color:var(--text-secondary);font-style:italic">No events needed yet. Add a rule above (or enable logging) and the events list updates automatically.</div>
-                      </template>
-                      <template x-if="webhookEventsForInstance(inst.id).length > 0">
-                        <div style="display:flex;flex-wrap:wrap;gap:6px">
-                          <template x-for="ev in webhookEventsForInstance(inst.id)" :key="ev">
-                            <span style="display:inline-block;padding:2px 8px;background:var(--alpha-blue-soft);color:var(--accent-sky);border-radius:8px;font-size:11px;font-family:'SF Mono','Cascadia Mono',Consolas,monospace" x-text="ev"></span>
-                          </template>
-                        </div>
-                      </template>
-                      <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:8px;line-height:1.5">
-                        Set <strong>Method = POST</strong> and paste the URL above. For Username use any non-empty value (e.g. <code>resolvarr</code>), and for Password paste the Secret (click <strong>Show details</strong> above to see it). Click <strong>Test</strong> in <span x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> after saving — the test event lands in Recent activity within ~1 second when delivery works.
-                      </div>
+                      <button class="btn btn-sm" @click="openWebhookRuleEditor(inst.id)" title="Pick what happens when this instance sends an event">+ Add rule</button>
                     </div>
 
                     <!-- Rules list -->
@@ -6439,7 +6511,7 @@
                         <span style="font-size:11px;color:var(--text-muted-secondary)" x-text="'(' + webhookRulesForInstance(inst.id).length + ')'"></span>
                       </div>
                       <template x-if="webhookRulesForInstance(inst.id).length === 0">
-                        <div style="font-size:12px;color:var(--text-secondary);font-style:italic;padding:8px 0">No rules yet. Click <strong>+ Add rule</strong> above to pick which functions fire on Connect events.</div>
+                        <div style="font-size:12px;color:var(--text-secondary);font-style:italic;padding:8px 0">No rules yet. Click <strong>+ Add rule</strong> to pick what happens when this instance sends an event.</div>
                       </template>
                       <template x-if="webhookRulesForInstance(inst.id).length > 0">
                         <div class="card-grid">
@@ -6558,54 +6630,14 @@
                      what to click first. -->
                 <template x-if="!webhookConfigs[inst.id] || !webhookConfigs[inst.id].token">
                   <div style="padding:14px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:8px;text-align:center;font-size:13px;color:var(--text-secondary)">
-                    No webhook URL configured yet. Click <strong>+ Configure webhook</strong> above to generate the URL for this instance, then come back to add rules.
+                    Set up the webhook first.
+                    <div style="margin-top:10px"><button class="btn btn-sm btn-primary" @click="openWebhookWizardFor(inst)">Set up webhook</button></div>
                   </div>
                 </template>
               </div>
             </template>
           </div>
 
-          <!-- ===== qBit webhooks =====
-               Catches torrents added to qBit that Sonarr/Radarr don't
-               know about (cross-seed, manual adds). Only matters for
-               rules with qBit S/E tag enabled — those rules also fire
-               on qBit-add events when this is configured. Other rules
-               (Tag Audio, Recover, etc.) are unaffected. -->
-          <div style="margin-top:24px">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
-              <div>
-                <div class="settings-section-title">qBit webhooks</div>
-                <div class="settings-section-desc">qBit calls resolvarr when a torrent is added — catches cross-seed and any manual qBit additions that don't go through Sonarr/Radarr. Only affects rules that have <strong>qBit S/E tag</strong> enabled and point at the matching qBit instance. Rules without that function never fire on qBit-add events.</div>
-              </div>
-            </div>
-
-            <template x-if="(qbitInstances || []).length === 0">
-              <div style="padding:14px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:8px;text-align:center;font-size:13px;color:var(--text-secondary)">
-                No qBit instances configured. Add one under <strong>Settings → qBittorrent</strong> first.
-              </div>
-            </template>
-
-            <template x-if="(qbitInstances || []).length > 0">
-              <div>
-                <template x-for="qi in (qbitInstances || [])" :key="qi.id">
-                  <div class="inst-row" style="margin-bottom:8px">
-                    <div style="font-size:13px;font-weight:500;min-width:120px;display:flex;align-items:center;gap:8px">
-                      <span x-text="qi.name"></span>
-                      <template x-if="qi.webhookConfiguredInQbit">
-                        <span title="Webhook is configured in qBit. We last wrote our curl to its autorun field; manual edits in qBit may have changed this since." style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--accent-green);font-weight:500">
-                          <span style="width:7px;height:7px;border-radius:50%;background:var(--accent-green);display:inline-block"></span>
-                          configured
-                        </span>
-                      </template>
-                    </div>
-                    <div style="margin-left:auto;display:flex;align-items:center;gap:10px">
-                      <button class="btn btn-sm btn-primary" @click="openQbitWebhookModal(qi)" x-text="qi.webhookConfiguredInQbit ? 'Edit webhook' : 'Set up webhook'"></button>
-                    </div>
-                  </div>
-                </template>
-              </div>
-            </template>
-          </div>
         </div>
 
         <!-- ===== Recent activity ===== -->
@@ -12322,6 +12354,7 @@
 <script src="/js/modules/webhook-config-wizard.js"></script>
 <script src="/js/modules/release-type.js"></script>
 <script src="/js/modules/sidebar-nav.js"></script>
+<script src="/js/modules/connections.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

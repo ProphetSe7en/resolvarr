@@ -126,6 +126,9 @@ function appHashRouting() {
         // type for its own page only. Before the config has loaded
         // (first paint) init() does this instead.
         if ((this.instances || []).length) this.syncAppTypes();
+        if (this.currentPage === 'settings' && this.section === 'instances' && (this.instances || []).length) this.loadConnectionsPage();
+        if (this.currentPage === 'settings' && this.section === 'qbit') this.loadQbitInstances();
+        if (this.currentPage === 'settings' && this.section === 'plex') { this.loadPlexInstances(); this.loadConnectionUsage(); }
         // Mirror localStorage so a refresh without the hash also lands
         // back here — both surfaces stay aligned.
         localStorage.setItem('resolvarr-page', this.currentPage);

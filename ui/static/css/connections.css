@@ -1,0 +1,105 @@
+/* Connections pages: one calm card per instance (Radarr & Sonarr,
+   qBittorrent) with labelled rows. Colour only where it means
+   something: the app stripe and the status dot. */
+
+.conn-list { display: flex; flex-direction: column; gap: 12px; }
+
+.conn-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 14px 18px 6px;
+}
+.conn-card-radarr { border-left: 3px solid var(--radarr-color); }
+.conn-card-sonarr { border-left: 3px solid var(--sonarr-color); }
+
+.conn-card-head { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
+.conn-card-name { font-size: 14px; font-weight: 600; color: var(--text-primary); min-width: 80px; }
+
+.conn-rows { border-top: 1px solid var(--border-subtle); }
+.conn-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 9px 0; min-height: 34px;
+  font-size: 13px;
+}
+.conn-row + .conn-row { border-top: 1px solid var(--bg-muted); }
+.conn-label {
+  width: 110px; flex-shrink: 0;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase;
+  color: var(--text-muted-secondary);
+}
+.conn-value { flex: 1; min-width: 0; color: var(--text-body); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.conn-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.conn-muted { color: var(--text-muted-secondary); }
+.conn-warn { color: var(--accent-orange); }
+
+.conn-status { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-body); }
+.conn-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; }
+.conn-receiving .conn-dot { background: var(--accent-green); }
+.conn-waiting .conn-dot { background: var(--accent-orange); }
+.conn-none { color: var(--text-muted-secondary); }
+
+.conn-details {
+  margin: 2px 0 10px;
+  padding: 14px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+.conn-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 9px 2px 4px;
+  border: 1px solid var(--border-subtle); border-radius: 999px;
+  font-size: 12px; color: var(--text-body);
+}
+.conn-chip img { width: 16px; height: 16px; object-fit: contain; }
+
+.conn-link { color: var(--accent-sky); text-decoration: none; cursor: pointer; }
+.conn-link:hover { text-decoration: underline; }
+
+.conn-empty {
+  padding: 24px; text-align: center; font-size: 13px;
+  color: var(--text-muted-secondary);
+  background: var(--bg-card); border: 1px dashed var(--border-subtle); border-radius: 10px;
+}
+
+/* Quieter secondary buttons: delete is red only on hover. */
+.btn-quiet-danger { color: var(--text-secondary); }
+.btn-quiet-danger:hover { color: var(--accent-red); border-color: var(--accent-red); background: var(--accent-red-bg); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--accent-sky); }
+.btn-ghost:hover { background: var(--bg-muted); border-color: transparent; }
+
+.conn-field label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; color: var(--text-muted-secondary); margin-bottom: 4px; }
+.conn-field-row { display: flex; gap: 6px; align-items: stretch; }
+.conn-field-row .input { flex: 1; min-width: 0; }
+.conn-mono { font-family: 'SF Mono', 'Cascadia Mono', Consolas, monospace; font-size: 12px; }
+.conn-steps { font-size: 12.5px; color: var(--text-body); line-height: 1.6; }
+.conn-steps-title { font-weight: 600; margin-bottom: 2px; }
+.conn-steps ol { margin: 0; padding-left: 20px; }
+.conn-event { display: inline-block; margin: 0 4px 2px 0; padding: 0 8px; border-radius: 8px; background: var(--alpha-blue-soft); color: var(--accent-sky); font-size: 11.5px; }
+.conn-check { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--text-body); cursor: pointer; line-height: 1.5; }
+.conn-check input { margin-top: 3px; accent-color: var(--accent-blue); }
+.conn-details-foot { display: flex; gap: 6px; justify-content: flex-end; border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+.conn-unknown .conn-dot { background: var(--text-muted); }
+.conn-unknown { color: var(--text-secondary); }
+
+/* Getting started list on Connections → Radarr & Sonarr. */
+.gs-card { border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 18px; margin-bottom: 14px; background: var(--bg-card); }
+.gs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.gs-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.gs-close { background: none; border: none; color: var(--text-muted-secondary); font-size: 12px; cursor: pointer; font-family: inherit; }
+.gs-close:hover { color: var(--text-primary); }
+.gs-steps { list-style: none; margin: 0; padding: 0; }
+.gs-step { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
+.gs-step + .gs-step { border-top: 1px solid var(--bg-muted); }
+.gs-num { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+.gs-step.is-done .gs-num { background: var(--accent-green-bg); border-color: var(--accent-green); color: var(--accent-green); }
+.gs-body { flex: 1; min-width: 0; }
+.gs-step-title { font-size: 13px; font-weight: 500; color: var(--text-body); }
+.gs-step.is-done .gs-step-title { color: var(--text-muted-secondary); }
+.gs-step-text { font-size: 12px; color: var(--text-muted-secondary); }
+.conn-refused .conn-dot { background: var(--accent-red); }
+.conn-refused, .conn-error { color: var(--accent-red); }
+.conn-loading { color: var(--text-muted-secondary); }

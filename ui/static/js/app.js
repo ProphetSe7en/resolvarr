@@ -17,6 +17,7 @@ function app() {
     ...appRunModule(),
     ...appRunsModule(),
     ...appSidebarNavModule(),
+    ...appConnectionsModule(),
     ...appState(),
     ...appConfigSnapshots(),
     ...appRuleEditorPlex(),
@@ -283,6 +284,7 @@ function app() {
       // #settings/plex hit here.
       if (this.currentPage === 'settings' && this.section === 'plex') {
         this.loadPlexInstances();
+        this.loadConnectionUsage();
       }
       // Same lazy-load for the qBit panel. A refresh while on
       // Settings -> qBittorrent otherwise leaves the instance list empty
@@ -290,6 +292,10 @@ function app() {
       // until the user switches tabs and back.
       if (this.currentPage === 'settings' && this.section === 'qbit') {
         this.loadQbitInstances();
+      }
+      // Connections → Radarr & Sonarr cards: webhooks, rules, qBit.
+      if (this.currentPage === 'settings' && this.section === 'instances') {
+        this.loadConnectionsPage();
       }
       // qBit instances feed the qBit S/E one-off sub-tab + the schedule
       // / QFA qBit S/E step dropdowns. Load on a direct-hash / refresh
@@ -389,8 +395,12 @@ function app() {
       if (section === 'qbit') {
         this.loadQbitInstances();
       }
+      if (section === 'instances') {
+        this.loadConnectionsPage();
+      }
       if (section === 'plex') {
         this.loadPlexInstances();
+        this.loadConnectionUsage();
       }
       this.pushNav();
     },

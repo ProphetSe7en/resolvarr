@@ -67,7 +67,7 @@ function appSidebarNavModule() {
     { group: 'Automation', items: [
       { id: 'rules',     label: 'Rules',               kind: 'scan', to: 'run' },
       { id: 'webhooks',  label: 'Webhooks',            kind: 'webhooks', to: 'setup', sub: [
-        { label: 'Setup',           kind: 'webhooks', to: 'setup' },
+        { label: 'Rules',           kind: 'webhooks', to: 'setup' },
         { label: 'Recent activity', kind: 'webhooks', to: 'activity' },
         { label: 'qBit events',     kind: 'webhooks', to: 'qbit' },
       ]},

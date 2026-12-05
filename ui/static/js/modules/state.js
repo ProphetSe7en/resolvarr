@@ -130,6 +130,9 @@ function appState() {
     helpOpen: { run: false, groups: false, filters: false, recover: false, sonarrRecover: false, audio: false, video: false, dvdetail: false, missingEpisodes: false, tags: false, history: false,
       // Webhooks page-level help.
       webhooks: false,
+      // Connections pages.
+      instances: false,
+      qbitConn: false,
       // Wizard-step help panels — same toggle pattern as the Library
       // scan fanes. Each wizard step renders its own collapsible
       // "How it works" panel so the inline form copy can stay short.

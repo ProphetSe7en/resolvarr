@@ -43,6 +43,7 @@ function appWebhookSubsystem() {
       // always trigger re-render when the key wasn't tracked yet
       // (the same trap that bit the Extra-tags toggle on M4).
       this.webhookConfigs = next;
+      this.webhookConfigsLoaded = true;
       // Prefetch event lists for every CONFIGURED instance so the
       // Setup-tab "Last received" label reflects reality. Only the
       // ones with a token are worth fetching (untokenized rows can't
