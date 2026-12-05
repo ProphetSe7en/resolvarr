@@ -340,6 +340,9 @@ function appQbitWebhookHook() {
       if (section === 'history') {
         this.loadScanHistory();
       }
+      // Rules lists webhook rules too, and needs the webhook settings to
+      // know which instances can have them.
+      if (section === 'run') this.loadRulesPage();
       if (section === 'dvdetail') {
         // Refresh cache stats on tab landing — covers schedule fires +
         // QFA chains that populated entries while the user was on

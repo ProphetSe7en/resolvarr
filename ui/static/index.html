@@ -34,7 +34,7 @@
   <template x-if="isDevBuild">
     <div x-text="currentSectionId()"
          title="Section id (dev build) — see docs/resolvarr/ui-section-map.md"
-         style="position:fixed;bottom:8px;left:calc(var(--sidebar-w-collapsed) + 8px);z-index:9999;pointer-events:none;font-family:monospace;font-size:10px;font-weight:700;letter-spacing:0.5px;padding:2px 7px;border-radius:6px;background:var(--accent-orange-bg, #3a2a10);color:var(--accent-orange, #e0a030);border:1px solid var(--accent-orange, #e0a030);pointer-events:none;opacity:0.85"></div>
+         style="position:fixed;bottom:8px;right:8px;z-index:9999;pointer-events:none;font-family:monospace;font-size:10px;font-weight:700;letter-spacing:0.5px;padding:2px 7px;border-radius:6px;background:var(--accent-orange-bg, #3a2a10);color:var(--accent-orange, #e0a030);border:1px solid var(--accent-orange, #e0a030);pointer-events:none;opacity:0.85"></div>
   </template>
   <!-- Dev-build banner. Visible on every -dev build until the user dismisses
        THIS version (stored in localStorage); a new dev build shows it again. -->
@@ -1006,117 +1006,66 @@
 
         <!-- ===== Run ===== -->
         <div x-show="scanSection === 'run'" x-cloak>
-
-          <!-- Help toggle — click to expand/collapse "How it works". -->
-          <button class="help-toggle" :class="helpOpen.run && 'is-open'" @click="helpOpen.run = !helpOpen.run">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.run ? 'Hide help' : 'How it works'"></span>
-          </button>
-          <div class="help-panel" x-show="helpOpen.run" x-cloak>
-            <!-- Per-app-type help — keeps each user reading only the
-                 sections that apply to what they can actually do.
-                 Sonarr help points at the Release Groups tab where Recover
-                 lives; remaining Sonarr actions land per-milestone. -->
-            <template x-if="scanAppType === 'radarr'">
-              <div>
-                <div class="help-section">
-                  <h4>What you do here</h4>
-                  <p>This is the orchestrator tab — two equal-weight launchers below let you either run a chain right now or save a chain as a reusable rule.</p>
-                  <ul>
-                    <li><strong>⚡ Quick fix-all</strong> — opens a wizard, runs a chain of actions in one shot (Discover → Recover → Tag → Audio → Video → DV detail). Pick which phases to run via the wizard's mode + combined-modes selectors. Use this for the common "do everything now" case. One-shot run — no rule is saved.</li>
-                    <li><strong>➕ Create rule</strong> — opens the same wizard but in save-mode. Pick a cron schedule or save as Manual-only (a one-click preset you fire from the rule's card on the Run mode tab). Each rule carries its own filter / release-group / extra-tag snapshot, so changing your Library-scan defaults later doesn't perturb saved rules.</li>
-                  </ul>
-                  <p>Standalone actions live on their own sub-tabs:</p>
-                  <ul>
-                    <li><strong>Tag quality releases</strong> — find new groups (Discover), recover missing ones (Recover), and tag every movie that matches your Active Release Groups. The <em>Tag quality releases</em> button there opens a short wizard that walks you through the choices.</li>
-                    <li><strong>Tag Audio / Tag Video / Tag DV Details</strong> — informative auto-tags from media-info (codec, channels, atmos, resolution, HDR, DV).</li>
-                  </ul>
-                  <p>Saved <strong>Rules</strong> live on the <strong>Run mode</strong> tab — that's where cron-fired rules + their history live. Adhoc scan results (saved automatically when you preview/apply) are on the <strong>History</strong> tab.</p>
-                </div>
-                <div class="help-section">
-                  <h4>Preview vs Apply</h4>
-                  <p>Most actions support two modes. <strong>Preview</strong> is read-only and shows you exactly what would change without writing anything to Radarr or Sonarr. <strong>Apply</strong> commits the changes. When in doubt, run Preview first to verify the result, then Apply (or click the <strong>⚡ Apply now</strong> button on the Quick fix-all result panel to promote a preview to apply without re-walking the wizard).</p>
-                </div>
-                <div class="help-section">
-                  <h4>How it ties together</h4>
-                  <p>Configuration is shared across the actions on this tab:</p>
-                  <ul>
-                    <li><strong>Tag quality releases</strong> — your Active list of groups + each one's mode (filtered / simple) + the Quality + Audio filters that gate filtered-mode tagging. The Cleanup-unused-tags option also lives there.</li>
-                    <li><strong>Tag Audio / Tag Video / Tag DV Details</strong> — per-bucket toggle, optional prefix, and per-value allow-list for each kind of informative tag.</li>
-                  </ul>
-                  <p>Settings are read live every time a scan or rule fires — change them and the next run picks up the new state automatically.</p>
-                </div>
-              </div>
-            </template>
-            <template x-if="scanAppType === 'sonarr'">
-              <div>
-                <div class="help-section">
-                  <h4>What you do here</h4>
-                  <p>This is the operations tab for your Sonarr library. Sonarr support is rolling in incrementally — today the available actions are:</p>
-                  <ul>
-                    <li><strong>⚡ Quick fix-all</strong> — runs a chain right now (Recover → Audio tags → Video tags). One-shot — no rule is saved.</li>
-                    <li><strong>➕ Create rule</strong> — saves a chain over the same three phases as a cron schedule or Manual-only preset.</li>
-                    <li><strong>Recover missing release groups</strong> — the standalone card below the launcher. Finds episode files whose release-group field is empty or "Unknown", looks up Sonarr's grab history for the parent series, and writes the recovered group back. Optionally triggers a rename so the on-disk filename reflects it.</li>
-                    <li><strong>Audio tags / Video tags</strong> — sub-tabs in the sidebar. Walk every series → episode files, derive informative tags from each file's mediaInfo (codec / channels / atmos / resolution / HDR), aggregate per bucket using the configured strategy (default: all-occurring; HDR is strict by default — see Settings → Library scan → Audio/Video tags). Tags apply at SERIES level — Sonarr's tag model only supports series.tags, not season.tags or episode.tags. The drill-in result modal expands each series into its seasons and per-episode mediaInfo so you can see exactly which episodes contributed which tags to the aggregate.</li>
-                  </ul>
-                  <p>Tag quality releases (Discover + tag) and Tag DV Details are still Radarr-only — they centre on filter-driven release-group tagging or per-file DV extraction that doesn't aggregate to series-level meaningfully. Those surfaces hide or stub when Sonarr is the active app type.</p>
-                </div>
-                <div class="help-section">
-                  <h4>Preview vs Apply</h4>
-                  <p><strong>Preview</strong> is read-only — it lists every episode file Recover would patch (and the release group it would write) without touching Sonarr. <strong>Apply</strong> writes the patches and (if you've checked the rename option) triggers Sonarr's RenameFiles command per fixed file.</p>
-                </div>
-                <div class="help-section">
-                  <h4>How Sonarr Recover differs from Radarr</h4>
-                  <p>Sonarr stores episode files per-episode rather than per-movie, so Recover walks <em>series → episode files</em> and looks up history once per series. Each row in the result represents one episode file labelled <code>Series Title — S01E05</code>. A single series with 200 missing-RG episodes shows up as 200 rows; the per-row exclude checkbox lets you skip individual files when applying.</p>
-                </div>
-              </div>
-            </template>
-
-            <!-- Cross-app sections: Saved rules + DV banner. Apply
-                 regardless of app type, so live outside the per-type
-                 templates above. -->
-            <div class="help-section">
-              <h4>Saved rules</h4>
-              <p>Rules created via the <strong>+ Create rule</strong> launcher land in the <strong>Saved rules</strong> grid below the launchers. Each card carries the rule name, its mode + instance, and one-line Last/Next info. Status colour on the left edge tracks the most recent run (green = ok, amber = partial, red = error, grey = never run).</p>
-              <p>Per-card icons:</p>
-              <ul>
-                <li><strong>▶</strong> Run now — fires the rule immediately, even if paused.</li>
-                <li><strong>⏸ / ▶</strong> Pause / Resume — flips the rule's enabled flag without losing its config (cron-driven rules only).</li>
-                <li><strong>🕐</strong> History — last seven runs with drill-in to the per-movie / per-group result.</li>
-                <li><strong>✎</strong> Edit — opens the wizard in tabbed-edit mode; jump straight to any section.</li>
-                <li><strong>🗑</strong> Delete — confirms then removes the rule.</li>
-              </ul>
-              <p>Click <strong>Last <em>date</em> →</strong> on a card to hydrate the result panel below the grid with the saved scan response — same flow as the History modal, one click away.</p>
-            </div>
-            <div class="help-section">
-              <h4>While a Dolby Vision scan is in flight</h4>
-              <p>A floating progress banner appears bottom-right with the current-file label, processed/total counter, cached vs extracted counts, and a <strong>Cancel</strong> button. The banner stays visible while you switch tabs — the scan keeps running in the background until it finishes or you cancel. Cancel returns the partial result (whatever finished before the click).</p>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Rules</div>
+              <p class="pg-desc" x-text="'Rules run on their own: at set times, or when ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' grabs or imports something. Run once does the same steps one time without saving a rule.'"></p>
             </div>
           </div>
-
-    <!-- ===== Run mode launchers — grid =====
-         Two equal-weight entry points: Quick fix-all (one-shot, no
-         save) and Create rule (saved schedule, fires on cron or
-         manual-only). Same wizard underneath, different terminal
-         action. The wizard adapts to what each instance type can run
-         via the appliesTo gate on each chain step:
-           Radarr: Discover / Recover / Tag / Audio / Video / DV
-           Sonarr: Recover / Audio / Video (M-Sonarr ports)
-         The launchers themselves are app-type-agnostic; the wizard
-         filters chain steps server-side via ruleCombinedSubstepCatalog. -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px">
-      <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:10px">
-        <div style="font-size:15px;font-weight:600;color:var(--text-primary)">⚡ Quick fix-all</div>
-        <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;flex:1"
-             x-text="scanAppType === 'sonarr'
-               ? 'Run a chain right now — Recover → Audio tags → Video tags. The wizard pre-fills from your current settings; pick which phases to include and tweak filters before firing. One-shot run — no rule is saved (use Create rule if you want it to fire again later).'
-               : 'Run a chain right now — Discover → Recover → Tag → Audio → Video → DV detail. The wizard pre-fills from your current settings; pick which phases to include and tweak filters before firing. One-shot run — no rule is saved (use Create rule if you want it to fire again later).'"></div>
-        <button class="btn btn-primary" @click="openQuickFixWizard()" :disabled="!scanInstanceId" style="white-space:nowrap;align-self:flex-start">⚡ Run now</button>
+          <div class="pg-meta">
+            <button class="help-toggle" :class="helpOpen.run && 'is-open'" @click="helpOpen.run = !helpOpen.run">
+              <span class="help-icon">i</span>
+              <span x-text="helpOpen.run ? 'Hide help' : 'How it works'"></span>
+            </button>
+          </div>
+          <div class="help-panel" x-show="helpOpen.run" x-cloak>
+            <div class="help-section">
+              <h4>What a rule is</h4>
+              <p>A rule is a set of steps, for example Tag Audio and Tag Video, that runs on its own. Each rule keeps its own settings, so changing your defaults later does not change a saved rule.</p>
+            </div>
+            <div class="help-section">
+              <h4>Two kinds of rules</h4>
+              <ul>
+                <li><strong>On a schedule or by hand:</strong> runs over the whole library at the times you pick, or only when you click <strong>Run now</strong>.</li>
+                <li><strong>When <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> grabs or imports:</strong> runs for that one <span x-text="scanAppType === 'sonarr' ? 'episode' : 'movie'"></span> each time the instance sends a webhook. Set up the webhook under <strong>Connections</strong> first.</li>
+              </ul>
+            </div>
+            <div class="help-section">
+              <h4>Preview and Apply</h4>
+              <p>A <strong>Preview</strong> rule lists what would change and writes nothing. <strong>Apply</strong> writes the changes. Rules that run on grab or import always apply.</p>
+            </div>
+            <div class="help-section">
+              <h4>Run once</h4>
+              <p>Runs the steps you pick one time, without saving a rule. The result shows on this page, and from a preview you can apply it straight away.</p>
+            </div>
+          </div>
+    <!-- New rule, Run once, and the Grid / List switch. -->
+    <div class="rl-toolbar">
+      <div class="rl-actions-top">
+          <div class="rl-pop" @click.outside="rulesNewOpen = false" @keydown.escape="rulesNewOpen = false">
+            <button class="btn btn-primary btn-sm" @click="rulesNewOpen = !rulesNewOpen" :disabled="!scanInstanceId"
+                    aria-haspopup="menu" :aria-expanded="rulesNewOpen ? 'true' : 'false'">New rule</button>
+            <div class="rl-menu" x-show="rulesNewOpen" x-cloak role="menu">
+              <button type="button" class="rl-menu-item" role="menuitem" @click="rulesNewSchedule()">
+                <span class="rl-menu-label">On a schedule or by hand</span>
+                <span class="rl-menu-sub">Runs at set times, or when you click Run now</span>
+              </button>
+              <template x-for="t in rulesNewWebhookTargets()" :key="t.inst.id">
+                <button type="button" class="rl-menu-item" role="menuitem" :disabled="!!t.checking" @click="rulesNewWebhook(t)">
+                  <span class="rl-menu-label" x-text="'When ' + t.inst.name + ' grabs or imports'"></span>
+                  <span class="rl-menu-sub" x-text="t.checking ? 'Checking the webhook…' : (t.ready ? 'Runs each time this instance sends a webhook' : 'Its webhook is not set up yet. Click to set it up under Connections.')"></span>
+                </button>
+              </template>
+            </div>
+          </div>
+        <button class="btn btn-sm" @click="openQuickFixWizard()" :disabled="!scanInstanceId" title="Run steps one time without saving a rule">Run once</button>
       </div>
-      <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:16px 20px;display:flex;flex-direction:column;gap:10px">
-        <div style="font-size:15px;font-weight:600;color:var(--text-primary)">➕ Create rule</div>
-        <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;flex:1">Save a chain as a reusable rule — fires on a cron schedule, or manual-only as a saved preset you can fire on demand. Each rule carries its own filter / release-group / extra-tag snapshot. Saved rules live on this tab — past run results show up below.</div>
-        <button class="btn btn-primary" @click="openCreateRuleWizard()" :disabled="!scanInstanceId" style="white-space:nowrap;align-self:flex-start">+ Create rule</button>
+      <template x-if="rulesRows().length > 0">
+        <span class="rl-count" x-text="rulesRows().length + (rulesRows().length === 1 ? ' rule' : ' rules')"></span>
+      </template>
+      <div class="rl-view-toggle" role="group" aria-label="View" x-show="rulesRows().length > 0">
+        <button type="button" class="rl-view-btn" :class="{ active: rulesView === 'grid' }" :aria-pressed="rulesView === 'grid' ? 'true' : 'false'" @click="rulesSetView('grid')">Grid</button>
+        <button type="button" class="rl-view-btn" :class="{ active: rulesView === 'list' }" :aria-pressed="rulesView === 'list' ? 'true' : 'false'" @click="rulesSetView('list')">List</button>
       </div>
     </div>
 
@@ -1181,25 +1130,6 @@
 
 
 
-    <!-- ===== Saved rules + result panel =====
-         Moved from the old Activity tab in Step 5: rules live where
-         they are created (Run mode), so the Create rule launcher
-         above and the saved-rules grid sit on the same tab. The
-         History tab is now a pure scan-history viewer. The result
-         panel below the rules grid hydrates when a rule's Last-run
-         button or the History modal is clicked. -->
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">
-      <div style="font-size:18px;font-weight:600;color:var(--text-primary)">Saved rules</div>
-      <div style="flex:1"></div>
-      <button class="btn btn-sm" @click="loadSchedules()" :disabled="schedulesLoading" title="Refresh from server">
-        <span x-show="!schedulesLoading">Reload</span>
-        <span x-show="schedulesLoading">…</span>
-      </button>
-    </div>
-    <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px;line-height:1.5">
-      Saved rules — they fire on cron, or you can fire them manually from the card. Each rule carries its own filter, Release-Group selection, and Extra-tags settings independent of the Library scan tabs. <strong>Create new rules from the Run mode tab</strong> — both the Quick fix-all (one-shot) and Create rule (saved) launchers live there.
-    </div>
-
     <!-- ===== Run-mode result panel =====
          Mirrors the Quick fix-all result panel structure. Populated
          by either Run-now (polls until the new history row +
@@ -1254,137 +1184,170 @@
       </template>
     </div>
 
-    <!-- Rules list — saved rules with their per-row actions. The
-         internal model is core.ScheduledJob (and the backend route
-         is /api/schedules/...) but the UI calls them "Rules" because
-         many users save them as manual-only "Quick fix-all presets"
-         that never fire on cron — "Scheduled runs" implied cron-only
-         and was misleading. -->
-    <div style="border:1px solid var(--border-subtle);border-radius:8px;padding:16px 18px;margin-bottom:20px;background:var(--bg-page)">
-      <div style="font-size:15px;font-weight:600;color:var(--text-body);margin-bottom:10px">Rules</div>
-
-      <template x-if="schedulesError">
-        <div style="padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;color:var(--accent-red);font-size:13px;margin-bottom:12px" x-text="schedulesError"></div>
-      </template>
-
-      <template x-if="!schedulesLoading && schedulesForCurrentApp().length === 0">
-        <div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:13px;border:1px dashed var(--border-subtle);border-radius:6px">No rules yet. Click <strong>+ Create rule</strong> above to save a reusable rule.</div>
-      </template>
-
-      <template x-if="schedulesForCurrentApp().length > 0">
-        <div class="card-grid">
-          <template x-for="sj in schedulesForCurrentApp()" :key="sj.id">
-            <div class="card">
-              <div :class="'card-edge ' + scheduleEdgeClass(sj)"></div>
-              <div class="card-header">
-                <div class="card-actions">
-                  <button class="icon-btn icon-btn-primary" @click="runScheduleNow(sj)" :disabled="scheduleBusyId === sj.id" title="Run now">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11a.5.5 0 0 0 .76.43l9-5.5a.5.5 0 0 0 0-.86l-9-5.5A.5.5 0 0 0 4 2.5z"/></svg>
-                  </button>
-                  <!-- Pause/Resume — only meaningful for cron-driven
-                       rules (it gates auto-fire). Manual-only rules
-                       have no cron to pause; Run-now would still
-                       work either way, so the button would do
-                       nothing useful. Hidden via the cron check:
-                       cron is empty for manual-only rules. -->
-                  <template x-if="sj.cron">
-                    <button class="icon-btn" @click="toggleScheduleEnabled(sj)" :disabled="scheduleBusyId === sj.id" :title="sj.enabled ? 'Pause cron firing for this rule (Run-now still works)' : 'Resume cron firing for this rule'">
-                      <template x-if="sj.enabled">
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
-                      </template>
-                      <template x-if="!sj.enabled">
-                        <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path fill="currentColor" d="M6.6 5.3l4 2.7-4 2.7z"/></svg>
-                      </template>
-                    </button>
+    <!-- Every saved rule of this app type in one list: schedule rules
+         (/api/schedules) and webhook rules (/api/webhook-rules). Rows
+         come from rulesRows() in rules-page.js; each button calls the
+         function the old cards called. -->
+    <template x-if="schedulesError">
+      <div class="rl-error" x-text="schedulesError"></div>
+    </template>
+    <!-- Grid: one card per rule, its buttons inside the card. -->
+    <div class="rl-grid" x-show="rulesView === 'grid' && rulesRows().length > 0">
+      <template x-for="row in rulesRows()" :key="'g' + row.key">
+        <article class="rl-card" :class="row.canToggle && !row.enabled && 'rl-off'">
+          <div class="rl-card-head">
+            <div class="rl-name" x-text="row.name"></div>
+            <template x-if="row.canToggle">
+              <button type="button" class="rl-switch" role="switch" :class="row.enabled && 'is-on'"
+                      :aria-checked="row.enabled ? 'true' : 'false'" :disabled="!!row.busy"
+                      :aria-label="(row.enabled ? 'Pause ' : 'Turn on ') + row.name"
+                      :title="row.enabled ? 'On. Click to pause.' : 'Paused. Click to turn on.'"
+                      @click="ruleToggle(row)"><span></span></button>
+            </template>
+          </div>
+          <div class="rl-what" x-text="row.what || 'No steps picked'"></div>
+          <template x-if="row.extras.length > 0">
+            <div class="rl-sub" x-text="'Also ' + row.extras.join(', ')"></div>
+          </template>
+          <dl class="rl-facts">
+            <dt>Runs</dt>
+            <dd><span x-text="row.trigger"></span><template x-if="row.triggerSub"><span class="rl-sub" x-text="' · ' + row.triggerSub"></span></template></dd>
+            <dt>Instance</dt>
+            <dd x-text="row.instance"></dd>
+            <dt>Mode</dt>
+            <dd>
+              <template x-if="row.mode === 'apply'"><span class="rl-apply" title="Writes changes when it runs">Apply</span></template>
+              <template x-if="row.mode === 'preview'"><span title="Lists what would change. Writes nothing.">Preview</span></template>
+              <template x-if="!row.mode"><span class="rl-sub">-</span></template>
+            </dd>
+            <dt>Last run</dt>
+            <dd>
+              <template x-if="row.last">
+                <button type="button" class="rl-last-btn" :class="'rl-st-' + row.last.status" :disabled="!row.lastOpens"
+                        :title="row.lastTitle || (row.lastOpens ? 'Open the result' : 'No saved result for this run')"
+                        @click="ruleOpenLast(row)">
+                  <span class="rl-dot" aria-hidden="true"></span>
+                  <span x-text="formatDate(row.last.at)"></span>
+                  <template x-if="row.last.status && row.last.status !== 'ok'">
+                    <span class="rl-st-text" x-text="row.last.text"></span>
                   </template>
-                  <button class="icon-btn" @click="openHistory(sj)" title="History" :disabled="(sj.history || []).length === 0">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M8 3.5v4.6l3 1.9 M2.5 8a5.5 5.5 0 1 0 1.6-3.9 M2.5 4.2v2.5H5"/></svg>
-                  </button>
-                  <button class="icon-btn" @click="openEditRuleModal(sj)" title="Edit">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M11.5 1.5l3 3-9 9H2.5v-3l9-9z M10 3l3 3"/></svg>
-                  </button>
-                  <button class="icon-btn icon-btn-danger" @click="openDeleteSchedule(sj)" :disabled="scheduleBusyId === sj.id" title="Delete">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M3 4h10 M5.5 4V2.5h5V4 M4.5 4l1 9.5h5l1-9.5 M6.5 6.5v5 M9.5 6.5v5"/></svg>
-                  </button>
-                </div>
-                <template x-if="scheduleEffectiveMode(sj)">
-                  <span :class="sj.enabled ? 'pill green' : 'pill gray'"
-                        x-text="(sj.enabled ? 'enabled' : 'disabled') + ' · ' + scheduleEffectiveMode(sj)"
-                        :title="scheduleEffectiveMode(sj) === 'simple' ? 'Filters off — every release-group match tags' : 'Filters on — releases must pass quality/audio checks'"></span>
+                </button>
+              </template>
+              <template x-if="!row.last"><span class="rl-sub">Never</span></template>
+            </dd>
+          </dl>
+          <div class="rl-card-foot">
+            <template x-if="row.kind === 'schedule'">
+              <button class="btn btn-sm" :disabled="!!row.busy" @click="ruleRun(row)" :title="'Run ' + row.name + ' now'">Run now</button>
+            </template>
+            <button class="btn btn-ghost btn-sm" @click="ruleEdit(row)">Edit</button>
+            <div class="rl-pop" style="margin-left:auto" @click.outside="if (rulesMenuOpen === 'g' + row.key) rulesMenuOpen = ''" @keydown.escape="rulesMenuOpen = ''">
+              <button class="btn btn-ghost btn-sm rl-more-btn" @click="rulesMenuOpen = rulesMenuOpen === 'g' + row.key ? '' : 'g' + row.key"
+                      aria-haspopup="menu" :aria-expanded="rulesMenuOpen === 'g' + row.key ? 'true' : 'false'" :aria-label="'More for ' + row.name" title="More">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg>
+              </button>
+              <div class="rl-menu rl-menu-right" x-show="rulesMenuOpen === 'g' + row.key" x-cloak role="menu">
+                <button type="button" class="rl-menu-item" role="menuitem" :disabled="!row.hasHistory" @click="ruleHistory(row)">History</button>
+                <template x-if="row.kind === 'webhook'">
+                  <button type="button" class="rl-menu-item" role="menuitem" @click="rulesMenuOpen = ''; openPerRuleWebhookModal(row.src)">Webhook URL for this rule</button>
                 </template>
-                <template x-if="!scheduleEffectiveMode(sj)">
-                  <span :class="sj.enabled ? 'pill green' : 'pill gray'" x-text="sj.enabled ? 'enabled' : 'disabled'"></span>
+                <template x-if="row.kind === 'webhook' && (row.src.functions || []).includes('qbitSeTag')">
+                  <button type="button" class="rl-menu-item" role="menuitem" :disabled="!row.src.enabled || !qbitInstanceForRule(row.src)"
+                          @click="rulesMenuOpen = ''; openQbitSeBacklog(row.src)">Tag existing torrents</button>
                 </template>
-              </div>
-              <div>
-                <div class="card-title" x-text="sj.name"></div>
-                <div class="pill-row" style="margin-top:6px">
-                  <span class="pill blue" style="text-transform:capitalize" x-text="scheduleModeLabel(sj)"></span>
-                  <!-- Run-mode pill (preview vs apply). Only shown for
-                       modes that actually have an apply concept —
-                       discover is always preview, so the pill would
-                       read tautologically. The wizard sets runMode=''
-                       for discover/recover-only rules; we treat empty
-                       as "n/a" and skip the pill. -->
-                  <template x-if="sj.options && sj.options.runMode === 'apply'">
-                    <span class="pill green" title="This rule applies changes to Radarr/Sonarr when it fires">apply</span>
-                  </template>
-                  <template x-if="sj.options && sj.options.runMode === 'preview'">
-                    <span class="pill amber" title="This rule reports what WOULD change without writing anything">preview</span>
-                  </template>
-                  <span class="pill gray" x-text="(instances.find(i => i.id === sj.instanceId) || {name:'(missing)'}).name"></span>
-                  <template x-if="sj.options && sj.options.cleanupUnusedTags">
-                    <span class="pill purple">+ cleanup</span>
-                  </template>
-                  <template x-if="sj.options && sj.options.syncToSecondary">
-                    <span class="pill purple">+ secondary sync</span>
-                  </template>
-                </div>
-              </div>
-              <!-- Compact card body — single row with Last + Next.
-                   Last-run is a button that hydrates the saved result
-                   when clicked (same flow as Scan history rows). The
-                   old multi-line summary moved to the button's title=
-                   tooltip; status colour is carried by the card-edge
-                   on the left, so we don't repeat it here. Per-run
-                   details (full summary, secondary effects, error
-                   strings) live behind the History 🕐 icon. -->
-              <div class="card-body" style="flex-direction:row;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:var(--text-secondary)">
-                <span class="kv-label">Last</span>
-                <template x-if="(sj.history || []).length > 0 && sj.history[sj.history.length-1].resultPath">
-                  <button class="schedule-last-btn" @click="viewScheduleRunDetails(sj, sj.history[sj.history.length-1])">
-                    <strong x-text="formatDate(sj.history[sj.history.length-1].startedAt)"></strong>
-                    <span class="schedule-last-dur" x-text="'(' + formatDuration(sj.history[sj.history.length-1].durationMs) + ')'"></span>
-                    <span aria-hidden="true" style="margin-left:2px">→</span>
-                  </button>
-                </template>
-                <template x-if="(sj.history || []).length > 0 && !sj.history[sj.history.length-1].resultPath">
-                  <span style="display:inline-flex;align-items:center;gap:6px" :title="sj.history[sj.history.length-1].summary || 'No saved result for this run (log-only)'">
-                    <strong style="color:var(--text-body)" x-text="formatDate(sj.history[sj.history.length-1].startedAt)"></strong>
-                    <span style="font-size:10px;color:var(--text-muted-secondary)" x-text="'(' + formatDuration(sj.history[sj.history.length-1].durationMs) + ')'"></span>
-                  </span>
-                </template>
-                <template x-if="(sj.history || []).length === 0">
-                  <span style="font-style:italic;color:var(--text-muted-secondary)">never</span>
-                </template>
-                <span style="color:var(--border-subtle)">·</span>
-                <span class="kv-label">Next</span>
-                <template x-if="!sj.enabled">
-                  <span style="font-style:italic;color:var(--text-muted-secondary)">paused</span>
-                </template>
-                <template x-if="sj.enabled && !sj.cron">
-                  <span style="font-style:italic;color:var(--accent-sky)">manual only</span>
-                </template>
-                <template x-if="sj.enabled && sj.cron">
-                  <span style="color:var(--text-body)" x-text="scheduleNextRun(sj)"></span>
-                </template>
+                <button type="button" class="rl-menu-item rl-danger" role="menuitem" :disabled="!!row.busy" @click="ruleDelete(row)">Delete</button>
               </div>
             </div>
-          </template>
-        </div>
+          </div>
+        </article>
       </template>
     </div>
 
+    <!-- List: one row per rule. -->
+    <div class="rl-list" x-show="rulesView === 'list' && rulesRows().length > 0">
+      <template x-if="rulesRows().length > 0">
+        <div class="rl-row rl-headrow" aria-hidden="true">
+          <div></div><div>Rule</div><div>Runs</div><div>Instance</div><div>Mode</div><div>Last run</div><div></div>
+        </div>
+      </template>
+      <template x-for="row in rulesRows()" :key="row.key">
+        <div class="rl-row" :class="row.canToggle && !row.enabled && 'rl-off'">
+          <div class="rl-toggle">
+            <template x-if="row.canToggle">
+              <button type="button" class="rl-switch" role="switch" :class="row.enabled && 'is-on'"
+                      :aria-checked="row.enabled ? 'true' : 'false'" :disabled="!!row.busy"
+                      :aria-label="(row.enabled ? 'Pause ' : 'Turn on ') + row.name"
+                      :title="row.enabled ? 'On. Click to pause.' : 'Paused. Click to turn on.'"
+                      @click="ruleToggle(row)"><span></span></button>
+            </template>
+          </div>
+          <div class="rl-main">
+            <div class="rl-name" x-text="row.name"></div>
+            <div class="rl-what" x-text="row.what || 'No steps picked'"></div>
+            <template x-if="row.extras.length > 0">
+              <div class="rl-sub" x-text="'Also ' + row.extras.join(', ')"></div>
+            </template>
+          </div>
+          <div class="rl-trigger">
+            <div x-text="row.trigger"></div>
+            <template x-if="row.triggerSub">
+              <div class="rl-sub" x-text="row.triggerSub"></div>
+            </template>
+          </div>
+          <div class="rl-inst" x-text="row.instance"></div>
+          <div class="rl-mode">
+            <template x-if="row.mode === 'apply'">
+              <span class="rl-apply" title="Writes changes when it runs">Apply</span>
+            </template>
+            <template x-if="row.mode === 'preview'">
+              <span title="Lists what would change. Writes nothing.">Preview</span>
+            </template>
+          </div>
+          <div class="rl-last">
+            <template x-if="row.last">
+              <button type="button" class="rl-last-btn" :class="'rl-st-' + row.last.status" :disabled="!row.lastOpens"
+                      :title="row.lastTitle || (row.lastOpens ? 'Open the result' : 'No saved result for this run')"
+                      @click="ruleOpenLast(row)">
+                <span class="rl-dot" aria-hidden="true"></span>
+                <span x-text="formatDate(row.last.at)"></span>
+                <template x-if="row.last.status && row.last.status !== 'ok'">
+                  <span class="rl-st-text" x-text="row.last.text"></span>
+                </template>
+              </button>
+            </template>
+            <template x-if="!row.last">
+              <span class="rl-sub">Never</span>
+            </template>
+          </div>
+          <div class="rl-actions">
+            <template x-if="row.kind === 'schedule'">
+              <button class="btn btn-sm" :disabled="!!row.busy" @click="ruleRun(row)" :title="'Run ' + row.name + ' now'">Run now</button>
+            </template>
+            <button class="btn btn-ghost btn-sm" @click="ruleEdit(row)">Edit</button>
+            <div class="rl-pop" @click.outside="if (rulesMenuOpen === row.key) rulesMenuOpen = ''" @keydown.escape="rulesMenuOpen = ''">
+              <button class="btn btn-ghost btn-sm rl-more-btn" @click="rulesMenuOpen = rulesMenuOpen === row.key ? '' : row.key"
+                      aria-haspopup="menu" :aria-expanded="rulesMenuOpen === row.key ? 'true' : 'false'" :aria-label="'More for ' + row.name" title="More">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg>
+              </button>
+              <div class="rl-menu rl-menu-right" x-show="rulesMenuOpen === row.key" x-cloak role="menu">
+                <button type="button" class="rl-menu-item" role="menuitem" :disabled="!row.hasHistory" @click="ruleHistory(row)">History</button>
+                <template x-if="row.kind === 'webhook'">
+                  <button type="button" class="rl-menu-item" role="menuitem" @click="rulesMenuOpen = ''; openPerRuleWebhookModal(row.src)">Webhook URL for this rule</button>
+                </template>
+                <template x-if="row.kind === 'webhook' && (row.src.functions || []).includes('qbitSeTag')">
+                  <button type="button" class="rl-menu-item" role="menuitem" :disabled="!row.src.enabled || !qbitInstanceForRule(row.src)"
+                          @click="rulesMenuOpen = ''; openQbitSeBacklog(row.src)">Tag existing torrents</button>
+                </template>
+                <button type="button" class="rl-menu-item rl-danger" role="menuitem" :disabled="!!row.busy" @click="ruleDelete(row)">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+    <template x-if="!schedulesLoading && rulesRows().length === 0">
+      <div class="rl-list rl-empty">No rules yet. Click <strong>New rule</strong> to make one.</div>
+    </template>
     <!-- Scan error banner -->
     <div x-show="scanError" style="margin-bottom:16px;padding:12px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:8px;color:var(--accent-red)" x-cloak>
       <div style="font-weight:600;margin-bottom:4px">Scan failed</div>
@@ -6630,7 +6593,7 @@
     <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
       <div class="section-title">Webhooks</div>
     </div>
-    <div class="section-subtitle">Receive Sonarr / Radarr Connect events. The Setup tab handles the per-instance webhook URL + your Rules — each rule fires functions automatically when a Connect event matching its instance arrives. The Recent activity tab shows received events so you can verify your Connect setup.</div>
+    <div class="section-subtitle">What Radarr, Sonarr and qBittorrent have sent to resolvarr. Set up a webhook under Connections, and pick what happens under Rules.</div>
     </div>
 
     <!-- App-type pills — same layout as Tag Library / Tag inventory.
@@ -6663,230 +6626,12 @@
            needed — sub-tabs were leftover wireframe from before
            the foundation landed. -->
       <div class="settings-sidebar">
-        <div class="settings-nav" :class="webhookSection === 'setup' && 'settings-nav-active'" @click="webhookSection = 'setup'">Setup</div>
         <div class="settings-nav" :class="webhookSection === 'activity' && 'settings-nav-active'" @click="webhookSection = 'activity'">Recent activity</div>
         <div class="settings-nav" :class="webhookSection === 'qbit' && 'settings-nav-active'" @click="webhookSection = 'qbit'; if (!qbitActivityInstanceId && (qbitInstances||[]).length) qbitActivityInstanceId = qbitInstances[0].id; if (qbitActivityInstanceId) loadQbitWebhookEvents(qbitActivityInstanceId)">qBit webhook</div>
       </div>
 
       <!-- Content panel -->
       <div class="settings-content">
-
-        <!-- ===== Setup ===== -->
-        <div x-show="webhookSection === 'setup'" x-cloak>
-          <div class="settings-section-title">Webhook rules</div>
-          <div class="settings-section-desc">What resolvarr does when something is grabbed or imported. Set up the webhook first under <a class="conn-link" :href="navHref('settings', { settingsSection: 'instances' })" @click.prevent="_navGo({ kind: 'settings', to: 'instances' })">Connections</a>.</div>
-
-          <!-- Help toggle — sits between section description and the
-               action buttons / cards below, matching the standardised
-               placement used across Library scan / Tag inventory /
-               Lists. Covers the page-level concepts (URL setup vs
-               Rules, multiple-rules-per-instance, snapshots vs
-               globals) so the inline copy on each card can stay
-               short. -->
-          <button class="help-toggle" :class="helpOpen.webhooks && 'is-open'" @click="helpOpen.webhooks = !helpOpen.webhooks" style="margin-top:8px;margin-bottom:14px">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.webhooks ? 'Hide help' : 'How it works'"></span>
-          </button>
-          <div class="help-panel" x-show="helpOpen.webhooks" x-cloak>
-            <div class="help-section">
-              <h4>What does this page do?</h4>
-              <p>A rule decides what resolvarr does when Sonarr or Radarr grabs or imports something, for example tag the audio and video of a new movie.</p>
-              <p>Each Sonarr or Radarr needs its webhook set up first, under <strong>Connections</strong>. Then add one rule and tick everything you want.</p>
-            </div>
-            <div class="help-section">
-              <h4>When would I want more than one rule on the same Sonarr/Radarr?</h4>
-              <p>Most setups only need ONE rule per Sonarr/Radarr — tick all the actions you want and you're done. A second rule is useful when you want <strong>different settings on the same Sonarr/Radarr</strong>. For example: one rule for 4K imports with a strict "lossless audio only" filter, plus a second rule for everything else with looser rules. Both run on the same Radarr, but each treats its files differently. If you don't need different settings for different kinds of files, stick with one rule.</p>
-            </div>
-            <div class="help-section">
-              <h4>Per-rule snapshots vs Library scan globals</h4>
-              <p>Filters, Audio / Video / DV bucket configs and Active groups all have global defaults under <strong>Library scan</strong>. When you create a rule, those globals are snapshotted into the rule. Future global tweaks won't drift the rule's behaviour silently — the rule fires with the snapshot it was saved with.</p>
-              <p>Inside the rule editor, the per-step UIs (Filters, Audio, Video, DV, Release Groups) let you override any snapshot per-rule when you want this rule to behave differently from the global default.</p>
-            </div>
-            <div class="help-section">
-              <h4>What about Recent activity?</h4>
-              <p>Switch to the <strong>Recent activity</strong> sub-tab on the left to see the last 100 events received per instance. Useful for verifying your Sonarr/Radarr setup is working — click <strong>Test</strong> in Connect there, then check Recent activity here for the event arriving within ~1 second. Each instance has its own logging toggle on the card; turn it off if you don't want the noise once everything's working.</p>
-            </div>
-          </div>
-
-          <!-- Empty states — first checks zero instances, then
-               zero instances of the picked app-type. Same pattern
-               Tag Library uses. -->
-          <template x-if="(instances || []).length === 0">
-            <div style="background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:8px;padding:24px;text-align:center;color:var(--text-muted-secondary);font-size:13px">
-              Add a Radarr or Sonarr instance under <strong>Connections → Radarr &amp; Sonarr</strong> first.
-            </div>
-          </template>
-          <template x-if="(instances || []).length > 0 && webhookInstancesForAppType().length === 0">
-            <div style="background:var(--bg-card);border:1px dashed var(--accent-orange);border-radius:8px;padding:18px 20px;color:var(--accent-orange);font-size:13px;line-height:1.5">
-              No <span x-text="webhookAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instances added yet. Switch to the other app at the top of the sidebar, or add one under <strong>Connections → Radarr &amp; Sonarr</strong>.
-            </div>
-          </template>
-
-          <!-- Per-instance card list. Loaded eagerly when the
-               Webhooks page mounts; refreshed after wizard completion
-               and after token rotation. Filtered to the picked
-               app-type pill. -->
-          <div style="display:flex;flex-direction:column;gap:12px">
-            <template x-for="inst in webhookInstancesForAppType()" :key="inst.id">
-              <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-                  <div style="font-size:14px;font-weight:600;color:var(--text-primary)" x-text="inst.name"></div>
-                  <span class="app-badge" :class="inst.type === 'sonarr' ? 'app-sonarr' : 'app-radarr'" x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>
-                  <div style="flex:1"></div>
-                  <span class="conn-status" :class="'conn-' + instWebhookState(inst)"><span class="conn-dot"></span><span x-text="instWebhookText(inst)"></span></span>
-                  <a class="conn-link" style="font-size:12px;margin-left:8px" :href="navHref('settings', { settingsSection: 'instances' })" @click.prevent="_navGo({ kind: 'settings', to: 'instances' })">Webhook setup</a>
-                </div>
-
-                <!-- Configured: actions strip + dynamic Connect-events
-                     panel + rules list. Without configuration the
-                     card just shows a "Configure webhook" prompt. -->
-                <template x-if="webhookConfigs[inst.id] && webhookConfigs[inst.id].token">
-                  <div>
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12px;margin-bottom:10px">
-                      <div style="color:var(--text-secondary);flex:1;min-width:240px">
-                        <template x-if="webhookEventsForInstance(inst.id).length > 0">
-                          <span>Events to turn on in <span x-text="inst.type === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> → Connect:
-                            <span style="color:var(--text-body)" x-text="webhookEventsForInstance(inst.id).join(', ')"></span></span>
-                        </template>
-                      </div>
-                      <button class="btn btn-sm" @click="openWebhookRuleEditor(inst.id)" title="Pick what happens when this instance sends an event">+ Add rule</button>
-                    </div>
-
-                    <!-- Rules list -->
-                    <div>
-                      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-                        <div style="font-size:13px;font-weight:600;color:var(--text-body)">Rules</div>
-                        <span style="font-size:11px;color:var(--text-muted-secondary)" x-text="'(' + webhookRulesForInstance(inst.id).length + ')'"></span>
-                      </div>
-                      <template x-if="webhookRulesForInstance(inst.id).length === 0">
-                        <div style="font-size:12px;color:var(--text-secondary);font-style:italic;padding:8px 0">No rules yet. Click <strong>+ Add rule</strong> to pick what happens when this instance sends an event.</div>
-                      </template>
-                      <template x-if="webhookRulesForInstance(inst.id).length > 0">
-                        <div class="card-grid">
-                          <template x-for="rule in webhookRulesForInstance(inst.id)" :key="rule.id">
-                            <div class="card">
-                              <div :class="'card-edge ' + webhookEdgeClass(rule)"></div>
-                              <div class="card-header">
-                                <div class="card-actions">
-                                  <!-- Backlog scan — only for rules with qbitSeTag function.
-                                       Slot maps to schedule's Run-now (the closest semantic
-                                       parallel — manual trigger of an apply pass). -->
-                                  <template x-if="(rule.functions || []).includes('qbitSeTag')">
-                                    <button class="icon-btn icon-btn-primary"
-                                            @click="openQbitSeBacklog(rule)"
-                                            :disabled="!rule.enabled || !qbitInstanceForRule(rule)"
-                                            :title="qbitInstanceForRule(rule)
-                                                      ? 'Backlog scan — scan all qBit torrents and apply Episode / Season / Unmatched tags retroactively'
-                                                      : 'qBit instance for this rule is missing — re-configure under Settings → qBittorrent'">
-                                      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5v11a.5.5 0 0 0 .76.43l9-5.5a.5.5 0 0 0 0-.86l-9-5.5A.5.5 0 0 0 4 2.5z"/></svg>
-                                    </button>
-                                  </template>
-                                  <!-- Pause/Resume — webhook rules are always event-driven
-                                       (no cron), so the toggle gates whether new Connect
-                                       events trigger the rule. Mirror of schedule's
-                                       toggleScheduleEnabled icon swap. -->
-                                  <button class="icon-btn" @click="toggleWebhookRuleEnabled(rule)" :title="rule.enabled ? 'Pause — stop firing on new Connect events' : 'Resume — start firing on new Connect events'">
-                                    <template x-if="rule.enabled">
-                                      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
-                                    </template>
-                                    <template x-if="!rule.enabled">
-                                      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path fill="currentColor" d="M6.6 5.3l4 2.7-4 2.7z"/></svg>
-                                    </template>
-                                  </button>
-                                  <button class="icon-btn" @click="openWebhookRuleHistory(rule)" :disabled="(rule.history || []).length === 0" title="History">
-                                    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M8 3.5v4.6l3 1.9 M2.5 8a5.5 5.5 0 1 0 1.6-3.9 M2.5 4.2v2.5H5"/></svg>
-                                  </button>
-                                  <!-- M-per-rule-webhook URL button. Opens a modal where
-                                       the user can generate a dedicated webhook URL for
-                                       THIS rule only — Sonarr/Radarr Connect-webhooks
-                                       pointing at the per-rule URL trigger ONLY this rule
-                                       (not other rules on the same instance). -->
-                                  <button class="icon-btn" @click="openPerRuleWebhookModal(rule)" :title="rule.webhook && rule.webhook.token ? 'Webhook URL (configured for this rule)' : 'Webhook URL — generate a dedicated URL for this rule'">
-                                    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M6.5 9.5l-1.5 1.5a2.5 2.5 0 1 1-3.5-3.5l3-3a2.5 2.5 0 0 1 3.5 0 M9.5 6.5l1.5-1.5a2.5 2.5 0 1 1 3.5 3.5l-3 3a2.5 2.5 0 0 1-3.5 0"/></svg>
-                                  </button>
-                                  <button class="icon-btn" @click="openEditWebhookRuleModal(rule)" title="Edit">
-                                    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M11.5 1.5l3 3-9 9H2.5v-3l9-9z M10 3l3 3"/></svg>
-                                  </button>
-                                  <button class="icon-btn icon-btn-danger" @click="confirmDeleteWebhookRule(rule)" title="Delete">
-                                    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M3 4h10 M5.5 4V2.5h5V4 M4.5 4l1 9.5h5l1-9.5 M6.5 6.5v5 M9.5 6.5v5"/></svg>
-                                  </button>
-                                </div>
-                                <span :class="rule.enabled ? 'pill green' : 'pill gray'" x-text="rule.enabled ? 'enabled' : 'disabled'"></span>
-                              </div>
-                              <div>
-                                <div class="card-title" x-text="rule.name"></div>
-                                <!-- Pill row — same density as schedule card. function-
-                                     count + instance + add-ons. Function NAMES are
-                                     hidden here (would balloon on multi-fn rules); the
-                                     Edit modal shows them. -->
-                                <div class="pill-row" style="margin-top:6px">
-                                  <span class="pill blue" x-text="(rule.functions || []).length + ' function' + ((rule.functions || []).length === 1 ? '' : 's')"></span>
-                                  <span class="pill gray" x-text="(instances.find(i => i.id === rule.instanceId) || {name:'(missing)'}).name"></span>
-                                  <template x-if="rule.webhook && rule.webhook.token">
-                                    <span class="pill purple" title="This rule has its own dedicated webhook URL — Sonarr/Radarr Connect routes events directly to this rule, skipping the shared instance URL">+ own URL</span>
-                                  </template>
-                                  <template x-if="(rule.functions || []).includes('syncToSecondary')">
-                                    <span class="pill purple" title="Mirrors primary tag decisions to the secondary instance via TmdbID / TvdbID matching">+ secondary sync</span>
-                                  </template>
-                                  <template x-if="rule.tagSource === 'filter-only'">
-                                    <span class="pill purple" :title="'Filter-only mode — every release passing the filter gets the tag &quot;' + (rule.filterOnlyTag || 'lossless-web') + '&quot;'">+ filter-only</span>
-                                  </template>
-                                  <template x-if="(rule.audioTags && rule.audioTags.stripOnFileDelete) || (rule.videoTags && rule.videoTags.stripOnFileDelete) || (rule.dvDetail && rule.dvDetail.stripOnFileDelete)">
-                                    <span class="pill purple" title="Strips audio / video / DV-detail tags from the item when its file is deleted (per-bucket opt-in)">+ strip on delete</span>
-                                  </template>
-                                </div>
-                              </div>
-                              <!-- Compact card body — Last fire + Triggers. Last is
-                                   clickable when the rule has a history entry; opens
-                                   the rule's history modal. Triggers replaces
-                                   schedule's "Next" timestamp since webhook rules
-                                   are event-driven, not cron-driven — same row
-                                   layout, different right-side semantic. -->
-                              <div class="card-body" style="flex-direction:row;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:12px;color:var(--text-secondary)">
-                                <span class="kv-label">Last</span>
-                                <template x-if="lastWebhookRun(rule)">
-                                  <button class="schedule-last-btn" @click="openWebhookRuleHistory(rule)">
-                                    <strong x-text="formatDate(lastWebhookRun(rule).startedAt)"></strong>
-                                    <span class="schedule-last-dur" x-text="'(' + formatDuration(lastWebhookRun(rule).durationMs) + ')'"></span>
-                                    <span aria-hidden="true" style="margin-left:2px">→</span>
-                                  </button>
-                                </template>
-                                <template x-if="!lastWebhookRun(rule)">
-                                  <span style="font-style:italic;color:var(--text-muted-secondary)">never</span>
-                                </template>
-                                <span style="color:var(--border-subtle)">·</span>
-                                <span class="kv-label">Triggers on</span>
-                                <template x-if="!rule.enabled">
-                                  <span style="font-style:italic;color:var(--text-muted-secondary)">paused</span>
-                                </template>
-                                <template x-if="rule.enabled && webhookEventsForRule(rule).length > 0">
-                                  <span style="color:var(--text-body)" x-text="webhookEventsForRule(rule).join(' · ')"></span>
-                                </template>
-                                <template x-if="rule.enabled && webhookEventsForRule(rule).length === 0">
-                                  <span style="font-style:italic;color:var(--text-muted-secondary)">no events</span>
-                                </template>
-                              </div>
-                            </div>
-                          </template>
-                        </div>
-                      </template>
-                    </div>
-                  </div>
-                </template>
-
-                <!-- Not configured: prominent CTA so the user knows
-                     what to click first. -->
-                <template x-if="!webhookConfigs[inst.id] || !webhookConfigs[inst.id].token">
-                  <div style="padding:14px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:8px;text-align:center;font-size:13px;color:var(--text-secondary)">
-                    Set up the webhook first.
-                    <div style="margin-top:10px"><button class="btn btn-sm btn-primary" @click="openWebhookWizardFor(inst)">Set up webhook</button></div>
-                  </div>
-                </template>
-              </div>
-            </template>
-          </div>
-
-        </div>
 
         <!-- ===== Recent activity ===== -->
         <div x-show="webhookSection === 'activity'" x-cloak>
@@ -12652,6 +12397,7 @@
 <script src="/js/modules/sidebar-nav.js"></script>
 <script src="/js/modules/connections.js"></script>
 <script src="/js/modules/page-template.js"></script>
+<script src="/js/modules/rules-page.js"></script>
 <script src="/js/app.js"></script>
 </body>
 </html>

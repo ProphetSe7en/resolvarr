@@ -67,7 +67,7 @@ function appQfaDrillin() {
         case 'scan':     return scanMap[this.scanSection] || 'P-SCAN';
         case 'tags':     return 'P-TAGS';
         case 'lists':    return 'P-LISTS';
-        case 'webhooks': return this.webhookSection === 'activity' ? 'WH-ACTIVITY' : 'WH-SETUP';
+        case 'webhooks': return this.webhookSection === 'qbit' ? 'WH-QBIT' : 'WH-ACTIVITY';
         case 'settings': return 'P-SETTINGS';
       }
       return this.currentPage || '';

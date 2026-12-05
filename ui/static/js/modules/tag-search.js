@@ -1261,6 +1261,8 @@ function appTagSearch() {
           }
         }
         this.schedules = fresh;
+        // Rules lists webhook rules too: keep their Last run current.
+        if (this.currentPage === 'scan' && this.scanSection === 'run') this.loadWebhookRules();
       } catch {
         // Network blip — try again next tick. No user-facing surface.
       }

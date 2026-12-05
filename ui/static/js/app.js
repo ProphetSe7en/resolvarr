@@ -19,6 +19,7 @@ function app() {
     ...appSidebarNavModule(),
     ...appConnectionsModule(),
     ...appPageTemplateModule(),
+    ...appRulesPageModule(),
     ...appState(),
     ...appConfigSnapshots(),
     ...appRuleEditorPlex(),
@@ -303,6 +304,7 @@ function app() {
       // landing on the Scan tab so those dropdowns aren't empty there.
       if (this.currentPage === 'scan') {
         this.loadQbitInstances();
+        if (this.scanSection === 'run') this.loadRulesPage();
       }
       // Webhooks page mount effects — fired here (post-loadConfig)
       // rather than from restoreFromHash since restoreFromHash runs

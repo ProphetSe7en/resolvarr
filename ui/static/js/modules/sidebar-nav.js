@@ -66,15 +66,16 @@ function appSidebarNavModule() {
     ]},
     { group: 'Automation', items: [
       { id: 'rules',     label: 'Rules',               kind: 'scan', to: 'run' },
-      { id: 'webhooks',  label: 'Webhooks',            kind: 'webhooks', to: 'setup', sub: [
-        { label: 'Rules',           kind: 'webhooks', to: 'setup' },
+      { id: 'history',   label: 'History',             kind: 'scan', to: 'history' },
+    ]},
+    // Webhooks sits under Connections: what arrives from Radarr, Sonarr
+    // and qBittorrent. The rules that react to it are on Rules.
+    { group: 'Connections', global: true, items: [
+      { id: 'arr',       label: 'Radarr & Sonarr',     kind: 'settings', to: 'instances' },
+      { id: 'webhooks',  label: 'Webhooks',            kind: 'webhooks', to: 'activity', sub: [
         { label: 'Recent activity', kind: 'webhooks', to: 'activity' },
         { label: 'qBit events',     kind: 'webhooks', to: 'qbit' },
       ]},
-      { id: 'history',   label: 'History',             kind: 'scan', to: 'history' },
-    ]},
-    { group: 'Connections', global: true, items: [
-      { id: 'arr',       label: 'Radarr & Sonarr',     kind: 'settings', to: 'instances' },
       { id: 'qbit',      label: 'qBittorrent',         kind: 'settings', to: 'qbit' },
       { id: 'plex',      label: 'Plex',                kind: 'settings', to: 'plex' },
     ]},
@@ -202,6 +203,8 @@ function appSidebarNavModule() {
     },
 
     setWebhookSection(section) {
+      // Webhook rules moved to Rules.
+      if (section === 'setup') { this._navGo({ kind: 'scan', to: 'run' }); return; }
       this.webhookSection = section;
       if (section === 'activity') {
         // Pick the instance when the app type has one and none is picked.

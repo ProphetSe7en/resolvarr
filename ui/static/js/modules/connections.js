@@ -109,7 +109,7 @@ function appConnectionsModule() {
       const parts = [];
       const r = this.instRuleCount(inst), w = this.instWebhookRuleCount(inst);
       if (r) parts.push({ text: r + (r === 1 ? ' rule' : ' rules'), go: { kind: 'scan', to: 'run' } });
-      if (w) parts.push({ text: w + (w === 1 ? ' webhook rule' : ' webhook rules'), go: { kind: 'webhooks', to: 'setup' } });
+      if (w) parts.push({ text: w + (w === 1 ? ' webhook rule' : ' webhook rules'), go: { kind: 'scan', to: 'run' } });
       return parts;
     },
 
@@ -162,7 +162,7 @@ function appConnectionsModule() {
       };
       const parts = [];
       if (rs.length) parts.push({ text: rs.length + (rs.length === 1 ? ' rule' : ' rules'), type: typeOf(rs), go: { kind: 'scan', to: 'run' } });
-      if (ws.length) parts.push({ text: ws.length + (ws.length === 1 ? ' webhook rule' : ' webhook rules'), type: typeOf(ws), go: { kind: 'webhooks', to: 'setup' } });
+      if (ws.length) parts.push({ text: ws.length + (ws.length === 1 ? ' webhook rule' : ' webhook rules'), type: typeOf(ws), go: { kind: 'scan', to: 'run' } });
       return parts;
     },
 

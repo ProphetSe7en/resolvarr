@@ -41,7 +41,7 @@ function appState() {
     // pushNav again. Set to true around restore to break the loop.
     // See restoreFromHash + pushNav for the contract.
     _navSkipPush: false,
-    webhookSection: 'setup',  // 'setup' | 'activity'. Per-event-type sub-tabs (Grab / Import / Delete) dropped 2026-05-07 — they suggested global per-event settings, but real architecture is per-instance via wizard.
+    webhookSection: 'activity',  // 'activity' | 'qbit'. Webhook rules are listed on Rules.
     // Webhook subsystem state. webhookConfigs is populated by
     // loadWebhookSetupPage on Webhooks-tab open + after wizard finish:
     // { [instanceId]: { token, url, loggingEnabled } }. Empty for

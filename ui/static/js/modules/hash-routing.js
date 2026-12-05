@@ -28,7 +28,7 @@ function appHashRouting() {
       const p = this.currentPage;
       if (p === 'tags')     return '#tags/' + (this.tagsAppType || 'radarr');
       if (p === 'lists')    return '#lists';
-      if (p === 'webhooks') return '#webhooks/' + (this.webhookAppType || 'radarr') + '/' + (this.webhookSection || 'setup');
+      if (p === 'webhooks') return '#webhooks/' + (this.webhookAppType || 'radarr') + '/' + (this.webhookSection || 'activity');
       if (p === 'settings') return '#settings/' + (this.section || 'instances');
       // 'scan' (Tag Library) — appType + scan section + optional groups sub.
       const app = this.scanAppType || 'radarr';
@@ -46,7 +46,7 @@ function appHashRouting() {
     navHref(page, opts = {}) {
       if (page === 'tags')     return '#tags/' + (opts.tagsAppType || this.tagsAppType || 'radarr');
       if (page === 'lists')    return '#lists';
-      if (page === 'webhooks') return '#webhooks/' + (opts.webhookAppType || this.webhookAppType || 'radarr') + '/' + (opts.webhookSection || this.webhookSection || 'setup');
+      if (page === 'webhooks') return '#webhooks/' + (opts.webhookAppType || this.webhookAppType || 'radarr') + '/' + (opts.webhookSection || this.webhookSection || 'activity');
       if (page === 'settings') return '#settings/' + (opts.settingsSection || this.section || 'instances');
       const app = opts.appType || this.scanAppType || 'radarr';
       const sec = opts.scanSection || this.scanSection || 'run';
@@ -104,10 +104,19 @@ function appHashRouting() {
           if (parts[1] === 'radarr' || parts[1] === 'sonarr') this.tagsAppType = parts[1];
         } else if (page === 'lists') {
           this.currentPage = 'lists';
+        } else if (page === 'webhooks' && parts[2] === 'setup') {
+          // Webhook rules moved to Rules: old links and bookmarks land there.
+          this.currentPage = 'scan';
+          if (parts[1] === 'radarr' || parts[1] === 'sonarr') this.scanAppType = parts[1];
+          this.scanSection = 'run';
+          localStorage.setItem('resolvarr-scan-section', 'run');
+          this.loadSchedules();
+          this.startSchedulePoll();
+          try { history.replaceState(history.state, '', '#scan/' + this.scanAppType + '/run'); } catch (e) { /* ignore */ }
         } else if (page === 'webhooks') {
           this.currentPage = 'webhooks';
           if (parts[1] === 'radarr' || parts[1] === 'sonarr') this.webhookAppType = parts[1];
-          if (['setup', 'activity', 'qbit'].includes(parts[2])) this.webhookSection = parts[2];
+          if (['activity', 'qbit'].includes(parts[2])) this.webhookSection = parts[2];
           if (this.webhookSection === 'qbit' && (this.qbitInstances || []).length) {
             if (!this.qbitActivityInstanceId) this.qbitActivityInstanceId = this.qbitInstances[0].id;
             this.loadQbitWebhookEvents(this.qbitActivityInstanceId);
@@ -136,6 +145,7 @@ function appHashRouting() {
           if (this.currentPage === 'webhooks') this.setWebhookSection(this.webhookSection);
         }
         if (this.currentPage === 'settings' && this.section === 'instances' && (this.instances || []).length) this.loadConnectionsPage();
+        if (this.currentPage === 'scan' && this.scanSection === 'run') this.loadRulesPage();
         if (this.currentPage === 'settings' && this.section === 'qbit') this.loadQbitInstances();
         if (this.currentPage === 'settings' && this.section === 'plex') { this.loadPlexInstances(); this.loadConnectionUsage(); }
         // Mirror localStorage so a refresh without the hash also lands
