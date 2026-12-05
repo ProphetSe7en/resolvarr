@@ -1120,6 +1120,32 @@ func (c *Client) ListQueue(ctx context.Context) ([]QueueItem, error) {
 	return page.Records, nil
 }
 
+// LongestDelayMinutes returns the longest Usenet or torrent delay across
+// all delay profiles (GET /api/v3/delayprofile), in minutes. A release
+// waiting in the queue for longer than this is not waiting on a delay.
+func (c *Client) LongestDelayMinutes(ctx context.Context) (int, error) {
+	resp, err := c.do(ctx, "GET", "/api/v3/delayprofile", nil)
+	if err != nil {
+		return 0, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return 0, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	var profiles []struct {
+		UsenetDelay  int `json:"usenetDelay"`
+		TorrentDelay int `json:"torrentDelay"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&profiles); err != nil {
+		return 0, fmt.Errorf("parse delay profiles: %w", err)
+	}
+	longest := 0
+	for _, p := range profiles {
+		longest = max(longest, p.UsenetDelay, p.TorrentDelay)
+	}
+	return longest, nil
+}
+
 // ManualImportItem is the subset of /api/v3/manualimport we need: the
 // per-file IMPORT-time custom-format score (often the real reason a
 // download is stuck — e.g. a scene-stripped file scores far below the

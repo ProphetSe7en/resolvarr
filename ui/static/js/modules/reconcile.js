@@ -113,15 +113,7 @@ function appReconcile() {
         }
         const data = await resp.json();
         if (seq !== this._reconcileSeq) return;
-        this.reconcileResults = data;
-        this.reconcileInstanceId = id;
-        this.reconcileWaitingSelected = {};
-        this.reconcileWaitingResult = {};
-        this.reconcileBlocklistResult = {};
-        if (this.reconcileResults.reconcilePreCategory) this.reconcilePreCategory = this.reconcileResults.reconcilePreCategory;
-        if (!this.reconcilePostCategory.trim() && this.reconcileResults.reconcilePostCategory) this.reconcilePostCategory = this.reconcileResults.reconcilePostCategory;
-        // Default-select redundant downloads for the result panel's per-row Apply.
-        this.reconcileApplySelected = this.reconcileDefaultSelection(this.reconcileResults.reconcile);
+        this.reconcileShowResult(data, id);
         if (mode === 'apply') {
           const n = (this.reconcileResults.totals && this.reconcileResults.totals.reconcileRecategorised) || 0;
           this.showToast('Recategorised ' + n + ' download' + (n === 1 ? '' : 's'), 'success');
@@ -300,6 +292,30 @@ function appReconcile() {
       return 'Grabbed ' + it.loopGrabs + ' times' + since + ', never imported';
     },
     reconcileBlocklistDone(it) { return !!(this.reconcileBlocklistResult[it.queueId] || {}).blocklisted; },
+    // Puts a reconcile result on the Stuck downloads page (a run from
+    // this page, a schedule or Quick fix-all).
+    // targets: the clients of the rule that produced the result, so Move
+    // and Blocklist on this page use them. A rule without clients leaves
+    // the page with none (never another instance's).
+    reconcileShowResult(data, instanceId, targets) {
+      if (targets !== undefined) {
+        const t = (targets || []).filter(x => x && x.qbitInstanceId);
+        this.reconcileQbitInstanceId = t.length ? t[0].qbitInstanceId : '';
+        this.reconcilePostCategory = t.length ? (t[0].postCategory || '') : '';
+        this.reconcileExtraTargets = t.slice(1).map(x => ({ qbitInstanceId: x.qbitInstanceId, postCategory: x.postCategory || '' }));
+        this.reconcileLastInstanceId = instanceId;
+      }
+      this.reconcileResults = data;
+      this.reconcileInstanceId = instanceId;
+      this.reconcileWaitingSelected = {};
+      this.reconcileWaitingResult = {};
+      this.reconcileBlocklistResult = {};
+      if (data.reconcilePreCategory) this.reconcilePreCategory = data.reconcilePreCategory;
+      if (!this.reconcilePostCategory.trim() && data.reconcilePostCategory) this.reconcilePostCategory = data.reconcilePostCategory;
+      // Default-select redundant downloads for the result panel's per-row Apply.
+      this.reconcileApplySelected = this.reconcileDefaultSelection(data.reconcile);
+    },
+
     // Looping rows not blocklisted yet (a pack has one row per episode;
     // the backend blocklists the download once).
     reconcileLoopRows() {

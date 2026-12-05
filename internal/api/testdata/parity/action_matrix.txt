@@ -10,8 +10,8 @@ videotags              radarr  scan    yes       yes       tagVideo
 videotags              sonarr  scan    yes       yes       tagVideo
 dvdetail               radarr  scan    yes       yes       tagDvDetail
 syncToSecondary        radarr  -       -         -         syncToSecondary
-reconcile              radarr  scan    yes       -         stuckReconcile
-reconcile              sonarr  scan    yes       -         stuckReconcile
+reconcile              radarr  scan    yes       yes       stuckReconcile
+reconcile              sonarr  scan    yes       yes       stuckReconcile
 missingepisodes        sonarr  own     yes       yes       -
 plexsync               radarr  own     yes       yes       plexLabelSync
 plexsync               sonarr  own     yes       yes       plexLabelSync

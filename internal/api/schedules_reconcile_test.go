@@ -125,3 +125,38 @@ func TestHandleUpdateSchedule_PauseKeepsSavedReconcileSnapshot(t *testing.T) {
 		t.Errorf("after pause: enabled=%v reconcile=%+v, want paused with the snapshot kept", got.Enabled, got.Reconcile)
 	}
 }
+
+// A rule that only removes parked releases needs no download client;
+// the limit is bounded; a combined rule with the step needs its settings.
+func TestScheduleRequest_ReconcileParkedOnly(t *testing.T) {
+	if err := reconcileScheduleReq(&core.ReconcileConfig{RemoveWaitingAfterHours: 48}).validate(reconcileScheduleCfg()); err != nil {
+		t.Errorf("parked-only apply rule rejected: %v", err)
+	}
+	for _, h := range []int{-1, core.MaxRemoveWaitingAfterHours + 1} {
+		if err := reconcileScheduleReq(&core.ReconcileConfig{RemoveWaitingAfterHours: h}).validate(reconcileScheduleCfg()); err == nil {
+			t.Errorf("removeWaitingAfterHours %d accepted", h)
+		}
+	}
+	// A listed client still needs its category, even with parked removal on.
+	half := reconcileScheduleReq(&core.ReconcileConfig{RemoveWaitingAfterHours: 48, Targets: []core.StuckReconcileTarget{{QbitInstanceID: "q1"}}})
+	if err := half.validate(reconcileScheduleCfg()); err == nil {
+		t.Error("apply rule with a client but no category accepted")
+	}
+	combined := &scheduleRequest{
+		Name: "c", Mode: core.JobModeCombined, InstanceID: "i1",
+		Options: core.JobOptions{RunMode: "apply", CombinedModes: []core.JobMode{core.JobModeReconcile}},
+	}
+	if err := combined.validate(reconcileScheduleCfg()); err == nil {
+		t.Error("combined rule with Stuck downloads but no settings accepted")
+	}
+	combined.Reconcile = &core.ReconcileConfig{RemoveWaitingAfterHours: 48}
+	if err := combined.validate(reconcileScheduleCfg()); err != nil {
+		t.Errorf("combined rule with Stuck downloads rejected: %v", err)
+	}
+	// A combined rule with no run mode runs as apply, so it is validated as one.
+	combined.Options.RunMode = ""
+	combined.Reconcile = &core.ReconcileConfig{}
+	if err := combined.validate(reconcileScheduleCfg()); err == nil {
+		t.Error("combined rule without run mode and without clients accepted")
+	}
+}

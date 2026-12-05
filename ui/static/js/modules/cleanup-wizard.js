@@ -132,7 +132,8 @@ function appCleanupWizard() {
       // 'combined' + combinedModes=['tag']. Save-time persists the
       // new shape; the chain runner / scheduler-runner already accept
       // both shapes via has() → r.mode === m || combinedModes.includes(m).
-      // reconcile stays a standalone mode (not a combined phase).
+      // A standalone reconcile rule stays as it is (it can also be a
+      // combined step now).
       if (copy.mode && copy.mode !== 'combined' && copy.mode !== 'reconcile') {
         const legacyMode = copy.mode;
         copy.mode = 'combined';
@@ -534,6 +535,15 @@ function appCleanupWizard() {
           this.tbaRefreshPreview = p.response || null;
           this.scanAppType = 'sonarr';
           this.scanSection = 'tba-refresh';
+          break;
+        }
+        case 'reconcile': {
+          // Show it on the Stuck downloads page, where rows can be moved
+          // or blocklisted.
+          const inst = (this.instances || []).find(i => i.id === p.instanceId);
+          this.reconcileShowResult(p.response || {}, p.instanceId || '', p.reconcileTargets || []);
+          if (inst) { this.scanAppType = inst.type; this.scanInstanceId = inst.id; }
+          this.scanSection = 'reconcile';
           break;
         }
         default:

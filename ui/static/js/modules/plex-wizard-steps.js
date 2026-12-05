@@ -73,7 +73,8 @@ function appPlexWizardSteps() {
       // each gated to Sonarr, so ruleAffectsQbitSe implies Sonarr here.
       if (tabId === 'qbitse')     return this.ruleAffectsQbitSe();
       if (tabId === 'qbitcategoryfix') return isWebhook && this.ruleAffectsQbitCategoryFix();
-      if (tabId === 'stuckreconcile')  return isWebhook && this.ruleAffectsStuckReconcile();
+      // Webhook rules: the function; schedule / Quick fix-all: the chain step.
+      if (tabId === 'stuckreconcile')  return this.ruleShowsStuckStep();
       if (tabId === 'plexlabelsync') return isWebhook && this.ruleAffectsPlexLabelSync();
       // Plex sync — dedicated step for schedule + QFA rules (combined
       // phase). Distinct from the webhook-only 'plexlabelsync' step:

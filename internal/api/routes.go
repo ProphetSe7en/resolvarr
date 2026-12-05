@@ -220,6 +220,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	// names auto-populate from the Arr's config. ?refresh=1 invalidates
 	// the 5-min cache for that instance.
 	mux.HandleFunc("GET /api/instances/{id}/download-clients", s.handleListArrDownloadClients)
+	mux.HandleFunc("GET /api/instances/{id}/delay-profiles", s.handleLongestDelay)
 
 	// Webhook rules — saved-rule objects fired by Connect events.
 	// Architectural twin of /api/schedules. CRUD only; the dispatch

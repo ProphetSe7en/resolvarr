@@ -87,10 +87,9 @@ func (req *scheduleRequest) validate(cfg core.Config) *apiError {
 		return newAPIError(400, "options.combinedModes is only meaningful when mode = combined")
 	}
 	for _, m := range req.Options.CombinedModes {
-		// Only registry modes marked CombinedPhase can be a phase
-		// (reconcile is standalone only).
+		// Only registry modes marked CombinedPhase can be a phase.
 		if def, ok := core.ActionByJobMode(m); !ok || !def.CombinedPhase {
-			return newAPIError(400, "options.combinedModes entries must be one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes")
+			return newAPIError(400, "options.combinedModes entries must be one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes/plexsync/tbarefresh/qbitsetag/reconcile")
 		}
 	}
 	if req.Options.RunMode != "" && req.Options.RunMode != "preview" && req.Options.RunMode != "apply" {
@@ -218,10 +217,22 @@ func (req *scheduleRequest) validate(cfg core.Config) *apiError {
 		}
 	}
 	if req.Reconcile != nil {
-		applyMode := strings.EqualFold(strings.TrimSpace(req.Options.RunMode), "apply")
-		if e := validateReconcileConfig(req.Reconcile, cfg, applyMode); e != nil {
+		rc := req.Reconcile
+		if rc.RemoveWaitingAfterHours < 0 || rc.RemoveWaitingAfterHours > core.MaxRemoveWaitingAfterHours {
+			return newAPIError(400, fmt.Sprintf("reconcile.removeWaitingAfterHours must be between 0 and %d", core.MaxRemoveWaitingAfterHours))
+		}
+		// Moving stuck downloads needs a download client and category; a
+		// rule that only removes parked releases lists no clients. A
+		// combined rule with no run mode runs as apply.
+		runMode := strings.TrimSpace(req.Options.RunMode)
+		applyMode := strings.EqualFold(runMode, "apply") || (req.Mode == core.JobModeCombined && runMode == "")
+		moves := len(rc.Targets) > 0 || strings.TrimSpace(rc.QbitInstanceID) != ""
+		if e := validateReconcileConfig(rc, cfg, applyMode && (rc.RemoveWaitingAfterHours == 0 || moves)); e != nil {
 			return e
 		}
+	}
+	if req.Mode == core.JobModeCombined && slices.Contains(req.Options.CombinedModes, core.JobModeReconcile) && req.Reconcile == nil {
+		return newAPIError(400, "the Stuck downloads step needs its settings (reconcile)")
 	}
 	if req.Mode == core.JobModeReconcile && strings.EqualFold(strings.TrimSpace(req.Options.RunMode), "apply") && req.Reconcile == nil {
 		return newAPIError(400, "reconcile in apply mode needs at least one download client + target category")

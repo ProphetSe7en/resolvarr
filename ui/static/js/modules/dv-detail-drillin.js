@@ -251,6 +251,19 @@ function appDvDetailDrillin() {
           if (p.applied) s += ` · queued ${p.applied.queued || 0} renames`;
           return s;
         }
+        case 'reconcile': {
+          const rt = (p.response && p.response.totals) || {};
+          const parts = [
+            `${rt.reconcileRedundant || 0} superseded`,
+            `${rt.reconcileNeedsAttention || 0} need attention`,
+          ];
+          if (rt.reconcileRecategorised) parts.push(`${rt.reconcileRecategorised} moved`);
+          if (rt.reconcileLoops) parts.push(`${rt.reconcileLoops} looping`);
+          if (rt.reconcileWaitingRemoved) parts.push(`${rt.reconcileWaitingRemoved} parked removed`);
+          else if (rt.reconcileWaitingOverdue) parts.push(`${rt.reconcileWaitingOverdue} parked overdue`);
+          if (p.response && p.response.reconcileWaitingNote) parts.push(p.response.reconcileWaitingNote);
+          return parts.join(' · ');
+        }
         default:          return '(unknown phase)';
       }
     },

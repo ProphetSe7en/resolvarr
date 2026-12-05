@@ -156,7 +156,21 @@ func reconcileModeField(summary core.RunSummary) agents.PayloadField {
 			lines = append(lines, fmt.Sprintf("Failed: %d", t.ReconcileFailed))
 		}
 	}
-	return agents.PayloadField{Name: "Stuck downloads", Value: strings.Join(lines, "\n"), Inline: false}
+	if t.ReconcileLoops > 0 {
+		lines = append(lines, fmt.Sprintf("Looping (grabbed again and again, never imported): %d", t.ReconcileLoops))
+	}
+	if t.ReconcileWaitingRemoved > 0 {
+		lines = append(lines, fmt.Sprintf("Parked releases removed: %d", t.ReconcileWaitingRemoved))
+	} else if t.ReconcileWaitingOverdue > 0 && !reconcileWaitingApplied(resp) {
+		lines = append(lines, fmt.Sprintf("Parked releases overdue: %d", t.ReconcileWaitingOverdue))
+	}
+	if t.ReconcileWaitingFailed > 0 {
+		lines = append(lines, fmt.Sprintf("Parked releases not removed: %d", t.ReconcileWaitingFailed))
+	}
+	if resp.ReconcileWaitingNote != "" {
+		lines = append(lines, resp.ReconcileWaitingNote)
+	}
+	return agents.PayloadField{Name: "Stuck downloads", Value: truncateField(strings.Join(lines, "\n")), Inline: false}
 }
 
 func reconcileFound(resp *scanResponse) bool {
@@ -164,7 +178,14 @@ func reconcileFound(resp *scanResponse) bool {
 		return false
 	}
 	t := resp.Totals
-	return t.ReconcileRedundant+t.ReconcileNeedsAttention+t.ReconcileRecategorised+t.ReconcileFailed > 0
+	return t.ReconcileRedundant+t.ReconcileNeedsAttention+t.ReconcileRecategorised+t.ReconcileFailed+
+		t.ReconcileWaitingOverdue > 0 || resp.ReconcileWaitingNote != ""
+}
+
+// reconcileWaitingApplied reports whether the run removed (or tried to
+// remove) the overdue parked releases, as opposed to only listing them.
+func reconcileWaitingApplied(resp *scanResponse) bool {
+	return resp.ReconcileParkedRemoval == "apply"
 }
 
 // combinedFoundNothing reports whether a successful combined run had no

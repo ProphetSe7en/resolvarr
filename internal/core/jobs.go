@@ -40,7 +40,16 @@ type ReconcileConfig struct {
 
 	// Targets: one (qBit client, category) pair per client.
 	Targets []StuckReconcileTarget `json:"targets,omitempty"`
+
+	// RemoveWaitingAfterHours: releases the Arr parked in its queue
+	// (never sent to a download client) are removed from the queue once
+	// they have waited this many hours. 0 = off. Refused at run time when
+	// shorter than the longest delay profile plus one hour.
+	RemoveWaitingAfterHours int `json:"removeWaitingAfterHours,omitempty"`
 }
+
+// MaxRemoveWaitingAfterHours caps RemoveWaitingAfterHours (90 days).
+const MaxRemoveWaitingAfterHours = 2160
 
 // ValidJobMode returns true when m is combined or a mode the action
 // registry (actions.go) declares.

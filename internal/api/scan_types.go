@@ -354,6 +354,9 @@ type scanTotals struct {
 	ReconcileRedundant      int `json:"reconcileRedundant,omitempty"`      // superseded — eligible to recategorise
 	ReconcileNeedsAttention int `json:"reconcileNeedsAttention,omitempty"` // not imported, or the stuck one is better
 	ReconcileLoops          int `json:"reconcileLoops,omitempty"`          // stuck items grabbed 2+ times without importing
+	ReconcileWaitingOverdue int `json:"reconcileWaitingOverdue,omitempty"` // parked releases past the rule's limit
+	ReconcileWaitingRemoved int `json:"reconcileWaitingRemoved,omitempty"` // of those, removed from the queue (apply)
+	ReconcileWaitingFailed  int `json:"reconcileWaitingFailed,omitempty"`  // of those, removal failed
 	ReconcileRecategorised  int `json:"reconcileRecategorised,omitempty"`  // apply-only: qBit category changed
 	ReconcileFailed         int `json:"reconcileFailed,omitempty"`         // apply-only: category change errored
 
@@ -766,6 +769,17 @@ type scanResponse struct {
 	// ReconcileWaiting lists releases the Arr is holding back in its
 	// queue (never sent to a download client). Full runs only.
 	ReconcileWaiting []scanReconcileWaiting `json:"reconcileWaiting,omitempty"`
+
+	// ReconcileWaitingNote explains why a schedule's automatic removal of
+	// parked releases did not run (limit too short, delay profiles
+	// unreadable). Empty when it ran or was off.
+	ReconcileWaitingNote string `json:"reconcileWaitingNote,omitempty"`
+	// ReconcileParkedRemoval is "apply" or "preview" when a schedule's
+	// parked-release removal had overdue releases to act on. Set apart
+	// from Mode: a rule without download clients runs the stuck part as a
+	// preview while the parked removal still applies.
+	ReconcileParkedRemoval string `json:"reconcileParkedRemoval,omitempty"`
+
 	ReleaseTypeOverview []scanReleaseTypeItem        `json:"releaseTypeOverview,omitempty"`      // release-type-overview only
 	ReleaseTypeRecover  []scanReleaseTypeRecoverItem `json:"releaseTypeRecover,omitempty"`       // release-type-recover only
 	// Reconcile category hints — the Arr's qBittorrent download-client
@@ -835,4 +849,9 @@ type scanReconcileWaiting struct {
 	Indexer  string `json:"indexer,omitempty"`
 	Protocol string `json:"protocol,omitempty"`
 	Added    string `json:"added,omitempty"`
+	// Set by a schedule with automatic removal: Overdue = waited longer
+	// than the rule's limit; Removed / Error = what the removal did.
+	Overdue bool   `json:"overdue,omitempty"`
+	Removed bool   `json:"removed,omitempty"`
+	Error   string `json:"error,omitempty"`
 }

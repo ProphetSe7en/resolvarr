@@ -86,7 +86,7 @@ var actionRegistry = []ActionDef{
 	{ID: "syncToSecondary", Label: "Sync to secondary instance", AppliesTo: appsRadarr,
 		WebhookFn: WebhookFnSyncToSecondary},
 	{ID: "reconcile", Label: "Stuck downloads", AppliesTo: appsBoth,
-		ScanAction: "reconcile", JobMode: JobModeReconcile, WebhookFn: WebhookFnStuckReconcile},
+		ScanAction: "reconcile", JobMode: JobModeReconcile, CombinedPhase: true, WebhookFn: WebhookFnStuckReconcile},
 	{ID: "missingepisodes", Label: "Find missing episodes", AppliesTo: appsSonarr,
 		OneOffPath: "/api/scan/missing-episodes/preview", JobMode: JobModeMissingEpisodes, CombinedPhase: true},
 	{ID: "plexsync", Label: "Sync to Plex", AppliesTo: appsBoth,

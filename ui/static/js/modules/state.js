@@ -454,6 +454,7 @@ function appState() {
     reconcileExtraTargets: [],
     // Arr's post-import category, shown as a placeholder only.
     stuckReconcileArrClients: [],
+    reconcileDelayInfo: null,
     reconcilePreCategory: '',      // info: the category stuck downloads currently sit in
     reconcileLastInstanceId: '',   // tracks which instance the qBit + categories were resolved for
     // Release Type Overview (Sonarr-only, read-only scan). Shows each

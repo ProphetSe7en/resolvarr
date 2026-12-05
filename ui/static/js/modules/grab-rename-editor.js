@@ -253,7 +253,7 @@ function appGrabRenameEditor() {
         if (w) return w;
       }
       // Stuck downloads: same checks as the backend.
-      if (step === 'stuckreconcile' && this.ruleAffectsStuckReconcile()) {
+      if (step === 'stuckreconcile' && this.ruleShowsStuckStep()) {
         const w = this.stuckReconcileWarning();
         if (w) return w;
       }

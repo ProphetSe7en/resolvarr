@@ -44,6 +44,7 @@ function appModeAvailability() {
       { value: 'plexsync',        label: 'Sync to Plex',                        appliesTo: ['radarr', 'sonarr'], optIn: true },
       { value: 'tbarefresh',      label: 'TBA refresh',                         appliesTo: ['sonarr'], optIn: true },
       { value: 'qbitsetag',       label: 'qBit S/E tags',                       appliesTo: ['sonarr'], optIn: true },
+      { value: 'reconcile',       label: 'Stuck downloads',                     appliesTo: ['radarr', 'sonarr'], optIn: true },
     ],
     ruleEditorInstanceType() {
       // Locked at open-time on ruleEditor.appType (Create/QFA seed from

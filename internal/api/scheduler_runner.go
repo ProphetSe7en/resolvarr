@@ -338,22 +338,7 @@ func (r *schedulerRunner) runRecoverSchedule(ctx context.Context, inst *core.Ins
 // moves every redundant download to the snapshot's category — per-row
 // select is UI-only, so a scheduled apply acts on all redundant.
 func (r *schedulerRunner) runReconcileSchedule(ctx context.Context, cfg core.Config, inst *core.Instance, appType string, job core.ScheduledJob) (core.RunSummary, error) {
-	req := scanRunRequest{
-		InstanceID: job.InstanceID,
-		Mode:       defaultMode(job.Options.RunMode, "preview"),
-		Action:     "reconcile",
-	}
-	if rc := job.Reconcile; rc != nil {
-		req.ReconcileQbitInstanceID = rc.QbitInstanceID
-		req.ReconcilePostCategory = rc.PostCategory
-		for _, t := range rc.Targets {
-			req.ReconcileTargets = append(req.ReconcileTargets, scanReconcileTarget{
-				QbitInstanceID: t.QbitInstanceID,
-				PostCategory:   t.PostCategory,
-			})
-		}
-	}
-	resp, apiErr := r.server.runReconcile(ctx, cfg, inst, appType, req)
+	resp, req, apiErr := r.server.runReconcileForJob(ctx, cfg, inst, appType, job, defaultMode(job.Options.RunMode, "preview"))
 	r.server.auditScan("schedule:"+job.ID, "reconcile", inst, req, resp, errMsgOf(apiErr))
 	if apiErr != nil {
 		return core.RunSummary{}, apiErr
@@ -985,6 +970,7 @@ type combinedScheduleResult struct {
 	PlexSync           *core.PlexLabelRuleRun          `json:"plexSync,omitempty"`
 	TbaRefresh         *tbaRefreshPreviewResponse      `json:"tbaRefresh,omitempty"`
 	QbitSe             any                             `json:"qbitSe,omitempty"` // qbitSeBacklogApplyResponse (apply) or qbitSeBacklogPreviewResponse (preview)
+	Reconcile          *scanResponse                   `json:"reconcile,omitempty"`
 
 	// outcomes is each phase's share of the notification, in run order
 	// (schedule_chain_notify.go). Not persisted.
@@ -1000,7 +986,7 @@ func combinedScheduleHasAnyResult(r combinedScheduleResult) bool {
 		r.VideoTags != nil || r.VideoTagsSecondary != nil ||
 		r.DvDetail != nil || r.DvDetailSecondary != nil ||
 		r.MissingEpisodes != nil || r.PlexSync != nil || r.TbaRefresh != nil ||
-		r.QbitSe != nil
+		r.QbitSe != nil || r.Reconcile != nil
 }
 
 // runAutoTagOnSecondary fires runAudioTags / runVideoTags / runDvDetail
@@ -1247,11 +1233,25 @@ func summarizeReconcileResponse(resp *scanResponse) core.RunSummary {
 	if t.ReconcileFailed > 0 {
 		parts = append(parts, fmt.Sprintf("%d failed", t.ReconcileFailed))
 	}
+	if t.ReconcileLoops > 0 {
+		parts = append(parts, fmt.Sprintf("%d looping", t.ReconcileLoops))
+	}
+	if t.ReconcileWaitingRemoved > 0 {
+		parts = append(parts, fmt.Sprintf("%d parked removed", t.ReconcileWaitingRemoved))
+	} else if t.ReconcileWaitingOverdue > 0 && !reconcileWaitingApplied(resp) {
+		parts = append(parts, fmt.Sprintf("%d parked overdue", t.ReconcileWaitingOverdue))
+	}
+	if t.ReconcileWaitingFailed > 0 {
+		parts = append(parts, fmt.Sprintf("%d parked not removed", t.ReconcileWaitingFailed))
+	}
+	if resp.ReconcileWaitingNote != "" {
+		parts = append(parts, resp.ReconcileWaitingNote)
+	}
 	if len(parts) == 0 {
 		parts = append(parts, "no stuck downloads")
 	}
 	status := "ok"
-	if t.ReconcileFailed > 0 {
+	if t.ReconcileFailed > 0 || t.ReconcileWaitingFailed > 0 {
 		status = "partial"
 	}
 	return core.RunSummary{Status: status, Summary: strings.Join(parts, ", ")}

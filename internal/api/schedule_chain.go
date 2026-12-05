@@ -90,6 +90,24 @@ var chainPhases = []chainPhase{
 	{mode: core.JobModeQbitSeTag, gate: func(job core.ScheduledJob, appType string) bool {
 		return appType == "sonarr" && job.QbitSe != nil
 	}, run: chainQbitSe},
+	// Stuck downloads last: it reads the queue, not the library, and
+	// nothing earlier in the run changes what it finds. Snapshot config
+	// on job.Reconcile; required.
+	{mode: core.JobModeReconcile, gate: func(job core.ScheduledJob, _ string) bool { return job.Reconcile != nil }, run: chainReconcile},
+}
+
+// chainReconcile: Stuck downloads (move in apply mode, report loops)
+// plus the rule's automatic removal of overdue parked releases.
+func chainReconcile(st *chainState) error {
+	resp, req, apiErr := st.r.server.runReconcileForJob(st.ctx, st.cfg, st.inst, st.appType, st.job, st.runMode())
+	st.r.server.auditScan("schedule:"+st.job.ID, "reconcile", st.inst, req, resp, errMsgOf(apiErr))
+	if apiErr != nil {
+		return apiErr
+	}
+	st.lines = append(st.lines, "reconcile: "+summarizeReconcileResponse(resp).Summary)
+	st.result.Reconcile = resp
+	st.note(reconcileFound(resp), reconcileModeField(core.RunSummary{Result: resp}))
+	return nil
 }
 
 func audioTarget(job core.ScheduledJob) core.JobTarget {

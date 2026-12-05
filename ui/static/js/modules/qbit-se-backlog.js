@@ -341,7 +341,9 @@ function appQbitSeBacklog() {
       // qBit S/E tags — Sonarr-only qBit-tagging phase via the shared
       // one-off endpoints. Own bucket like plexsync / tbarefresh.
       const runQbitSe = has('qbitsetag');
-      if (headPhases.length === 0 && autoPhases.length === 0 && !runMissingEpisodes && !runPlexSync && !runTbaRefresh && !runQbitSe) {
+      // Stuck downloads last, like the scheduled run.
+      const runReconcile = has('reconcile');
+      if (headPhases.length === 0 && autoPhases.length === 0 && !runMissingEpisodes && !runPlexSync && !runTbaRefresh && !runQbitSe && !runReconcile) {
         this.ruleEditor.error = 'No phases to run';
         this.ruleEditor.busy = false;
         return;
@@ -737,6 +739,35 @@ function appQbitSeBacklog() {
           results.phases.push(phaseRow);
         }
 
+        // Phase 7: Stuck downloads. Moves (apply) only with complete
+        // client rows; otherwise it reports. Parked releases are only
+        // removed by scheduled runs.
+        if (runReconcile && !isCancelled() && r.reconcile) {
+          const phaseRow = { phase: 'reconcile', ok: true, instanceId: r.instanceId };
+          try {
+            const rc = this.reconcileScheduleBody(r) || {};
+            const targets = (rc.targets || []).filter(t => t.qbitInstanceId && t.postCategory);
+            phaseRow.reconcileTargets = targets;
+            const canMove = targets.length > 0 && targets.length === (rc.targets || []).length;
+            const body = { instanceId: r.instanceId, action: 'reconcile', mode: (runMode === 'apply' && canMove) ? 'apply' : 'preview' };
+            if (body.mode === 'apply') body.reconcileTargets = targets;
+            const res = await this.runFetch('/api/scan/run', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(body),
+            }, { chain: true });
+            if (!res.ok) {
+              const d = await res.json().catch(() => ({}));
+              throw new Error(`reconcile: ${d.error || 'HTTP ' + res.status}`);
+            }
+            phaseRow.response = await res.json();
+          } catch (e) {
+            phaseRow.ok = false;
+            phaseRow.error = String((e && e.message) || e);
+          }
+          results.phases.push(phaseRow);
+        }
+
         results.finishedAt = new Date().toISOString();
         results.ok = true;
         // Stamp the run's overlay onto every phase response so the
@@ -755,6 +786,7 @@ function appQbitSeBacklog() {
         if (runPlexSync) ranList.push('plexsync');
         if (runTbaRefresh) ranList.push('tbarefresh');
         if (runQbitSe) ranList.push('qbitsetag');
+        if (runReconcile) ranList.push('reconcile');
         // Toast wording: per-action wizards (fixedAction) use the
         // action's display name so the toast matches what the user
         // clicked. QFA proper keeps the chain wording. Apply-after-
@@ -916,6 +948,9 @@ function appQbitSeBacklog() {
         if (data.missingEpisodes) phases.push({ phase: 'missingepisodes', ok: true, response: data.missingEpisodes, instanceId: schedule.instanceId });
         if (data.plexSync)        phases.push({ phase: 'plexsync',        ok: true, response: data.plexSync,        instanceId: schedule.instanceId, plexConfig: { arrInstanceId: schedule.instanceId, plexLabelSync: schedule.plexSync || null } });
         if (data.tbaRefresh)      phases.push({ phase: 'tbarefresh',      ok: true, response: data.tbaRefresh,      instanceId: schedule.instanceId });
+        if (data.reconcile)       phases.push({ phase: 'reconcile',       ok: true, response: data.reconcile,       instanceId: schedule.instanceId, reconcileTargets: this.reconcileRuleTargets(schedule.reconcile) });
+      } else if (mode === 'reconcile') {
+        phases.push({ phase: 'reconcile', ok: true, response: data, instanceId: schedule.instanceId, reconcileTargets: this.reconcileRuleTargets(schedule.reconcile) });
       }
       // Stamp the schedule's own config as the overlay on every phase
       // response, so an "Apply now" on a schedule-run preview re-fires

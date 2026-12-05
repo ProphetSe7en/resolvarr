@@ -10708,7 +10708,9 @@
 
       <!-- ===== Stuck downloads step (WebhookFnStuckReconcile) ===== -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'stuckreconcile'">
-        <div x-init="stuckReconcileSeedStep()">
+        <div x-init="$nextTick(() => stuckReconcileSeedStep())">
+          <template x-if="ruleEditorIsWebhook()">
+            <div>
           <button class="help-toggle" :class="helpOpen.ruleStuckReconcile && 'is-open'" @click="helpOpen.ruleStuckReconcile = !helpOpen.ruleStuckReconcile" style="margin-bottom:12px">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleStuckReconcile ? 'Hide help' : 'How it works'"></span>
@@ -10732,6 +10734,24 @@
             After every import, look for downloads of the same <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span> that finished but never imported, and move the redundant ones out of the way. Never deletes.
           </div>
 
+            </div>
+          </template>
+          <template x-if="!ruleEditorIsWebhook()">
+            <div>
+              <div class="wz-intro">
+                Look at the whole <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> queue on each run. Downloads that finished but never imported are listed, and so are releases that keep being grabbed without importing. Nothing is ever deleted from disk.
+              </div>
+              <template x-if="reconcileUi()">
+              <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text-primary);margin-bottom:12px;cursor:pointer">
+                <input type="checkbox" x-model="editingRule.reconcileUi.move" style="margin-top:3px">
+                <span>Move stuck downloads that are safe to move
+                  <span style="display:block;font-size:11px;color:var(--text-secondary);margin-top:2px">Safe means the file already on disk scores as good or better. Off: they are only listed.</span>
+                </span>
+              </label>
+              </template>
+            </div>
+          </template>
+          <div x-show="ruleEditorIsWebhook() || !reconcileUi() || reconcileUi().move">
           <template x-if="(qbitInstances || []).length === 0">
             <div style="font-size:12px;color:var(--accent-orange);padding:8px 12px;background:var(--bg-page);border:1px dashed var(--accent-orange);border-radius:6px;margin-bottom:12px">
               No qBittorrent instances configured yet. Add one on the Settings page before saving this rule.
@@ -10783,6 +10803,8 @@
             </div>
           </div>
 
+          </div>
+
           <template x-if="stuckReconcileWarning()">
             <div style="font-size:11px;color:var(--accent-orange);margin-top:6px;line-height:1.5">
               &#9888; <span x-text="stuckReconcileWarning()"></span>
@@ -10790,6 +10812,8 @@
           </template>
 
           
+          <template x-if="ruleEditorIsWebhook()">
+            <div>
           <div style="font-size:11px;color:var(--text-secondary);margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);line-height:1.5;max-width:560px">
             Only the <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span> that was just imported is checked. For the whole queue, use <strong>Run reconcile</strong> on the Stuck downloads page.
           </div>
@@ -10807,6 +10831,30 @@
               Gives <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> time to settle the losing download, and keeps the webhook reply instant.
             </div>
           </div>
+            </div>
+          </template>
+          <template x-if="!ruleEditorIsWebhook() && reconcileUi() && !ruleEditor.isQuickFix">
+            <div class="form-group" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle)">
+              <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text-primary);cursor:pointer">
+                <input type="checkbox" x-model="editingRule.reconcileUi.parked" style="margin-top:3px">
+                <span>Remove releases parked in the queue
+                  <span style="display:block;font-size:11px;color:var(--text-secondary);margin-top:2px;line-height:1.5;max-width:560px">Sometimes <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> holds a release in its queue and never sends it to the download client. Removing it from the queue deletes nothing, and the next search can grab it again. Releases waiting for a download client that is offline are never removed.</span>
+                </span>
+              </label>
+              <div x-show="editingRule.reconcileUi.parked"><div style="display:flex;align-items:center;gap:10px;margin:10px 0 0 24px;flex-wrap:wrap">
+                <span style="font-size:12px;color:var(--text-secondary)">After</span>
+                <input class="input" type="number" min="1" max="2160" step="1" aria-label="Hours a release may stay parked"
+                       x-model.number="editingRule.reconcileUi.hours" style="width:90px;font-size:13px">
+                <span style="font-size:12px;color:var(--text-secondary)">hours</span>
+                <span style="font-size:11px;color:var(--text-secondary)" x-show="reconcileDelayInfo && !reconcileDelayInfo.error">
+                  Your longest delay profile: <b x-text="reconcileDelayInfo && reconcileDelayInfo.label"></b>. The limit must be at least <span x-text="reconcileMinHours() + (reconcileMinHours() === 1 ? ' hour' : ' hours')"></span>.
+                </span>
+                <span style="font-size:11px;color:var(--accent-orange)" x-show="reconcileDelayInfo && reconcileDelayInfo.error">
+                  Could not read the delay profiles. Each run checks them again and removes nothing if they can't be read.
+                </span>
+              </div></div>
+            </div>
+          </template>
         </div>
       </template>
 
@@ -11440,6 +11488,14 @@
             <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
               <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Missing episodes <span style="color:var(--accent-sky);font-weight:500;text-transform:none;letter-spacing:0">· Sonarr only</span></div>
               <div style="font-size:13px;color:var(--text-body)" x-text="reviewMissingEpisodesSummary()"></div>
+            </div>
+          </template>
+
+          <!-- ===== Stuck downloads summary (read-only, schedule / Quick fix-all) ===== -->
+          <template x-if="!ruleEditorIsWebhook() && ruleAffectsReconcile()">
+            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
+              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Stuck downloads</div>
+              <div style="font-size:13px;color:var(--text-body)" x-text="reviewReconcileSummary()"></div>
             </div>
           </template>
 

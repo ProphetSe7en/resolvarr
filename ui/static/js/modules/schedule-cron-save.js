@@ -81,6 +81,11 @@ function appScheduleCronSave() {
       const r = this.editingRule;
       if (!r) return;
       r.releaseGroupIds = this.snapshotGlobalRGIds(r.instanceId);
+      // Stuck downloads step: the delay profiles and the Arr's download
+      // clients belong to the old instance. Reload them for the new one.
+      this.reconcileDelayInfo = null;
+      this.stuckReconcileArrClients = [];
+      if (!this.ruleEditorIsWebhook() && this.ruleAffectsReconcile() && !this.ruleEditor.isQuickFix) this.reconcileLoadDelay();
       // Mode is always 'combined' post-dropdown-removal; instance-type
       // change just filters combinedModes to substeps the new type
       // supports (Sonarr → only 'recover' today). Sonarr selection
@@ -194,6 +199,10 @@ function appScheduleCronSave() {
           this.ruleEditor.error = 'Pick at least one Release Group, or enable Discover with "Add to config + enable" so it seeds them at runtime';
           return;
         }
+        if (this.ruleAffectsReconcile()) {
+          const srErr = this.stuckReconcileWarning();
+          if (srErr) { this.ruleEditor.error = 'Stuck downloads: ' + srErr; return; }
+        }
         return this.runQuickFixChain();
       }
       if (!r.name.trim()) { this.ruleEditor.error = 'Name is required'; return; }
@@ -259,8 +268,13 @@ function appScheduleCronSave() {
       if (this.ruleAffectsPlexSync() && r.plexSync) body.plexSync = JSON.parse(JSON.stringify(r.plexSync));
       // TBA refresh — Sonarr-only file-rename phase, config in Review.
       if (this.ruleAffectsTbaRefresh() && r.tbaRefresh) body.tbaRefresh = JSON.parse(JSON.stringify(r.tbaRefresh));
-      // No wizard step for reconcile yet: send the saved snapshot back.
-      if (r.mode === 'reconcile' && r.reconcile) body.reconcile = JSON.parse(JSON.stringify(r.reconcile));
+      // Stuck downloads: the snapshot the step edited (or the stored one).
+      if (this.ruleAffectsReconcile()) {
+        const srErr = this.stuckReconcileWarning();
+        if (srErr) { this.ruleEditor.error = 'Stuck downloads: ' + srErr; return; }
+        const rc = this.reconcileScheduleBody();
+        if (rc) body.reconcile = rc;
+      }
       this.ruleEditor.busy = true;
       try {
         const url = r.id ? `/api/schedules/${r.id}` : '/api/schedules';
