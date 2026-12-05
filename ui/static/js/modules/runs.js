@@ -41,6 +41,9 @@ function appRunsModule() {
     // or webhook function name, so the UI's keys (which use any of those)
     // all resolve.
     actionDef(key) {
+      // The backend leaves empty fields out, so an empty key would match
+      // the first entry missing that field.
+      if (!key) return null;
       return (this.actionRegistry || []).find(d =>
         d.id === key || d.jobMode === key || d.scanAction === key || d.webhookFn === key) || null;
     },

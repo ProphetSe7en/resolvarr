@@ -8611,10 +8611,7 @@
         <div class="wz-title-row">
           <div class="wz-title" x-text="
             ruleEditor.settingsOnly ? pgSettingsTitle() :
-            ruleEditor.fixedAction === 'audiotags' ? 'Tag Audio' :
-            ruleEditor.fixedAction === 'videotags' ? 'Tag Video' :
-            ruleEditor.fixedAction === 'dvdetail'  ? 'Tag DV Details' :
-            ruleEditor.fixedAction === 'recover'   ? 'Run Recover' :
+            ruleEditor.fixedAction ? actionLabel(ruleEditor.fixedAction) :
             (ruleEditor.isQuickFix ? 'Quick fix-all' : (ruleEditor.isCreate ? ('New ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule') : ('Edit ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule')))
           "></div>
           <div x-show="ruleEditor.isQuickFix && !ruleEditor.settingsOnly" class="wz-tag">One-off run, not saved</div>
@@ -8957,12 +8954,7 @@
             <div class="form-group">
               <label class="label">Action</label>
               <div style="padding:10px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;font-size:13px;color:var(--text-body)">
-                <strong x-text="
-                  ruleEditor.fixedAction === 'audiotags' ? 'Tag Audio' :
-                  ruleEditor.fixedAction === 'videotags' ? 'Tag Video' :
-                  ruleEditor.fixedAction === 'dvdetail'  ? 'Tag DV Details' :
-                  ruleEditor.fixedAction === 'recover'   ? 'Run Recover' :
-                  ruleEditor.fixedAction"></strong>
+                <strong x-text="actionLabel(ruleEditor.fixedAction)"></strong>
                 <span style="color:var(--text-secondary)" x-text="'— ' + (
                   ruleEditor.fixedAction === 'audiotags' ? 'walk every movie/series and tag them with codec / channels / atmos info from each file\'s mediaInfo.' :
                   ruleEditor.fixedAction === 'videotags' ? 'walk every movie/series and tag them with resolution / codec / HDR info from each file\'s mediaInfo.' :
