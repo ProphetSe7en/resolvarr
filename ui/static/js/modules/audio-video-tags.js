@@ -297,7 +297,7 @@ function appAudioVideoTags() {
     applyNowTooltip(action) {
       if (this.isHistoricalForAction(action)) {
         const labels = { tag: 'Tag', audiotags: 'Audio', videotags: 'Video', dvdetail: 'DV', recover: 'Recover' };
-        return 'Run a fresh ' + (labels[action] || 'scan') + ' preview before applying — this is a saved snapshot, not live data.';
+        return 'Run a new ' + (labels[action] || 'scan') + ' preview before you apply. This is a saved result, not live data.';
       }
       const variants = (this.qfaDetailVariants || []).filter(v => v && v.instanceId);
       if (variants.length > 1) {

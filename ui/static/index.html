@@ -2072,17 +2072,13 @@
   <div class="modal-overlay" x-show="qfaDetail" x-cloak @click.self="closeQfaDetail()" @keydown.escape.window="if (qfaDetail) closeQfaDetail()">
     <div class="modal" style="width:1280px;max-width:96vw;height:min(820px, 92vh);display:flex;flex-direction:column;padding:0">
 
-      <!-- Header -->
-      <div style="flex:0 0 auto;padding:16px 22px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <span style="font-size:11px;font-weight:500;background:var(--alpha-blue);color:var(--accent-sky);padding:2px 10px;border-radius:8px;text-transform:uppercase;letter-spacing:0.4px">Quick fix-all</span>
-        <div class="modal-title" style="margin:0" x-text="qfaDetail === 'audio' ? 'Audio tags — detail' : qfaDetail === 'video' ? 'Video tags — detail' : qfaDetail === 'dv' ? 'DV detail — per-movie' : ''"></div>
-        <!-- Instance variant switcher — visible when the chain ran
-             the active phase on 2+ instances (target='both'). Lets
-             the user flip between primary / secondary results
-             without re-running the scan. -->
+      <!-- Header: title, instance switch (target=both), Close -->
+      <div class="rs-head">
+        <div class="modal-title" style="margin:0" x-text="qfaDetail === 'audio' ? 'Audio tags' : qfaDetail === 'video' ? 'Video tags' : qfaDetail === 'dv' ? 'Dolby Vision details' : ''"></div>
+        <!-- Instance switch: shown when the run covered 2+ instances,
+             so the user can flip between results without a new run. -->
         <template x-if="(qfaDetailVariants || []).length > 1">
-          <div style="display:flex;align-items:center;gap:6px;margin-left:6px">
-            <span style="font-size:11px;color:var(--text-muted-secondary);text-transform:uppercase;letter-spacing:0.4px">Instance:</span>
+          <div class="rs-variants">
             <template x-for="(v, idx) in qfaDetailVariants" :key="v.instanceId + ':' + idx">
               <button class="filter-pill" :class="{ 'is-active': idx === qfaDetailVariantIdx }" @click="selectQfaDetailVariant(idx)" x-text="v.label"></button>
             </template>
@@ -2092,354 +2088,210 @@
         <button class="btn btn-sm" @click="closeQfaDetail()">Close</button>
       </div>
 
-      <!-- Scrollable body — one content block per phase -->
-      <div style="flex:1 1 auto;overflow-y:auto;padding:16px 22px">
+      <!-- Scrollable body, one content block per phase -->
+      <div class="rs-body">
 
-        <!-- ===== Audio / Video detail (shared markup) =====
-             Both phases use the same response shape (scan_auto_tags),
-             so we render through one block and read the active
-             response via qfaDetailAutoActive(). DV detail has its
-             own block below since it carries different per-row data
-             (dvDetail object + dvStatus). -->
+        <!-- ===== Audio / Video result (shared markup) =====
+             Both phases use the same response shape (scan_auto_tags) and
+             read it through qfaDetailAutoActive(). DV has its own block
+             below, since its rows carry dvDetail and dvStatus. -->
         <template x-if="(qfaDetail === 'audio' || qfaDetail === 'video') && qfaDetailAutoActive()">
           <div>
-            <!-- Totals strip — two rows: movie-level summary on top,
-                 tag-action counts below. Tag actions can exceed
-                 movie count when one movie picks up several tags
-                 from the same bucket pass (e.g. atmos + 7-1). -->
-            <div style="margin-bottom:12px;padding:10px 16px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;font-size:13px">
-              <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-                <span style="font-size:10px;padding:2px 8px;border-radius:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px"
-                      :class="qfaDetailAutoActive().mode === 'apply' ? 'chip-mode-apply' : 'chip-mode-preview'"
-                      x-text="qfaDetailAutoActive().mode === 'apply' ? 'Applied' : 'Preview'"></span>
-                <strong x-text="qfaDetailAutoActive().instance && qfaDetailAutoActive().instance.name" style="color:var(--text-primary);flex-shrink:0;min-width:110px"></strong>
-                <span><span style="color:var(--text-secondary)" x-text="qfaDetailAutoNounPluralCap() + ' scanned'"></span> <strong x-text="qfaDetailAutoActive().totals.items || 0"></strong></span>
+            <!-- Summary: one line with the counts, and the one Apply.
+                 Sticky, so Apply stays in reach on long lists. Apply
+                 opens the confirm modal; an applied result has none. -->
+            <div class="rs-summary">
+              <div class="rs-summary-text">
+                <span class="rs-mode" :class="qfaDetailAutoActive().mode === 'apply' && 'is-apply'" x-text="qfaDetailAutoActive().mode === 'apply' ? 'Applied' : 'Preview'"></span>
+                <strong x-text="qfaDetailAutoActive().instance && qfaDetailAutoActive().instance.name"></strong>
+                <span class="rs-dot">·</span>
+                <span x-text="(qfaDetailAutoActive().totals.items || 0) + ' ' + qfaDetailAutoNounPlural() + ' checked'"></span>
+                <span class="rs-dot">·</span>
+                <template x-if="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0">
+                  <span x-text="qfaDetailAutoActive().mode === 'apply' ? 'nothing changed' : 'nothing to change'"></span>
+                </template>
+                <template x-if="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) > 0">
+                  <span>
+                    <span :class="(qfaDetailAutoActive().totals.toAdd || 0) > 0 ? 'v-add' : 'rs-muted'" x-text="(qfaDetailAutoActive().totals.toAdd || 0) + ((qfaDetailAutoActive().totals.toAdd || 0) === 1 ? ' tag' : ' tags') + (qfaDetailAutoActive().mode === 'apply' ? ' added' : ' to add')"></span>,
+                    <span :class="(qfaDetailAutoActive().totals.toRemove || 0) > 0 ? 'v-rem' : 'rs-muted'" x-text="(qfaDetailAutoActive().totals.toRemove || 0) + (qfaDetailAutoActive().mode === 'apply' ? ' removed' : ' to remove')"></span>
+                  </span>
+                </template>
                 <template x-if="(qfaDetailAutoActive().totals.missingMediaInfo || 0) > 0">
-                  <span style="color:var(--text-muted-secondary)">·</span>
-                  <span style="color:var(--accent-orange)"><span style="color:var(--text-secondary)">Missing mediaInfo</span> <strong x-text="qfaDetailAutoActive().totals.missingMediaInfo"></strong></span>
+                  <span class="wz-warn-inline" title="Radarr or Sonarr has no media info for these yet, so they could not be checked"
+                        x-text="'· ' + qfaDetailAutoActive().totals.missingMediaInfo + ' without media info'"></span>
                 </template>
               </div>
-              <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:6px;padding-top:8px;border-top:1px solid var(--bg-muted)">
-                <span style="font-size:11px;color:var(--text-muted-secondary);text-transform:uppercase;letter-spacing:0.4px;margin-right:4px">Tags to change</span>
-                <span style="color:var(--accent-green)"><span x-text="qfaDetailAutoActive().mode === 'apply' ? 'Added' : 'To add'"></span> <strong x-text="qfaDetailAutoActive().totals.toAdd || 0"></strong></span>
-                <span style="color:var(--text-muted-secondary)">·</span>
-                <span style="color:var(--accent-red)"><span x-text="qfaDetailAutoActive().mode === 'apply' ? 'Removed' : 'To remove'"></span> <strong x-text="qfaDetailAutoActive().totals.toRemove || 0"></strong></span>
-                <span style="color:var(--text-muted-secondary)">·</span>
-                <span><span style="color:var(--text-secondary)" x-text="qfaDetailAutoActive().mode === 'apply' ? 'Kept' : 'To keep'"></span> <strong x-text="qfaDetailAutoActive().totals.toKeep || 0"></strong></span>
-              </div>
-              <!-- Dev-only Debug strip — shows which config actually ran
-                   (overlay vs global) + the resolved per-bucket selectMode
-                   + allowedValues, so a preview-vs-apply config mismatch is
-                   visible rather than hunted. Gated on isDevBuild (mirrors
-                   the backend s.isDev() gate). See docs/resolvarr/ui-section-map.md. -->
-              <template x-if="isDevBuild && qfaDetailAutoActive().debug">
-                <div style="margin-top:6px;padding:6px 10px;background:var(--bg-muted);border:1px dashed var(--border-subtle);border-radius:6px;font-size:11px;font-family:monospace;color:var(--text-secondary);display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-                  <span style="font-weight:700;color:var(--accent-orange)">DEBUG</span>
-                  <span>config: <strong x-text="qfaDetailAutoActive().debug.configSource" :style="{ color: qfaDetailAutoActive().debug.configSource === 'global' ? 'var(--accent-red)' : 'var(--accent-green)' }"></strong></span>
-                  <template x-for="b in (qfaDetailAutoActive().debug.buckets || [])" :key="b.name">
-                    <span x-text="b.name + ': ' + (b.enabled ? '' : 'off ') + (b.selectMode || 'all') + ' [' + ((b.allowedValues || []).join(',') || '*') + ']' + (b.aggregation ? ' agg=' + b.aggregation : '')"></span>
-                  </template>
-                </div>
+              <template x-if="qfaDetailAutoActive().mode === 'preview' && qfaDetail === 'audio'">
+                <button class="btn btn-primary"
+                        @click="openAudioTagsApplyConfirm()"
+                        :disabled="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0 || isHistoricalForAction('audiotags')"
+                        :title="applyNowTooltip('audiotags')">Apply</button>
+              </template>
+              <template x-if="qfaDetailAutoActive().mode === 'preview' && qfaDetail === 'video'">
+                <button class="btn btn-primary"
+                        @click="openVideoTagsApplyConfirm()"
+                        :disabled="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0 || isHistoricalForAction('videotags')"
+                        :title="applyNowTooltip('videotags')">Apply</button>
               </template>
             </div>
 
-            <!-- Promote-to-apply strip (top mirror) — preview-only.
-                 Mirrors the bottom strip below so users with long
-                 result lists don't have to scroll all the way down
-                 to apply. Same gates. -->
-            <template x-if="qfaDetailAutoActive() && qfaDetailAutoActive().mode === 'preview'">
-              <div style="margin-bottom:12px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;display:flex;align-items:center;gap:16px">
-                <div style="flex:1;font-size:13px;color:var(--text-secondary);line-height:1.6">
-                  <template x-if="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0">
-                    <span>No changes would be applied — already in sync.</span>
-                  </template>
-                  <template x-if="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) > 0">
-                    <span>
-                      <strong x-text="qfaDetailAutoActive().instance && qfaDetailAutoActive().instance.name"></strong>:
-                      <strong style="color:var(--accent-green)" x-text="qfaDetailAutoActive().totals.toAdd || 0"></strong> add(s),
-                      <strong style="color:var(--accent-red)" x-text="qfaDetailAutoActive().totals.toRemove || 0"></strong> removal(s).
-                    </span>
-                  </template>
-                </div>
-                <template x-if="qfaDetail === 'audio'">
-                  <button class="btn btn-primary"
-                          @click="openAudioTagsApplyConfirm()"
-                          :disabled="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0 || isHistoricalForAction('audiotags')"
-                          :title="applyNowTooltip('audiotags')">Apply now</button>
-                </template>
-                <template x-if="qfaDetail === 'video'">
-                  <button class="btn btn-primary"
-                          @click="openVideoTagsApplyConfirm()"
-                          :disabled="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0 || isHistoricalForAction('videotags')"
-                          :title="applyNowTooltip('videotags')">Apply now</button>
-                </template>
-              </div>
-            </template>
-
-            <!-- Per-tag rollup — collapsible. Closed by default since it
-                 can grow tall on many-bucket scans; the per-movie list is
-                 usually what the user opens the modal for. Each row is
-                 click-to-filter: clicking a tag-row narrows the per-movie
-                 list to only items that have that exact (bucket, tag, action)
-                 decision. Click the same row again to clear. -->
-            <template x-if="(qfaDetailAutoActive().totals.autoTagRollups || []).length > 0">
-              <div style="margin-bottom:12px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
-                <div style="padding:8px 16px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px;cursor:pointer" @click="qfaDetailBreakdownOpen = !qfaDetailBreakdownOpen">
-                  <span style="color:var(--text-secondary);font-size:11px;width:10px" x-text="qfaDetailBreakdownOpen ? '▼' : '▶'"></span>
-                  <span style="font-size:12px;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Per-tag breakdown</span>
-                  <span style="font-size:12px;color:var(--text-muted-secondary)" x-text="'(' + qfaDetailAutoActive().totals.autoTagRollups.length + ' rows)'"></span>
-                  <div style="flex:1"></div>
-                  <span x-show="!qfaDetailBreakdownOpen" style="font-size:11px;color:var(--text-muted-secondary)" x-text="'click rows to filter ' + qfaDetailAutoNounPlural()"></span>
-                </div>
-                <template x-if="qfaDetailBreakdownOpen">
-                  <table style="width:100%;border-collapse:collapse;font-size:13px">
-                    <thead>
-                      <tr style="border-bottom:1px solid var(--border-subtle)">
-                        <th style="text-align:left;padding:8px 16px;color:var(--text-secondary);font-weight:500">Action</th>
-                        <th style="text-align:left;padding:8px 16px;color:var(--text-secondary);font-weight:500">Bucket</th>
-                        <th style="text-align:left;padding:8px 16px;color:var(--text-secondary);font-weight:500">Tag</th>
-                        <th style="text-align:right;padding:8px 16px;color:var(--text-secondary);font-weight:500">Count</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <template x-for="(row, idx) in qfaDetailAutoActive().totals.autoTagRollups" :key="row.action + '|' + row.bucket + '|' + row.tag">
-                        <tr :class="idx % 2 ? 'qfa-rollup-alt' : ''"
-                            :style="{ cursor: 'pointer', background: (qfaDetailAutoTagFilter && qfaDetailAutoTagFilter.bucket === row.bucket && qfaDetailAutoTagFilter.tag === row.tag && qfaDetailAutoFilter === row.action) ? 'var(--alpha-blue)' : '' }"
-                            @click="setAutoTagFilter(row.action, row.bucket, row.tag)"
-                            :title="'Click to show only ' + qfaDetailAutoNounPlural() + ' that ' + row.action + ' ' + row.tag">
-                          <td style="padding:6px 16px">
-                            <span :class="row.action === 'add' ? 'v-add' : row.action === 'remove' ? 'v-rem' : 'v-keep'" x-text="row.action"></span>
-                          </td>
-                          <td style="padding:6px 16px;color:var(--text-secondary);text-transform:capitalize" x-text="row.bucket || ''"></td>
-                          <td style="padding:6px 16px"><code style="color:var(--accent-sky)" x-text="row.tag"></code></td>
-                          <td style="padding:6px 16px;text-align:right;color:var(--text-body)" x-text="row.count"></td>
-                        </tr>
-                      </template>
-                    </tbody>
-                  </table>
-                </template>
-              </div>
-            </template>
-
-            <!-- Filter chip bar — section heading flags the count as
-                 movies, not tag-actions. Chips themselves stay short
-                 (Add / Remove / Keep) so the row stays readable. The
-                 active-tag-filter pill on the right shows when a
-                 breakdown row narrowed the list further; click × to
-                 clear and return to the action-chip view. -->
-            <div class="filter-row" style="padding:8px 12px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:12px">
-              <span class="filter-label" x-text="'Show ' + qfaDetailAutoNounPlural() + ' where tags will be:'"></span>
-              <button class="filter-pill" :class="{ 'is-active': qfaDetailAutoFilter === 'add' }" @click="qfaDetailAutoFilter = 'add'; clearAutoTagFilter()"
-                      :title="qfaDetailAutoActive().mode === 'apply' ? qfaDetailAutoNounPluralCap() + ' that just had tags added' : qfaDetailAutoNounPluralCap() + ' that will get tags added on Apply'">
-                <span class="filter-symbol" style="color:var(--accent-green)">+</span>
-                <span x-text="qfaDetailAutoActive().mode === 'apply' ? 'Added' : 'Add'"></span>
-                <span class="filter-count" x-text="'(' + qfaDetailAutoFilterCounts().add + ')'"></span>
+            <!-- Filter chips count movies/series, not tag changes. The
+                 tag pill appears when a per-tag row narrowed the list. -->
+            <div class="rs-filters">
+              <span class="rs-filter-label" x-text="qfaDetailAutoNounPluralCap() + ' with tags'"></span>
+              <button class="filter-pill" :class="{ 'is-active': qfaDetailAutoFilter === 'add' }" @click="qfaDetailAutoFilter = 'add'; clearAutoTagFilter()">
+                <span x-text="qfaDetailAutoActive().mode === 'apply' ? 'added' : 'to add'"></span>
+                <span class="filter-count" x-text="qfaDetailAutoFilterCounts().add"></span>
               </button>
-              <button class="filter-pill" :class="{ 'is-active': qfaDetailAutoFilter === 'remove' }" @click="qfaDetailAutoFilter = 'remove'; clearAutoTagFilter()"
-                      :title="qfaDetailAutoActive().mode === 'apply' ? qfaDetailAutoNounPluralCap() + ' that just had tags removed' : qfaDetailAutoNounPluralCap() + ' that will have tags removed on Apply'">
-                <span class="filter-symbol" style="color:var(--accent-red)">−</span>
-                <span x-text="qfaDetailAutoActive().mode === 'apply' ? 'Removed' : 'Remove'"></span>
-                <span class="filter-count" x-text="'(' + qfaDetailAutoFilterCounts().remove + ')'"></span>
+              <button class="filter-pill" :class="{ 'is-active': qfaDetailAutoFilter === 'remove' }" @click="qfaDetailAutoFilter = 'remove'; clearAutoTagFilter()">
+                <span x-text="qfaDetailAutoActive().mode === 'apply' ? 'removed' : 'to remove'"></span>
+                <span class="filter-count" x-text="qfaDetailAutoFilterCounts().remove"></span>
               </button>
               <button class="filter-pill" :class="{ 'is-active': qfaDetailAutoFilter === 'keep' }" @click="qfaDetailAutoFilter = 'keep'; clearAutoTagFilter()"
-                      :title="qfaDetailAutoNounPluralCap() + ' whose tags already match — no changes needed'">
-                <span class="filter-symbol" style="color:var(--text-muted-secondary)">=</span>
-                <span x-text="qfaDetailAutoActive().mode === 'apply' ? 'Kept' : 'Keep'"></span>
-                <span class="filter-count" x-text="'(' + qfaDetailAutoFilterCounts().keep + ')'"></span>
+                      title="Tags that are already right and stay as they are">
+                <span>unchanged</span>
+                <span class="filter-count" x-text="qfaDetailAutoFilterCounts().keep"></span>
               </button>
               <template x-if="qfaDetailAutoTagFilter">
-                <span style="margin-left:8px;font-size:12px;display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:8px;background:var(--alpha-blue);color:var(--accent-sky)">
-                  <span style="color:var(--text-secondary)" x-text="(qfaDetailAutoTagFilter.bucket || '') + ':'"></span>
-                  <code style="color:var(--accent-sky)" x-text="qfaDetailAutoTagFilter.tag"></code>
-                  <button @click.stop="clearAutoTagFilter()" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:14px;line-height:1;padding:0 2px" title="Clear tag filter">×</button>
+                <span class="wz-chip">
+                  <span x-text="'Only ' + qfaDetailAutoTagFilter.tag"></span>
+                  <button type="button" class="wz-chip-x" @click.stop="clearAutoTagFilter()" title="Show all tags">×</button>
                 </span>
+              </template>
+              <div style="flex:1"></div>
+              <template x-if="(qfaDetailAutoActive().totals.autoTagRollups || []).length > 0">
+                <button type="button" class="wz-link wz-link-sm" @click="qfaDetailBreakdownOpen = !qfaDetailBreakdownOpen"
+                        x-text="qfaDetailBreakdownOpen ? 'Hide count per tag' : 'Count per tag'"></button>
               </template>
             </div>
 
-            <!-- Sonarr-only error banner — N series failed to fetch
-                 their episodefiles. The error rows render in the list
-                 below with a red banner. Always-visible regardless of
-                 the active chip. -->
-            <template x-if="qfaDetailAutoErrorCount() > 0">
-              <div style="padding:8px 14px;margin-bottom:10px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;font-size:13px;color:var(--accent-red)">
-                <strong x-text="qfaDetailAutoErrorCount()"></strong>
-                <span x-text="qfaDetailAutoErrorCount() === 1 ? ' series failed' : ' series failed'"></span> to fetch episode files — see rows marked <strong>Error</strong> below for details.
-              </div>
+            <!-- Count per tag. Click a row to show only the items with
+                 that exact change; click it again to clear. -->
+            <template x-if="qfaDetailBreakdownOpen && (qfaDetailAutoActive().totals.autoTagRollups || []).length > 0">
+              <table class="rs-table">
+                <thead>
+                  <tr><th>Tag</th><th>Change</th><th>Kind</th><th class="rs-num" x-text="qfaDetailAutoNounPluralCap()"></th></tr>
+                </thead>
+                <tbody>
+                  <template x-for="(row, idx) in qfaDetailAutoActive().totals.autoTagRollups" :key="row.action + '|' + row.bucket + '|' + row.tag">
+                    <tr class="rs-click"
+                        :class="(qfaDetailAutoTagFilter && qfaDetailAutoTagFilter.bucket === row.bucket && qfaDetailAutoTagFilter.tag === row.tag && qfaDetailAutoFilter === row.action) && 'is-active'"
+                        @click="setAutoTagFilter(row.action, row.bucket, row.tag)"
+                        :title="'Show only the ' + qfaDetailAutoNounPlural() + ' where ' + row.tag + ' is ' + (row.action === 'add' ? 'added' : row.action === 'remove' ? 'removed' : 'unchanged')">
+                      <td x-text="row.tag"></td>
+                      <td><span :class="row.action === 'add' ? 'v-add' : row.action === 'remove' ? 'v-rem' : 'v-keep'" x-text="row.action === 'add' ? 'add' : row.action === 'remove' ? 'remove' : 'unchanged'"></span></td>
+                      <td class="rs-muted" x-text="({ audio: 'Audio', resolution: 'Resolution', codec: 'Video codec', hdr: 'HDR' })[row.bucket] || row.bucket || ''"></td>
+                      <td class="rs-num" x-text="row.count"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
             </template>
 
-            <!-- Per-movie / per-series list -->
+            <!-- Sonarr only: series whose episode files could not be
+                 read. They show as Error rows in the list below. -->
+            <template x-if="qfaDetailAutoErrorCount() > 0">
+              <div class="wz-warn" style="margin:0 0 10px" x-text="qfaDetailAutoErrorCount() + ' series could not be read. They are marked Error in the list.'"></div>
+            </template>
+
             <template x-if="qfaDetailAutoFilteredItems().length === 0">
-              <div style="padding:24px;text-align:center;color:var(--text-secondary);font-size:14px;border:1px dashed var(--border-subtle);border-radius:8px">Nothing in this bucket — pick a different chip above.</div>
+              <div class="rs-empty">Nothing here. Pick another filter above.</div>
             </template>
 
             <template x-if="qfaDetailAutoFilteredItems().length > 0">
-              <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
+              <div class="rs-list">
                 <template x-for="(item, idx) in qfaDetailAutoFilteredItems()" :key="item.id">
-                  <div :class="idx % 2 === 0 ? 'qfa-row-even' : 'qfa-row-odd'" style="border-bottom:1px solid var(--bg-muted)">
-                    <!-- Error row (Sonarr fetch failure) — surfaces the
-                         per-series error message inline so the user can
-                         see what went wrong. No expand/collapse: there
-                         are no decisions or episodes to show. -->
+                  <div class="rs-row">
                     <template x-if="item._errorRow">
-                      <div style="padding:8px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-                        <span style="font-size:11px;font-weight:600;padding:2px 8px;border-radius:8px;background:var(--accent-red-bg);color:var(--accent-red);text-transform:uppercase;letter-spacing:0.4px">Error</span>
-                        <span style="color:var(--text-primary);font-size:14px;font-weight:500" x-text="item.title"></span>
+                      <div class="rs-row-head">
+                        <span class="rs-error">Error</span>
+                        <span class="rs-title" x-text="item.title"></span>
                         <template x-if="item.year">
-                          <span style="color:var(--text-secondary);font-size:12px" x-text="'(' + item.year + ')'"></span>
+                          <span class="rs-muted" x-text="item.year"></span>
                         </template>
-                        <span style="color:var(--accent-red);font-size:12px;flex:1;min-width:0;word-break:break-word" x-text="item.error"></span>
+                        <span class="rs-error-text" x-text="item.error"></span>
                       </div>
                     </template>
                     <template x-if="!item._errorRow">
                       <div>
-                    <!-- Collapsed row — tag values shown as text-accents
-                         (+ 1080p, − sdr, h264 keep) instead of full bg-pills.
-                         Bucket prefix dropped from the visible row since it's
-                         repeated for every decision and adds noise; the
-                         expanded view lists buckets explicitly. -->
-                    <div style="padding:8px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;cursor:pointer" @click="qfaDetailExpanded[item.id] = !qfaDetailExpanded[item.id]">
-                      <span style="color:var(--text-secondary);font-size:11px;width:10px;flex-shrink:0;align-self:center" x-text="qfaDetailExpanded[item.id] ? '▼' : '▶'"></span>
-                      <span style="color:var(--text-primary);font-size:14px;font-weight:500" x-text="item.title"></span>
-                      <template x-if="item.year">
-                        <span style="color:var(--text-secondary);font-size:12px" x-text="'(' + item.year + ')'"></span>
-                      </template>
-                      <div style="flex:1"></div>
-                      <template x-for="d in item.decisionsFiltered" :key="d.bucket + '|' + d.tag + '|' + d.action">
-                        <span style="font-size:12px">
-                          <span :class="d.action === 'add' ? 'v-add' : d.action === 'remove' ? 'v-rem' : 'v-keep'"
-                                x-text="(d.action === 'add' ? '+ ' : d.action === 'remove' ? '− ' : '') + d.tag"></span>
-                        </span>
-                      </template>
-                    </div>
-                    <template x-if="qfaDetailExpanded[item.id]">
-                      <div style="padding:8px 16px 14px 36px;background:var(--bg-page);font-size:13px;color:var(--text-secondary);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
-                        <!-- IDs row — releaseGroup dropped (not relevant for
-                             video/audio tags; those are mediaInfo-driven, not
-                             release-group-driven). seriesId/movieId picked by
-                             instance type. -->
-                        <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
-                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span> <span style="color:var(--text-body)" x-text="item.id"></span></span>
-                          <template x-if="item.tmdbId">
-                            <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tmdbId:</span> <span style="color:var(--text-body)" x-text="item.tmdbId"></span></span>
+                        <div class="rs-row-head rs-click" @click="qfaDetailExpanded[item.id] = !qfaDetailExpanded[item.id]">
+                          <span class="rs-caret" x-text="qfaDetailExpanded[item.id] ? '▾' : '▸'"></span>
+                          <span class="rs-title" x-text="item.title"></span>
+                          <template x-if="item.year">
+                            <span class="rs-muted" x-text="item.year"></span>
                           </template>
-                          <template x-if="item.tvdbId">
-                            <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tvdbId:</span> <span style="color:var(--text-body)" x-text="item.tvdbId"></span></span>
+                          <div style="flex:1"></div>
+                          <template x-for="d in item.decisionsFiltered" :key="d.bucket + '|' + d.tag + '|' + d.action">
+                            <span class="rs-tag" :class="d.action === 'add' ? 'v-add' : d.action === 'remove' ? 'v-rem' : 'v-keep'"
+                                  x-text="(d.action === 'add' ? '+ ' : d.action === 'remove' ? '− ' : '') + d.tag"></span>
                           </template>
                         </div>
-                        <template x-if="item.relativePath">
-                          <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span style="color:var(--text-body);flex:1;min-width:0;word-break:break-all" x-text="item.relativePath"></span></div>
-                        </template>
-                        <template x-if="item.sceneName">
-                          <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px"><span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span> <span style="color:var(--text-body);flex:1;min-width:0;word-break:break-all" x-text="item.sceneName"></span></div>
-                        </template>
-                        <!-- Full decision list — same text-accent style as the
-                             collapsed row but shows bucket prefix for context.
-                             On Sonarr the list represents the SERIES-level
-                             aggregate (per AggregateAudioForSeries /
-                             AggregateVideoForSeries); on Radarr it's per-movie. -->
-                        <template x-if="(item.autoDecisions || []).length > 0">
-                          <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bg-muted);font-family:inherit">
-                            <div style="color:var(--text-muted-secondary);margin-bottom:4px"
-                                 x-text="(qfaDetailAutoActive() && qfaDetailAutoActive().instance && qfaDetailAutoActive().instance.type === 'sonarr') ? 'All decisions for this series:' : 'All decisions for this movie:'"></div>
-                            <div style="display:flex;flex-wrap:wrap;gap:14px">
-                              <template x-for="d in (item.autoDecisions || [])" :key="d.bucket + '|' + d.tag + '|' + d.action">
-                                <span style="font-size:12px" :title="d.reason || ''">
-                                  <span style="color:var(--text-muted-secondary)" x-text="(d.bucket || '') + ':'"></span>
-                                  <span :class="d.action === 'add' ? 'v-add' : d.action === 'remove' ? 'v-rem' : 'v-keep'"
-                                        x-text="(d.action === 'add' ? ' + ' : d.action === 'remove' ? ' − ' : ' ') + d.tag"></span>
-                                </span>
-                              </template>
-                            </div>
-                          </div>
-                        </template>
-
-                        <!-- Sonarr per-season → per-episode breakdown.
-                             Only visible when the response carries
-                             Episodes[] (Sonarr-only). Each season header
-                             toggles its own collapsible body listing
-                             episodes flat (no per-episode card, to
-                             avoid a flood of cards — same compact
-                             layout the recover view uses). -->
-                        <template x-if="(item.episodes || []).length > 0">
-                          <div style="margin-top:10px;padding-top:8px;border-top:1px dashed var(--bg-muted);font-family:inherit">
-                            <div style="color:var(--text-muted-secondary);margin-bottom:6px;display:flex;align-items:baseline;gap:10px">
-                              <span x-text="(item.episodeFileCount || item.episodes.length) + ' episode files in ' + episodesGroupedBySeason(item).length + ' season' + (episodesGroupedBySeason(item).length === 1 ? '' : 's')"></span>
-                            </div>
-                            <div style="border:1px solid var(--bg-muted);border-radius:6px;overflow:hidden;background:var(--bg-card)">
-                              <template x-for="season in episodesGroupedBySeason(item)" :key="(item.seriesId || item.id) + '-' + (season.seasonNumber === null ? 'unknown' : season.seasonNumber)">
-                                <div style="border-bottom:1px solid var(--bg-muted)">
-                                  <!-- Season header — click to toggle -->
-                                  <div style="display:flex;align-items:center;gap:10px;padding:6px 12px;cursor:pointer;background:var(--bg-page)"
-                                       @click.stop="toggleQfaDetailSeasonExpanded(item.seriesId || item.id, season.seasonNumber)">
-                                    <span style="color:var(--text-secondary);font-size:11px;width:10px"
-                                          x-text="qfaDetailSeasonIsExpanded(item.seriesId || item.id, season.seasonNumber) ? '▼' : '▶'"></span>
-                                    <span style="font-weight:600;color:var(--text-body);font-size:12px;font-family:inherit"
-                                          x-text="qfaSeasonLabel(season.seasonNumber)"></span>
-                                    <span style="color:var(--text-muted-secondary);font-size:11px"
-                                          x-text="'· ' + season.episodes.length + ' file' + (season.episodes.length === 1 ? '' : 's')"></span>
-                                  </div>
-                                  <!-- Per-episode list (flat, no cards) -->
-                                  <template x-if="qfaDetailSeasonIsExpanded(item.seriesId || item.id, season.seasonNumber)">
-                                    <div>
-                                      <template x-for="(ev, eIdx) in season.episodes" :key="ev.episodeFileId">
-                                        <div :class="eIdx % 2 === 0 ? 'qfa-row-even' : 'qfa-row-odd'"
-                                             style="padding:5px 12px 5px 32px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:12px;border-top:1px solid var(--bg-muted)">
-                                          <span style="font-weight:600;color:var(--accent-sky);min-width:70px;font-family:inherit" x-text="qfaEpisodeLabel(ev)"></span>
-                                          <span style="color:var(--text-secondary);font-family:inherit" x-text="qfaEpisodeMediaLine(ev) || '— no mediaInfo —'"></span>
-                                          <div style="flex:1"></div>
-                                          <!-- Per-episode tags this file contributed to the series-level aggregate -->
-                                          <template x-for="t in (ev.contributedTags || [])" :key="t">
-                                            <span style="font-size:11px;color:var(--text-body);padding:1px 6px;border-radius:4px;background:var(--alpha-blue);font-family:inherit" x-text="t"></span>
-                                          </template>
-                                        </div>
-                                      </template>
-                                    </div>
+                        <template x-if="qfaDetailExpanded[item.id]">
+                          <div class="rs-detail">
+                            <dl class="rs-dl">
+                              <dt x-text="currentInstanceType() === 'sonarr' ? 'Series ID' : 'Movie ID'"></dt>
+                              <dd x-text="item.id"></dd>
+                              <template x-if="item.tmdbId"><dt>TMDb ID</dt></template>
+                              <template x-if="item.tmdbId"><dd x-text="item.tmdbId"></dd></template>
+                              <template x-if="item.tvdbId"><dt>TVDb ID</dt></template>
+                              <template x-if="item.tvdbId"><dd x-text="item.tvdbId"></dd></template>
+                              <template x-if="item.relativePath"><dt>File</dt></template>
+                              <template x-if="item.relativePath"><dd class="rs-break" x-text="item.relativePath"></dd></template>
+                              <template x-if="item.sceneName"><dt>Release name</dt></template>
+                              <template x-if="item.sceneName"><dd class="rs-break" x-text="item.sceneName"></dd></template>
+                              <!-- On Sonarr the decisions are for the whole series
+                                   (AggregateAudioForSeries / AggregateVideoForSeries). -->
+                              <template x-if="(item.autoDecisions || []).length > 0"><dt>All tags</dt></template>
+                              <template x-if="(item.autoDecisions || []).length > 0">
+                                <dd class="rs-tags">
+                                  <template x-for="d in (item.autoDecisions || [])" :key="d.bucket + '|' + d.tag + '|' + d.action">
+                                    <span :title="d.reason || ''">
+                                      <span :class="d.action === 'add' ? 'v-add' : d.action === 'remove' ? 'v-rem' : 'v-keep'"
+                                            x-text="(d.action === 'add' ? '+ ' : d.action === 'remove' ? '− ' : '') + d.tag"></span>
+                                      <span class="rs-muted" x-text="d.bucket ? '(' + d.bucket + ')' : ''"></span>
+                                    </span>
                                   </template>
-                                </div>
+                                </dd>
                               </template>
-                            </div>
+                            </dl>
+
+                            <!-- Sonarr: episode files per season, each season
+                                 opens on its own. -->
+                            <template x-if="(item.episodes || []).length > 0">
+                              <div class="rs-seasons">
+                                <div class="rs-muted" style="margin-bottom:6px"
+                                     x-text="(item.episodeFileCount || item.episodes.length) + ' episode files in ' + episodesGroupedBySeason(item).length + ' season' + (episodesGroupedBySeason(item).length === 1 ? '' : 's')"></div>
+                                <template x-for="season in episodesGroupedBySeason(item)" :key="(item.seriesId || item.id) + '-' + (season.seasonNumber === null ? 'unknown' : season.seasonNumber)">
+                                  <div class="rs-season">
+                                    <div class="rs-season-head rs-click" @click.stop="toggleQfaDetailSeasonExpanded(item.seriesId || item.id, season.seasonNumber)">
+                                      <span class="rs-caret" x-text="qfaDetailSeasonIsExpanded(item.seriesId || item.id, season.seasonNumber) ? '▾' : '▸'"></span>
+                                      <span x-text="qfaSeasonLabel(season.seasonNumber)"></span>
+                                      <span class="rs-muted" x-text="season.episodes.length + ' file' + (season.episodes.length === 1 ? '' : 's')"></span>
+                                    </div>
+                                    <template x-if="qfaDetailSeasonIsExpanded(item.seriesId || item.id, season.seasonNumber)">
+                                      <div>
+                                        <template x-for="(ev, eIdx) in season.episodes" :key="ev.episodeFileId">
+                                          <div class="rs-episode">
+                                            <span class="rs-ep" x-text="qfaEpisodeLabel(ev)"></span>
+                                            <span class="rs-muted" x-text="qfaEpisodeMediaLine(ev) || 'No media info'"></span>
+                                            <div style="flex:1"></div>
+                                            <!-- Tags this file adds to the series-level result -->
+                                            <template x-for="t in (ev.contributedTags || [])" :key="t">
+                                              <span class="rs-tag v-keep" x-text="t"></span>
+                                            </template>
+                                          </div>
+                                        </template>
+                                      </div>
+                                    </template>
+                                  </div>
+                                </template>
+                              </div>
+                            </template>
                           </div>
                         </template>
-                      </div>
-                    </template>
                       </div>
                     </template>
                   </div>
-                </template>
-              </div>
-            </template>
-
-            <!-- Promote-to-apply strip — preview-only. Same pattern as
-                 tag-result-panel: count summary + Apply now button that
-                 opens the existing confirm modal (which has the verbose
-                 totals copy + the can't-undo warning). Apply-mode shows
-                 the result list above but no Apply-now button — you
-                 can't re-apply what's already done. -->
-            <template x-if="qfaDetailAutoActive() && qfaDetailAutoActive().mode === 'preview'">
-              <div style="margin-top:16px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;display:flex;align-items:center;gap:16px">
-                <div style="flex:1;font-size:13px;color:var(--text-secondary);line-height:1.6">
-                  <template x-if="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0">
-                    <span>No changes would be applied — already in sync.</span>
-                  </template>
-                  <template x-if="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) > 0">
-                    <span>
-                      <strong x-text="qfaDetailAutoActive().instance && qfaDetailAutoActive().instance.name"></strong>:
-                      <strong style="color:var(--accent-green)" x-text="qfaDetailAutoActive().totals.toAdd || 0"></strong> add(s),
-                      <strong style="color:var(--accent-red)" x-text="qfaDetailAutoActive().totals.toRemove || 0"></strong> removal(s).
-                    </span>
-                  </template>
-                </div>
-                <template x-if="qfaDetail === 'audio'">
-                  <button class="btn btn-primary"
-                          @click="openAudioTagsApplyConfirm()"
-                          :disabled="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0 || isHistoricalForAction('audiotags')"
-                          :title="applyNowTooltip('audiotags')">Apply now</button>
-                </template>
-                <template x-if="qfaDetail === 'video'">
-                  <button class="btn btn-primary"
-                          @click="openVideoTagsApplyConfirm()"
-                          :disabled="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0 || isHistoricalForAction('videotags')"
-                          :title="applyNowTooltip('videotags')">Apply now</button>
                 </template>
               </div>
             </template>
@@ -9986,7 +9838,7 @@
                            placeholder="60">
                     <span>seconds</span>
                   </label>
-                  <div class="wz-hint">Cross-seed can add ten torrents in a few seconds. Grouped, they make one History entry and one notification instead of ten. Grabs from Sonarr are never delayed. Blank means 60. Use 1 to get every one on its own.</div>
+                  <div class="wz-hint">Cross-seed can add ten torrents in a few seconds. Grouped, they make one History entry and one notification instead of ten. Grabs from Sonarr are never delayed. Blank means 60.</div>
                 </div>
               </div>
             </div>
@@ -10120,7 +9972,7 @@
                        placeholder="30">
                 <span>seconds after the import</span>
               </label>
-              <div class="wz-hint">It runs in the background, so <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> is never held up. Most of the time <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> has moved the torrent by then, and there is nothing left to do. Blank means 30. From 5 to 600.</div>
+              <div class="wz-hint">It runs in the background, so <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> is never held up. Most of the time <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> has moved the torrent by then, and there is nothing left to do. Blank means 30. At most 600.</div>
             </div>
           </div>
         </div>
