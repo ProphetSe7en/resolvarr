@@ -9004,95 +9004,84 @@
       </template>
 
       <!-- ===== Audio tags step =====
-           Visible only when the rule's mode (or combined-mode list)
-           includes 'audiotags'. Bound to editingRule.audioTags. -->
+           Visible only when the rule's steps include 'audiotags'.
+           Bound to editingRule.audioTags. -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'audio'">
         <div>
-          <button class="help-toggle" :class="helpOpen.ruleAudio && 'is-open'" @click="helpOpen.ruleAudio = !helpOpen.ruleAudio" style="margin-bottom:12px">
+          <button class="help-toggle" :class="helpOpen.ruleAudio && 'is-open'" @click="helpOpen.ruleAudio = !helpOpen.ruleAudio">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleAudio ? 'Hide help' : 'How it works'"></span>
           </button>
           <div class="help-panel" x-show="helpOpen.ruleAudio" x-cloak>
             <div class="help-section">
               <h4>What this step does</h4>
-              <template x-if="ruleEditorInstanceType() !== 'sonarr'">
-                <p>Adds tags to every movie that say what kind of audio the file has — codec, channels, Atmos. The info already sits in Radarr per file; this turns it into tags so you can see at a glance what each movie has and group your library in Plex / Jellyfin.</p>
-              </template>
-              <template x-if="ruleEditorInstanceType() === 'sonarr'">
-                <p>Adds tags to every series that say what kind of audio its episodes have — codec, channels, Atmos. The info already sits in Sonarr per episode; this collapses it into one set of tags on the series so you can see at a glance what each series has and group your library in Plex / Jellyfin.</p>
-              </template>
+              <p x-text="ruleEditorInstanceType() === 'sonarr'
+                ? 'Tags each series with the audio its episodes have: codec, channels and Atmos. Sonarr already knows this per episode; the tags let you see it at a glance and group your library in Plex or Jellyfin.'
+                : 'Tags each movie with the audio its file has: codec, channels and Atmos. Radarr already knows this per file; the tags let you see it at a glance and group your library in Plex or Jellyfin.'"></p>
             </div>
             <div class="help-section">
               <h4>Which values get tagged</h4>
-              <p>Tick the values you want. Untick anything you don't care about — those values won't get tagged. Channels show up as <code>5-1</code> and <code>7-1</code> (not <code>5.1</code> / <code>7.1</code>) because tag names can't have dots.</p>
+              <p>Tick the values you want as tags. Channels are written as <code>5-1</code> and <code>7-1</code>, since tag names can't have dots. Unticking every value turns Audio tags off.</p>
             </div>
             <div class="help-section">
-              <h4>Remove orphaned audio tags on Apply</h4>
-              <p><strong>Off</strong> (default): if you uncheck a value, new tags of that value stop being added but existing ones stay in place.</p>
-              <p><strong>On</strong>: if you uncheck a value, existing tags of that value get removed on the next Apply. Use this if you want the checkboxes to be the source of truth for what's on your library.</p>
-              <p>This only ever touches the dimension while it's switched on. Turning the whole Audio section off leaves its tags alone, it never strips them. To clear a dimension on purpose, keep it on and uncheck every value.</p>
+              <h4>Remove tags for unticked values</h4>
+              <p>Off: when you untick a value, new tags for it stop, but the ones already there stay. On: tags for unticked values are removed on the next Apply.</p>
+              <p>Turning Audio tags off leaves every audio tag in place.</p>
               <template x-if="ruleEditorIsWebhook()">
-                <p style="margin-top:6px;padding:8px 12px;background:var(--bg-page);border-left:3px solid var(--accent-sky);border-radius:0 4px 4px 0"><strong>One file at a time:</strong> webhook rules only work on the file Sonarr/Radarr just imported or upgraded. So if you uncheck a value here, the cleanup only happens on that one file the next time the rule runs on it — it doesn't go back through the rest of your library. If you want to clean up everything at once, use <strong>Tag Audio</strong> under the Library scan tab.</p>
+                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Audio under Library scan.</p>
               </template>
             </div>
             <template x-if="ruleHasSecondary()">
               <div class="help-section">
-                <h4>Run on (when you have two of the same Arr)</h4>
-                <p>Pick which instance(s) this step runs on: <strong>Primary only</strong>, <strong>Secondary only</strong>, or <strong>Both</strong>. Audio tags read each file's actual audio, so a 4K and a 1080p version will get different tags — each instance gets its own scan against its own files. The same checkbox list above applies to whichever instance(s) you pick.</p>
+                <h4>Run on</h4>
+                <p>Each instance reads its own files, so a 4K copy and a 1080p copy can get different tags. The values you tick apply to every instance you pick.</p>
               </div>
             </template>
           </div>
 
-          <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px" x-text="pgSettingsNote()"></div>
-          <div x-show="!ruleEditor.settingsOnly" class="wz-intro">
-            Per-rule snapshot of the Audio tags config. Empty prefix = bare-value tags (<code>truehd</code>, <code>5-1</code>, <code>atmos</code>); set a prefix like <code>audio-</code> for namespacing.
-          </div>
+          <p x-show="ruleEditor.settingsOnly" class="wz-text" style="margin:0 0 16px" x-text="pgSettingsNote()"></p>
 
-          <!-- Target picker — hidden for per-action audio wizards
-               (the unified Instance picker on Basics handles
-               primary/secondary/both via setPerActionInstance).
-               Shown for QFA + Create rule where the chain has
-               head phases with real primary semantics. With one
-               instance the picker also hides (implicit primary). -->
-          <!-- Per-bucket target picker — schedule rules only.
-               Webhook rules fire per-event tied to ONE instance
-               (the one Sonarr/Radarr sent the event from), so
-               picking primary/secondary/both is meaningless: we
-               can't tag "the same file" in another instance for
-               mediaInfo-derived tags. Token allow-list below
-               applies to the instance that received the event. -->
+          <!-- Which instance(s) to tag. Schedule rules only: a webhook
+               rule tags the file of the instance that sent the event.
+               Per-action wizards pick this on Basics instead. -->
           <template x-if="ruleHasSecondary() && !isPerActionAutoTag() && !ruleEditorIsWebhook()">
             <div class="wz-group">
-              <div class="wz-sec-title">Run audio tags on</div>
-              <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-primary)">
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                  <input type="radio" name="rule-audio-target" value="primary" x-model="editingRule.options.audioTagsTarget" style="accent-color:var(--accent-blue)">
-                  <span>Primary <span style="color:var(--text-secondary)" x-text="'(' + ((instances.find(i => i.id === editingRule.instanceId) || {}).name || '?') + ')'"></span></span>
-                </label>
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                  <input type="radio" name="rule-audio-target" value="secondary" x-model="editingRule.options.audioTagsTarget" style="accent-color:var(--accent-blue)">
-                  <span>Secondary <span style="color:var(--text-secondary)" x-text="'(' + (ruleSecondaryInstance().name || '?') + ')'"></span></span>
-                </label>
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                  <input type="radio" name="rule-audio-target" value="both" x-model="editingRule.options.audioTagsTarget" style="accent-color:var(--accent-blue)">
-                  <span>Both</span>
-                </label>
+              <div class="wz-sec-title">Run on</div>
+              <div class="form-group" style="margin:0">
+                <div class="wz-radios">
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-audio-target" value="primary" x-model="editingRule.options.audioTagsTarget">
+                    <span class="wz-radio-label" x-text="(instances.find(i => i.id === editingRule.instanceId) || {}).name || 'This instance'"></span>
+                  </label>
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-audio-target" value="secondary" x-model="editingRule.options.audioTagsTarget">
+                    <span class="wz-radio-label" x-text="ruleSecondaryInstance().name || 'The other instance'"></span>
+                  </label>
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-audio-target" value="both" x-model="editingRule.options.audioTagsTarget">
+                    <span class="wz-radio-label">Both</span>
+                  </label>
+                </div>
+                <div class="wz-hint">Each instance reads its own files, so a 4K and a 1080p copy can get different tags.</div>
               </div>
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:8px;line-height:1.5">Auto-tags are mediaInfo-derived per file — the 4K version has different codec/channels than the 1080p version, so each instance gets its own scan. Token allow-list below applies to whichever instance(s) you pick.</div>
             </div>
           </template>
 
-          <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 16px;margin-bottom:14px">
-            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text-primary);font-weight:500;flex:1">
-                <input type="checkbox" x-model="editingRule.audioTags.audio.enabled" style="accent-color:var(--accent-blue)">
-                <span>Audio tagging <span style="color:var(--text-secondary);font-weight:400">(codec / channels / atmos)</span></span>
+          <div class="wz-group">
+            <div class="wz-bucket-head">
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.audioTags.audio.enabled">
+                <span>Tag audio</span>
               </label>
-              <input class="input" type="text" x-model="editingRule.audioTags.audio.prefix" placeholder="prefix (optional)" style="width:160px;font-size:12px" :disabled="!editingRule.audioTags.audio.enabled" :class="!/^[a-z0-9-]*$/.test(editingRule.audioTags.audio.prefix || '') ? 'input-invalid' : ''" title="Allowed characters: a-z, 0-9, hyphen. Empty = bare values like 'truehd', 'atmos'.">
+              <input class="input wz-prefix" type="text" x-model="editingRule.audioTags.audio.prefix" placeholder="Prefix, optional"
+                     :disabled="!editingRule.audioTags.audio.enabled"
+                     :class="!/^[a-z0-9-]*$/.test(editingRule.audioTags.audio.prefix || '') ? 'input-invalid' : ''"
+                     title="Put in front of every audio tag, for example audio- gives audio-truehd. Use a-z, 0-9 and dashes.">
             </div>
-            <div :class="!editingRule.audioTags.audio.enabled && 'value-cluster-disabled'" style="margin-top:10px">
+            <div class="wz-hint wz-indent">Tick the values you want as tags. A prefix like <code>audio-</code> gives <code>audio-truehd</code>.</div>
+            <div :class="!editingRule.audioTags.audio.enabled && 'value-cluster-disabled'" class="wz-indent" style="margin-top:10px">
               <div class="value-cluster-section">
-                <div class="value-cluster-label">Audio codec</div>
+                <div class="value-cluster-label">Codec</div>
                 <div class="value-cluster">
                   <template x-for="value in audioVocab.codecs" :key="'rule-ac-' + value">
                     <label class="value-check" :class="ruleAudioTagValueChecked(value) && 'is-checked'">
@@ -9118,7 +9107,7 @@
                 </div>
               </div>
               <div class="value-cluster-section">
-                <div class="value-cluster-label">Flag</div>
+                <div class="value-cluster-label">Atmos</div>
                 <div class="value-cluster">
                   <template x-for="value in audioVocab.flags" :key="'rule-af-' + value">
                     <label class="value-check" :class="ruleAudioTagValueChecked(value) && 'is-checked'">
@@ -9131,379 +9120,378 @@
                 </div>
               </div>
 
-              <!-- Customise labels (collapsible) — per-value override of
-                   the tag's value portion. Empty = use engine default.
-                   Cleanup follows the configured vocabulary; existing
-                   tags with the OLD label stay in Radarr until the user
-                   removes them in Tag inventory. -->
-              <div x-data="{ open: false }" style="margin-top:14px;border-top:1px dashed var(--border-subtle);padding-top:10px">
-                <button type="button" @click="open = !open" style="font-size:12px;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px;background:none;border:none;padding:0;cursor:pointer">
-                  <span x-show="!open">▸</span>
-                  <span x-show="open">▾</span>
-                  <span>Customise labels</span>
+              <!-- Rename values. Empty = the default name. Tags under an
+                   old name stay until removed in Tag inventory. -->
+              <div x-data="{ open: false }" style="margin-top:12px">
+                <button type="button" class="wz-link wz-link-sm" @click="open = !open">
+                  <span x-text="open ? 'Hide tag names' : 'Change tag names'"></span>
                   <template x-if="bucketLabelCount(editingRule.audioTags.audio) > 0">
-                    <span style="color:var(--accent-blue);font-weight:500" x-text="'(' + bucketLabelCount(editingRule.audioTags.audio) + ' customised)'"></span>
-                  </template>
-                  <template x-if="bucketHasLabelCollision(editingRule.audioTags.audio)">
-                    <span style="color:var(--accent-red);font-weight:500">⚠ collision</span>
+                    <span x-text="' (' + bucketLabelCount(editingRule.audioTags.audio) + ' changed)'"></span>
                   </template>
                 </button>
-                <div x-show="open" x-transition x-cloak style="margin-top:10px">
-                  <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px">
-                    Rename any tag value (e.g. <code>truehd</code> → <code>premium</code>). The bucket prefix still applies on top. Leave blank to use the default. Allowed characters: <code>a-z</code> <code>0-9</code> <code>-</code>. Existing tags with the old name stay in Radarr — remove them in Tag inventory if you don't need them anymore.
-                  </div>
-                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 14px;font-size:13px">
+                <template x-if="bucketHasLabelCollision(editingRule.audioTags.audio)">
+                  <span class="wz-warn-inline" style="font-size:12px;margin-left:8px">Two values have the same name</span>
+                </template>
+                <div x-show="open" x-cloak style="margin-top:10px">
+                  <div class="wz-hint" style="margin:0 0 8px">Give a value another tag name, for example <code>truehd</code> as <code>premium</code>. The prefix still goes in front. Leave blank to keep the default. Use a-z, 0-9 and dashes. Tags with the old name stay in Radarr until you remove them in Tag inventory.</div>
+                  <div class="wz-rename-grid">
                     <template x-for="value in audioFullVocab()" :key="'rule-alabel-' + value">
-                      <label style="display:flex;align-items:center;gap:6px">
-                        <code style="min-width:84px;color:var(--text-muted-secondary);font-size:12px" x-text="value"></code>
-                        <span style="color:var(--text-muted-secondary)">→</span>
+                      <label class="wz-rename-row">
+                        <span class="wz-rename-from" x-text="value"></span>
                         <input class="input" type="text"
                                :placeholder="value"
                                :value="bucketLabelValue(editingRule.audioTags.audio, value)"
                                @input="setBucketLabel(editingRule.audioTags.audio, value, $event.target.value)"
                                :class="!bucketLabelValid(editingRule.audioTags.audio, value) ? 'input-invalid' : ''"
-                               maxlength="40"
-                               style="flex:1;min-width:0;font-size:12px;padding:4px 8px">
+                               maxlength="40">
                       </label>
                     </template>
                   </div>
                 </div>
               </div>
             </div>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin-top:10px">
-              <input type="checkbox" x-model="editingRule.audioTags.removeOrphanedTags" style="accent-color:var(--accent-blue)">
-              <span>Remove orphaned audio tags on Apply <template x-if="ruleEditorIsWebhook()"><span style="color:var(--text-muted-secondary)"> · per imported file only</span></template><template x-if="!ruleEditorIsWebhook() && ruleHasSecondary() && (editingRule.options.audioTagsTarget || 'primary') === 'both'"><span style="color:var(--text-muted-secondary)"> · runs against both instances</span></template></span>
-            </label>
-            <template x-if="ruleEditorIsWebhook()">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin-top:6px">
-                <input type="checkbox" x-model="editingRule.audioTags.stripOnFileDelete" style="accent-color:var(--accent-blue)">
-                <span>Strip audio tags on file delete <span style="color:var(--text-muted-secondary)">— when Radarr/Sonarr deletes the file, the matching audio tags are removed from the item. Requires On <span x-text="ruleEditor.appType === 'sonarr' ? 'Episode' : 'Movie'"></span> File Delete enabled in Connect.</span></span>
-              </label>
-            </template>
           </div>
 
-          <div style="font-size:11px;color:var(--text-secondary);margin-top:6px">Per-rule allow-list — empty = "use all values"; explicit list = "only these".</div>
+          <div class="wz-group">
+            <div class="form-group" style="margin:0">
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.audioTags.removeOrphanedTags">
+                <span>Remove tags for unticked values</span>
+              </label>
+              <div class="wz-hint wz-indent"
+                   x-text="ruleEditorIsWebhook()
+                     ? 'On Apply, only on the file that was just imported.'
+                     : (ruleHasSecondary() && (editingRule.options.audioTagsTarget || 'primary') === 'both'
+                       ? 'On Apply, on both instances. Off: those tags stay.'
+                       : 'On Apply. Off: those tags stay.')"></div>
+              <template x-if="ruleEditorIsWebhook()">
+                <div style="margin-top:12px">
+                  <label class="wz-check">
+                    <input type="checkbox" x-model="editingRule.audioTags.stripOnFileDelete">
+                    <span>Remove the audio tags when the file is deleted</span>
+                  </label>
+                  <div class="wz-hint wz-indent" x-text="'Needs On ' + (ruleEditor.appType === 'sonarr' ? 'Episode' : 'Movie') + ' File Delete turned on in the webhook settings in ' + (ruleEditor.appType === 'sonarr' ? 'Sonarr' : 'Radarr') + '.'"></div>
+                </div>
+              </template>
+            </div>
+          </div>
         </div>
       </template>
 
       <!-- ===== Video tags step =====
-           Visible when mode/combined includes 'videotags' or 'dvdetail'.
-           Renders the three Video buckets (resolution / codec / HDR)
-           always; the DV detail subsection only when the rule
-           includes 'dvdetail'. -->
+           Visible when the rule's steps include 'videotags'. Three
+           buckets: resolution, codec, HDR. -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'video'">
         <div>
-          <button class="help-toggle" :class="helpOpen.ruleVideo && 'is-open'" @click="helpOpen.ruleVideo = !helpOpen.ruleVideo" style="margin-bottom:12px">
+          <button class="help-toggle" :class="helpOpen.ruleVideo && 'is-open'" @click="helpOpen.ruleVideo = !helpOpen.ruleVideo">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleVideo ? 'Hide help' : 'How it works'"></span>
           </button>
           <div class="help-panel" x-show="helpOpen.ruleVideo" x-cloak>
             <div class="help-section">
               <h4>What this step does</h4>
-              <template x-if="ruleEditorInstanceType() !== 'sonarr'">
-                <p>Adds tags to every movie that say what kind of video the file has — resolution, codec, HDR. Three groups (Resolution / Codec / HDR), each with its own switch and own list of values.</p>
-              </template>
-              <template x-if="ruleEditorInstanceType() === 'sonarr'">
-                <p>Adds tags to every series that say what kind of video its episodes have — resolution, codec, HDR. Sonarr only allows tags on the series itself (not per episode), so episode info gets combined into one set of tags. Three groups (Resolution / Codec / HDR), each with its own switch and own list of values.</p>
-              </template>
+              <p x-text="ruleEditorInstanceType() === 'sonarr'
+                ? 'Tags each series with the video its episodes have: resolution, codec and HDR. Sonarr only has tags on the series, so the episodes are combined into one set of tags.'
+                : 'Tags each movie with the video its file has: resolution, codec and HDR.'"></p>
             </div>
             <div class="help-section">
-              <h4>Tags you'll see</h4>
+              <h4>Tags you will see</h4>
               <ul>
-                <li><strong>Resolution</strong> — <code>2160p</code> (4K), <code>1080p</code>, <code>720p</code>, <code>480p</code>, <code>sd</code></li>
-                <li><strong>Codec</strong> — <code>h264</code>, <code>h265</code>, <code>av1</code>, plus <code>10bit</code> if it's 10-bit colour</li>
-                <li><strong>HDR</strong> — <code>sdr</code>, <code>hdr10</code>, <code>hdr10plus</code>, plus <code>dv</code> for Dolby Vision</li>
+                <li><strong>Resolution:</strong> <code>2160p</code>, <code>1080p</code>, <code>720p</code> and so on.</li>
+                <li><strong>Codec:</strong> <code>h264</code>, <code>h265</code>, <code>av1</code>, plus <code>10bit</code> for 10-bit colour.</li>
+                <li><strong>HDR:</strong> <code>sdr</code>, <code>hdr10</code>, <code>hdr10plus</code>, plus <code>dv</code> for Dolby Vision.</li>
               </ul>
             </div>
             <div class="help-section">
-              <h4>Which values get tagged</h4>
-              <p>Tick the values you want in each group. Untick anything you don't care about — those values won't get tagged.</p>
-            </div>
-            <div class="help-section">
-              <h4>Remove orphaned video tags on Apply</h4>
-              <p><strong>Off</strong> (default): if you uncheck a value, new tags of that value stop being added but existing ones stay in place.</p>
-              <p><strong>On</strong>: if you uncheck a value, existing tags of that value get removed on the next Apply. Use this if you want the checkboxes to be the source of truth for what's on your library.</p>
-              <p>This only ever touches a dimension while it's switched on. Turning Resolution, Codec, or HDR off leaves that dimension's tags alone, it never strips them. To clear a dimension on purpose, keep it on and uncheck every value.</p>
+              <h4>Remove tags for unticked values</h4>
+              <p>Off: when you untick a value, new tags for it stop, but the ones already there stay. On: tags for unticked values are removed on the next Apply.</p>
+              <p>Turning Resolution, Codec or HDR off leaves its tags in place. Unticking every value in one of them turns it off.</p>
               <template x-if="ruleEditorIsWebhook()">
-                <p style="margin-top:6px;padding:8px 12px;background:var(--bg-page);border-left:3px solid var(--accent-sky);border-radius:0 4px 4px 0"><strong>One file at a time:</strong> webhook rules only work on the file Sonarr/Radarr just imported or upgraded. So if you uncheck a value here, the cleanup only happens on that one file the next time the rule runs on it — it doesn't go back through the rest of your library. If you want to clean up everything at once, use <strong>Tag Video</strong> under the Library scan tab.</p>
+                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Video under Library scan.</p>
               </template>
             </div>
             <template x-if="ruleHasSecondary()">
               <div class="help-section">
-                <h4>Run on (when you have two of the same Arr)</h4>
-                <p>Pick <strong>Primary</strong>, <strong>Secondary</strong>, or <strong>Both</strong>. Each instance gets its own scan because the same title can have different versions (e.g. a 4K Remux and a 1080p WEB-DL).</p>
+                <h4>Run on</h4>
+                <p>Each instance reads its own files, so a 4K copy and a 1080p copy can get different tags.</p>
               </div>
             </template>
             <template x-if="ruleEditorInstanceType() !== 'sonarr'">
-              <div class="help-tip">
-                The <code>dv</code> tag here just says "this file is Dolby Vision". If you want more detail (profile 5 / 7 / 8, FEL / MEL, CM2 / CM4), add <strong>Apply DV detail</strong> on the previous step.
+              <div class="help-section">
+                <h4>More Dolby Vision detail</h4>
+                <p>The <code>dv</code> tag only says the file is Dolby Vision. For the profile, layer and CM version, add Tag DV Details on Basics.</p>
               </div>
             </template>
             <template x-if="ruleEditorInstanceType() === 'sonarr'">
-              <div class="help-tip">
-                More-detailed Dolby Vision tags (profile, layer, CM version) aren't available for Sonarr — they have to be read per file, and a series with mixed DV details across episodes can't sensibly be combined into one tag.
-              </div>
-              <div class="help-tip">
-                <strong>Different video in different episodes?</strong> Resolution and codec default to "tag every value that shows up in at least one episode" — so a show with both 4K and 1080p episodes gets both tags. HDR is stricter: a series only gets tagged <code>hdr10</code> if every episode is HDR10. You can change either default in Settings → Library scan → Video tags.
+              <div class="help-section">
+                <h4>Episodes with different video</h4>
+                <p>Resolution and codec get every value found in at least one episode, so a show with both 4K and 1080p episodes gets both tags. HDR is stricter: a series is only tagged <code>hdr10</code> when every episode is HDR10. DV details are not available for Sonarr, since episodes can differ.</p>
               </div>
             </template>
           </div>
 
-          <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px" x-text="pgSettingsNote()"></div>
-          <div x-show="!ruleEditor.settingsOnly" class="wz-intro">
-            Per-rule snapshot of the Video tags config. Three buckets read from <code>mediaInfo</code>: resolution, codec + bit depth, HDR / Dolby Vision (base flag).
-          </div>
+          <p x-show="ruleEditor.settingsOnly" class="wz-text" style="margin:0 0 16px" x-text="pgSettingsNote()"></p>
 
-          <!-- Target picker — schedule rules only. Hidden for
-               per-action video wizards + webhook rules (event
-               dictates the instance, no choice to make). -->
+          <!-- Which instance(s) to tag. Schedule rules only. -->
           <template x-if="ruleHasSecondary() && !isPerActionAutoTag() && !ruleEditorIsWebhook()">
             <div class="wz-group">
-              <div class="wz-sec-title">Run video tags on</div>
-              <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-primary)">
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                  <input type="radio" name="rule-video-target" value="primary" x-model="editingRule.options.videoTagsTarget" style="accent-color:var(--accent-blue)">
-                  <span>Primary <span style="color:var(--text-secondary)" x-text="'(' + ((instances.find(i => i.id === editingRule.instanceId) || {}).name || '?') + ')'"></span></span>
-                </label>
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                  <input type="radio" name="rule-video-target" value="secondary" x-model="editingRule.options.videoTagsTarget" style="accent-color:var(--accent-blue)">
-                  <span>Secondary <span style="color:var(--text-secondary)" x-text="'(' + (ruleSecondaryInstance().name || '?') + ')'"></span></span>
-                </label>
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                  <input type="radio" name="rule-video-target" value="both" x-model="editingRule.options.videoTagsTarget" style="accent-color:var(--accent-blue)">
-                  <span>Both</span>
-                </label>
+              <div class="wz-sec-title">Run on</div>
+              <div class="form-group" style="margin:0">
+                <div class="wz-radios">
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-video-target" value="primary" x-model="editingRule.options.videoTagsTarget">
+                    <span class="wz-radio-label" x-text="(instances.find(i => i.id === editingRule.instanceId) || {}).name || 'This instance'"></span>
+                  </label>
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-video-target" value="secondary" x-model="editingRule.options.videoTagsTarget">
+                    <span class="wz-radio-label" x-text="ruleSecondaryInstance().name || 'The other instance'"></span>
+                  </label>
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-video-target" value="both" x-model="editingRule.options.videoTagsTarget">
+                    <span class="wz-radio-label">Both</span>
+                  </label>
+                </div>
+                <div class="wz-hint">Each instance reads its own files, so a 4K and a 1080p copy can get different tags.</div>
               </div>
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:8px;line-height:1.5">Same allow-list applies wherever the phase runs — a 4K version has different resolution / codec from the 1080p version, so each instance gets its own scan.</div>
             </div>
           </template>
 
           <template x-for="bucketKey in ['resolution', 'codec', 'hdr']" :key="'rule-vbucket-' + bucketKey">
-            <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 16px;margin-bottom:8px">
-              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text-primary);font-weight:500;flex:1">
-                  <input type="checkbox" x-model="editingRule.videoTags[bucketKey].enabled" style="accent-color:var(--accent-blue)">
-                  <span x-text="bucketKey === 'resolution' ? 'Resolution' : bucketKey === 'codec' ? 'Codec + bit depth' : 'HDR / Dolby Vision'"></span>
+            <div class="wz-group">
+              <div class="wz-bucket-head">
+                <label class="wz-check">
+                  <input type="checkbox" x-model="editingRule.videoTags[bucketKey].enabled">
+                  <span x-text="bucketKey === 'resolution' ? 'Tag resolution' : bucketKey === 'codec' ? 'Tag codec and bit depth' : 'Tag HDR and Dolby Vision'"></span>
                 </label>
-                <input class="input" type="text" x-model="editingRule.videoTags[bucketKey].prefix" placeholder="prefix (optional)" style="width:160px;font-size:12px" :disabled="!editingRule.videoTags[bucketKey].enabled" :class="!/^[a-z0-9-]*$/.test(editingRule.videoTags[bucketKey].prefix || '') ? 'input-invalid' : ''" title="Allowed characters: a-z, 0-9, hyphen. Empty = bare values.">
+                <input class="input wz-prefix" type="text" x-model="editingRule.videoTags[bucketKey].prefix" placeholder="Prefix, optional"
+                       :disabled="!editingRule.videoTags[bucketKey].enabled"
+                       :class="!/^[a-z0-9-]*$/.test(editingRule.videoTags[bucketKey].prefix || '') ? 'input-invalid' : ''"
+                       title="Put in front of every tag in this group. Use a-z, 0-9 and dashes.">
               </div>
-              <div class="value-cluster" :class="!editingRule.videoTags[bucketKey].enabled && 'value-cluster-disabled'" style="margin-top:8px">
-                <template x-for="value in videoVocab[bucketKey]" :key="'rule-v-' + bucketKey + '-' + value">
-                  <label class="value-check" :class="ruleVideoTagValueChecked(bucketKey, value) && 'is-checked'">
+              <div class="wz-indent" :class="!editingRule.videoTags[bucketKey].enabled && 'value-cluster-disabled'" style="margin-top:8px">
+                <div class="value-cluster">
+                  <template x-for="value in videoVocab[bucketKey]" :key="'rule-v-' + bucketKey + '-' + value">
+                    <label class="value-check" :class="ruleVideoTagValueChecked(bucketKey, value) && 'is-checked'">
+                      <input type="checkbox"
+                             :checked="ruleVideoTagValueChecked(bucketKey, value)"
+                             @change="ruleToggleVideoTagValue(bucketKey, value, videoVocab[bucketKey])">
+                      <span x-text="value"></span>
+                    </label>
+                  </template>
+                </div>
+
+                <!-- Rename values in this bucket. -->
+                <div x-data="{ open: false }" style="margin-top:10px">
+                  <button type="button" class="wz-link wz-link-sm" @click="open = !open">
+                    <span x-text="open ? 'Hide tag names' : 'Change tag names'"></span>
+                    <template x-if="bucketLabelCount(editingRule.videoTags[bucketKey]) > 0">
+                      <span x-text="' (' + bucketLabelCount(editingRule.videoTags[bucketKey]) + ' changed)'"></span>
+                    </template>
+                  </button>
+                  <template x-if="bucketHasLabelCollision(editingRule.videoTags[bucketKey])">
+                    <span class="wz-warn-inline" style="font-size:12px;margin-left:8px">Two values have the same name</span>
+                  </template>
+                  <div x-show="open" x-cloak style="margin-top:8px">
+                    <div class="wz-hint" style="margin:0 0 8px">Give a value another tag name, for example <code>2160p</code> as <code>uhd</code>. The prefix still goes in front. Leave blank to keep the default. Use a-z, 0-9 and dashes. Tags with the old name stay until you remove them in Tag inventory.</div>
+                    <div class="wz-rename-grid">
+                      <template x-for="value in videoVocab[bucketKey]" :key="'rule-vlabel-' + bucketKey + '-' + value">
+                        <label class="wz-rename-row">
+                          <span class="wz-rename-from" x-text="value"></span>
+                          <input class="input" type="text"
+                                 :placeholder="value"
+                                 :value="bucketLabelValue(editingRule.videoTags[bucketKey], value)"
+                                 @input="setBucketLabel(editingRule.videoTags[bucketKey], value, $event.target.value)"
+                                 :class="!bucketLabelValid(editingRule.videoTags[bucketKey], value) ? 'input-invalid' : ''"
+                                 maxlength="40">
+                        </label>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <div class="wz-group">
+            <div class="form-group" style="margin:0">
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.videoTags.removeOrphanedTags">
+                <span>Remove tags for unticked values</span>
+              </label>
+              <div class="wz-hint wz-indent"
+                   x-text="ruleEditorIsWebhook()
+                     ? 'On Apply, only on the file that was just imported.'
+                     : (ruleHasSecondary() && (editingRule.options.videoTagsTarget || 'primary') === 'both'
+                       ? 'On Apply, on both instances. Off: those tags stay.'
+                       : 'On Apply. Off: those tags stay.')"></div>
+              <template x-if="ruleEditorIsWebhook()">
+                <div style="margin-top:12px">
+                  <label class="wz-check">
+                    <input type="checkbox" x-model="editingRule.videoTags.stripOnFileDelete">
+                    <span>Remove the video tags when the file is deleted</span>
+                  </label>
+                  <div class="wz-hint wz-indent" x-text="'Needs On ' + (ruleEditor.appType === 'sonarr' ? 'Episode' : 'Movie') + ' File Delete turned on in the webhook settings in ' + (ruleEditor.appType === 'sonarr' ? 'Sonarr' : 'Radarr') + '.'"></div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- ===== DV detail (wizard step) =====
+           Visible only when the rule's steps include 'dvdetail'. Its
+           own step because it reads each file and most users skip it. -->
+      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'dvdetail'">
+        <div>
+          <button class="help-toggle" :class="helpOpen.ruleDvDetail && 'is-open'" @click="helpOpen.ruleDvDetail = !helpOpen.ruleDvDetail">
+            <span class="help-icon">i</span>
+            <span x-text="helpOpen.ruleDvDetail ? 'Hide help' : 'How it works'"></span>
+          </button>
+          <div class="help-panel" x-show="helpOpen.ruleDvDetail" x-cloak>
+            <div class="help-section">
+              <h4>What this step does</h4>
+              <p>Video tags only say a file is Dolby Vision (<code>dv</code>). This step tells which kind it is, so custom formats can score them differently.</p>
+            </div>
+            <div class="help-section">
+              <h4>Tags you will see</h4>
+              <ul>
+                <li><strong>Profile:</strong> <code>dvprofile8</code>. Tick <code>dvprofile8-1</code> or <code>dvprofile8-4</code> to also tell 8.1 (plays as HDR10 without Dolby Vision) from 8.4 (plays as HLG).</li>
+                <li><strong>Layer:</strong> <code>fel</code> or <code>mel</code>, the full or the minimal enhancement layer.</li>
+                <li><strong>CM version:</strong> <code>cm2</code> or <code>cm4</code>.</li>
+                <li><strong>Could not read:</strong> <code>no-dv</code> when the file is listed as Dolby Vision but no Dolby Vision data could be read from it.</li>
+              </ul>
+            </div>
+            <div class="help-section">
+              <h4>How it reads the files</h4>
+              <p>Radarr doesn't know these details, so resolvarr reads each file itself with ffmpeg and dovi_tool, which come with resolvarr. The first run is slow. The results are saved, so later runs only read new or changed files.</p>
+            </div>
+            <div class="help-section">
+              <h4>Remove tags for unticked values</h4>
+              <p>Off: when you untick a value, new tags for it stop, but the ones already there stay. On: tags for unticked values are removed on the next Apply.</p>
+              <template x-if="ruleEditorIsWebhook()">
+                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Dolby Vision under Library scan.</p>
+              </template>
+            </div>
+            <div class="help-section">
+              <h4>Runs after Video tags</h4>
+              <p>The rule runs Video tags first, so the <code>dv</code> tag is there, and then adds these.</p>
+            </div>
+          </div>
+
+          <p x-show="ruleEditor.settingsOnly" class="wz-text" style="margin:0 0 16px" x-text="pgSettingsNote()"></p>
+
+          <!-- Which instance(s) to read. Schedule rules only. -->
+          <template x-if="ruleHasSecondary() && !isPerActionAutoTag() && !ruleEditorIsWebhook()">
+            <div class="wz-group">
+              <div class="wz-sec-title">Run on</div>
+              <div class="form-group" style="margin:0">
+                <div class="wz-radios">
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-dv-target" value="primary" x-model="editingRule.options.dvDetailTarget">
+                    <span class="wz-radio-label" x-text="(instances.find(i => i.id === editingRule.instanceId) || {}).name || 'This instance'"></span>
+                  </label>
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-dv-target" value="secondary" x-model="editingRule.options.dvDetailTarget">
+                    <span class="wz-radio-label" x-text="ruleSecondaryInstance().name || 'The other instance'"></span>
+                  </label>
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-dv-target" value="both" x-model="editingRule.options.dvDetailTarget">
+                    <span class="wz-radio-label">Both</span>
+                  </label>
+                </div>
+                <div class="wz-hint">Each instance reads its own files. The first run on each is slow.</div>
+              </div>
+            </div>
+          </template>
+
+          <div class="wz-group">
+            <div class="wz-bucket-head">
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.dvDetail.enabled">
+                <span>Tag Dolby Vision details</span>
+              </label>
+              <input class="input wz-prefix" type="text" x-model="editingRule.dvDetail.prefix" placeholder="Prefix, optional"
+                     :disabled="!editingRule.dvDetail.enabled"
+                     :class="!/^[a-z0-9-]*$/.test(editingRule.dvDetail.prefix || '') ? 'input-invalid' : ''"
+                     title="Put in front of every tag here. Use a-z, 0-9 and dashes.">
+            </div>
+            <div class="wz-indent" :class="!editingRule.dvDetail.enabled && 'value-cluster-disabled'" style="margin-top:8px">
+              <div class="value-cluster">
+                <template x-for="value in dvDetailVocab" :key="'rule-dv-' + value">
+                  <label class="value-check" :class="ruleDvDetailValueChecked(value) && 'is-checked'"
+                         :title="value === 'dvprofile8-1' ? 'Profile 8.1: plays as HDR10 without Dolby Vision. Off unless ticked.' : (value === 'dvprofile8-4' ? 'Profile 8.4: plays as HLG without Dolby Vision. Off unless ticked.' : '')">
                     <input type="checkbox"
-                           :checked="ruleVideoTagValueChecked(bucketKey, value)"
-                           @change="ruleToggleVideoTagValue(bucketKey, value, videoVocab[bucketKey])">
+                           :checked="ruleDvDetailValueChecked(value)"
+                           @change="ruleToggleDvDetailValue(value)">
                     <span x-text="value"></span>
                   </label>
                 </template>
               </div>
+              <template x-if="dvDetailOptIn.length">
+                <div class="wz-hint"><code>dvprofile8-1</code> and <code>dvprofile8-4</code> are off unless you tick them. <code>dvprofile8</code> is tagged either way.</div>
+              </template>
 
-              <!-- Customise labels (collapsible) — per-bucket overrides. -->
-              <div x-data="{ open: false }" style="margin-top:10px;border-top:1px dashed var(--border-subtle);padding-top:8px">
-                <button type="button" @click="open = !open" style="font-size:12px;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px;background:none;border:none;padding:0;cursor:pointer">
-                  <span x-show="!open">▸</span>
-                  <span x-show="open">▾</span>
-                  <span>Customise labels</span>
-                  <template x-if="bucketLabelCount(editingRule.videoTags[bucketKey]) > 0">
-                    <span style="color:var(--accent-blue);font-weight:500" x-text="'(' + bucketLabelCount(editingRule.videoTags[bucketKey]) + ' customised)'"></span>
-                  </template>
-                  <template x-if="bucketHasLabelCollision(editingRule.videoTags[bucketKey])">
-                    <span style="color:var(--accent-red);font-weight:500">⚠ collision</span>
+              <!-- Rename values. -->
+              <div x-data="{ open: false }" style="margin-top:10px">
+                <button type="button" class="wz-link wz-link-sm" @click="open = !open">
+                  <span x-text="open ? 'Hide tag names' : 'Change tag names'"></span>
+                  <template x-if="bucketLabelCount(editingRule.dvDetail) > 0">
+                    <span x-text="' (' + bucketLabelCount(editingRule.dvDetail) + ' changed)'"></span>
                   </template>
                 </button>
-                <div x-show="open" x-transition x-cloak style="margin-top:8px">
-                  <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px">
-                    Rename any value (e.g. <code>2160p</code> → <code>uhd</code>). The bucket prefix still applies on top. Leave blank for the default. Allowed: <code>a-z</code> <code>0-9</code> <code>-</code>. Tags with the OLD name stay in Radarr — remove them in Tag inventory.
-                  </div>
-                  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 14px;font-size:13px">
-                    <template x-for="value in videoVocab[bucketKey]" :key="'rule-vlabel-' + bucketKey + '-' + value">
-                      <label style="display:flex;align-items:center;gap:6px">
-                        <code style="min-width:84px;color:var(--text-muted-secondary);font-size:12px" x-text="value"></code>
-                        <span style="color:var(--text-muted-secondary)">→</span>
+                <template x-if="bucketHasLabelCollision(editingRule.dvDetail)">
+                  <span class="wz-warn-inline" style="font-size:12px;margin-left:8px">Two values have the same name</span>
+                </template>
+                <div x-show="open" x-cloak style="margin-top:8px">
+                  <div class="wz-hint" style="margin:0 0 8px">Give a value another tag name, for example <code>dvprofile8</code> as <code>profile8</code>. The prefix still goes in front. Leave blank to keep the default. Use a-z, 0-9 and dashes. Tags with the old name stay in Radarr until you remove them in Tag inventory.</div>
+                  <div class="wz-rename-grid">
+                    <template x-for="value in dvDetailVocab" :key="'rule-dvlabel-' + value">
+                      <label class="wz-rename-row">
+                        <span class="wz-rename-from" x-text="value"></span>
                         <input class="input" type="text"
                                :placeholder="value"
-                               :value="bucketLabelValue(editingRule.videoTags[bucketKey], value)"
-                               @input="setBucketLabel(editingRule.videoTags[bucketKey], value, $event.target.value)"
-                               :class="!bucketLabelValid(editingRule.videoTags[bucketKey], value) ? 'input-invalid' : ''"
-                               maxlength="40"
-                               style="flex:1;min-width:0;font-size:12px;padding:4px 8px">
+                               :value="bucketLabelValue(editingRule.dvDetail, value)"
+                               @input="setBucketLabel(editingRule.dvDetail, value, $event.target.value)"
+                               :class="!bucketLabelValid(editingRule.dvDetail, value) ? 'input-invalid' : ''"
+                               maxlength="40">
                       </label>
                     </template>
                   </div>
                 </div>
               </div>
             </div>
-          </template>
-
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin:6px 0 6px 0">
-            <input type="checkbox" x-model="editingRule.videoTags.removeOrphanedTags" style="accent-color:var(--accent-blue)">
-            <span>Remove orphaned video tags on Apply <template x-if="ruleHasSecondary() && (editingRule.options.videoTagsTarget || 'primary') === 'both'"><span style="color:var(--text-muted-secondary)"> · runs against both instances</span></template></span>
-          </label>
-
-          <template x-if="ruleEditorIsWebhook()">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin:0 0 14px 0">
-              <input type="checkbox" x-model="editingRule.videoTags.stripOnFileDelete" style="accent-color:var(--accent-blue)">
-              <span>Strip video tags on file delete <span style="color:var(--text-muted-secondary)">— when Radarr/Sonarr deletes the file, the matching video tags (resolution / codec / HDR) are removed from the item. Requires On <span x-text="ruleEditor.appType === 'sonarr' ? 'Episode' : 'Movie'"></span> File Delete enabled in Connect.</span></span>
-            </label>
-          </template>
-
-          <div style="font-size:11px;color:var(--text-secondary);margin-top:6px">Per-rule allow-lists — empty bucket = "use all values"; explicit list = "only these".</div>
-        </div>
-      </template>
-
-      <!-- ===== DV detail (wizard step) =====
-           Visible only when the rule's mode includes 'dvdetail'.
-           Lives on its own step (not nested under Video) because
-           it requires extra tools and most users won't need it. -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'dvdetail'">
-        <div>
-          <button class="help-toggle" :class="helpOpen.ruleDvDetail && 'is-open'" @click="helpOpen.ruleDvDetail = !helpOpen.ruleDvDetail" style="margin-bottom:12px">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.ruleDvDetail ? 'Hide help' : 'How it works'"></span>
-          </button>
-          <div class="help-panel" x-show="helpOpen.ruleDvDetail" x-cloak>
-            <div class="help-section">
-              <h4>What DV detail tags do</h4>
-              <p>The Video tags HDR bucket emits a single <code>dv</code> tag for any Dolby Vision release. <strong>DV detail</strong> goes one level deeper and identifies <em>which</em> flavour of Dolby Vision the file is, so custom formats can score them differently.</p>
-            </div>
-            <div class="help-section">
-              <h4>What gets tagged</h4>
-              <ul>
-                <li><strong>Profile 8</strong>: <code>dvprofile8</code></li>
-                <li><strong>Profile 8 type (opt-in)</strong>: <code>dvprofile8-1</code> (HDR10 base) / <code>dvprofile8-4</code> (HLG base). Off unless ticked.</li>
-                <li><strong>Layer</strong> — <code>fel</code> (Full Enhancement Layer) / <code>mel</code> (Minimal Enhancement Layer)</li>
-                <li><strong>CM version</strong> — <code>cm2</code> / <code>cm4</code></li>
-              </ul>
-            </div>
-            <div class="help-section">
-              <h4>How it works</h4>
-              <p>Radarr's mediaInfo doesn't expose <strong>RPU</strong> detail (the embedded Dolby Vision metadata layer that carries profile / layer / CM-version) — DV detail reads each file directly with <code>ffmpeg</code> + <code>dovi_tool</code>. Both tools ship baked into the image, so DV detail works without configuration. Results cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files. The Enable toggle below is off by default — turn it on per-rule to layer DV-detail tags onto the base <code>dv</code> tag from Video tags.</p>
-            </div>
-            <div class="help-section">
-              <h4>Remove orphaned DV-detail tags on Apply</h4>
-              <p><strong>Off (default):</strong> Cleanup only touches values currently checked. Un-checking <code>fel</code> stops new fel tags but leaves existing ones in place.</p>
-              <p><strong>On:</strong> Cleanup walks the full DV-detail vocabulary. Un-checking <code>fel</code> removes the tag from every fel movie on the next Apply.</p>
-              <p>When this rule's DV target is <em>both</em>, cleanup runs on each instance independently with the same allow-list.</p>
-              <template x-if="ruleEditorIsWebhook()">
-                <p style="margin-top:6px;padding:8px 12px;background:var(--bg-page);border-left:3px solid var(--accent-sky);border-radius:0 4px 4px 0"><strong>One file at a time:</strong> webhook rules only work on the file Sonarr/Radarr just imported or upgraded. So the "every fel movie on the next Apply" line above only applies to Library scans — when this rule runs as a webhook, cleanup only happens on that one file. It doesn't sweep through the rest of your library. If you want to clean up everything at once, use <strong>Tag DV Details</strong> under the Library scan tab.</p>
-              </template>
-            </div>
-            <div class="help-section">
-              <h4>Run on (multi-instance only)</h4>
-              <p>Pick <strong>Primary</strong>, <strong>Secondary</strong>, or <strong>Both</strong> when you have two same-type instances. DV detail extracts each file's RPU directly (slow first-run, fast on cache hits) — running on both gives both instances their own DV-detail tag set based on each one's actual files. Same per-rule allow-list applies wherever the phase fires.</p>
-            </div>
-            <div class="help-tip">
-              <strong>Run order:</strong> Video tags first (so the base <code>dv</code> tag exists), then DV detail layers profile / layer / CM tags on top. Quick fix-all + schedules sequence them automatically.
-            </div>
           </div>
 
-          <div x-show="ruleEditor.settingsOnly" style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:12px" x-text="pgSettingsNote()"></div>
-          <div x-show="!ruleEditor.settingsOnly" class="wz-intro">
-            Per-rule snapshot of the DV detail config. Layers profile / layer / CM-version tags on top of the base <code>dv</code> tag emitted by Video tags → HDR.
-          </div>
-
-          <!-- Target picker — schedule rules only. Webhook rules
-               fire per-event tied to one instance. -->
-          <template x-if="ruleHasSecondary() && !isPerActionAutoTag() && !ruleEditorIsWebhook()">
-            <div class="wz-group">
-              <div class="wz-sec-title">Run DV detail on</div>
-              <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-primary)">
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                  <input type="radio" name="rule-dv-target" value="primary" x-model="editingRule.options.dvDetailTarget" style="accent-color:var(--accent-blue)">
-                  <span>Primary <span style="color:var(--text-secondary)" x-text="'(' + ((instances.find(i => i.id === editingRule.instanceId) || {}).name || '?') + ')'"></span></span>
-                </label>
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                  <input type="radio" name="rule-dv-target" value="secondary" x-model="editingRule.options.dvDetailTarget" style="accent-color:var(--accent-blue)">
-                  <span>Secondary <span style="color:var(--text-secondary)" x-text="'(' + (ruleSecondaryInstance().name || '?') + ')'"></span></span>
-                </label>
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
-                  <input type="radio" name="rule-dv-target" value="both" x-model="editingRule.options.dvDetailTarget" style="accent-color:var(--accent-blue)">
-                  <span>Both</span>
-                </label>
-              </div>
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:8px;line-height:1.5">DV detail extracts each file's RPU directly — slow first run per instance, fast on cache hits. Same allow-list applies to whichever instance(s) you pick.</div>
-            </div>
-          </template>
-
-          <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 16px;margin-bottom:8px">
-            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text-primary);font-weight:500;flex:1">
-                <input type="checkbox" x-model="editingRule.dvDetail.enabled" style="accent-color:var(--accent-blue)">
-                <span>DV detail tagging <span style="color:var(--text-secondary);font-weight:400">(profile / layer / CM-version)</span></span>
+          <div class="wz-group">
+            <div class="form-group" style="margin:0">
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.dvDetail.removeOrphanedTags">
+                <span>Remove tags for unticked values</span>
               </label>
-              <input class="input" type="text" x-model="editingRule.dvDetail.prefix" placeholder="prefix (optional)" style="width:160px;font-size:12px" :disabled="!editingRule.dvDetail.enabled" :class="!/^[a-z0-9-]*$/.test(editingRule.dvDetail.prefix || '') ? 'input-invalid' : ''" title="Allowed characters: a-z, 0-9, hyphen. Empty = bare values.">
-            </div>
-            <div class="value-cluster" :class="!editingRule.dvDetail.enabled && 'value-cluster-disabled'" style="margin-top:8px">
-              <template x-for="value in dvDetailVocab" :key="'rule-dv-' + value">
-                <label class="value-check" :class="ruleDvDetailValueChecked(value) && 'is-checked'"
-                       :title="value === 'dvprofile8-1' ? 'Profile 8.1: HDR10 base layer. Off unless ticked.' : (value === 'dvprofile8-4' ? 'Profile 8.4: HLG base layer. Off unless ticked.' : '')">
-                  <input type="checkbox"
-                         :checked="ruleDvDetailValueChecked(value)"
-                         @change="ruleToggleDvDetailValue(value)">
-                  <span x-text="value"></span>
-                </label>
+              <div class="wz-hint wz-indent"
+                   x-text="ruleEditorIsWebhook()
+                     ? 'On Apply, only on the file that was just imported.'
+                     : (ruleHasSecondary() && (editingRule.options.dvDetailTarget || 'primary') === 'both'
+                       ? 'On Apply, on both instances. Off: those tags stay.'
+                       : 'On Apply. Off: those tags stay.')"></div>
+              <template x-if="ruleEditorIsWebhook()">
+                <div style="margin-top:12px">
+                  <label class="wz-check">
+                    <input type="checkbox" x-model="editingRule.dvDetail.stripOnFileDelete">
+                    <span>Remove the Dolby Vision tags when the file is deleted</span>
+                  </label>
+                  <div class="wz-hint wz-indent">Needs On Movie File Delete turned on in the webhook settings in Radarr.</div>
+                </div>
               </template>
-            </div>
-            <template x-if="dvDetailOptIn.length">
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5">
-                <code>dvprofile8-1</code> and <code>dvprofile8-4</code> split Profile 8 by base layer: 8.1 plays as HDR10 on screens without Dolby Vision, 8.4 as HLG. They are off unless you tick them, and <code>dvprofile8</code> is still tagged either way.
-              </div>
-            </template>
-
-            <!-- Customise labels (collapsible) — DV-detail overrides. -->
-            <div x-data="{ open: false }" style="margin-top:10px;border-top:1px dashed var(--border-subtle);padding-top:8px">
-              <button type="button" @click="open = !open" style="font-size:12px;color:var(--text-muted);display:inline-flex;align-items:center;gap:6px;background:none;border:none;padding:0;cursor:pointer">
-                <span x-show="!open">▸</span>
-                <span x-show="open">▾</span>
-                <span>Customise labels</span>
-                <template x-if="bucketLabelCount(editingRule.dvDetail) > 0">
-                  <span style="color:var(--accent-blue);font-weight:500" x-text="'(' + bucketLabelCount(editingRule.dvDetail) + ' customised)'"></span>
-                </template>
-                <template x-if="bucketHasLabelCollision(editingRule.dvDetail)">
-                  <span style="color:var(--accent-red);font-weight:500">⚠ collision</span>
-                </template>
-              </button>
-              <div x-show="open" x-transition x-cloak style="margin-top:8px">
-                <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px">
-                  Rename any value (e.g. <code>dvprofile8</code> → <code>profile8</code>). The bucket prefix still applies on top. Leave blank for the default. Allowed: <code>a-z</code> <code>0-9</code> <code>-</code>. Tags with the OLD name stay in Radarr — remove them in Tag inventory.
-                </div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 14px;font-size:13px">
-                  <template x-for="value in dvDetailVocab" :key="'rule-dvlabel-' + value">
-                    <label style="display:flex;align-items:center;gap:6px">
-                      <code style="min-width:84px;color:var(--text-muted-secondary);font-size:12px" x-text="value"></code>
-                      <span style="color:var(--text-muted-secondary)">→</span>
-                      <input class="input" type="text"
-                             :placeholder="value"
-                             :value="bucketLabelValue(editingRule.dvDetail, value)"
-                             @input="setBucketLabel(editingRule.dvDetail, value, $event.target.value)"
-                             :class="!bucketLabelValid(editingRule.dvDetail, value) ? 'input-invalid' : ''"
-                             maxlength="40"
-                             style="flex:1;min-width:0;font-size:12px;padding:4px 8px">
-                    </label>
-                  </template>
-                </div>
+              <div x-show="!ruleEditor.settingsOnly" style="margin-top:12px">
+                <label class="wz-check">
+                  <input type="checkbox" x-model="editingRule.options.bypassDvCache">
+                  <span>Read every file again each run</span>
+                </label>
+                <div class="wz-hint wz-indent">Ignores the saved results. Slow. Useful once after a dovi_tool update, not as a daily setting.</div>
               </div>
             </div>
           </div>
-
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin:6px 0 6px 0">
-            <input type="checkbox" x-model="editingRule.dvDetail.removeOrphanedTags" style="accent-color:var(--accent-blue)">
-            <span>Remove orphaned DV-detail tags on Apply <template x-if="ruleHasSecondary() && (editingRule.options.dvDetailTarget || 'primary') === 'both'"><span style="color:var(--text-muted-secondary)"> · runs against both instances</span></template></span>
-          </label>
-
-          <template x-if="ruleEditorIsWebhook()">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin:0 0 8px 0">
-              <input type="checkbox" x-model="editingRule.dvDetail.stripOnFileDelete" style="accent-color:var(--accent-blue)">
-              <span>Strip DV-detail tags on file delete <span style="color:var(--text-muted-secondary)">— when Radarr deletes the movie file, the DV-detail tags (profile / layer / CM version) are removed from the movie. Requires On Movie File Delete enabled in Connect.</span></span>
-            </label>
-          </template>
-
-          <label x-show="!ruleEditor.settingsOnly" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin:0 0 14px 0">
-            <input type="checkbox" x-model="editingRule.options.bypassDvCache" style="accent-color:var(--accent-orange)">
-            <span>Skip DV cache on every fire <span style="color:var(--accent-orange)">— forces fresh ffmpeg + dovi_tool extraction</span></span>
-          </label>
-
-          <div x-show="!ruleEditor.settingsOnly" style="font-size:11px;color:var(--text-secondary);margin-top:6px">Requires <code>ffmpeg</code> + <code>dovi_tool</code> installed on Library scan → DV detail. Per-rule allow-lists: empty = "use all values"; explicit list = "only these". Skip cache forces re-extraction every fire; useful for occasional refresh after a <code>dovi_tool</code> upgrade, less so as a daily-cron default.</div>
         </div>
       </template>
 
@@ -10780,8 +10768,8 @@
                   <dt>Release groups</dt>
                 </template>
                 <template x-if="(editingRule.options.tagSource || 'active') !== 'filter-only'">
-                  <dd :class="(editingRule.releaseGroupIds || []).length === 0 && tagPhaseNeedsGroups() && 'wz-warn-inline'"
-                      x-text="(editingRule.releaseGroupIds || []).length > 0 ? (editingRule.releaseGroupIds || []).length + ' picked' : (tagPhaseNeedsGroups() ? 'None picked. Pick at least one before you save.' : 'All groups that are on, plus new ones Discover switches on')"></dd>
+                  <dd :class="(editingRule.releaseGroupIds || []).length === 0 && ruleEditorRGRequired() && 'wz-warn-inline'"
+                      x-text="(editingRule.releaseGroupIds || []).length > 0 ? (editingRule.releaseGroupIds || []).length + ' picked' : (ruleEditorRGRequired() ? 'None picked. Pick at least one before you save.' : 'All groups that are on, plus new ones Discover switches on')"></dd>
                 </template>
                 <dt>Filters</dt>
                 <dd x-text="reviewActiveFilters().length === 0 ? 'None: every matched group passes' : reviewActiveFilters().join(', ')"></dd>

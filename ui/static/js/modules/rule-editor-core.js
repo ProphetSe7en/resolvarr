@@ -31,7 +31,7 @@ function appRuleEditorCore() {
         bucket.enabled = false;
         bucket.selectMode = '';
         bucket.allowedValues = [];
-        this.showToast('Audio bucket disabled — no values were left allowed', 'info');
+        this.showToast('Audio tags turned off, since no values are ticked', 'info');
         return;
       }
       // All selected → all-mode (empty + no select). Partial → explicit
@@ -68,7 +68,7 @@ function appRuleEditorCore() {
         bucket.enabled = false;
         bucket.selectMode = '';
         bucket.allowedValues = [];
-        this.showToast(bucketKey + ' bucket disabled — no values were left allowed', 'info');
+        this.showToast(({ resolution: 'Resolution', codec: 'Video codec', hdr: 'HDR' }[bucketKey] || bucketKey) + ' tags turned off, since no values are ticked', 'info');
         return;
       }
       // All selected → all-mode (empty + no select). Partial → explicit

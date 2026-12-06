@@ -85,3 +85,13 @@ div.wz-indent { margin-top: 6px; }
 .wz-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-sky); cursor: pointer; }
 .wz-link:hover:not(:disabled) { text-decoration: underline; }
 .wz-link:disabled { opacity: 0.5; cursor: default; }
+
+/* Tag buckets (Audio / Video / DV): checkbox with a prefix box beside it. */
+.wz-bucket-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.wz-bucket-head .wz-check { flex: 1; }
+.wz-prefix { width: 170px; font-size: 12px; }
+.wz-rename-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 14px; font-size: 13px; }
+label.wz-rename-row, .form-group label.wz-rename-row { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; }
+.wz-rename-from { min-width: 84px; color: var(--text-muted-secondary); font-size: 12px; }
+.wz-rename-row .input { flex: 1; min-width: 0; font-size: 12px; padding: 4px 8px; }
+.wz-link-sm { font-size: 12px; }

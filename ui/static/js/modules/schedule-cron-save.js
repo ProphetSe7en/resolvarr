@@ -137,14 +137,24 @@ function appScheduleCronSave() {
       else arr.push(id);
       this.editingRule.releaseGroupIds = arr;
     },
+    // True when saving needs at least one picked group: schedule and
+    // Quick fix-all follow tagPhaseNeedsGroups (Discover that switches
+    // new groups on can fill an empty pick); a webhook rule that tags
+    // always needs one.
+    ruleEditorRGRequired() {
+      if (!this.ruleEditorIsWebhook()) return this.tagPhaseNeedsGroups();
+      const o = (this.editingRule && this.editingRule.options) || {};
+      return this.ruleAffectsTag() && o.tagSource !== 'filter-only';
+    },
     // "Turn on" next to a group that is off: switches the group on for
     // every rule and scan (same call as the Release groups page), then
     // ticks it for this rule.
     async ruleEditorRGTurnOn(g) {
       if (!g || g.enabled || this.groupTogglingId) return;
+      const rule = this.editingRule;
       await this.toggleGroupEnabled(g);
       const now = (this.groups || []).find(x => x.id === g.id);
-      if (now && now.enabled && this.editingRule && !this.ruleEditorRGChecked(g.id)) this.ruleEditorRGToggle(g.id);
+      if (now && now.enabled && this.editingRule === rule && !this.ruleEditorRGChecked(g.id)) this.ruleEditorRGToggle(g.id);
     },
     ruleEditorRGAllVisible() {
       const visible = this.groupsForRule();
@@ -319,6 +329,13 @@ function appScheduleCronSave() {
       }
       if (!r.name || !r.name.trim()) {
         this.ruleEditor.error = 'Rule name is required';
+        return;
+      }
+      // An empty pick means "no groups" while the server runs but "all
+      // groups" after a restart (the empty list is not stored), so a
+      // webhook rule that tags must name its groups.
+      if (this.ruleEditorRGRequired() && !(r.releaseGroupIds || []).length) {
+        this.ruleEditor.error = 'Pick at least one release group.';
         return;
       }
       if (!this.webhookRuleAnyFunctionTicked()) {
