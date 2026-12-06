@@ -227,7 +227,7 @@ func (s *Server) dispatchGrabRename(
 	if criteria.TriggerAlways && len(reasons) == 0 {
 		reasons = append(reasons, "always-rename")
 	}
-	if len(reasons) == 0 {
+	if len(reasons) == 0 && !criteria.TriggerOnTitleMismatch {
 		return functionResult{Function: core.WebhookFnGrabRename, OK: true, Summary: "skipped (no enabled trigger detected a diff)"}
 	}
 
@@ -240,18 +240,38 @@ func (s *Server) dispatchGrabRename(
 	if reasonsNeedGrabBase(reasons) {
 		base = grabTitle
 	}
-	// Target = the chosen base, rg-segment normalised then cleaned. The
-	// cleanups (strip leading non-Latin bracket, collapse dup-year) run on
-	// EVERY path and are no-ops on clean names, so no trigger or
-	// Always-rename combination can leave or reintroduce garbage, and a
-	// correctly-named release is never altered. The file-extension strip is
-	// deliberately NOT in this always-on set: it runs only when the user
-	// enabled the file-extension trigger, so other triggers can't silently
-	// drop a trailing ".mkv".
-	targetRG := engine.ResolveReleaseGroup(payload.Release.ReleaseGroup, base)
-	target := engine.CleanReleaseName(engine.NormalizeRgSegment(base, targetRG))
-	if criteria.TriggerOnFileExtension {
-		target = engine.StripFileExtension(target)
+	target := currentName
+	if len(reasons) > 0 {
+		// Target = the chosen base, rg-segment normalised then cleaned. The
+		// cleanups (strip leading non-Latin bracket, collapse dup-year) run on
+		// EVERY path and are no-ops on clean names, so no trigger or
+		// Always-rename combination can leave or reintroduce garbage, and a
+		// correctly-named release is never altered. The file-extension strip is
+		// deliberately NOT in this always-on set: it runs only when the user
+		// enabled the file-extension trigger, so other triggers can't silently
+		// drop a trailing ".mkv".
+		targetRG := engine.ResolveReleaseGroup(payload.Release.ReleaseGroup, base)
+		target = engine.CleanReleaseName(engine.NormalizeRgSegment(base, targetRG))
+		if criteria.TriggerOnFileExtension {
+			target = engine.StripFileExtension(target)
+		}
+	}
+	// Title fix runs last, on the name the other triggers produced, so
+	// their tokens are kept and only the title part changes.
+	titleCheckErr := ""
+	if criteria.TriggerOnTitleMismatch {
+		fixed, reason, errMsg := s.grabRenameTitleFix(ctx, cfg, rule, &payload, target)
+		if fixed != "" {
+			target = fixed
+			reasons = append(reasons, reason)
+		}
+		titleCheckErr = errMsg
+	}
+	if len(reasons) == 0 {
+		if titleCheckErr != "" {
+			return functionResult{Function: core.WebhookFnGrabRename, OK: true, Summary: "skipped (title check failed: " + titleCheckErr + ")"}
+		}
+		return functionResult{Function: core.WebhookFnGrabRename, OK: true, Summary: "skipped (no enabled trigger detected a diff)"}
 	}
 	if target == currentName {
 		return functionResult{
@@ -283,6 +303,33 @@ func (s *Server) dispatchGrabRename(
 			CleanedInPlace:  base == currentName,
 		},
 	}
+}
+
+// grabRenameTitleFix returns a name for the grabbed torrent whose title
+// part the Arr ties to the movie or series it grabbed for, or "" when
+// name already matches or no such name is found. The Arr's parser
+// decides; see suggestMatchingName. errMsg is set when the Arr could
+// not be asked, so the skip says why.
+func (s *Server) grabRenameTitleFix(ctx context.Context, cfg core.Config, rule *core.WebhookRule, payload *grabEventPayload, name string) (fixed, reason, errMsg string) {
+	inst := findInstanceByID(cfg, rule.InstanceID)
+	if inst == nil {
+		return "", "", "instance not found"
+	}
+	itemID := 0
+	if payload.Movie != nil {
+		itemID = payload.Movie.ID
+	}
+	if payload.Series != nil {
+		itemID = payload.Series.ID
+	}
+	res := suggestMatchingName(ctx, s.arrClientFor(inst), strings.ToLower(rule.AppType), itemID, name)
+	switch res.Outcome {
+	case titleFixFound:
+		return res.Suggested, fmt.Sprintf("title-mismatch (read as %q)", res.ParsedTitle), ""
+	case titleFixArrError:
+		return "", "", res.Err
+	}
+	return "", "", ""
 }
 
 // summariseGrabRenameRecovery turns the engine's raw trigger labels
@@ -338,6 +385,8 @@ func summariseGrabRenameRecovery(reasons []string, rg string) (groupRecovered st
 			appendCleanup("duplicate year")
 		case strings.HasPrefix(r, "file-extension"):
 			appendCleanup("file extension")
+		case strings.HasPrefix(r, "title-mismatch"):
+			appendCleanup("title swapped")
 		case strings.HasPrefix(r, "year-mismatch"):
 			// "year-mismatch (torrent 1989, release 1988)" → "year 1989 → 1988"
 			label := "year"

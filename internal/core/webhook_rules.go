@@ -328,6 +328,15 @@ type GrabRenameCriteria struct {
 	// Default off.
 	TriggerOnYearMismatch bool `json:"triggerOnYearMismatch,omitempty"`
 
+	// TriggerOnTitleMismatch: rename when the title in the torrent name
+	// is not a title the Arr knows for the movie or series it grabbed
+	// for. The grab is tied to the item by ID, but the Arr refuses the
+	// automatic import ("matched ... by ID") and the download sits in the
+	// queue. The title part is swapped for one of the item's titles, and
+	// only when the Arr's own parser confirms the new name points to the
+	// same item. Default off.
+	TriggerOnTitleMismatch bool `json:"triggerOnTitleMismatch,omitempty"`
+
 	// TriggerAlways: bypass all token checks; rename if current qBit
 	// name differs from grab title at all. Cosmetic-churn risk but
 	// useful for users with custom CF setups not covered by the
@@ -462,6 +471,7 @@ func (c *GrabRenameCriteria) MigrateLegacyTriggerFlags() {
 		c.TriggerOnBadNaming ||
 		c.TriggerOnFileExtension ||
 		c.TriggerOnYearMismatch ||
+		c.TriggerOnTitleMismatch ||
 		c.TriggerAlways {
 		return
 	}

@@ -26,6 +26,7 @@ function appGrabRenameEditor() {
       if (c.triggerOnHdrMismatch) return false;
       if (c.triggerOnLanguageMismatch) return false;
       if (c.triggerOnYearMismatch) return false;
+      if (c.triggerOnTitleMismatch) return false;
       if (c.triggerAlways) return false;
       if ((c.customTokens || []).length > 0) return false;
       return true;

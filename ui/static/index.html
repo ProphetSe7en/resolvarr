@@ -9420,6 +9420,10 @@
                   <div class="wz-hint wz-indent">For example <code>Movie.1989</code> when the release is <code>Movie 1988</code>. Then <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> won't import it on its own and it sits in the queue. A title that is a year, like 1917, is left alone.</div>
                 </div>
                 <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnTitleMismatch"><span>Uses a title <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> does not know</span></label>
+                  <div class="wz-hint wz-indent">For example a Norwegian title when <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> knows the <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'show' : 'movie'"></span> by its English title. It is grabbed for the right <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'show' : 'movie'"></span>, but not imported on its own, and it sits in the queue. Only the title part is swapped for a title <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> has, and only when <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> confirms the new name points to the same <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'show' : 'movie'"></span>.</div>
+                </div>
+                <div>
                   <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerAlways"><span>Differs from the release name at all</span></label>
                   <div class="wz-hint wz-indent">Skips the checks above and renames whenever the names differ, even when it changes nothing that matters. <span class="wz-warn-inline">Use it only if you are sure.</span></div>
                 </div>
