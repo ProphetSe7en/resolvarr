@@ -37,6 +37,20 @@ function appReconcile() {
     // qBit instance when there's only one.
     // The qBit instance locked to an Arr instance (Settings → Instances →
     // Default qBittorrent instance), if it still points to a real qBit.
+    // qbitSole returns the only qBittorrent client when exactly one is
+    // set up; the wizard then shows its name instead of a picker.
+    qbitSole() {
+      const q = this.qbitInstances || [];
+      return q.length === 1 ? q[0] : null;
+    },
+
+    // qbitAutoPick fills obj[key] with the only qBittorrent client when
+    // just one is set up and the saved id is not that client.
+    qbitAutoPick(obj, key) {
+      const sole = this.qbitSole();
+      if (obj && sole && obj[key] !== sole.id) obj[key] = sole.id;
+    },
+
     defaultQbitForArr(arrInstanceId) {
       const inst = (this.instances || []).find(i => i.id === arrInstanceId);
       const id = inst && inst.defaultQbitInstanceId;

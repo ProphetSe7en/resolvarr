@@ -112,3 +112,15 @@ label.wz-inline-field, .form-group label.wz-inline-field { display: flex; align-
 /* Schedule presets are labels styled as buttons; keep the picked one readable. */
 .wz-body .form-group label.btn { display: inline-flex; align-items: center; }
 .wz-body .form-group label.btn.btn-primary { color: var(--text-on-accent); }
+
+/* qBit steps: lists with a row per entry, and checkboxes with a hint. */
+.wz-checklist-hints { gap: 12px; }
+.wz-checklist-hints .wz-hint { margin-top: 2px; }
+.wz-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.wz-list-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.wz-list-row .input { font-size: 13px; }
+.wz-mono { font-family: 'SF Mono', 'Cascadia Mono', Consolas, monospace; }
+.wz-add { margin-top: 2px; }
+.wz-se-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.wz-se-row .wz-check { min-width: 150px; }
+.wz-se-row .input { width: 200px; font-size: 13px; }

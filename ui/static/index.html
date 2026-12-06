@@ -9678,402 +9678,315 @@
         </div>
       </template>
 
-      <!-- ===== Step 3b — qBit Grab Rename criteria =====
-           Webhook-only step. Visibility gated by ruleEditorTabVisible
-           ('grabrename') = isWebhook && fnGrabRename. Per-rule snapshot
-           of the GrabRenameCriteria struct (internal/core/webhook_rules.go
-           :177). Fires only on Grab Connect events; the configured
-           qBit instance is the rename target. -->
+      <!-- ===== qBit Grab Rename step (webhook rules) =====
+           Per-rule GrabRenameCriteria (internal/core/webhook_rules.go).
+           Runs on Grab events; renames the torrent in the picked qBit. -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'grabrename'">
         <div>
-          <button class="help-toggle" :class="helpOpen.ruleGrabRename && 'is-open'" @click="helpOpen.ruleGrabRename = !helpOpen.ruleGrabRename" style="margin-bottom:12px">
+          <button class="help-toggle" :class="helpOpen.ruleGrabRename && 'is-open'" @click="helpOpen.ruleGrabRename = !helpOpen.ruleGrabRename">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleGrabRename ? 'Hide help' : 'How it works'"></span>
           </button>
           <div class="help-panel" x-show="helpOpen.ruleGrabRename" x-cloak>
             <div class="help-section">
-              <h4>What Grab Rename does — and why</h4>
-              <p>The main reason this exists: there's a rare grab-loop where Sonarr/Radarr keeps re-grabbing the same release. It happens when the qBittorrent torrent name is missing info the release title has — release group, source like <code>WEB-DL</code>, audio like <code>TrueHD Atmos</code>. At import time the Arr re-scores the file using whatever name qBit gave it, sees a lower custom-format score than at grab time, decides the file isn't good enough, and grabs again. Same release, same name, same outcome — loop.</p>
-              <p style="margin-top:6px">This action renames the qBit torrent at grab time to match the release title from the indexer, so the import-time score lines up with the grab-time score and the loop never starts. You pick which kinds of missing info to fix per rule (see triggers below).</p>
-              <p style="margin-top:6px">Only the qBit torrent's display name changes — the file on disk stays untouched.</p>
+              <h4>Why rename</h4>
+              <p>Sometimes the torrent in qBittorrent has a shorter name than the release that was grabbed, for example without the release group, <code>WEB-DL</code> or <code>TrueHD Atmos</code>. At import, <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> scores the file by that shorter name. The score comes out lower than at the grab, so it may grab the same release again, and again.</p>
+              <p>This step renames the torrent to the release name as soon as it is grabbed, so the import scores the same as the grab did.</p>
             </div>
             <div class="help-section">
-              <h4>qBit instance pairing</h4>
-              <p>Each Grab Rename rule needs to know which qBit instance to talk to. If you run separate qBit clients per tracker / category, pick the one this rule's Sonarr/Radarr instance grabs to. Configure qBit instances on the Settings page.</p>
+              <h4>When it renames</h4>
+              <p>Each ticked check looks for one kind of problem in the torrent name. One hit is enough to rename. Checks you leave unticked do nothing.</p>
             </div>
             <div class="help-section">
-              <h4>Triggers — when does rename fire?</h4>
-              <p>Each trigger looks for a different kind of mismatch between the qBit name and the grab title. They OR together — any one detecting a diff fires a rename. Pick the categories you care about; un-ticked categories are silent.</p>
-              <ul>
-                <li><strong>Missing release-group</strong> — the qBit name doesn't end with a clean <code>-GROUP</code> suffix that Sonarr/Radarr can read. Catches cases where the group is visually there but in a format the Arr can't pick up (e.g. a space before the dash).</li>
-                <li><strong>Edition / version mismatch</strong> — Radarr only. The release title has Director's Cut / Theatrical / Extended / Unrated / etc. but the qBit name doesn't.</li>
-                <li><strong>Source mismatch</strong> — the release title has a streaming-source label the qBit name doesn't. We look for <code>MA WEB-DL</code>, <code>Play WEB-DL</code>, <code>AMZN</code>, <code>NF</code>, <code>DSNP</code>, <code>HMAX</code>, <code>HULU</code>, <code>PCOK</code>, <code>CR</code>, <code>ATVP</code>, and plain <code>WEB-DL</code> as a fallback. (<code>MA</code> and <code>Play</code> only count when paired with <code>WEB-DL</code> — that matches the premium-source rules from TRaSH Guides.)</li>
-                <li><strong>Audio mismatch</strong> — the release title has an audio label (<code>TrueHD Atmos</code>, <code>DTS-HD MA</code>, <code>DTS-X</code>, etc.) the qBit name doesn't.</li>
-                <li><strong>Scene-stripped name</strong> — the qBit name looks like it had its scene info stripped (<code>WEB</code> instead of <code>WEB-DL</code>) AND the release group is NOT a known scene group from TRaSH Guides. Actual scene releases from a real scene group are left alone so their original score isn't disturbed.</li>
-                <li><strong>Always rename</strong> — skip the checks above; rename whenever the qBit name differs from the release title. Heads-up: this can rename torrents purely cosmetically and trigger Sonarr/Radarr rescans more often than needed.</li>
-              </ul>
-            </div>
-            <div class="help-section">
-              <h4>Group blocklist</h4>
-              <p>Release groups that should NEVER have rename applied — useful when you want a tracker's original name preserved verbatim for that group's releases. Case-insensitive.</p>
-            </div>
-            <div class="help-section">
-              <h4>Custom tokens</h4>
-              <p>For anything the built-in triggers above don't cover. Each entry is a <code>Label:pattern</code> pair — when the pattern matches the release title but not the qBit name, rename runs (no matter which checkboxes you ticked above). The label is what shows up in the audit log when that token fires. Patterns use standard regex; basic typos are caught when you save, but the real check happens server-side.</p>
+              <h4>Groups to leave alone and custom checks</h4>
+              <p>Groups on the leave-alone list are never renamed, whatever the checks find. A custom check renames when its pattern matches the release name but not the torrent name, even when no box above is ticked.</p>
             </div>
           </div>
 
-          <div class="wz-intro">
-            Per-rule snapshot of the qBit Grab Rename criteria. Renames the torrent's display name in qBit only — the file on disk stays untouched.
-          </div>
+          <p class="wz-text" style="margin:0 0 16px">When <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> grabs a release, rename the torrent in qBittorrent to the release name if the torrent name leaves something out.</p>
 
-          <!-- qBit instance picker — required field. -->
-          <div class="form-group">
-            <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:6px">qBit instance <span style="color:var(--accent-red)">*</span></label>
-            <template x-if="(qbitInstances || []).length === 0">
-              <div style="font-size:12px;color:var(--accent-orange);padding:8px 12px;background:var(--bg-page);border:1px dashed var(--accent-orange);border-radius:6px">
-                No qBit instances configured yet. Add one on the Settings page before saving this rule.
-              </div>
-            </template>
-            <template x-if="(qbitInstances || []).length > 0">
-              <!-- $nextTick force-sync — same Alpine x-model + x-for
-                   timing bug fix as the Arr instance picker above. -->
-              <select class="input"
-                      x-model="editingRule.grabRename.qbitInstanceId"
-                      @change="editingRule.grabRename.qbitInstanceId = $event.target.value"
-                      :class="!editingRule.grabRename.qbitInstanceId && 'input-invalid'"
-                      x-init="$nextTick(() => { if (editingRule.grabRename) { const cur = editingRule.grabRename.qbitInstanceId; if (!cur || !(qbitInstances||[]).some(q => q.id === cur)) editingRule.grabRename.qbitInstanceId = defaultQbitForArr(editingRule.instanceId); $el.value = editingRule.grabRename.qbitInstanceId || '' } })"
-                      style="max-width:320px">
-                <option value="">Select a qBit instance...</option>
-                <template x-for="q in (qbitInstances || [])" :key="q.id">
-                  <option :value="q.id" x-text="q.name"></option>
-                </template>
-              </select>
-            </template>
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Which qBit client gets the rename API call when this rule fires.</div>
-            <template x-if="(qbitInstances || []).length > 0 && !editingRule.grabRename.qbitInstanceId">
-              <div style="font-size:11px;color:var(--accent-orange);margin-top:4px">⚠ Pick a qBit instance — saving without one will be rejected.</div>
-            </template>
-          </div>
-
-          <!-- Rename target. "Torrent name only" (default) relabels the
-               qBit torrent display name — enough for single-episode grabs
-               (Sonarr reads the torrent name). "Rename files inside the
-               torrent" is Sonarr-only: a season pack is imported per file
-               and scored by each file's own name, so the torrent name
-               can't rescue scene-stripped inner files — see help text. -->
-          <div class="form-group">
-            <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:6px">Rename target</label>
-            <div style="display:flex;flex-direction:column;gap:6px">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body)">
-                <input type="radio" name="rule-grabrename-target" value="torrent" x-model="editingRule.grabRename.renameTarget" style="accent-color:var(--accent-blue)">
-                <span><strong>Torrent name only</strong> <span style="color:var(--text-secondary)">— relabels qBit's display name; files on disk untouched</span></span>
-              </label>
-              <template x-if="ruleEditorInstanceType() === 'sonarr'">
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body)">
-                  <input type="radio" name="rule-grabrename-target" value="file" x-model="editingRule.grabRename.renameTarget" style="accent-color:var(--accent-blue)">
-                  <span><strong>Rename files inside the torrent</strong> <span style="color:var(--text-secondary)">— needed for season packs</span></span>
-                </label>
+          <div class="wz-group">
+            <div class="form-group" style="margin:0">
+              <label class="label">qBittorrent</label>
+              <div x-effect="qbitAutoPick(editingRule.grabRename, 'qbitInstanceId')"></div>
+              <template x-if="(qbitInstances || []).length === 0">
+                <div class="wz-note">No qBittorrent client yet. Add one under Settings, qBittorrent, then come back.</div>
               </template>
-            </div>
-            <template x-if="ruleEditorInstanceType() === 'sonarr'">
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:6px">Sonarr scores a season pack <strong>per file</strong> at import, not by the torrent name. If the files inside are scene-named (for example <code>web</code> instead of <code>WEB-DL</code>, or missing <code>NF</code>), the score drops and the import can get stuck. "Rename files inside the torrent" renames each episode file to match the release title so each one scores the same as the grab did. Single-episode grabs work fine with "Torrent name only".</div>
-            </template>
-            <template x-if="ruleEditorInstanceType() !== 'sonarr'">
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:6px">Relabels qBit's torrent display name when a trigger below fires. (Renaming the files inside the torrent is a Sonarr-only option, used for season packs.)</div>
-            </template>
-          </div>
-
-          <!-- Trigger checkboxes — each maps 1:1 to a TriggerOn* field
-               on GrabRenameCriteria. Movie-version is Radarr-only;
-               hidden for Sonarr instances. -->
-          <div class="form-group">
-            <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:8px">Triggers</label>
-            <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px">
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                <input type="checkbox" x-model="editingRule.grabRename.triggerOnMissingReleaseGroup" style="accent-color:var(--accent-blue);margin-top:2px">
-                <span><strong>Missing release-group</strong> — rename when the release group can't be parsed from the current qBit name.</span>
-              </label>
-              <template x-if="ruleEditorInstanceType() === 'radarr'">
-                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                  <input type="checkbox" x-model="editingRule.grabRename.triggerOnMovieVersionMismatch" style="accent-color:var(--accent-blue);margin-top:2px">
-                  <span><strong>Movie-version mismatch</strong> — rename when the grab title has a movie-version token (Director's Cut, Theatrical, Extended, etc.) the qBit name lacks. <span style="color:var(--text-secondary)">Radarr only.</span></span>
-                </label>
+              <template x-if="qbitSole()">
+                <div class="wz-text" x-text="qbitSole().name"></div>
               </template>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                <input type="checkbox" x-model="editingRule.grabRename.triggerOnSourceMismatch" style="accent-color:var(--accent-blue);margin-top:2px">
-                <span><strong>Source mismatch</strong> — rename when the grab title has a streaming-source token the qBit name lacks: <code>MA WEB-DL</code>, <code>Play WEB-DL</code>, <code>iT</code>, <code>AMZN</code>, <code>NF</code>, <code>DSNP</code>, <code>HMAX</code>, <code>HULU</code>, <code>PCOK</code>, <code>CR</code>, <code>ATVP</code>, or plain <code>WEB-DL</code> as fallback.</span>
-              </label>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                <input type="checkbox" x-model="editingRule.grabRename.triggerOnAudioMismatch" style="accent-color:var(--accent-blue);margin-top:2px">
-                <span><strong>Audio mismatch</strong> — rename when the grab title has an audio-format token (<code>TrueHD Atmos</code>, <code>DTS-HD MA</code>, <code>DTS-X</code>, etc.) the qBit name lacks.</span>
-              </label>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                <input type="checkbox" x-model="editingRule.grabRename.triggerOnHdrMismatch" style="accent-color:var(--accent-blue);margin-top:2px">
-                <span><strong>HDR mismatch</strong>: rename when the grab title has a dynamic-range token (<code>HDR10+</code>, <code>Dolby Vision</code>, <code>HLG</code>) the qBit name lacks. Mainly for setups where one tool grabs by the full release name and another by the torrent name while a file is still downloading, so the two names stay matchable before Radarr can read the file.</span>
-              </label>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                <input type="checkbox" x-model="editingRule.grabRename.triggerOnLanguageMismatch" style="accent-color:var(--accent-blue);margin-top:2px">
-                <span><strong>French audio version mismatch</strong>: rename when the grab title has a French audio-version tag (<code>MULTi</code>, <code>VFQ</code>, <code>VFF</code>, <code>VF2</code>, <code>VOF</code>, <code>VOSTFR</code>, etc.) the qBit name lacks. Common on French trackers that strip the version tag from the torrent name.</span>
-              </label>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                <input type="checkbox" x-model="editingRule.grabRename.triggerOnSceneMismatch" style="accent-color:var(--accent-blue);margin-top:2px">
-                <span><strong>Scene mismatch</strong> — rename when the qBit name looks scene-stripped (<code>WEB</code> without <code>WEB-DL</code>, etc.) AND the release group is NOT on the TRaSH scene-CF list. Legit scene releases are left alone.</span>
-              </label>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                <input type="checkbox" x-model="editingRule.grabRename.triggerOnBadNaming" style="accent-color:var(--accent-blue);margin-top:2px">
-                <span><strong>Bad naming</strong>: clean up release names that are malformed in a way Radarr mis-parses. Two cases. First, a bracket at the very start whose text is not plain English (any letters outside the basic English alphabet, for example <code>[标题]</code> or <code>[Señor]</code>) which Radarr reads as the release group and drops the real one; a plain-English bracket like <code>[Group]</code> is left alone. Second, the same year twice in a row like <code>Movie.2020.2020</code> (kept as one). Two different years next to each other (a year in the title plus the release year, like the film 1917 released in 2019, <code>1917.2019</code>) are left alone.</span>
-              </label>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                <input type="checkbox" x-model="editingRule.grabRename.triggerOnFileExtension" style="accent-color:var(--accent-blue);margin-top:2px">
-                <span><strong>Strip file extension</strong>: rename when the torrent name ends in a video extension (<code>.mkv</code>, <code>.mp4</code>, etc.) and remove it. Leave this off to keep the extension in the name.</span>
-              </label>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                <input type="checkbox" x-model="editingRule.grabRename.triggerOnYearMismatch" style="accent-color:var(--accent-blue);margin-top:2px">
-                <span><strong>Year mismatch</strong>: rename when the torrent name has a different year than the release name, for example <code>Movie.1989</code> when the release is <code>Movie 1988</code>. Some trackers name torrents with the wrong year. Sonarr/Radarr then grab the release but won't import it on their own ("Manual Import required"), so it sits in the queue and can be grabbed again. A title that is itself a year, like the film 1917, is left alone.</span>
-              </label>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);line-height:1.5">
-                <input type="checkbox" x-model="editingRule.grabRename.triggerAlways" style="accent-color:var(--accent-orange);margin-top:2px">
-                <span><strong>Always rename</strong> — bypass the checks above and rename whenever the qBit name differs from the grab title. <span style="color:var(--accent-orange)">Cosmetic-churn risk</span> — use only when you're sure.</span>
-              </label>
-            </div>
-            <template x-if="grabRenameNoTriggerSelected()">
-              <div style="font-size:11px;color:var(--accent-orange);margin-top:6px;line-height:1.5">
-                ⚠ At least one trigger must be enabled (or define a custom token below) — otherwise the rule fires every Grab event but always skips with no diff to act on.
-              </div>
-            </template>
-          </div>
-
-          <!-- Group blocklist — case-insensitive list of release groups
-               where rename should never run. -->
-          <div class="form-group">
-            <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:6px">Group blocklist <span style="color:var(--text-secondary);font-weight:400">(release groups to skip)</span></label>
-            <div style="display:flex;flex-direction:column;gap:6px">
-              <template x-if="(editingRule.grabRename.groupBlocklist || []).length === 0">
-                <div style="font-size:12px;color:var(--text-secondary);font-style:italic">No groups blocklisted — every group passes through to the trigger checks.</div>
-              </template>
-              <template x-for="(name, idx) in (editingRule.grabRename.groupBlocklist || [])" :key="'gr-block-' + idx">
-                <div style="display:flex;gap:6px;align-items:center">
-                  <input class="input" type="text" :value="name" @input="updateGrabRenameBlocklist(idx, $event.target.value)" placeholder="e.g. SiC" style="flex:1;max-width:300px;font-size:12px">
-                  <button class="btn btn-sm" @click="removeGrabRenameBlocklist(idx)" style="font-size:11px">Remove</button>
-                </div>
-              </template>
-              <div>
-                <!-- Cap mirrors webhookRuleTokenListMaxLen in
-                     internal/api/webhook_rules.go (200). Disable the
-                     +Add at the limit so the user gets immediate
-                     feedback rather than a 400 from the validator. -->
-                <button class="btn btn-sm" @click="addGrabRenameBlocklist()" :disabled="(editingRule.grabRename.groupBlocklist || []).length >= 200" style="font-size:11px">+ Add group</button>
-              </div>
-            </div>
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Case-insensitive match. Useful for groups where you want the original tracker name preserved verbatim. Maximum 200 groups per rule.</div>
-          </div>
-
-          <!-- Custom tokens — Label:regex pairs. Optional. -->
-          <div class="form-group">
-            <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:6px">Custom tokens <span style="color:var(--text-secondary);font-weight:400">(label + regex)</span></label>
-            <div style="display:flex;flex-direction:column;gap:6px">
-              <template x-if="(editingRule.grabRename.customTokens || []).length === 0">
-                <div style="font-size:12px;color:var(--text-secondary);font-style:italic">No custom tokens defined — only the trigger checkboxes above decide when rename fires.</div>
-              </template>
-              <template x-for="(token, idx) in (editingRule.grabRename.customTokens || [])" :key="'gr-tok-' + idx">
-                <div style="display:flex;flex-direction:column;gap:4px;padding:8px 10px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px">
-                  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-                    <input class="input" type="text" :value="token.label" @input="updateGrabRenameCustomTokenLabel(idx, $event.target.value)" placeholder="Label (e.g. Hybrid)" style="flex:1;min-width:140px;max-width:200px;font-size:12px">
-                    <input class="input" type="text" :value="token.regex" @input="updateGrabRenameCustomTokenRegex(idx, $event.target.value)" placeholder="Regex (e.g. \\bHybrid\\b)" :class="grabRenameRegexInvalid(token.regex) && 'input-invalid'" style="flex:2;min-width:200px;font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:12px">
-                    <button class="btn btn-sm" @click="removeGrabRenameCustomToken(idx)" style="font-size:11px">Remove</button>
-                  </div>
-                  <template x-if="grabRenameRegexInvalid(token.regex)">
-                    <div style="font-size:11px;color:var(--accent-orange)">⚠ Invalid regex (will fail server validation). Server uses Go's RE2 engine; this is a best-effort client check.</div>
+              <template x-if="(qbitInstances || []).length > 1">
+                <select class="input"
+                        x-model="editingRule.grabRename.qbitInstanceId"
+                        @change="editingRule.grabRename.qbitInstanceId = $event.target.value"
+                        :class="!editingRule.grabRename.qbitInstanceId && 'input-invalid'"
+                        x-init="$nextTick(() => { if (editingRule.grabRename) { const cur = editingRule.grabRename.qbitInstanceId; if (!cur || !(qbitInstances||[]).some(q => q.id === cur)) editingRule.grabRename.qbitInstanceId = defaultQbitForArr(editingRule.instanceId); $el.value = editingRule.grabRename.qbitInstanceId || '' } })"
+                        style="max-width:320px">
+                  <option value="">Pick a qBittorrent client</option>
+                  <template x-for="q in (qbitInstances || [])" :key="q.id">
+                    <option :value="q.id" x-text="q.name"></option>
                   </template>
-                </div>
+                </select>
               </template>
-              <div>
-                <!-- Cap mirrors webhookRuleCustomTokensMaxLen in
-                     internal/api/webhook_rules.go (50). Disable the
-                     +Add at the limit so the user sees the cap before
-                     hitting save-time validation. -->
-                <button class="btn btn-sm" @click="addGrabRenameCustomToken()" :disabled="(editingRule.grabRename.customTokens || []).length >= 50" style="font-size:11px">+ Add custom token</button>
+              <template x-if="(qbitInstances || []).length > 1 && !editingRule.grabRename.qbitInstanceId">
+                <div class="wz-warn">Pick a qBittorrent client. The rule can't be saved without one.</div>
+              </template>
+            </div>
+          </div>
+
+          <div class="wz-group">
+            <div class="wz-sec-title">Rename</div>
+            <div class="form-group" style="margin:0">
+              <div class="wz-radios">
+                <label class="wz-radio">
+                  <input type="radio" name="rule-grabrename-target" value="torrent" x-model="editingRule.grabRename.renameTarget">
+                  <span><span class="wz-radio-label">The torrent name</span>
+                    <span class="wz-hint">Only the name shown in qBittorrent changes. The files are not touched.</span></span>
+                </label>
+                <template x-if="ruleEditorInstanceType() === 'sonarr'">
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-grabrename-target" value="file" x-model="editingRule.grabRename.renameTarget">
+                    <span><span class="wz-radio-label">The files inside the torrent</span>
+                      <span class="wz-hint">For season packs. Sonarr scores each episode file by its own name, so renaming the torrent is not enough when the files inside are named <code>web</code> instead of <code>WEB-DL</code>, or leave out <code>NF</code>. Single episodes work fine with the torrent name.</span></span>
+                  </label>
+                </template>
               </div>
             </div>
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">When the regex matches the grab title but not the current qBit name, rename fires. The label appears in the audit log so you can tell which token triggered each rename. Maximum 50 custom tokens per rule.</div>
+          </div>
+
+          <div class="wz-group">
+            <div class="wz-sec-title">Rename when the torrent name</div>
+            <div class="form-group" style="margin:0">
+              <div class="wz-checklist wz-checklist-hints">
+                <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnMissingReleaseGroup"><span>Has no release group <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> can read</span></label>
+                  <div class="wz-hint wz-indent">For example a space before the dash, so the group is there but can't be read.</div>
+                </div>
+                <template x-if="ruleEditorInstanceType() === 'radarr'">
+                  <div>
+                    <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnMovieVersionMismatch"><span>Leaves out the edition</span></label>
+                    <div class="wz-hint wz-indent">Director's Cut, Theatrical, Extended, Unrated and similar.</div>
+                  </div>
+                </template>
+                <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnSourceMismatch"><span>Leaves out the source</span></label>
+                  <div class="wz-hint wz-indent"><code>MA WEB-DL</code>, <code>Play WEB-DL</code>, <code>iT</code>, <code>AMZN</code>, <code>NF</code>, <code>DSNP</code>, <code>HMAX</code>, <code>HULU</code>, <code>PCOK</code>, <code>CR</code>, <code>ATVP</code>, or plain <code>WEB-DL</code>.</div>
+                </div>
+                <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnAudioMismatch"><span>Leaves out the audio format</span></label>
+                  <div class="wz-hint wz-indent"><code>TrueHD Atmos</code>, <code>DTS-HD MA</code>, <code>DTS-X</code> and similar.</div>
+                </div>
+                <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnHdrMismatch"><span>Leaves out HDR</span></label>
+                  <div class="wz-hint wz-indent"><code>HDR10+</code>, <code>Dolby Vision</code>, <code>HLG</code>. Mostly useful when another tool matches downloads by the torrent name before the file can be read.</div>
+                </div>
+                <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnLanguageMismatch"><span>Leaves out the French version tag</span></label>
+                  <div class="wz-hint wz-indent"><code>MULTi</code>, <code>VFQ</code>, <code>VFF</code>, <code>VF2</code>, <code>VOF</code>, <code>VOSTFR</code> and similar. French trackers often drop it from the torrent name.</div>
+                </div>
+                <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnSceneMismatch"><span>Looks scene-stripped</span></label>
+                  <div class="wz-hint wz-indent">For example <code>WEB</code> instead of <code>WEB-DL</code>, when the group is not a known scene group. Real scene releases keep their name.</div>
+                </div>
+                <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnBadNaming"><span>Is badly formed</span></label>
+                  <div class="wz-hint wz-indent">A bracket at the start with text that is not plain English, like <code>[标题]</code>, which gets read as the release group; <code>[Group]</code> is left alone. Or the same year twice, like <code>Movie.2020.2020</code>, which becomes one. Two different years, like <code>1917.2019</code>, are left alone.</div>
+                </div>
+                <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnFileExtension"><span>Ends in a file extension</span></label>
+                  <div class="wz-hint wz-indent"><code>.mkv</code>, <code>.mp4</code> and similar are removed from the name.</div>
+                </div>
+                <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnYearMismatch"><span>Has the wrong year</span></label>
+                  <div class="wz-hint wz-indent">For example <code>Movie.1989</code> when the release is <code>Movie 1988</code>. Then <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> won't import it on its own and it sits in the queue. A title that is a year, like 1917, is left alone.</div>
+                </div>
+                <div>
+                  <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerAlways"><span>Differs from the release name at all</span></label>
+                  <div class="wz-hint wz-indent">Skips the checks above and renames whenever the names differ, even when it changes nothing that matters. <span class="wz-warn-inline">Use it only if you are sure.</span></div>
+                </div>
+              </div>
+              <template x-if="grabRenameNoTriggerSelected()">
+                <div class="wz-warn">Tick at least one check, or add a custom check below. Otherwise nothing is renamed.</div>
+              </template>
+            </div>
+          </div>
+
+          <div class="wz-group">
+            <div class="wz-sec-title">Groups to leave alone</div>
+            <div class="form-group" style="margin:0">
+              <div class="wz-list">
+                <template x-if="(editingRule.grabRename.groupBlocklist || []).length === 0">
+                  <div class="wz-hint" style="margin:0">None. Every group is checked.</div>
+                </template>
+                <template x-for="(name, idx) in (editingRule.grabRename.groupBlocklist || [])" :key="'gr-block-' + idx">
+                  <div class="wz-list-row">
+                    <input class="input" type="text" :value="name" @input="updateGrabRenameBlocklist(idx, $event.target.value)" placeholder="Group name" aria-label="Group name" style="max-width:260px">
+                    <button type="button" class="wz-link wz-link-sm" @click="removeGrabRenameBlocklist(idx)">Remove</button>
+                  </div>
+                </template>
+              </div>
+              <!-- Cap mirrors webhookRuleTokenListMaxLen (200) in internal/api/webhook_rules.go. -->
+              <button type="button" class="btn btn-sm wz-add" @click="addGrabRenameBlocklist()" :disabled="(editingRule.grabRename.groupBlocklist || []).length >= 200">Add group</button>
+              <div class="wz-hint">Their torrents are never renamed. Upper and lower case count as the same. Up to 200 groups.</div>
+            </div>
+          </div>
+
+          <div class="wz-group">
+            <div class="wz-sec-title">Custom checks</div>
+            <div class="form-group" style="margin:0">
+              <div class="wz-list">
+                <template x-if="(editingRule.grabRename.customTokens || []).length === 0">
+                  <div class="wz-hint" style="margin:0">None.</div>
+                </template>
+                <template x-for="(token, idx) in (editingRule.grabRename.customTokens || [])" :key="'gr-tok-' + idx">
+                  <div>
+                    <div class="wz-list-row">
+                      <input class="input" type="text" :value="token.label" @input="updateGrabRenameCustomTokenLabel(idx, $event.target.value)" placeholder="Name, for example Hybrid" aria-label="Check name" style="flex:1;min-width:140px;max-width:200px">
+                      <input class="input wz-mono" type="text" :value="token.regex" @input="updateGrabRenameCustomTokenRegex(idx, $event.target.value)" placeholder="Pattern, for example \\bHybrid\\b" aria-label="Pattern" :class="grabRenameRegexInvalid(token.regex) && 'input-invalid'" style="flex:2;min-width:200px">
+                      <button type="button" class="wz-link wz-link-sm" @click="removeGrabRenameCustomToken(idx)">Remove</button>
+                    </div>
+                    <template x-if="grabRenameRegexInvalid(token.regex)">
+                      <div class="wz-warn">This pattern does not look valid. Fix it before you save.</div>
+                    </template>
+                  </div>
+                </template>
+              </div>
+              <!-- Cap mirrors webhookRuleCustomTokensMaxLen (50) in internal/api/webhook_rules.go. -->
+              <button type="button" class="btn btn-sm wz-add" @click="addGrabRenameCustomToken()" :disabled="(editingRule.grabRename.customTokens || []).length >= 50">Add custom check</button>
+              <div class="wz-hint">Renames when the pattern (a regular expression) matches the release name but not the torrent name. The name shows in History, so you can see which check renamed it. Up to 50.</div>
+            </div>
           </div>
         </div>
       </template>
 
-      <!-- ===== Step 3c — qBit S/E tag =====
-           Sonarr-only. Tags qBit torrents with their season +/or
-           episode codes (S01, S01E05, multi-ep S01E05E06) so the user
-           can filter long-running backlog by season. Per-rule snapshot
-           of the QbitSeRules struct (internal/core/webhook_rules.go
-           :375). -->
+      <!-- ===== qBit S/E tag step (webhook rules, Sonarr) =====
+           Per-rule QbitSeRules (internal/core/webhook_rules.go). One tag
+           per torrent; a class whose rule is off gets no tag (no
+           fall-through, see engine.DetermineQbitTagFromClass). -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'qbitse'">
         <div>
-          <button class="help-toggle" :class="helpOpen.ruleQbitSe && 'is-open'" @click="helpOpen.ruleQbitSe = !helpOpen.ruleQbitSe" style="margin-bottom:12px">
+          <button class="help-toggle" :class="helpOpen.ruleQbitSe && 'is-open'" @click="helpOpen.ruleQbitSe = !helpOpen.ruleQbitSe">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleQbitSe ? 'Hide help' : 'How it works'"></span>
           </button>
           <div class="help-panel" x-show="helpOpen.ruleQbitSe" x-cloak>
             <div class="help-section">
-              <h4>What this does</h4>
-              <p>When Sonarr fires the <strong>On Grab</strong> Connect event, the torrent name is run through three rules in order. The first matching rule applies <strong>one tag</strong> to the qBit torrent so you can filter the client's backlog by category.</p>
-              <p>This is a direct port of the community Python <code>qbittorrent_auto_tagger.py</code> script — drop your existing cron-script setup and let resolvarr do it instead.</p>
+              <h4>What it does</h4>
+              <p>When Sonarr grabs something, the torrent in qBittorrent gets one tag: a single episode, a season pack, or everything else. Then you can sort and filter qBittorrent by it. It does the same job as the <code>qbittorrent_auto_tagger.py</code> script, so you can drop that script.</p>
             </div>
             <div class="help-section">
-              <h4>The three rules (first-match-wins order)</h4>
-              <ol>
-                <li><strong>Episode</strong> — matches <code>S01E05</code> / multi-episode releases / daily-show date patterns (<code>2024.10.15</code>).</li>
-                <li><strong>Season</strong> — matches bare <code>S01</code> / <code>Season 1</code> patterns when no episode token is present.</li>
-                <li><strong>Unmatched</strong> — catch-all for everything else (movies, music, software, oddly-named TV). Lets you filter qBit by "everything that isn't recognisable TV".</li>
-              </ol>
-              <p>Each rule contributes <strong>one</strong> tag — never multiple. Disabling a rule means the matching torrent gets <em>no</em> tag (it does NOT fall through to the next rule).</p>
-            </div>
-            <div class="help-section">
-              <h4>Custom tag names</h4>
-              <p>Override the default <code>Episode</code> / <code>Season</code> / <code>Unmatched</code> labels with your own. Useful if you already have qBit tags from your previous script you want to keep using.</p>
-            </div>
-            <div class="help-section">
-              <h4>qBit instance pairing</h4>
-              <p>Pick the qBit client that gets the tags. Different rules can target different qBit instances if you run separate clients per tracker / category.</p>
+              <h4>When a kind is switched off</h4>
+              <p>A torrent of that kind gets no tag. It does not get one of the other tags instead.</p>
             </div>
           </div>
 
-          <div class="wz-intro">
-            Per-rule snapshot of the qBit tag rules. <strong>Sonarr only</strong> — Radarr Grab events don't carry the same metadata model. Three rules evaluated in order, first match wins, one tag per torrent.
-          </div>
-
-          <!-- Defence-in-depth guard — visibility helper already gates
-               this step off for Radarr instances, but if a future entry
-               point misroutes show a clear message. -->
           <template x-if="ruleEditorInstanceType() !== 'sonarr'">
-            <div style="padding:14px;background:var(--bg-page);border:1px dashed var(--accent-orange);border-radius:8px;font-size:13px;color:var(--accent-orange)">
-              qBit S/E tagging is Sonarr-only — episode codes don't apply to Radarr movies. Untick the function on the Basics step.
-            </div>
+            <div class="wz-note">This step is for Sonarr only. Untick it on Basics.</div>
           </template>
 
           <template x-if="ruleEditorInstanceType() === 'sonarr'">
             <div>
-              <!-- qBit instance picker — required field. -->
-              <div class="form-group">
-                <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:6px">qBit instance <span style="color:var(--accent-red)">*</span></label>
-                <template x-if="(qbitInstances || []).length === 0">
-                  <div style="font-size:12px;color:var(--accent-orange);padding:8px 12px;background:var(--bg-page);border:1px dashed var(--accent-orange);border-radius:6px">
-                    No qBit instances configured yet. Add one on the Settings page before saving this rule.
-                  </div>
-                </template>
-                <template x-if="(qbitInstances || []).length > 0">
-                  <!-- $nextTick force-sync — same Alpine x-model +
-                       x-for timing bug fix as the Arr instance picker
-                       at the top of the wizard. -->
-                  <select class="input"
-                          x-model="editingRule.qbitSe.qbitInstanceId"
-                          @change="editingRule.qbitSe.qbitInstanceId = $event.target.value"
-                          :class="!editingRule.qbitSe.qbitInstanceId && 'input-invalid'"
-                          x-init="$nextTick(() => { if (editingRule.qbitSe) { const cur = editingRule.qbitSe.qbitInstanceId; if (!cur || !(qbitInstances||[]).some(q => q.id === cur)) editingRule.qbitSe.qbitInstanceId = defaultQbitForArr(editingRule.instanceId); $el.value = editingRule.qbitSe.qbitInstanceId || '' } })"
-                          style="max-width:320px">
-                    <option value="">Select a qBit instance...</option>
-                    <template x-for="q in (qbitInstances || [])" :key="q.id">
-                      <option :value="q.id" x-text="q.name"></option>
-                    </template>
-                  </select>
-                </template>
-                <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Which qBit client gets the season/episode tags applied when this rule fires.</div>
-                <template x-if="(qbitInstances || []).length > 0 && !editingRule.qbitSe.qbitInstanceId">
-                  <div style="font-size:11px;color:var(--accent-orange);margin-top:4px">⚠ Pick a qBit instance — saving without one will be rejected.</div>
-                </template>
+              <p class="wz-text" style="margin:0 0 16px">Tags each new torrent in qBittorrent as an episode, a season pack or something else, so you can sort qBittorrent by it. A torrent gets one tag at most.</p>
+
+              <div class="wz-group">
+                <div class="form-group" style="margin:0">
+                  <label class="label">qBittorrent</label>
+                  <div x-effect="qbitAutoPick(editingRule.qbitSe, 'qbitInstanceId')"></div>
+                  <template x-if="(qbitInstances || []).length === 0">
+                    <div class="wz-note">No qBittorrent client yet. Add one under Settings, qBittorrent, then come back.</div>
+                  </template>
+                  <template x-if="qbitSole()">
+                    <div class="wz-text" x-text="qbitSole().name"></div>
+                  </template>
+                  <template x-if="(qbitInstances || []).length > 1">
+                    <select class="input"
+                            x-model="editingRule.qbitSe.qbitInstanceId"
+                            @change="editingRule.qbitSe.qbitInstanceId = $event.target.value"
+                            :class="!editingRule.qbitSe.qbitInstanceId && 'input-invalid'"
+                            x-init="$nextTick(() => { if (editingRule.qbitSe) { const cur = editingRule.qbitSe.qbitInstanceId; if (!cur || !(qbitInstances||[]).some(q => q.id === cur)) editingRule.qbitSe.qbitInstanceId = defaultQbitForArr(editingRule.instanceId); $el.value = editingRule.qbitSe.qbitInstanceId || '' } })"
+                            style="max-width:320px">
+                      <option value="">Pick a qBittorrent client</option>
+                      <template x-for="q in (qbitInstances || [])" :key="q.id">
+                        <option :value="q.id" x-text="q.name"></option>
+                      </template>
+                    </select>
+                  </template>
+                  <template x-if="(qbitInstances || []).length > 1 && !editingRule.qbitSe.qbitInstanceId">
+                    <div class="wz-warn">Pick a qBittorrent client. The rule can't be saved without one.</div>
+                  </template>
+                </div>
               </div>
 
-              <!-- Three-rule first-match-wins model. Each row pairs an
-                   Enabled toggle with a customisable tag name. At least
-                   one rule must be enabled (validated below + on save). -->
-              <div class="form-group">
-                <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:8px">Tag rules</label>
-                <div style="display:flex;flex-direction:column;gap:14px;padding:14px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px">
-
-                  <!-- Episode rule -->
-                  <div>
-                    <div style="display:flex;align-items:center;gap:10px">
-                      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);min-width:170px">
-                        <input type="checkbox" x-model="editingRule.qbitSe.episodeEnabled" style="accent-color:var(--accent-blue)">
-                        <strong>Episode tag</strong>
-                      </label>
-                      <input class="input"
-                             type="text"
-                             x-model="editingRule.qbitSe.episodeTag"
-                             placeholder="Episode"
-                             :disabled="!editingRule.qbitSe.episodeEnabled"
-                             :class="editingRule.qbitSe.episodeEnabled && !qbitSeTagNameValid(editingRule.qbitSe.episodeTag) ? 'input-invalid' : ''"
-                             style="flex:1;font-size:13px;max-width:240px">
+              <div class="wz-group">
+                <div class="wz-sec-title">Tags</div>
+                <div class="form-group" style="margin:0">
+                  <div class="wz-checklist wz-checklist-hints">
+                    <div>
+                      <div class="wz-se-row">
+                        <label class="wz-check"><input type="checkbox" x-model="editingRule.qbitSe.episodeEnabled"><span>Single episodes</span></label>
+                        <input class="input"
+                               type="text"
+                               x-model="editingRule.qbitSe.episodeTag"
+                               placeholder="Episode"
+                               aria-label="Tag for single episodes"
+                               :disabled="!editingRule.qbitSe.episodeEnabled"
+                               :class="editingRule.qbitSe.episodeEnabled && !qbitSeTagNameValid(editingRule.qbitSe.episodeTag) ? 'input-invalid' : ''">
+                      </div>
+                      <div class="wz-hint wz-indent"><code>S01E05</code>, several episodes like <code>S01E05E06</code>, or a date like <code>2024.10.15</code>.</div>
                     </div>
-                    <div style="font-size:11px;color:var(--text-secondary);margin-left:170px;margin-top:4px;line-height:1.5">Detects <code>S01E05</code> / multi-episode releases / daily-show date patterns (<code>2024.10.15</code>).</div>
-                  </div>
-
-                  <!-- Season rule -->
-                  <div>
-                    <div style="display:flex;align-items:center;gap:10px">
-                      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);min-width:170px">
-                        <input type="checkbox" x-model="editingRule.qbitSe.seasonEnabled" style="accent-color:var(--accent-blue)">
-                        <strong>Season tag</strong>
-                      </label>
-                      <input class="input"
-                             type="text"
-                             x-model="editingRule.qbitSe.seasonTag"
-                             placeholder="Season"
-                             :disabled="!editingRule.qbitSe.seasonEnabled"
-                             :class="editingRule.qbitSe.seasonEnabled && !qbitSeTagNameValid(editingRule.qbitSe.seasonTag) ? 'input-invalid' : ''"
-                             style="flex:1;font-size:13px;max-width:240px">
+                    <div>
+                      <div class="wz-se-row">
+                        <label class="wz-check"><input type="checkbox" x-model="editingRule.qbitSe.seasonEnabled"><span>Season packs</span></label>
+                        <input class="input"
+                               type="text"
+                               x-model="editingRule.qbitSe.seasonTag"
+                               placeholder="Season"
+                               aria-label="Tag for season packs"
+                               :disabled="!editingRule.qbitSe.seasonEnabled"
+                               :class="editingRule.qbitSe.seasonEnabled && !qbitSeTagNameValid(editingRule.qbitSe.seasonTag) ? 'input-invalid' : ''">
+                      </div>
+                      <div class="wz-hint wz-indent"><code>S01</code> or <code>Season 1</code> without an episode number.</div>
                     </div>
-                    <div style="font-size:11px;color:var(--text-secondary);margin-left:170px;margin-top:4px;line-height:1.5">Detects bare <code>S01</code> / <code>Season 1</code> patterns (no episode token present).</div>
-                  </div>
-
-                  <!-- Unmatched rule -->
-                  <div>
-                    <div style="display:flex;align-items:center;gap:10px">
-                      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-body);min-width:170px">
-                        <input type="checkbox" x-model="editingRule.qbitSe.unmatchedEnabled" style="accent-color:var(--accent-blue)">
-                        <strong>Unmatched tag</strong>
-                      </label>
-                      <input class="input"
-                             type="text"
-                             x-model="editingRule.qbitSe.unmatchedTag"
-                             placeholder="Unmatched"
-                             :disabled="!editingRule.qbitSe.unmatchedEnabled"
-                             :class="editingRule.qbitSe.unmatchedEnabled && !qbitSeTagNameValid(editingRule.qbitSe.unmatchedTag) ? 'input-invalid' : ''"
-                             style="flex:1;font-size:13px;max-width:240px">
+                    <div>
+                      <div class="wz-se-row">
+                        <label class="wz-check"><input type="checkbox" x-model="editingRule.qbitSe.unmatchedEnabled"><span>Everything else</span></label>
+                        <input class="input"
+                               type="text"
+                               x-model="editingRule.qbitSe.unmatchedTag"
+                               placeholder="Unmatched"
+                               aria-label="Tag for everything else"
+                               :disabled="!editingRule.qbitSe.unmatchedEnabled"
+                               :class="editingRule.qbitSe.unmatchedEnabled && !qbitSeTagNameValid(editingRule.qbitSe.unmatchedTag) ? 'input-invalid' : ''">
+                      </div>
+                      <div class="wz-hint wz-indent">Movies, music, software and TV names that can't be read.</div>
+                      <template x-if="editingRule.qbitSe.unmatchedEnabled">
+                        <div class="wz-hint wz-indent wz-warn-inline">If this qBittorrent also holds movies from Radarr, every movie gets this tag. Leave it off to tag TV only.</div>
+                      </template>
                     </div>
-                    <div style="font-size:11px;color:var(--text-secondary);margin-left:170px;margin-top:4px;line-height:1.5">Catch-all for torrents that don't match Episode or Season: movies, music, software, oddly-named TV. Lets you filter qBit by "everything that isn't recognisable TV".</div>
-                    <template x-if="editingRule.qbitSe.unmatchedEnabled">
-                      <div style="font-size:11px;color:var(--accent-orange);margin-left:170px;margin-top:4px;line-height:1.5">Heads up: if this qBit instance holds both movies and TV (one shared instance for Radarr and Sonarr), every movie added to it will be tagged Unmatched, since a movie is never an Episode or Season. Leave Unmatched off if you only want TV tagged on a shared instance.</div>
-                    </template>
                   </div>
-
+                  <div class="wz-hint">The box on the right is the tag name. Blank uses the grey name.</div>
+                  <template x-if="qbitSeNoRuleEnabled()">
+                    <div class="wz-warn">Tick at least one kind. Otherwise nothing is tagged.</div>
+                  </template>
                 </div>
-                <template x-if="qbitSeNoRuleEnabled()">
-                  <div style="font-size:11px;color:var(--accent-orange);margin-top:6px;line-height:1.5">
-                    ⚠ At least one rule must be enabled — otherwise the function has nothing to do.
-                  </div>
-                </template>
+              </div>
 
-                <!-- M-qBit-add Slice 6 — aggregation window. Only
-                     relevant for the qBit-side "torrent added" hook
-                     path (catches cross-seed adds). Sonarr Connect
-                     "Grab" events fire instantly regardless. Field
-                     stores 0 = use default 60s; range 1..3600
-                     enforced server-side at buffer-enqueue. -->
-                <div x-show="ruleEditorIsWebhook()" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle)">
-                  <label class="label" style="font-size:13px;color:var(--text-primary);font-weight:500;margin-bottom:4px">Aggregation window (seconds)</label>
-                  <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+              <!-- Aggregation window: only for qBit's own "torrent added"
+                   hook (cross-seed bursts). Sonarr Grab events are never
+                   delayed. 0 = default 60; 1..3600 enforced server-side. -->
+              <div class="wz-group" x-show="ruleEditorIsWebhook()">
+                <div class="wz-sec-title">Torrents added together</div>
+                <div class="form-group" style="margin:0">
+                  <label class="wz-inline-field">
+                    <span>Group torrents qBittorrent adds within</span>
                     <input class="input"
                            type="number"
                            min="1" max="3600" step="1"
                            x-model.number="editingRule.qbitSe.aggregationWindowSeconds"
-                           placeholder="60"
-                           style="width:120px;font-size:13px">
-                    <span style="font-size:11px;color:var(--text-secondary)">Default: 60 · Range: 1–3600 seconds</span>
-                  </div>
-                  <div style="font-size:11px;color:var(--text-secondary);line-height:1.5">
-                    Cross-seed often adds 5–10 torrents in seconds. With aggregation, all qBit-side webhook fires for this rule within the window become <strong>ONE</strong> history entry + ONE notification — instead of 10 separate ones flooding your history. Sonarr Connect "Grab" events always fire instantly regardless of this setting. Set to <strong>1</strong> if you want near-instant qBit-add notifications and don't mind the noise on cross-seed bursts.
-                  </div>
+                           placeholder="60">
+                    <span>seconds</span>
+                  </label>
+                  <div class="wz-hint">Cross-seed can add ten torrents in a few seconds. Grouped, they make one History entry and one notification instead of ten. Grabs from Sonarr are never delayed. Blank means 60. Use 1 to get every one on its own.</div>
                 </div>
               </div>
             </div>
@@ -10081,318 +9994,265 @@
         </div>
       </template>
 
-      <!-- ===== Step 3d — qBit Category Fix =====
-           Webhook-only. Reconciles the pre→post-import qBit category
-           swap that Sonarr/Radarr normally drives at import-time but
-           sometimes silently fails to apply. Category names come from
-           Sonarr/Radarr's own download-client config — the user picks
-           which download client this rule should track, names auto-
-           populate. Snapshot fields are the fallback if the live fetch
-           fails at fire-time. -->
+      <!-- ===== qBit category fix step (webhook rules) =====
+           Finishes the pre to post-import category swap that the Arr
+           sometimes fails to apply. Categories are read live from the
+           Arr's download client at fire time; the snapshot is the
+           fallback when the Arr can't be reached. -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'qbitcategoryfix'">
         <div x-init="if (editingRule && editingRule.instanceId) loadArrDownloadClients(editingRule.instanceId)">
-          <button class="help-toggle" :class="helpOpen.ruleQbitCategoryFix && 'is-open'" @click="helpOpen.ruleQbitCategoryFix = !helpOpen.ruleQbitCategoryFix" style="margin-bottom:12px">
+          <button class="help-toggle" :class="helpOpen.ruleQbitCategoryFix && 'is-open'" @click="helpOpen.ruleQbitCategoryFix = !helpOpen.ruleQbitCategoryFix">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleQbitCategoryFix ? 'Hide help' : 'How it works'"></span>
           </button>
           <div class="help-panel" x-show="helpOpen.ruleQbitCategoryFix" x-cloak>
             <div class="help-section">
-              <h4>What does this fix?</h4>
-              <p>When Sonarr or Radarr imports a torrent, it normally tells qBit to change the torrent's category — from the "pre-import" category (e.g. <code>qbit-movies</code>) to the "post-import" category (e.g. <code>qbit-movies-imp</code>). Sometimes that category change silently fails — qBit was busy, the API call timed out, or the Arr hit an edge-case bug. The result is a torrent stuck on the pre-import category even though the file was imported correctly.</p>
-              <p>This function catches those stuck torrents and finishes the job — sets the right category on qBit so your downloads stay organised.</p>
+              <h4>What it fixes</h4>
+              <p>After an import, <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> moves the torrent from its download category to its post-import category in qBittorrent, for example from <code>movies</code> to <code>movies-imported</code>. Sometimes that move fails, and the torrent stays in the old category although the file was imported. This step moves it.</p>
             </div>
             <div class="help-section">
-              <h4>When does it run?</h4>
-              <p>On every <strong>On File Import</strong> and <strong>On File Upgrade</strong> event from Sonarr/Radarr. It only acts if the torrent is genuinely stuck — already-correct categories are left alone.</p>
-            </div>
-            <div class="help-section">
-              <h4>How does it verify the file was actually imported?</h4>
-              <p>Three checks before touching qBit:</p>
+              <h4>When it runs</h4>
+              <p>On every import and upgrade. It only changes the category when all three are true:</p>
               <ol>
-                <li><strong>Event has a file</strong> — the import event must include the imported file's path. If not, this isn't a real import.</li>
-                <li><strong>Arr's history confirms it</strong> — we query Sonarr/Radarr's own history for the torrent's download ID and look for an "imported" entry. If it's not there, we skip — better safe than sorry.</li>
-                <li><strong>Torrent still in qBit + category matches</strong> — if the torrent's been removed, or someone else already changed the category, we skip.</li>
+                <li>The import came with a file.</li>
+                <li><span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>'s history shows the download as imported.</li>
+                <li>The torrent is still in qBittorrent, in the download category.</li>
               </ol>
-              <p>All three must pass before we touch qBit. This means no false positives when an import partially fails or the user manually moved things around.</p>
+              <p>A torrent that is already in the right category, or that you moved yourself, is left alone.</p>
             </div>
             <div class="help-section">
-              <h4>Where do the categories come from?</h4>
-              <p>Resolvarr pulls them straight from Sonarr/Radarr's <strong>Settings → Download Clients</strong> config — no typing required. Just pick which qBit download client this rule should track. The pre and post category names appear automatically.</p>
-              <p>Even better: if you rename categories in Sonarr/Radarr later, this rule picks up the new names automatically. No need to come back here and update anything.</p>
-            </div>
-            <div class="help-section">
-              <h4>What if Sonarr/Radarr is unreachable when an event fires?</h4>
-              <p>We saved a snapshot of the categories when you created this rule. If we can't reach the Arr to get fresh names, we fall back to the snapshot — your fix still works.</p>
+              <h4>Where the categories come from</h4>
+              <p>From the download client in <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>, read again each time the step runs. If you rename a category there, the rule follows. The names saved here are used only when <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> can't be reached.</p>
             </div>
           </div>
 
-          <div class="wz-intro">
-            Per-rule snapshot of the qBit category-fix config. Categories pull live from <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> on every fire so renames propagate automatically — the saved snapshot is the fallback when the Arr is unreachable.
-          </div>
+          <p class="wz-text" style="margin:0 0 16px">After an import, move the torrent to the post-import category in qBittorrent when <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> did not manage to do it.</p>
 
-          <!-- qBit instance picker -->
-          <div class="form-group">
-            <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:6px">qBit instance <span style="color:var(--accent-red)">*</span></label>
-            <template x-if="(qbitInstances || []).length === 0">
-              <div style="font-size:12px;color:var(--accent-orange);padding:8px 12px;background:var(--bg-page);border:1px dashed var(--accent-orange);border-radius:6px">
-                No qBit instances configured yet. Add one on the Settings page before saving this rule.
-              </div>
-            </template>
-            <template x-if="(qbitInstances || []).length > 0">
-              <!-- $nextTick force-sync — same Alpine x-model + x-for
-                   timing bug fix as the other instance pickers. -->
-              <select class="input"
-                      x-model="editingRule.qbitCategoryFix.qbitInstanceId"
-                      @change="editingRule.qbitCategoryFix.qbitInstanceId = $event.target.value"
-                      :class="!editingRule.qbitCategoryFix.qbitInstanceId && 'input-invalid'"
-                      x-init="$nextTick(() => { if (editingRule.qbitCategoryFix) { const cur = editingRule.qbitCategoryFix.qbitInstanceId; if (!cur || !(qbitInstances||[]).some(q => q.id === cur)) editingRule.qbitCategoryFix.qbitInstanceId = defaultQbitForArr(editingRule.instanceId); $el.value = editingRule.qbitCategoryFix.qbitInstanceId || '' } })"
-                      style="max-width:320px">
-                <option value="">Select a qBit instance...</option>
-                <template x-for="q in (qbitInstances || [])" :key="q.id">
-                  <option :value="q.id" x-text="q.name"></option>
-                </template>
-              </select>
-            </template>
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Which qBit client this rule reconciles when categories get stuck.</div>
-          </div>
-
-          <!-- Arr download-client picker -->
-          <div class="form-group">
-            <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:6px">
-              Download client in <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> <span style="color:var(--accent-red)">*</span>
-            </label>
-            <template x-if="arrDownloadClientsLoading">
-              <div style="font-size:12px;color:var(--text-secondary);padding:8px 12px">Loading download clients from <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>...</div>
-            </template>
-            <template x-if="!arrDownloadClientsLoading && arrDownloadClientsError">
-              <div style="font-size:12px;color:var(--accent-red);padding:8px 12px;background:var(--bg-page);border:1px solid var(--accent-red);border-radius:6px" x-text="arrDownloadClientsError"></div>
-            </template>
-            <template x-if="!arrDownloadClientsLoading && !arrDownloadClientsError && (arrDownloadClients || []).length === 0">
-              <div style="padding:10px 14px;background:var(--bg-page);border:1px solid var(--accent-orange);border-radius:6px;color:var(--accent-orange);font-size:13px">
-                No qBit download client found in <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>. Add one in <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> → Settings → Download Clients first, then come back and click Refresh.
-              </div>
-            </template>
-            <template x-if="!arrDownloadClientsLoading && !arrDownloadClientsError && (arrDownloadClients || []).length > 0">
-              <div>
-                <!-- :selected on each <option> is the bullet-proof
-                     pattern for async-populated dropdowns. x-model has
-                     a known timing issue when options arrive AFTER
-                     bind (browser silently drops the model value
-                     because no matching option exists at bind time);
-                     x-effect tries to re-sync but fires before x-for
-                     has rendered the new options. :selected sidesteps
-                     both — it's evaluated PER OPTION on every render,
-                     so once the options exist, the right one wins.
-                     We drive the model via explicit @change instead. -->
+          <div class="wz-group">
+            <div class="form-group" style="margin:0">
+              <label class="label">qBittorrent</label>
+              <div x-effect="qbitAutoPick(editingRule.qbitCategoryFix, 'qbitInstanceId')"></div>
+              <template x-if="(qbitInstances || []).length === 0">
+                <div class="wz-note">No qBittorrent client yet. Add one under Settings, qBittorrent, then come back.</div>
+              </template>
+              <template x-if="qbitSole()">
+                <div class="wz-text" x-text="qbitSole().name"></div>
+              </template>
+              <template x-if="(qbitInstances || []).length > 1">
                 <select class="input"
-                        @change="editingRule.qbitCategoryFix.arrDownloadClientId = parseInt($event.target.value, 10) || 0; autoFillQbitCategories()"
-                        :class="!editingRule.qbitCategoryFix.arrDownloadClientId && 'input-invalid'"
-                        style="max-width:520px">
-                  <option :value="0" :selected="!editingRule.qbitCategoryFix.arrDownloadClientId">Select a download client...</option>
-                  <template x-for="c in arrDownloadClients" :key="c.id">
-                    <option :value="c.id"
-                            :selected="c.id === editingRule.qbitCategoryFix.arrDownloadClientId"
-                            x-text="c.name + ' (' + (c.qbitPreCat || '—') + ' → ' + (c.qbitPostCat || '—') + ')'"></option>
+                        x-model="editingRule.qbitCategoryFix.qbitInstanceId"
+                        @change="editingRule.qbitCategoryFix.qbitInstanceId = $event.target.value"
+                        :class="!editingRule.qbitCategoryFix.qbitInstanceId && 'input-invalid'"
+                        x-init="$nextTick(() => { if (editingRule.qbitCategoryFix) { const cur = editingRule.qbitCategoryFix.qbitInstanceId; if (!cur || !(qbitInstances||[]).some(q => q.id === cur)) editingRule.qbitCategoryFix.qbitInstanceId = defaultQbitForArr(editingRule.instanceId); $el.value = editingRule.qbitCategoryFix.qbitInstanceId || '' } })"
+                        style="max-width:320px">
+                  <option value="">Pick a qBittorrent client</option>
+                  <template x-for="q in (qbitInstances || [])" :key="q.id">
+                    <option :value="q.id" x-text="q.name"></option>
                   </template>
                 </select>
-                <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Pick the qBit download-client entry that Sonarr/Radarr uses for grabs you want this rule to track.</div>
-              </div>
-            </template>
-            <div style="margin-top:6px">
-              <button type="button" class="btn btn-sm"
-                      @click="loadArrDownloadClients(editingRule.instanceId, true)"
-                      :disabled="arrDownloadClientsLoading || !editingRule.instanceId"
-                      style="font-size:11px">
-                Refresh from <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>
-              </button>
-              <span style="font-size:11px;color:var(--text-secondary);margin-left:8px">Pulls the live list — use after editing categories in <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>.</span>
+              </template>
             </div>
           </div>
 
-          <!-- Pre/post category preview (read-only — auto-filled) -->
+          <div class="wz-group">
+            <div class="form-group" style="margin:0">
+              <label class="label">Download client in <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span></label>
+              <template x-if="arrDownloadClientsLoading">
+                <div class="wz-hint" style="margin:0"><span class="spinner"></span> Loading the download clients…</div>
+              </template>
+              <template x-if="!arrDownloadClientsLoading && arrDownloadClientsError">
+                <div class="wz-warn" x-text="arrDownloadClientsError"></div>
+              </template>
+              <template x-if="!arrDownloadClientsLoading && !arrDownloadClientsError && (arrDownloadClients || []).length === 0">
+                <div class="wz-note">No qBittorrent download client in <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>. Add one there under Settings, Download Clients, then click Reload.</div>
+              </template>
+              <template x-if="!arrDownloadClientsLoading && !arrDownloadClientsError && (arrDownloadClients || []).length > 0">
+                <div>
+                  <!-- :selected per option, not x-model: the options load
+                       after the select binds, and x-model would drop the
+                       saved value. The model is set from @change. -->
+                  <select class="input"
+                          @change="editingRule.qbitCategoryFix.arrDownloadClientId = parseInt($event.target.value, 10) || 0; autoFillQbitCategories()"
+                          :class="!editingRule.qbitCategoryFix.arrDownloadClientId && 'input-invalid'"
+                          style="max-width:520px">
+                    <option :value="0" :selected="!editingRule.qbitCategoryFix.arrDownloadClientId">Pick a download client</option>
+                    <template x-for="c in arrDownloadClients" :key="c.id">
+                      <option :value="c.id"
+                              :selected="c.id === editingRule.qbitCategoryFix.arrDownloadClientId"
+                              x-text="c.name + ' (' + (c.qbitPreCat || 'none') + ' → ' + (c.qbitPostCat || 'none') + ')'"></option>
+                    </template>
+                  </select>
+                </div>
+              </template>
+              <div class="wz-hint">The one <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> sends these downloads to. The categories come from it.
+                <button type="button" class="wz-link"
+                        @click="loadArrDownloadClients(editingRule.instanceId, true)"
+                        :disabled="arrDownloadClientsLoading || !editingRule.instanceId">Reload</button>
+              </div>
+            </div>
+          </div>
+
           <template x-if="editingRule.qbitCategoryFix.preImportCategorySnapshot || editingRule.qbitCategoryFix.postImportCategorySnapshot">
-            <div class="form-group">
-              <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:6px">Categories (from <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>)</label>
-              <div style="display:flex;flex-direction:column;gap:4px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;font-size:13px;max-width:520px">
-                <div><strong>Pre-import:</strong> <code x-text="editingRule.qbitCategoryFix.preImportCategorySnapshot || '(none)'"></code></div>
-                <div><strong>Post-import:</strong> <code x-text="editingRule.qbitCategoryFix.postImportCategorySnapshot || '(none)'"></code></div>
-              </div>
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;line-height:1.5;max-width:520px">
-                Saved as a fallback. At fire-time resolvarr fetches the live values from <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> so renames propagate automatically.
-              </div>
+            <div class="wz-group">
+              <div class="wz-sec-title">Categories</div>
+              <dl class="wz-dl">
+                <dt>While downloading</dt>
+                <dd><code x-text="editingRule.qbitCategoryFix.preImportCategorySnapshot || 'none'"></code></dd>
+                <dt>After import</dt>
+                <dd><code x-text="editingRule.qbitCategoryFix.postImportCategorySnapshot || 'none'"></code></dd>
+              </dl>
             </div>
           </template>
 
           <template x-if="qbitCategoryFixWarning()">
-            <div style="font-size:11px;color:var(--accent-orange);margin-top:6px;line-height:1.5">
-              &#9888; <span x-text="qbitCategoryFixWarning()"></span>
-            </div>
+            <div class="wz-warn" style="margin:0 0 16px" x-text="qbitCategoryFixWarning()"></div>
           </template>
 
-          <!-- Background-defer delay — keeps the Connect webhook reply
-               instant so this never slows Sonarr/Radarr's import. -->
-          <div class="form-group" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle)">
-            <label class="label" style="font-size:13px;color:var(--text-primary);font-weight:500;margin-bottom:4px">Run in the background, this many seconds after import</label>
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-              <input class="input" type="number" min="5" max="600" step="1"
-                     x-model.number="editingRule.qbitCategoryFix.deferSeconds"
-                     placeholder="30" style="width:120px;font-size:13px">
-              <span style="font-size:11px;color:var(--text-secondary)">Default: 30 · Range: 5–600 seconds</span>
-            </div>
-            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5;max-width:520px">
-              The fix runs this many seconds after the import, in the background, so the webhook reply is instant and never delays Sonarr/Radarr (Connect notifications hold up the import until they get a reply). The delay also gives the Arr time to do its own category swap first, so most of the time the fix finds nothing left to do.
+          <!-- Deferred so the Connect reply stays instant: the Arr waits
+               for the reply before it goes on with the import. -->
+          <div class="wz-group">
+            <div class="wz-sec-title">When</div>
+            <div class="form-group" style="margin:0">
+              <label class="wz-inline-field">
+                <span>Run</span>
+                <input class="input" type="number" min="5" max="600" step="1"
+                       x-model.number="editingRule.qbitCategoryFix.deferSeconds"
+                       placeholder="30">
+                <span>seconds after the import</span>
+              </label>
+              <div class="wz-hint">It runs in the background, so <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> is never held up. Most of the time <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> has moved the torrent by then, and there is nothing left to do. Blank means 30. From 5 to 600.</div>
             </div>
           </div>
         </div>
       </template>
 
-      <!-- ===== Stuck downloads step (WebhookFnStuckReconcile) ===== -->
+      <!-- ===== Stuck downloads step (WebhookFnStuckReconcile and the
+           schedule reconcile options) ===== -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'stuckreconcile'">
         <div x-init="$nextTick(() => stuckReconcileSeedStep())">
           <template x-if="ruleEditorIsWebhook()">
             <div>
-          <button class="help-toggle" :class="helpOpen.ruleStuckReconcile && 'is-open'" @click="helpOpen.ruleStuckReconcile = !helpOpen.ruleStuckReconcile" style="margin-bottom:12px">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.ruleStuckReconcile ? 'Hide help' : 'How it works'"></span>
-          </button>
-          <div class="help-panel" x-show="helpOpen.ruleStuckReconcile" x-cloak>
-            <div class="help-section">
-              <h4>What it does</h4>
-              <p>When two releases of the same thing are grabbed, the better one imports and the other sits in the queue forever. After each import this checks that movie or series: a finished, never-imported download is moved to your cleanup category only if the file already on disk scores as good or better. Anything else is left for you on <strong>Library scan &rarr; Stuck downloads</strong>. <strong>Nothing is ever deleted</strong>; only the category changes.</p>
-            </div>
-            <div class="help-section">
-              <h4>Several download clients</h4>
-              <p>Add a row per qBittorrent client this <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> uses, each with its own category. Downloads are matched to clients by torrent hash.</p>
-            </div>
-            <div class="help-section">
-              <h4>When it runs</h4>
-              <p>On <strong>On File Import</strong> / <strong>On File Upgrade</strong>, in the background after the delay below.</p>
-            </div>
-          </div>
+              <button class="help-toggle" :class="helpOpen.ruleStuckReconcile && 'is-open'" @click="helpOpen.ruleStuckReconcile = !helpOpen.ruleStuckReconcile">
+                <span class="help-icon">i</span>
+                <span x-text="helpOpen.ruleStuckReconcile ? 'Hide help' : 'How it works'"></span>
+              </button>
+              <div class="help-panel" x-show="helpOpen.ruleStuckReconcile" x-cloak>
+                <div class="help-section">
+                  <h4>What it does</h4>
+                  <p>When two releases of the same thing are grabbed, the better one imports and the other one stays in the queue. After each import this looks at that <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span>. A download that finished but never imported is moved to your cleanup category, but only when the file you already have scores as good or better. Everything else is listed under Library scan, Stuck downloads, for you to decide.</p>
+                  <p>Nothing is deleted. Only the category changes.</p>
+                </div>
+                <div class="help-section">
+                  <h4>Several download clients</h4>
+                  <p>Add one row for each qBittorrent this <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> uses, each with its own category. Downloads are matched to the right one by torrent hash.</p>
+                </div>
+              </div>
 
-          <div class="wz-intro">
-            After every import, look for downloads of the same <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span> that finished but never imported, and move the redundant ones out of the way. Never deletes.
-          </div>
-
+              <p class="wz-text" style="margin:0 0 16px">After each import, move downloads of the same <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span> that finished but never imported, and are no longer needed, to a cleanup category. Nothing is deleted.</p>
             </div>
           </template>
           <template x-if="!ruleEditorIsWebhook()">
             <div>
-              <div class="wz-intro">
-                Look at the whole <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> queue on each run. Downloads that finished but never imported are listed, and so are releases that keep being grabbed without importing. Nothing is ever deleted from disk.
-              </div>
+              <p class="wz-text" style="margin:0 0 16px">Looks at the whole <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> queue on each run. Downloads that finished but never imported are listed, and so are releases that keep being grabbed without importing. Nothing is deleted from disk.</p>
               <template x-if="reconcileUi()">
-              <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text-primary);margin-bottom:12px;cursor:pointer">
-                <input type="checkbox" x-model="editingRule.reconcileUi.move" style="margin-top:3px">
-                <span>Move stuck downloads that are safe to move
-                  <span style="display:block;font-size:11px;color:var(--text-secondary);margin-top:2px">Safe means the file already on disk scores as good or better. Off: they are only listed.</span>
-                </span>
-              </label>
-              </template>
-            </div>
-          </template>
-          <div x-show="ruleEditorIsWebhook() || !reconcileUi() || reconcileUi().move">
-          <template x-if="(qbitInstances || []).length === 0">
-            <div style="font-size:12px;color:var(--accent-orange);padding:8px 12px;background:var(--bg-page);border:1px dashed var(--accent-orange);border-radius:6px;margin-bottom:12px">
-              No qBittorrent instances configured yet. Add one on the Settings page before saving this rule.
-            </div>
-          </template>
-
-          <!-- Per-download-client rows -->
-          <div class="form-group">
-            <label style="font-size:13px;color:var(--text-primary);font-weight:500;display:block;margin-bottom:6px">Download clients <span style="color:var(--accent-red)">*</span></label>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <template x-for="(t, idx) in stuckReconcileTargets()" :key="idx">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                  <select class="input"
-                          :aria-label="'Download client ' + (idx + 1)"
-                          :class="!t.qbitInstanceId && 'input-invalid'"
-                          @change="stuckReconcileSetTargetQbit(t, $event.target.value)"
-                          style="max-width:260px;flex:0 0 auto">
-                    <option value="" :selected="!t.qbitInstanceId">Select a qBittorrent client...</option>
-                    <template x-for="q in (qbitInstances || [])" :key="q.id">
-                      <option :value="q.id" :selected="q.id === t.qbitInstanceId" x-text="q.name"></option>
-                    </template>
-                  </select>
-                  <span style="font-size:12px;color:var(--text-secondary)">&rarr; move redundant to</span>
-                  <input type="text" class="input"
-                         :aria-label="'Category to move redundant downloads to on ' + (qbitInstanceName(t.qbitInstanceId) || ('download client ' + (idx + 1)))"
-                         :class="!(t.postCategory || '').trim() && 'input-invalid'"
-                         x-model="t.postCategory"
-                         placeholder="e.g. cleanup"
-                         style="max-width:220px;flex:0 0 auto">
-                  <template x-if="stuckReconcileArrCategoryFor(t.qbitInstanceId) && (t.postCategory || '').trim() !== stuckReconcileArrCategoryFor(t.qbitInstanceId)">
-                    <span style="font-size:11px;color:var(--text-secondary)"><span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> uses <b x-text="stuckReconcileArrCategoryFor(t.qbitInstanceId)"></b> &middot; <a href="#" @click.prevent="t.postCategory = stuckReconcileArrCategoryFor(t.qbitInstanceId)">use it</a></span>
-                  </template>
-                  <button type="button" class="btn btn-sm"
-                          @click="stuckReconcileRemoveTarget(idx)"
-                          :disabled="stuckReconcileTargets().length <= 1"
-                          style="font-size:11px">Remove</button>
+                <div class="wz-group">
+                  <label class="wz-check">
+                    <input type="checkbox" x-model="editingRule.reconcileUi.move">
+                    <span>Move stuck downloads that are safe to move</span>
+                  </label>
+                  <div class="wz-hint wz-indent">Safe means the file you already have scores as good or better. Off: they are only listed.</div>
                 </div>
               </template>
             </div>
-            <div style="margin-top:8px">
-              <button type="button" class="btn btn-sm"
-                      @click="stuckReconcileAddTarget()"
-                      :disabled="stuckReconcileTargets().length >= (qbitInstances || []).length || stuckReconcileTargets().length >= 12"
-                      style="font-size:11px">+ Add download client</button>
-              <span style="font-size:11px;color:var(--text-secondary);margin-left:8px">One row per qBittorrent client this <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> downloads through.</span>
-            </div>
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:6px;line-height:1.5;max-width:560px">
-              Type each category exactly as it is in qBittorrent; your own cleanup on it removes the downloads. The placeholder shows <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>'s post-import category as a hint.
-            </div>
-          </div>
+          </template>
 
+          <div x-show="ruleEditorIsWebhook() || !reconcileUi() || reconcileUi().move">
+            <div class="wz-group">
+              <div class="wz-sec-title">Download clients</div>
+              <template x-if="(qbitInstances || []).length === 0">
+                <div class="wz-note">No qBittorrent client yet. Add one under Settings, qBittorrent, then come back.</div>
+              </template>
+              <div class="form-group" style="margin:0">
+                <div class="wz-list">
+                  <template x-for="(t, idx) in stuckReconcileTargets()" :key="idx">
+                    <div class="wz-list-row">
+                      <select class="input"
+                              :aria-label="'Download client ' + (idx + 1)"
+                              :class="!t.qbitInstanceId && 'input-invalid'"
+                              @change="stuckReconcileSetTargetQbit(t, $event.target.value)"
+                              style="max-width:240px">
+                        <option value="" :selected="!t.qbitInstanceId">Pick a qBittorrent client</option>
+                        <template x-for="q in (qbitInstances || [])" :key="q.id">
+                          <option :value="q.id" :selected="q.id === t.qbitInstanceId" x-text="q.name"></option>
+                        </template>
+                      </select>
+                      <span class="wz-text">move to category</span>
+                      <input type="text" class="input"
+                             :aria-label="'Category to move redundant downloads to on ' + (qbitInstanceName(t.qbitInstanceId) || ('download client ' + (idx + 1)))"
+                             :class="!(t.postCategory || '').trim() && 'input-invalid'"
+                             x-model="t.postCategory"
+                             placeholder="for example cleanup"
+                             style="max-width:200px">
+                      <template x-if="stuckReconcileArrCategoryFor(t.qbitInstanceId) && (t.postCategory || '').trim() !== stuckReconcileArrCategoryFor(t.qbitInstanceId)">
+                        <span class="wz-inline-note" style="margin:0"><span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> uses <b x-text="stuckReconcileArrCategoryFor(t.qbitInstanceId)"></b> &middot; <button type="button" class="wz-link wz-link-sm" @click="t.postCategory = stuckReconcileArrCategoryFor(t.qbitInstanceId)">Use it</button></span>
+                      </template>
+                      <button type="button" class="wz-link wz-link-sm"
+                              @click="stuckReconcileRemoveTarget(idx)"
+                              :disabled="stuckReconcileTargets().length <= 1">Remove</button>
+                    </div>
+                  </template>
+                </div>
+                <button type="button" class="btn btn-sm wz-add"
+                        @click="stuckReconcileAddTarget()"
+                        :disabled="stuckReconcileTargets().length >= (qbitInstances || []).length || stuckReconcileTargets().length >= 12">Add download client</button>
+                <div class="wz-hint">One row for each qBittorrent this <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> downloads through. Type the category exactly as it is in qBittorrent. Your own cleanup on that category is what removes the downloads.</div>
+              </div>
+            </div>
           </div>
 
           <template x-if="stuckReconcileWarning()">
-            <div style="font-size:11px;color:var(--accent-orange);margin-top:6px;line-height:1.5">
-              &#9888; <span x-text="stuckReconcileWarning()"></span>
-            </div>
+            <div class="wz-warn" style="margin:0 0 16px" x-text="stuckReconcileWarning()"></div>
           </template>
 
-          
           <template x-if="ruleEditorIsWebhook()">
-            <div>
-          <div style="font-size:11px;color:var(--text-secondary);margin-top:14px;padding-top:12px;border-top:1px solid var(--border-subtle);line-height:1.5;max-width:560px">
-            Only the <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span> that was just imported is checked. For the whole queue, use <strong>Run reconcile</strong> on the Stuck downloads page.
-          </div>
-
-          <!-- Background-defer delay -->
-          <div class="form-group" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle)">
-            <label class="label" for="stuck-reconcile-defer" style="font-size:13px;color:var(--text-primary);font-weight:500;margin-bottom:4px">Run in the background, this many seconds after import</label>
-            <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-              <input id="stuck-reconcile-defer" class="input" type="number" min="5" max="600" step="1"
-                     x-model.number="editingRule.stuckReconcile.deferSeconds"
-                     placeholder="60" style="width:120px;font-size:13px">
-              <span style="font-size:11px;color:var(--text-secondary)">Default: 60 &middot; Range: 5&ndash;600 seconds</span>
-            </div>
-            <div style="font-size:11px;color:var(--text-secondary);line-height:1.5;max-width:560px">
-              Gives <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> time to settle the losing download, and keeps the webhook reply instant.
-            </div>
-          </div>
+            <div class="wz-group">
+              <div class="wz-sec-title">When</div>
+              <div class="form-group" style="margin:0">
+                <label class="wz-inline-field" for="stuck-reconcile-defer">
+                  <span>Run</span>
+                  <input id="stuck-reconcile-defer" class="input" type="number" min="5" max="600" step="1"
+                         x-model.number="editingRule.stuckReconcile.deferSeconds"
+                         placeholder="60">
+                  <span>seconds after the import</span>
+                </label>
+                <div class="wz-hint">Gives <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> time to settle the download that lost, and keeps the webhook reply instant. Blank means 60. From 5 to 600.</div>
+                <div class="wz-hint">Only the <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span> that was just imported is checked. To check the whole queue, use Run reconcile on the Stuck downloads page.</div>
+              </div>
             </div>
           </template>
           <template x-if="!ruleEditorIsWebhook() && reconcileUi() && !ruleEditor.isQuickFix">
-            <div class="form-group" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border-subtle)">
-              <label style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text-primary);cursor:pointer">
-                <input type="checkbox" x-model="editingRule.reconcileUi.parked" style="margin-top:3px">
-                <span>Remove releases parked in the queue
-                  <span style="display:block;font-size:11px;color:var(--text-secondary);margin-top:2px;line-height:1.5;max-width:560px">Sometimes <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> holds a release in its queue and never sends it to the download client. Removing it from the queue deletes nothing, and the next search can grab it again. Releases waiting for a download client that is offline are never removed.</span>
-                </span>
+            <div class="wz-group">
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.reconcileUi.parked">
+                <span>Remove releases parked in the queue</span>
               </label>
-              <div x-show="editingRule.reconcileUi.parked"><div style="display:flex;align-items:center;gap:10px;margin:10px 0 0 24px;flex-wrap:wrap">
-                <span style="font-size:12px;color:var(--text-secondary)">After</span>
-                <input class="input" type="number" min="1" max="2160" step="1" aria-label="Hours a release may stay parked"
-                       x-model.number="editingRule.reconcileUi.hours" style="width:90px;font-size:13px">
-                <span style="font-size:12px;color:var(--text-secondary)">hours</span>
-                <span style="font-size:11px;color:var(--text-secondary)" x-show="reconcileDelayInfo && !reconcileDelayInfo.error">
-                  Your longest delay profile: <b x-text="reconcileDelayInfo && reconcileDelayInfo.label"></b>. The limit must be at least <span x-text="reconcileMinHours() + (reconcileMinHours() === 1 ? ' hour' : ' hours')"></span>.
-                </span>
-                <span style="font-size:11px;color:var(--accent-orange)" x-show="reconcileDelayInfo && reconcileDelayInfo.error">
-                  Could not read the delay profiles. Each run checks them again and removes nothing if they can't be read.
-                </span>
-              </div></div>
+              <div class="wz-hint wz-indent">Sometimes <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> holds a release in its queue and never sends it to the download client. Removing it from the queue deletes nothing, and the next search can grab it again. Releases waiting for a download client that is offline are never removed.</div>
+              <div x-show="editingRule.reconcileUi.parked">
+                <div class="wz-indent" style="margin-top:10px">
+                  <label class="wz-inline-field">
+                    <span>After</span>
+                    <input class="input" type="number" min="1" max="2160" step="1" aria-label="Hours a release may stay parked"
+                           x-model.number="editingRule.reconcileUi.hours">
+                    <span>hours</span>
+                  </label>
+                  <span class="wz-hint" x-show="reconcileDelayInfo && !reconcileDelayInfo.error">
+                    Your longest delay profile: <b x-text="reconcileDelayInfo && reconcileDelayInfo.label"></b>. The limit must be at least <span x-text="reconcileMinHours() + (reconcileMinHours() === 1 ? ' hour' : ' hours')"></span>.
+                  </span>
+                  <span class="wz-hint wz-warn-inline" x-show="reconcileDelayInfo && reconcileDelayInfo.error">
+                    Could not read the delay profiles. Each run checks them again and removes nothing if they can't be read.
+                  </span>
+                </div>
+              </div>
             </div>
           </template>
         </div>
