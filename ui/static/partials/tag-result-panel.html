@@ -12,7 +12,7 @@
               <span class="rs-mode" :class="scanResults.tag.mode === 'apply' && 'is-apply'" x-text="scanResults.tag.mode === 'apply' ? 'Applied' : 'Preview'"></span>
               <strong x-text="scanResults.tag.instance.name"></strong>
               <span class="rs-dot">·</span>
-              <span x-text="(scanResults.tag.totals.items || 0) + ' movies in ' + (scanResults.tag.totals.groups || 0) + ' groups'"></span>
+              <span x-text="scanItemWord(scanResults.tag.totals.items || 0) + ' checked' + ((scanResults.tag.totals.groups || 0) > 0 ? ' against ' + scanResults.tag.totals.groups + ((scanResults.tag.totals.groups === 1) ? ' group' : ' groups') : '')"></span>
               <span class="rs-dot">·</span>
               <span><span :class="(scanResults.tag.totals.toAdd || 0) > 0 ? 'v-add' : 'rs-muted'" x-text="(scanResults.tag.totals.toAdd || 0) + ((scanResults.tag.totals.toAdd || 0) === 1 ? ' tag' : ' tags') + (scanResults.tag.mode === 'apply' ? ' added' : ' to add')"></span>,
               <span :class="(scanResults.tag.totals.toRemove || 0) > 0 ? 'v-rem' : 'rs-muted'" x-text="(scanResults.tag.totals.toRemove || 0) + (scanResults.tag.mode === 'apply' ? ' removed' : ' to remove')"></span></span>
@@ -48,7 +48,7 @@
           <template x-if="scanResults.tag.mode === 'preview'">
             <button class="btn btn-primary"
                     @click="openScanApplyConfirm()"
-                    :disabled="(scanResults.tag.totals.toAdd + scanResults.tag.totals.toRemove + (scanResults.tag.totals.secondaryToAdd || 0) + (scanResults.tag.totals.secondaryToRemove || 0)) === 0 || isHistoricalForAction('tag')"
+                    :disabled="((scanResults.tag.totals.toAdd || 0) + (scanResults.tag.totals.toRemove || 0) + (scanResults.tag.totals.secondaryToAdd || 0) + (scanResults.tag.totals.secondaryToRemove || 0)) === 0 || isHistoricalForAction('tag')"
                     :title="isHistoricalForAction('tag') ? 'Run a new preview before you apply. This is a saved result, not live data.' : ''">Apply</button>
           </template>
         </div>
@@ -102,7 +102,7 @@
                 <template x-if="bucket.group.display && bucket.group.display !== bucket.group.tag">
                   <span class="rs-muted" x-text="bucket.group.display"></span>
                 </template>
-                <span class="rs-muted" x-text="bucket.items.length + (bucket.items.length === 1 ? ' movie' : ' movies')"></span>
+                <span class="rs-muted" x-text="scanItemWord(bucket.items.length)"></span>
                 <div style="flex:1"></div>
                 <template x-if="bucket.totals.add">
                   <span class="rs-tag v-add" x-text="'+ ' + bucket.totals.add"></span>
@@ -189,7 +189,7 @@
           <!-- "no file" chip: movies without an imported file -->
           <template x-if="noFileScanItems().length > 0">
             <div>
-              <div class="rs-muted" style="padding:10px 4px" x-text="noFileScanItems().length + (noFileScanItems().length === 1 ? ' movie has' : ' movies have') + ' no file, so there was nothing to check.'"></div>
+              <div class="rs-muted" style="padding:10px 4px" x-text="scanItemWord(noFileScanItems().length) + (noFileScanItems().length === 1 ? ' has' : ' have') + ' no file, so there was nothing to check.'"></div>
               <template x-for="item in noFileScanItems()" :key="item.id">
                 <div class="rs-row">
                   <div class="rs-row-head">

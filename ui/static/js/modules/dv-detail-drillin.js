@@ -110,16 +110,16 @@ function appDvDetailDrillin() {
       return parts.join(' · ');
     },
 
-    // Plain-English description of a dvStatus value. Used as the
-    // tooltip on each status chip + each per-row pill so users don't
-    // have to memorise the vocabulary. Keep in sync with the engine's
-    // status emit logic in scan_dv_detail.go.
     // dvStatusLabel names a dvStatus value in plain words, for the
     // filter chips and the opened row.
     dvStatusLabel(status) {
       return ({ cached: 'from cache', extracted: 'read now', failed: 'could not read', 'tools-missing': 'tools missing', skipped: 'not Dolby Vision', 'no-mediainfo': 'no media info' })[(status || '').toLowerCase()] || status || '';
     },
 
+    // Plain-English description of a dvStatus value. Used as the
+    // tooltip on each status chip + each per-row pill so users don't
+    // have to memorise the vocabulary. Keep in sync with the engine's
+    // status emit logic in scan_dv_detail.go.
     dvStatusExplain(status) {
       const s = (status || '').toLowerCase();
       switch (s) {

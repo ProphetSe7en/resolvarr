@@ -435,6 +435,13 @@ function appWebhookConfigWizard() {
 
     // No-file items shown only when filter is "nofile" — they don't fit
     // any release-group bucket since they have no decisions.
+    // scanItemWord counts the tag result's items in the right word:
+    // movies for Radarr, series for Sonarr.
+    scanItemWord(n) {
+      const sonarr = !!(this.scanResults.tag && this.scanResults.tag.instance && this.scanResults.tag.instance.type === 'sonarr');
+      return n + (sonarr ? ' series' : (n === 1 ? ' movie' : ' movies'));
+    },
+
     noFileScanItems() {
       const r = this.scanResults.tag;
       if (!r || !r.items) return [];

@@ -822,31 +822,13 @@ function appReconcile() {
         default:              return status || '?';
       }
     },
-    // Per-row status badges. Reuse the existing .btn .btn-sm class so they
-    // pick up the EXACT same visual tokens as the filter chips above (same
-    // border, same padding, same font, same hover-resistant base look).
-    // The wrapper template applies a font-size + padding override to scale
-    // them down for in-row use, plus pointer-events:none + cursor:default
-    // so they don't read as interactive.
-    //
-    // Per-status mapping — each row badge color matches its filter chip's
-    // left-border accent, so a quick glance from "all No-RlsGroup chip"
-    // to a row badge tells the same color story:
-    //   fixed         → btn-primary (filled green)         — bash "fixed"
-    //   would-fix     → btn-blue    (filled blue)          — pending fix
-    //   fix-failed    → btn-danger  (filled red)           — apply error
-    //   flagged       → btn-warn    (filled amber)         — manual review
-    //   no-rls-group  → btn-purple  (filled purple)        — limitation
-    //   failed-verify → btn-teal    (filled teal)          — limitation
-    //   no-history    → '' (neutral grey, no accent)       — pure no-data
-    //   fallback      → '' neutral
     // recoverStatusExplain says in plain words what a Recover status
     // means; used as the tooltip on the chips and the row status.
     recoverStatusExplain(status) {
       switch (status) {
-        case 'would-fix':     return 'The grab was found and it names the release group. Apply writes it.';
+        case 'would-fix':     return 'The grab was found and it names the release group. Fix writes it.';
         case 'fixed':         return 'The release group was written.';
-        case 'fix-failed':    return 'Writing the release group failed. Tick it to try again.';
+        case 'fix-failed':    return 'Something went wrong while checking or writing this item. Open the row to see the error.';
         case 'flagged':       return 'The file name has a group, but the release group field is empty. Check it by hand.';
         case 'no-history':    return 'There is no grab or import in the history for it.';
         case 'no-rls-group':  return 'The grab was found, but it has no release group either.';
@@ -864,6 +846,24 @@ function appReconcile() {
         default:           return 'rs-muted';
       }
     },
+    // Per-row status badges. Reuse the existing .btn .btn-sm class so they
+    // pick up the EXACT same visual tokens as the filter chips above (same
+    // border, same padding, same font, same hover-resistant base look).
+    // The wrapper template applies a font-size + padding override to scale
+    // them down for in-row use, plus pointer-events:none + cursor:default
+    // so they don't read as interactive.
+    //
+    // Per-status mapping so each row badge color matches its filter chip's
+    // left-border accent, so a quick glance from "all No-RlsGroup chip"
+    // to a row badge tells the same color story:
+    //   fixed         → btn-primary (filled green)   bash "fixed"
+    //   would-fix     → btn-blue    (filled blue)    pending fix
+    //   fix-failed    → btn-danger  (filled red)     apply error
+    //   flagged       → btn-warn    (filled amber)   manual review
+    //   no-rls-group  → btn-purple  (filled purple)   limitation
+    //   failed-verify → btn-teal    (filled teal)    limitation
+    //   no-history    → '' (neutral grey, no accent)   pure no-data
+    //   fallback      → '' neutral
     recoverStatusBtnClass(status) {
       switch (status) {
         case 'fixed':         return 'btn-primary';
