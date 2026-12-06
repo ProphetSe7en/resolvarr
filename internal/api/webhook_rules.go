@@ -65,20 +65,23 @@ const (
 // to "preserve existing on update / nil on create" (the wizard always
 // sends them, but a partial PATCH-style call would not).
 type webhookRuleRequest struct {
-	Name                  string                 `json:"name"`
-	Enabled               bool                   `json:"enabled"`
-	InstanceID            string                 `json:"instanceId"`
-	AppType               string                 `json:"appType"`
-	Functions             []core.WebhookFunction `json:"functions"`
-	Filters               *engine.FilterConfig   `json:"filters,omitempty"`
-	AudioTags             *core.AudioTagsConfig  `json:"audioTags,omitempty"`
-	VideoTags             *core.VideoTagsConfig  `json:"videoTags,omitempty"`
-	DvDetail              *core.DvDetailConfig   `json:"dvDetail,omitempty"`
-	ReleaseGroupIDs       []string               `json:"releaseGroupIds,omitempty"`
-	ReleaseGroupIDsBase   []string               `json:"releaseGroupIdsBase,omitempty"` // see scheduleRequest
-	SyncToInstanceID      string                 `json:"syncToInstanceId,omitempty"`
-	SyncSkipOrphanCleanup bool                   `json:"syncSkipOrphanCleanup,omitempty"`
-	DiscoverAutoEnable    bool                   `json:"discoverAutoEnable,omitempty"`
+	Name                string                 `json:"name"`
+	Enabled             bool                   `json:"enabled"`
+	InstanceID          string                 `json:"instanceId"`
+	AppType             string                 `json:"appType"`
+	Functions           []core.WebhookFunction `json:"functions"`
+	Filters             *engine.FilterConfig   `json:"filters,omitempty"`
+	AudioTags           *core.AudioTagsConfig  `json:"audioTags,omitempty"`
+	VideoTags           *core.VideoTagsConfig  `json:"videoTags,omitempty"`
+	DvDetail            *core.DvDetailConfig   `json:"dvDetail,omitempty"`
+	ReleaseGroupIDs     []string               `json:"releaseGroupIds,omitempty"`
+	ReleaseGroupIDsBase []string               `json:"releaseGroupIdsBase,omitempty"` // see scheduleRequest
+	// AllReleaseGroups: use every group that is on, including groups
+	// added later (stored as a nil list). ReleaseGroupIDs is ignored.
+	AllReleaseGroups      bool   `json:"allReleaseGroups,omitempty"`
+	SyncToInstanceID      string `json:"syncToInstanceId,omitempty"`
+	SyncSkipOrphanCleanup bool   `json:"syncSkipOrphanCleanup,omitempty"`
+	DiscoverAutoEnable    bool   `json:"discoverAutoEnable,omitempty"`
 	// TagSource + FilterOnlyTag mirror the same fields on
 	// ScheduledJob.options + scanRunRequest. Webhook frontend sends
 	// these only when the rule is in filter-only mode.
@@ -520,9 +523,12 @@ func (req *webhookRuleRequest) applyTo(rule *core.WebhookRule, isUpdate bool) {
 	if !isUpdate || req.DvDetail != nil {
 		rule.DvDetail = req.DvDetail
 	}
-	if !isUpdate {
+	switch {
+	case req.AllReleaseGroups:
+		rule.ReleaseGroupIDs = nil
+	case !isUpdate:
 		rule.ReleaseGroupIDs = req.ReleaseGroupIDs
-	} else if req.ReleaseGroupIDs != nil {
+	case req.ReleaseGroupIDs != nil:
 		rule.ReleaseGroupIDs = mergeRuleGroupIDs(rule.ReleaseGroupIDs, req.ReleaseGroupIDs, req.ReleaseGroupIDsBase)
 	}
 	if !isUpdate || req.GrabRename != nil {

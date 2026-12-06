@@ -721,11 +721,14 @@ type WebhookRule struct {
 	// migration; populated post-migration on first Load. Same shape as
 	// ScheduledJob.
 
-	Filters         *engine.FilterConfig `json:"filters,omitempty"`
-	AudioTags       *AudioTagsConfig     `json:"audioTags,omitempty"`
-	VideoTags       *VideoTagsConfig     `json:"videoTags,omitempty"`
-	DvDetail        *DvDetailConfig      `json:"dvDetail,omitempty"`
-	ReleaseGroupIDs []string             `json:"releaseGroupIds,omitempty"`
+	Filters   *engine.FilterConfig `json:"filters,omitempty"`
+	AudioTags *AudioTagsConfig     `json:"audioTags,omitempty"`
+	VideoTags *VideoTagsConfig     `json:"videoTags,omitempty"`
+	DvDetail  *DvDetailConfig      `json:"dvDetail,omitempty"`
+	// ReleaseGroupIDs: nil = every group that is on, including groups
+	// added later; empty = none; otherwise only these. Not omitempty, so
+	// an empty list survives a restart instead of loading as nil (all).
+	ReleaseGroupIDs []string `json:"releaseGroupIds"`
 
 	// SyncToInstanceID picks the target instance for the SyncToSecondary
 	// function. Empty + the function enabled = scheduler-style "first

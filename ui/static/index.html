@@ -8538,7 +8538,13 @@
                 <div class="wz-hint">No release groups for this instance yet. Add them on the Release groups page.</div>
               </template>
 
-              <template x-if="groupsForRule().length > 0">
+              <template x-if="groupsForRule().length > 0 && ruleEditorIsWebhook()">
+                <label class="wz-check" style="margin-bottom:8px">
+                  <input type="checkbox" x-model="editingRule._rgAll">
+                  <span>All groups that are on, including ones added later</span>
+                </label>
+              </template>
+              <template x-if="groupsForRule().length > 0 && !(ruleEditorIsWebhook() && editingRule._rgAll)">
                 <div>
                   <div class="wz-pick-head">
                     <span class="wz-hint" style="margin:0" x-text="(editingRule.releaseGroupIds || []).length + ' of ' + groupsForRule().length + ' picked'"></span>
@@ -10268,8 +10274,8 @@
                   <dt>Release groups</dt>
                 </template>
                 <template x-if="(editingRule.options.tagSource || 'active') !== 'filter-only'">
-                  <dd :class="(editingRule.releaseGroupIds || []).length === 0 && ruleEditorRGRequired() && 'wz-warn-inline'"
-                      x-text="(editingRule.releaseGroupIds || []).length > 0 ? (editingRule.releaseGroupIds || []).length + ' picked' : (ruleEditorRGRequired() ? 'None picked. Pick at least one before you save.' : 'All groups that are on, plus new ones Discover switches on')"></dd>
+                  <dd :class="!(ruleEditorIsWebhook() && editingRule._rgAll) && (editingRule.releaseGroupIds || []).length === 0 && ruleEditorRGRequired() && 'wz-warn-inline'"
+                      x-text="(ruleEditorIsWebhook() && editingRule._rgAll) ? 'All groups that are on, including ones added later' : (editingRule.releaseGroupIds || []).length > 0 ? (editingRule.releaseGroupIds || []).length + ' picked' : (ruleEditorRGRequired() ? 'None picked. Pick at least one before you save.' : (ruleEditorIsWebhook() ? 'None' : 'All groups that are on, plus new ones Discover switches on'))"></dd>
                 </template>
                 <dt>Filters</dt>
                 <dd x-text="reviewActiveFilters().length === 0 ? 'None: every matched group passes' : reviewActiveFilters().join(', ')"></dd>

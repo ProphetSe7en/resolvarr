@@ -1412,7 +1412,7 @@ func (s *ConfigStore) Get() Config {
 				out.WebhookRules[i].DvDetail = &dd
 			}
 			if r.ReleaseGroupIDs != nil {
-				out.WebhookRules[i].ReleaseGroupIDs = append([]string(nil), r.ReleaseGroupIDs...)
+				out.WebhookRules[i].ReleaseGroupIDs = append([]string{}, r.ReleaseGroupIDs...)
 			}
 			if r.GrabRename != nil {
 				gr := *r.GrabRename

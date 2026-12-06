@@ -209,6 +209,7 @@ function appPlexWizardSteps() {
         videoTags:       this.snapshotGlobalVideoTags(),
         dvDetail:        this.snapshotGlobalDvDetail(),
         releaseGroupIds: this.snapshotGlobalRGIds(instanceId),
+        _rgAll: false,
         // Seed Grab Rename + qBit S/E + qBit Category Fix criteria with
         // sensible defaults. All three are pre-populated even when their
         // fn flag is off so the user can tick the function on Basics and
@@ -279,6 +280,8 @@ function appPlexWizardSteps() {
       // The group list as loaded: on save, groups the server ticked
       // since (Discover adding a group switched on) are kept.
       copy._rgBase = Array.isArray(copy.releaseGroupIds) ? [...copy.releaseGroupIds] : null;
+      // No list stored = every group that is on, including later ones.
+      copy._rgAll = !Array.isArray(copy.releaseGroupIds);
       // Webhook editor uses mode='webhook' as a sentinel — the
       // backend doesn't read it (function dispatch is via
       // Functions[]) but the wizard's manualOnly + isWebhook gates

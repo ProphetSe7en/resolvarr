@@ -343,10 +343,8 @@ function appScheduleCronSave() {
         this.ruleEditor.error = 'Rule name is required';
         return;
       }
-      // An empty pick means "no groups" while the server runs but "all
-      // groups" after a restart (the empty list is not stored), so a
-      // webhook rule that tags must name its groups.
-      if (this.ruleEditorRGRequired() && !(r.releaseGroupIds || []).length) {
+      // A webhook rule that tags needs its groups: all of them, or a pick.
+      if (this.ruleEditorRGRequired() && !r._rgAll && !(r.releaseGroupIds || []).length) {
         this.ruleEditor.error = 'Pick at least one release group.';
         return;
       }
@@ -389,7 +387,8 @@ function appScheduleCronSave() {
       // is relevant. Webhook rules use the same gates (ruleAffectsTag
       // etc.) as schedule rules, so this mirrors saveRuleEditor's
       // schedule branch.
-      if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = [...(r.releaseGroupIds || [])];
+      if (this.ruleEditorTabVisible('rg') && r._rgAll) body.allReleaseGroups = true;
+      else if (this.ruleEditorTabVisible('rg'))  body.releaseGroupIds = [...(r.releaseGroupIds || [])];
       if (body.releaseGroupIds && Array.isArray(r._rgBase)) body.releaseGroupIdsBase = r._rgBase;
       if (this.ruleEditorTabVisible('filters'))  body.filters = { ...r.filters };
       if (this.ruleEditorTabVisible('audio') && r.audioTags)    body.audioTags = JSON.parse(JSON.stringify(r.audioTags));

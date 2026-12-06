@@ -633,7 +633,8 @@ func mergeRuleGroupIDs(current, requested, base []string) []string {
 	for _, id := range base {
 		seen[id] = true
 	}
-	out := append([]string(nil), requested...)
+	// Never nil: an empty pick must stay empty, not become "all groups".
+	out := append(make([]string, 0, len(requested)), requested...)
 	for _, id := range current {
 		if !seen[id] {
 			seen[id] = true
