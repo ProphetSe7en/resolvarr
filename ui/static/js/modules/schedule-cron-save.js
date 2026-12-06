@@ -183,7 +183,8 @@ function appScheduleCronSave() {
       }
       try {
         const fires = nextCronFires(cron, 5, new Date());
-        const opts = this.dateFormatOptions();
+        // "Mon 7 Dec, 03:00": rules fire on the minute, so no seconds.
+        const opts = { ...this.dateFormatOptions(), weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
         const loc = this.serverLocale || 'en-GB';
         this.ruleEditor.nextFires = fires.map(d => d.toLocaleString(loc, opts));
         this.ruleEditor.cronError = '';

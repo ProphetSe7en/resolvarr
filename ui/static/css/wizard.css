@@ -95,3 +95,20 @@ label.wz-rename-row, .form-group label.wz-rename-row { display: flex; align-item
 .wz-rename-from { min-width: 84px; color: var(--text-muted-secondary); font-size: 12px; }
 .wz-rename-row .input { flex: 1; min-width: 0; font-size: 12px; padding: 4px 8px; }
 .wz-link-sm { font-size: 12px; }
+
+/* Small helpers for the remaining steps. */
+.wz-inline-fields { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+label.wz-inline-field, .form-group label.wz-inline-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; font-weight: 400; color: var(--text-body); }
+.wz-inline-field .input { width: 76px; font-size: 13px; padding: 4px 8px; }
+.wz-checklist-row { flex-direction: row; flex-wrap: wrap; gap: 8px 22px; }
+.wz-scroll { max-height: 200px; overflow-y: auto; padding: 2px 0; }
+.wz-scroll-tall { max-height: 260px; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+.wz-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 28px; }
+.wz-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 12px; background: var(--bg-muted); font-size: 12px; color: var(--text-body); }
+.wz-chip-sub { color: var(--text-secondary); }
+.wz-chip-x { background: none; border: 0; padding: 0 4px; font-size: 14px; line-height: 1; color: var(--text-muted); cursor: pointer; }
+.wz-chip-x:hover { color: var(--text-primary); }
+.wz-inline-note { margin-left: 6px; font-size: 12px; color: var(--text-muted-secondary); }
+/* Schedule presets are labels styled as buttons; keep the picked one readable. */
+.wz-body .form-group label.btn { display: inline-flex; align-items: center; }
+.wz-body .form-group label.btn.btn-primary { color: var(--text-on-accent); }

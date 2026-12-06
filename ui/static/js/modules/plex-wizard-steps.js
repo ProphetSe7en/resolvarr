@@ -580,16 +580,16 @@ function appPlexWizardSteps() {
 
     plexLabelSyncWizardNoLibrariesMessage() {
       const want = this.plexLabelSyncWizardWantedLibraryType();
-      if (!want) return 'Pick an Arr instance on the Basics step so the library picker can filter to the matching type.';
-      if (want === 'movie') return 'No movie libraries cached on this Plex instance. Add a Movies library in Plex, then click Fetch libraries on the Plex row in Settings.';
-      return 'No show libraries cached on this Plex instance. Add a TV Shows library in Plex, then click Fetch libraries on the Plex row in Settings.';
+      if (!want) return 'Pick an instance on Basics first.';
+      if (want === 'movie') return 'No movie libraries are saved for this Plex server. Click Fetch libraries on it under Settings, Plex.';
+      return 'No TV libraries are saved for this Plex server. Click Fetch libraries on it under Settings, Plex.';
     },
 
     plexLabelSyncWizardLibraryHint() {
       const want = this.plexLabelSyncWizardWantedLibraryType();
-      if (want === 'movie') return 'Only movie libraries shown — Radarr rules can only manage Plex labels on movie libraries.';
-      if (want === 'show') return 'Only show libraries shown — Sonarr rules can only manage Plex labels on show libraries.';
-      return 'Pick the Plex libraries this rule will sync labels into.';
+      if (want === 'movie') return 'Only movie libraries are shown, since this is a Radarr rule.';
+      if (want === 'show') return 'Only TV libraries are shown, since this is a Sonarr rule.';
+      return 'Pick the Plex libraries to copy the tags to.';
     },
 
     plexLabelSyncWizardToggleLibrary(key) {

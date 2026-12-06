@@ -8753,7 +8753,7 @@
                 <h4>Where the groups come from</h4>
                 <ul>
                   <li><strong>My release groups:</strong> each ticked group that is on gets its own tag.</li>
-                  <li><strong>Discover first:</strong> Discover runs first and can add new groups. Then your ticked groups are tagged, plus new groups Discover switches on.</li>
+                  <li><strong>Discover first:</strong> Discover runs first and can add new groups. Then your ticked groups are tagged, plus groups Discover switches on right now. A new group is not ticked in the rule for you: tick it here to keep tagging it later.</li>
                   <li><strong>One tag for everything:</strong> the release group is not looked at. Every movie that passes your filters gets the same tag, for example <code>lossless-web</code>.</li>
                 </ul>
               </div>
@@ -8793,7 +8793,7 @@
                              :checked="editingRule.options.tagSource === 'discover'"
                              @change="editingRule.options.tagSource = 'discover'">
                       <span><span class="wz-radio-label">Discover first</span>
-                        <span class="wz-hint">Discover can add new groups. Then your ticked groups are tagged, plus new groups Discover switches on.</span></span>
+                        <span class="wz-hint">Discover can add new groups. Then your ticked groups are tagged, plus groups Discover switches on right now.</span></span>
                     </label>
                   </template>
                   <label class="wz-radio">
@@ -8808,12 +8808,18 @@
 
               <!-- No groups for this instance and no Discover: tagging
                    would do nothing. Offer the two ways out in place. -->
-              <template x-if="(!editingRule.options.tagSource || editingRule.options.tagSource === 'active') && !ruleAffectsDiscover() && groupsForRule().length === 0">
+              <template x-if="groupsForRule().length === 0 && (ruleEditorIsWebhook()
+                ? editingRule.options.tagSource !== 'filter-only'
+                : (!editingRule.options.tagSource || editingRule.options.tagSource === 'active') && !ruleAffectsDiscover())">
                 <div class="wz-warn" style="margin-top:14px">
-                  <div>There are no release groups for this instance yet, and Discover is not part of this rule, so nothing would be tagged. Use one tag for everything, add Discover, or add groups on the Release groups page first.</div>
+                  <div x-text="ruleEditorIsWebhook()
+                    ? 'There are no release groups for this instance yet, so nothing would be tagged. Use one tag for everything, or add groups on the Release groups page first.'
+                    : 'There are no release groups for this instance yet, and Discover is not part of this rule, so nothing would be tagged. Use one tag for everything, add Discover, or add groups on the Release groups page first.'"></div>
                   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
                     <button class="btn btn-sm" @click="editingRule.options.tagSource = 'filter-only'">Use one tag for everything</button>
-                    <button class="btn btn-sm" @click="enableDiscoverFromTagSourceBanner()">Add Discover to this rule</button>
+                    <template x-if="!ruleEditorIsWebhook()">
+                      <button class="btn btn-sm" @click="enableDiscoverFromTagSourceBanner()">Add Discover to this rule</button>
+                    </template>
                   </div>
                 </div>
               </template>
@@ -8877,7 +8883,7 @@
                            :checked="editingRule.options.discoverWriteBack && editingRule.options.autoActivateDiscovered"
                            @change="editingRule.options.discoverWriteBack = true; editingRule.options.autoActivateDiscovered = true">
                     <span><span class="wz-radio-label">Add it switched on</span>
-                      <span class="wz-hint">It is tagged later in this same run, and in every run after. Use this when you trust your filters.</span></span>
+                      <span class="wz-hint">It is tagged right away. Tick it in this rule to keep tagging it later. Use this when you trust your filters.</span></span>
                   </label>
                 </div>
                 <div class="wz-hint">New groups are added as Filtered. Groups already on your list are not changed.</div>
@@ -9028,7 +9034,7 @@
               <p>Off: when you untick a value, new tags for it stop, but the ones already there stay. On: tags for unticked values are removed on the next Apply.</p>
               <p>Turning Audio tags off leaves every audio tag in place.</p>
               <template x-if="ruleEditorIsWebhook()">
-                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Audio under Library scan.</p>
+                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Tag Audio under Library scan.</p>
               </template>
             </div>
             <template x-if="ruleHasSecondary()">
@@ -9207,7 +9213,7 @@
               <p>Off: when you untick a value, new tags for it stop, but the ones already there stay. On: tags for unticked values are removed on the next Apply.</p>
               <p>Turning Resolution, Codec or HDR off leaves its tags in place. Unticking every value in one of them turns it off.</p>
               <template x-if="ruleEditorIsWebhook()">
-                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Video under Library scan.</p>
+                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Tag Video under Library scan.</p>
               </template>
             </div>
             <template x-if="ruleHasSecondary()">
@@ -9358,7 +9364,7 @@
                 <li><strong>Profile:</strong> <code>dvprofile8</code>. Tick <code>dvprofile8-1</code> or <code>dvprofile8-4</code> to also tell 8.1 (plays as HDR10 without Dolby Vision) from 8.4 (plays as HLG).</li>
                 <li><strong>Layer:</strong> <code>fel</code> or <code>mel</code>, the full or the minimal enhancement layer.</li>
                 <li><strong>CM version:</strong> <code>cm2</code> or <code>cm4</code>.</li>
-                <li><strong>Could not read:</strong> <code>no-dv</code> when the file is listed as Dolby Vision but no Dolby Vision data could be read from it.</li>
+                <li><strong>Not Dolby Vision:</strong> <code>no-dv</code> when the file is not Dolby Vision, or when no Dolby Vision data could be read from it.</li>
               </ul>
             </div>
             <div class="help-section">
@@ -9369,12 +9375,12 @@
               <h4>Remove tags for unticked values</h4>
               <p>Off: when you untick a value, new tags for it stop, but the ones already there stay. On: tags for unticked values are removed on the next Apply.</p>
               <template x-if="ruleEditorIsWebhook()">
-                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Dolby Vision under Library scan.</p>
+                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Tag DV Details under Library scan.</p>
               </template>
             </div>
             <div class="help-section">
-              <h4>Runs after Video tags</h4>
-              <p>The rule runs Video tags first, so the <code>dv</code> tag is there, and then adds these.</p>
+              <h4>Order</h4>
+              <p>When the rule also tags video, that runs first. This step reads the files itself, so it does not need the <code>dv</code> tag.</p>
             </div>
           </div>
 
@@ -9495,178 +9501,175 @@
         </div>
       </template>
 
-      <!-- ===== Missing episodes (wizard step) — Sonarr only =====
-           Each combined phase gets its own page, like Audio/Video/DV.
-           Config lives here; the Review step shows a read-only summary. -->
+      <!-- ===== Missing episodes (wizard step), Sonarr only ===== -->
       <template x-if="ruleEditor.open && editingRule && editingRule.missingEpisodes && ruleEditorCurrentSection() === 'missingepisodes'">
         <div>
-          <div class="settings-section-title" style="font-size:14px">Missing episodes <span style="color:var(--accent-sky);font-size:11px;font-weight:500">· Sonarr only</span></div>
-          <div class="settings-section-desc" style="margin-bottom:12px">Flags fully-aired seasons still missing episodes. On Apply, optionally tag the affected series and/or trigger a Sonarr search.</div>
-          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px;margin-bottom:10px">
-            <div style="display:flex;align-items:center;gap:6px">
-              <label style="color:var(--text-secondary)">Coverage threshold:</label>
-              <input type="number" min="0" max="100" step="5" x-model.number="editingRule.missingEpisodes.thresholdPercent" style="width:64px;font-size:13px;padding:4px 8px">
-              <span style="color:var(--text-secondary)">% on disk</span>
+          <p class="wz-text" style="margin:0 0 16px">Finds aired seasons that are still missing episodes. On Apply it can tag the series, search for the episodes, or both.</p>
+
+          <div class="wz-group">
+            <div class="wz-sec-title">Which seasons to check</div>
+            <div class="wz-inline-fields">
+              <label class="wz-inline-field">
+                <span>At least</span>
+                <input class="input" type="number" min="0" max="100" step="5" x-model.number="editingRule.missingEpisodes.thresholdPercent">
+                <span>% of the season downloaded</span>
+              </label>
+              <label class="wz-inline-field" title="0 counts every aired episode. Sonarr's own default is 24. Up to 672 (28 days).">
+                <span>Skip episodes that aired less than</span>
+                <input class="input" type="number" min="0" max="672" x-model.number="editingRule.missingEpisodes.bufferHours">
+                <span>hours ago</span>
+              </label>
             </div>
-            <div style="display:flex;align-items:center;gap:6px">
-              <label style="color:var(--text-secondary)" title="0 = any aired episode, 24 = Sonarr's default, up to 672 = 28 days">Buffer:</label>
-              <input type="number" min="0" max="672" x-model.number="editingRule.missingEpisodes.bufferHours" style="width:64px;font-size:13px;padding:4px 8px">
-              <span style="color:var(--text-secondary)">hours after airing</span>
-            </div>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px;margin-bottom:12px">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" x-model="editingRule.missingEpisodes.includeContinuing"><span>Include continuing</span></label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" x-model="editingRule.missingEpisodes.includeEnded"><span>Include ended</span></label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Season 0 = ad-hoc specials. Skipped by default."><input type="checkbox" x-model="editingRule.missingEpisodes.includeSpecials"><span>Include specials</span></label>
-          </div>
-          <div class="wz-sec-title">Action on Apply</div>
-          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" x-model="editingRule.missingEpisodes.actionTag"><span><strong>Tag</strong> affected series</span></label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" x-model="editingRule.missingEpisodes.actionSearch"><span><strong>Search</strong> for missing episodes</span></label>
-            <div x-show="editingRule.missingEpisodes.actionTag" style="display:flex;align-items:center;gap:6px">
-              <label style="color:var(--text-secondary)">Tag name:</label>
-              <input type="text" :value="editingRule.missingEpisodes.tagName" @input="editingRule.missingEpisodes.tagName = $event.target.value.toLowerCase().replace(/\s+/g, '-')" placeholder="missing-episodes" style="width:200px;font-size:13px;padding:4px 8px;font-family:ui-monospace,monospace">
+            <div class="wz-checklist wz-checklist-row" style="margin-top:12px">
+              <label class="wz-check"><input type="checkbox" x-model="editingRule.missingEpisodes.includeContinuing"><span>Continuing series</span></label>
+              <label class="wz-check"><input type="checkbox" x-model="editingRule.missingEpisodes.includeEnded"><span>Ended series</span></label>
+              <label class="wz-check" title="Season 0. Skipped unless ticked."><input type="checkbox" x-model="editingRule.missingEpisodes.includeSpecials"><span>Specials</span></label>
             </div>
           </div>
-          <div x-show="!editingRule.missingEpisodes.actionTag && !editingRule.missingEpisodes.actionSearch" style="font-size:11px;color:var(--accent-orange);margin-top:6px">⚠ Neither Tag nor Search ticked — Apply will preview only, no writes to Sonarr.</div>
+
+          <div class="wz-group">
+            <div class="wz-sec-title">On Apply</div>
+            <div class="form-group" style="margin:0">
+              <div class="wz-checklist">
+                <label class="wz-check"><input type="checkbox" x-model="editingRule.missingEpisodes.actionTag"><span>Tag the series</span></label>
+                <div x-show="editingRule.missingEpisodes.actionTag" class="wz-indent">
+                  <input class="input" type="text" style="max-width:240px"
+                         :value="editingRule.missingEpisodes.tagName"
+                         @input="editingRule.missingEpisodes.tagName = $event.target.value.toLowerCase().replace(/\s+/g, '-')"
+                         placeholder="missing-episodes">
+                </div>
+                <label class="wz-check"><input type="checkbox" x-model="editingRule.missingEpisodes.actionSearch"><span>Search for the missing episodes</span></label>
+              </div>
+              <div x-show="!editingRule.missingEpisodes.actionTag && !editingRule.missingEpisodes.actionSearch" class="wz-warn">Nothing is ticked, so Apply only lists what it finds.</div>
+            </div>
+          </div>
         </div>
       </template>
 
-      <!-- ===== TBA refresh (wizard step) — Sonarr only ===== -->
+      <!-- ===== TBA refresh (wizard step), Sonarr only ===== -->
       <template x-if="ruleEditor.open && editingRule && editingRule.tbaRefresh && ruleEditorCurrentSection() === 'tbarefresh'">
         <div>
-          <div class="settings-section-title" style="font-size:14px">TBA refresh <span style="color:var(--accent-sky);font-size:11px;font-weight:500">· Sonarr only</span></div>
-          <div class="settings-section-desc" style="margin-bottom:12px">Renames episode files imported as "TBA" once Sonarr knows the real title. In Apply mode this renames every TBA file found (no per-file selection); in Preview mode it just reports the count.</div>
-          <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" x-model="editingRule.tbaRefresh.includeContinuing"><span>Include continuing</span></label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" x-model="editingRule.tbaRefresh.includeEnded"><span>Include ended</span></label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Season 0 = specials. Skipped by default."><input type="checkbox" x-model="editingRule.tbaRefresh.includeSpecials"><span>Include specials</span></label>
+          <p class="wz-text" style="margin:0 0 16px">Renames episode files that were imported as "TBA" once Sonarr knows the real title. Preview counts them; Apply renames every one it finds.</p>
+          <div class="wz-group">
+            <div class="wz-sec-title">Which series to check</div>
+            <div class="wz-checklist wz-checklist-row">
+              <label class="wz-check"><input type="checkbox" x-model="editingRule.tbaRefresh.includeContinuing"><span>Continuing series</span></label>
+              <label class="wz-check"><input type="checkbox" x-model="editingRule.tbaRefresh.includeEnded"><span>Ended series</span></label>
+              <label class="wz-check" title="Season 0. Skipped unless ticked."><input type="checkbox" x-model="editingRule.tbaRefresh.includeSpecials"><span>Specials</span></label>
+            </div>
           </div>
         </div>
       </template>
 
       <!-- ===== Sync to Plex (wizard step) =====
-           Schedule + QFA rules only (combined phase 'plexsync').
-           Bound to editingRule.plexSync via the isolated wizardPlex*
-           helpers (the one-off form on the Plex label sync tab uses a
-           separate state object). Runs LAST in the chain so Plex reads
-           the final Arr tag state. -->
+           Schedule + QFA rules (combined phase 'plexsync'). Bound to
+           editingRule.plexSync through the wizardPlex* helpers. Runs
+           last in the rule so Plex gets the final tags. -->
       <template x-if="ruleEditor.open && editingRule && editingRule.plexSync && ruleEditorCurrentSection() === 'plexsync'">
         <div x-init="wizardPlexLoadTags()">
-          <div style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;line-height:1.5">
-            Mirror the tags you pick here onto matching Plex movies/series as labels or collections. This step runs last in the rule, after the tag-writing steps, so Plex reflects the final tags. Only the tags you pick are touched; manual Plex labels you've added yourself are left alone.
-          </div>
+          <p class="wz-text" style="margin:0 0 16px">Copies the tags you pick to the matching movies or series in Plex, as labels or collections. It runs last, so Plex gets the final tags. Labels you added in Plex yourself are left alone.</p>
 
           <template x-if="plexInstances.length === 0">
-            <div style="margin-bottom:14px;padding:10px 14px;background:var(--alpha-blue);border:1px solid var(--accent-blue-strong);border-radius:6px;font-size:13px;color:var(--accent-sky);line-height:1.5">
-              ℹ No Plex servers configured. Add one under <strong>Settings → Plex</strong>, then click <strong>Fetch libraries</strong> on its row before configuring this step.
-            </div>
+            <div class="wz-note">No Plex server yet. Add one under Settings, Plex, and click Fetch libraries on it, then come back.</div>
           </template>
 
           <template x-if="plexInstances.length > 0">
             <div>
-              <!-- Plex server -->
-              <div class="form-group">
-                <label class="label">Plex server</label>
-                <div x-effect="plexAutoPick(editingRule.plexSync, 'plexInstanceId', 'libraryKeys')"></div>
-                <template x-if="plexSoleServer()">
-                  <div class="wz-text" x-text="plexSoleServer().name"></div>
-                </template>
-                <template x-if="!plexSoleServer()">
-                <select class="input" x-model="editingRule.plexSync.plexInstanceId">
-                  <option value="">— Pick a Plex server —</option>
-                  <template x-for="pi in plexInstances" :key="pi.id">
-                    <option :value="pi.id" :selected="pi.id === editingRule.plexSync.plexInstanceId" x-text="pi.name"></option>
+              <div class="wz-group">
+                <div class="form-group" style="margin:0">
+                  <label class="label">Plex server</label>
+                  <div x-effect="plexAutoPick(editingRule.plexSync, 'plexInstanceId', 'libraryKeys')"></div>
+                  <template x-if="plexSoleServer()">
+                    <div class="wz-text" x-text="plexSoleServer().name"></div>
                   </template>
-                </select>
-                </template>
+                  <template x-if="!plexSoleServer()">
+                  <select class="input" x-model="editingRule.plexSync.plexInstanceId">
+                    <option value="">Pick a Plex server</option>
+                    <template x-for="pi in plexInstances" :key="pi.id">
+                      <option :value="pi.id" :selected="pi.id === editingRule.plexSync.plexInstanceId" x-text="pi.name"></option>
+                    </template>
+                  </select>
+                  </template>
+                </div>
               </div>
 
-              <!-- Libraries (gated by Arr type) -->
-              <div class="form-group" x-show="editingRule.plexSync.plexInstanceId">
-                <label class="label">Libraries <span style="color:var(--text-secondary);font-weight:400" x-text="wizardPlexWantedLibType() === 'show' ? '— TV libraries' : '— movie libraries'"></span></label>
+              <div class="wz-group" x-show="editingRule.plexSync.plexInstanceId">
+                <div class="wz-sec-title" x-text="wizardPlexWantedLibType() === 'show' ? 'TV libraries' : 'Movie libraries'"></div>
                 <template x-if="wizardPlexVisibleLibraryCount() === 0">
-                  <div style="padding:10px 14px;font-size:12px;color:var(--text-secondary);background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:6px">
-                    No matching libraries cached on this Plex server. Click <strong>Fetch libraries</strong> on its row under Settings → Plex, then come back.
-                  </div>
+                  <div class="wz-hint">No libraries of this kind are saved for this Plex server. Click Fetch libraries on it under Settings, Plex, then come back.</div>
                 </template>
-                <div style="display:flex;flex-direction:column;gap:2px;max-height:180px;overflow-y:auto;border:1px solid var(--border-subtle);border-radius:6px;padding:4px;background:var(--bg-card)">
+                <div class="wz-checklist wz-scroll">
                   <template x-for="lib in wizardPlexSelectedLibraries()" :key="lib.key">
-                    <label x-show="!wizardPlexWantedLibType() || lib.type === wizardPlexWantedLibType()" style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;padding:2px 8px">
-                      <input type="checkbox" :checked="(editingRule.plexSync.libraryKeys || []).includes(lib.key)" @change="wizardPlexToggleLibrary(lib.key)" style="accent-color:var(--accent-blue)">
+                    <label class="wz-check" x-show="!wizardPlexWantedLibType() || lib.type === wizardPlexWantedLibType()">
+                      <input type="checkbox" :checked="(editingRule.plexSync.libraryKeys || []).includes(lib.key)" @change="wizardPlexToggleLibrary(lib.key)">
                       <span x-text="lib.title"></span>
                     </label>
                   </template>
                 </div>
               </div>
 
-              <!-- Tags to sync -->
-              <div class="form-group">
-                <label class="label">Tags to sync <span style="color:var(--text-secondary);font-weight:400">— whitelist</span></label>
-
-                <!-- Selected chip strip -->
-                <div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;min-height:42px;margin-bottom:8px">
+              <div class="wz-group">
+                <div class="wz-sec-title">Tags to copy</div>
+                <div class="wz-chips">
                   <template x-if="(editingRule.plexSync.labels || []).length === 0">
-                    <span style="font-size:12px;color:var(--text-muted);font-style:italic">No tags selected — pick from the list below.</span>
+                    <span class="wz-hint" style="margin:0">None picked yet. Tick them in the list below.</span>
                   </template>
                   <template x-for="(lbl, idx) in editingRule.plexSync.labels" :key="idx + '-' + lbl">
-                    <span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-muted);padding:3px 8px;border-radius:4px;font-size:12px">
-                      <code x-text="lbl"></code>
+                    <span class="wz-chip">
+                      <span x-text="lbl"></span>
                       <template x-if="wizardPlexEffectiveLabel(lbl) !== lbl">
-                        <span style="color:var(--text-secondary);font-size:11px">→ <code x-text="wizardPlexEffectiveLabel(lbl)"></code></span>
+                        <span class="wz-chip-sub" x-text="'as ' + wizardPlexEffectiveLabel(lbl)"></span>
                       </template>
                       <template x-if="wizardPlexIsCustomLabel(lbl)">
-                        <span style="color:var(--accent-orange,#ff9800);font-size:11px;font-weight:600" title="Not found in this Arr's current tag list">⚠</span>
+                        <span class="wz-warn-inline" title="This tag is not in the Radarr or Sonarr tag list right now">not found</span>
                       </template>
-                      <button type="button" @click="wizardPlexToggleTag(lbl)" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;line-height:1;padding:0">×</button>
+                      <button type="button" class="wz-chip-x" @click="wizardPlexToggleTag(lbl)" title="Remove">×</button>
                     </span>
                   </template>
                 </div>
 
-                <!-- Search + checkbox list -->
                 <template x-if="wizardPlexTagsLoading">
-                  <div style="padding:10px 14px;font-size:12px;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px"><span class="spinner"></span> Loading tags from Arr…</div>
+                  <div class="wz-hint"><span class="spinner"></span> Loading tags…</div>
                 </template>
                 <template x-if="wizardPlexTagsError">
-                  <div style="padding:10px 14px;font-size:12px;color:var(--accent-red);background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px" x-text="'Could not load tags: ' + wizardPlexTagsError"></div>
+                  <div class="wz-warn" x-text="'Could not load the tags: ' + wizardPlexTagsError"></div>
                 </template>
                 <template x-if="!wizardPlexTagsLoading && !wizardPlexTagsError">
                   <div>
-                    <input class="input" type="text" x-model="wizardPlexTagFilter" placeholder="Search tags — space-separate for several, e.g. fel mel" autocomplete="off" style="margin-bottom:6px">
-                    <div style="display:flex;flex-direction:column;gap:2px;max-height:220px;overflow-y:auto;border:1px solid var(--border-subtle);border-radius:6px;padding:4px;background:var(--bg-card)">
+                    <input class="input" type="text" x-model="wizardPlexTagFilter" placeholder="Search tags. Separate words with spaces to find several, for example fel mel" autocomplete="off" style="margin:10px 0 6px;width:100%">
+                    <div class="wz-scroll wz-scroll-tall">
                       <template x-if="wizardPlexFilteredTags().length === 0">
-                        <div style="padding:10px;font-size:12px;color:var(--text-muted);font-style:italic;text-align:center">No tags match.</div>
+                        <div class="wz-hint" style="padding:8px 0">No tags match.</div>
                       </template>
                       <template x-for="t in wizardPlexFilteredTags()" :key="t.label">
-                        <div style="display:flex;align-items:center;gap:8px;padding:2px 8px">
-                          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;flex:1;min-width:0">
-                            <input type="checkbox" :checked="wizardPlexHasLabel(t.label)" @change="wizardPlexToggleTag(t.label)" style="accent-color:var(--accent-blue)">
-                            <code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="t.label"></code>
-                            <span x-show="t.usageCount > 0" style="font-size:11px;color:var(--text-muted)" x-text="'(' + t.usageCount + ')'"></span>
+                        <div class="wz-pick-row">
+                          <label class="wz-pick-label">
+                            <input type="checkbox" :checked="wizardPlexHasLabel(t.label)" @change="wizardPlexToggleTag(t.label)">
+                            <span class="wz-pick-name" x-text="t.label"></span>
+                            <span x-show="t.usageCount > 0" class="wz-pick-tag" x-text="t.usageCount + (t.usageCount === 1 ? ' item' : ' items')"></span>
                           </label>
-                          <input x-show="wizardPlexHasLabel(t.label)" class="input" type="text" style="width:160px;font-size:12px;padding:2px 8px"
-                                 :placeholder="'Plex label: ' + t.label"
+                          <input x-show="wizardPlexHasLabel(t.label)" class="input" type="text" style="width:170px;font-size:12px;padding:3px 8px"
+                                 :placeholder="'Name in Plex: ' + t.label"
                                  :value="wizardPlexEffectiveLabel(t.label) !== t.label ? wizardPlexEffectiveLabel(t.label) : ''"
                                  @input="wizardPlexSetDisplay(t.label, $event.target.value)">
                         </div>
                       </template>
                     </div>
-                    <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Tick the tags to mirror. Optional <strong>Plex label</strong> renders a prettier name on Plex (e.g. <code>atmos</code> → <code>Atmos</code>); blank = use the Arr tag as-is.</div>
+                    <div class="wz-hint">Tick the tags to copy. You can give a tag a nicer name in Plex, for example <code>atmos</code> as <code>Atmos</code>. Blank keeps the tag name.</div>
                   </div>
                 </template>
               </div>
 
-              <!-- Write target -->
-              <div class="form-group">
-                <label class="label">Write to Plex as</label>
-                <div style="display:flex;gap:18px">
-                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
-                    <input type="checkbox" :checked="wizardPlexHasTarget('label')" @change="wizardPlexToggleTarget('label')" style="accent-color:var(--accent-blue)">
-                    <span>Labels <span style="color:var(--text-secondary)">— filterable in Plex</span></span>
+              <div class="wz-group">
+                <div class="wz-sec-title">Write to Plex as</div>
+                <div class="wz-checklist">
+                  <label class="wz-check">
+                    <input type="checkbox" :checked="wizardPlexHasTarget('label')" @change="wizardPlexToggleTarget('label')">
+                    <span>Labels <span class="wz-inline-note">you can filter on them in Plex</span></span>
                   </label>
-                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
-                    <input type="checkbox" :checked="wizardPlexHasTarget('collection')" @change="wizardPlexToggleTarget('collection')" style="accent-color:var(--accent-blue)">
-                    <span>Collections <span style="color:var(--text-secondary)">— grouped views in Plex</span></span>
+                  <label class="wz-check">
+                    <input type="checkbox" :checked="wizardPlexHasTarget('collection')" @change="wizardPlexToggleTarget('collection')">
+                    <span>Collections <span class="wz-inline-note">they show as groups in Plex</span></span>
                   </label>
                 </div>
               </div>
@@ -10395,219 +10398,186 @@
         </div>
       </template>
 
-      <!-- ===== Plex label sync step =====
-           Inline per-rule config for WebhookFnPlexLabelSync. Same
-           shape as the standalone Plex label sync rule modal: Plex
-           instance + library multi-select + tag picker with search +
-           per-tag Plex-label override + target types. Decoupled from
-           the standalone Library scan → Plex label sync surface;
-           this rule carries its own full config. -->
+      <!-- ===== Plex label sync step (webhook rules) =====
+           Inline config for WebhookFnPlexLabelSync: Plex server,
+           libraries, tags and target types, for the imported item only. -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'plexlabelsync'">
         <div x-init="if (editingRule && editingRule.instanceId) plexLabelSyncWizardLoadTags()">
-          <button class="help-toggle" :class="helpOpen.rulePlexLabelSync && 'is-open'" @click="helpOpen.rulePlexLabelSync = !helpOpen.rulePlexLabelSync" style="margin-bottom:12px">
+          <button class="help-toggle" :class="helpOpen.rulePlexLabelSync && 'is-open'" @click="helpOpen.rulePlexLabelSync = !helpOpen.rulePlexLabelSync">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.rulePlexLabelSync ? 'Hide help' : 'How it works'"></span>
           </button>
           <div class="help-panel" x-show="helpOpen.rulePlexLabelSync" x-cloak>
             <div class="help-section">
-              <h4>What does this do?</h4>
-              <p>After the other tag-functions on this rule have written their changes to Radarr/Sonarr, this step propagates the whitelist tags out to Plex — as labels, collections, or both — for the imported item. Per-event, single-item scope — no full library scan.</p>
+              <h4>What this step does</h4>
+              <p>After the other steps of the rule have written their tags, this copies the tags you pick to the same item in Plex, as labels, collections or both. Only the item that was just imported is touched.</p>
             </div>
             <div class="help-section">
-              <h4>What gets synced?</h4>
-              <p>Only the tag-names you tick below. Manual labels / collections you've added in Plex outside this whitelist are left alone. The rule is bi-directional within the whitelist — if Radarr drops a managed tag, the corresponding Plex label / collection drops too.</p>
+              <h4>Which tags</h4>
+              <p>Only the tags you tick. When one of them is removed in Radarr or Sonarr, it is removed in Plex too. Labels and collections you added in Plex yourself are left alone.</p>
             </div>
             <div class="help-section">
-              <h4>Labels vs Collections?</h4>
-              <p>Plex has two parallel metadata sets. <strong>Labels</strong> are lightweight tags filterable in the Plex UI. <strong>Collections</strong> show up as proper grouped views in Plex Web. Some users prefer Collections for taxonomic groupings like FEL / MEL / Reference Audio. Pick one or both — engine writes to each independently.</p>
+              <h4>Labels or collections</h4>
+              <p>Labels are small tags you can filter on in Plex. Collections show up as their own groups in Plex. You can use one or both.</p>
             </div>
             <div class="help-section">
-              <h4>Setting up Plex itself</h4>
-              <p>The Plex server has to be registered first under <strong>Settings → Plex</strong> with a server URL and X-Plex-Token. The library picker below reads from each Plex instance's cached library list — click <strong>Fetch libraries</strong> on the Plex row in Settings before this picker shows your real libraries.</p>
+              <h4>Before you start</h4>
+              <p>Add the Plex server under Settings, Plex, and click Fetch libraries on it, so its libraries show up here.</p>
             </div>
           </div>
 
-          <div class="settings-section-title">Plex label sync</div>
-          <div class="settings-section-desc" style="margin-bottom:14px">When this rule fires on Connect events, propagate the whitelist tags below to Plex — applied per-item to the imported movie / series.</div>
-
-          <!-- Plex instance picker -->
-          <div class="form-group">
-            <label class="label">Plex server</label>
-            <div x-effect="plexAutoPick(editingRule.plexLabelSync, 'plexInstanceId', 'libraryKeys')"></div>
-            <template x-if="plexSoleServer()">
-              <div class="wz-text" x-text="plexSoleServer().name"></div>
-            </template>
-            <template x-if="!plexSoleServer()">
-            <select class="input"
-                    x-model="editingRule.plexLabelSync.plexInstanceId"
-                    @change="editingRule.plexLabelSync.libraryKeys = []">
-              <option value="">— Pick a Plex instance —</option>
-              <template x-for="pi in plexInstances" :key="pi.id">
-                <option :value="pi.id" :selected="pi.id === editingRule.plexLabelSync.plexInstanceId" x-text="pi.name + ((pi.libraries || []).length === 0 ? ' (libraries not fetched yet)' : '')"></option>
+          <div class="wz-group">
+            <div class="form-group" style="margin:0">
+              <label class="label">Plex server</label>
+              <div x-effect="plexAutoPick(editingRule.plexLabelSync, 'plexInstanceId', 'libraryKeys')"></div>
+              <template x-if="plexSoleServer()">
+                <div class="wz-text" x-text="plexSoleServer().name"></div>
               </template>
-            </select>
-            </template>
-            <template x-if="editingRule.plexLabelSync.plexInstanceId && plexLabelSyncWizardSelectedPlexLibraries().length === 0">
-              <div style="margin-top:8px;padding:8px 12px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;font-size:12px;color:var(--accent-red);line-height:1.5">
-                &#9888; No libraries cached for this Plex instance. Go to <strong>Settings &rarr; Plex</strong> and click <strong>Fetch libraries</strong> on its row first.
-              </div>
-            </template>
+              <template x-if="!plexSoleServer()">
+              <select class="input"
+                      x-model="editingRule.plexLabelSync.plexInstanceId"
+                      @change="editingRule.plexLabelSync.libraryKeys = []">
+                <option value="">Pick a Plex server</option>
+                <template x-for="pi in plexInstances" :key="pi.id">
+                  <option :value="pi.id" :selected="pi.id === editingRule.plexLabelSync.plexInstanceId" x-text="pi.name + ((pi.libraries || []).length === 0 ? ' (libraries not fetched yet)' : '')"></option>
+                </template>
+              </select>
+              </template>
+              <template x-if="editingRule.plexLabelSync.plexInstanceId && plexLabelSyncWizardSelectedPlexLibraries().length === 0">
+                <div class="wz-warn">No libraries are saved for this Plex server. Click Fetch libraries on it under Settings, Plex, first.</div>
+              </template>
+            </div>
           </div>
 
-          <!-- Library multi-select gated by Arr type -->
           <template x-if="plexLabelSyncWizardSelectedPlexLibraries().length > 0">
-            <div class="form-group">
-              <label class="label">Libraries</label>
-              <div style="border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-card);padding:6px;max-height:180px;overflow-y:auto">
+            <div class="wz-group">
+              <div class="wz-sec-title">Libraries</div>
+              <div class="wz-checklist wz-scroll">
                 <template x-for="lib in plexLabelSyncWizardSelectedPlexLibraries()" :key="lib.key">
-                  <label style="display:flex;align-items:center;gap:8px;padding:2px 8px;cursor:pointer;font-size:13px;border-radius:4px">
+                  <label class="wz-check" x-show="!plexLabelSyncWizardWantedLibraryType() || lib.type === plexLabelSyncWizardWantedLibraryType()">
                     <input type="checkbox"
                            :value="lib.key"
                            :checked="(editingRule.plexLabelSync.libraryKeys || []).includes(lib.key)"
-                           @change="plexLabelSyncWizardToggleLibrary(lib.key)"
-                           style="accent-color:var(--accent-blue)">
+                           @change="plexLabelSyncWizardToggleLibrary(lib.key)">
                     <span x-text="lib.title"></span>
-                    <span style="font-size:11px;color:var(--text-secondary)" x-text="'(' + lib.type + ')'"></span>
                   </label>
                 </template>
                 <template x-if="plexLabelSyncWizardVisibleLibraryCount() === 0">
-                  <div style="padding:8px;color:var(--text-secondary);font-size:12px;font-style:italic" x-text="plexLabelSyncWizardNoLibrariesMessage()"></div>
+                  <div class="wz-hint" x-text="plexLabelSyncWizardNoLibrariesMessage()"></div>
                 </template>
               </div>
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:4px" x-text="plexLabelSyncWizardLibraryHint()"></div>
+              <div class="wz-hint" x-text="plexLabelSyncWizardLibraryHint()"></div>
             </div>
           </template>
 
-          <!-- Tag picker — same component as standalone rule modal -->
-          <div class="form-group">
-            <label class="label">Tags to sync <span style="color:var(--text-secondary);font-weight:400">— whitelist</span></label>
-
-            <!-- Selected chip strip -->
-            <div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;min-height:42px;margin-bottom:8px">
+          <div class="wz-group">
+            <div class="wz-sec-title">Tags to copy</div>
+            <div class="wz-chips">
               <template x-if="(editingRule.plexLabelSync.labels || []).length === 0">
-                <span style="font-size:12px;color:var(--text-muted);font-style:italic">No tags selected — pick from the list below.</span>
+                <span class="wz-hint" style="margin:0">None picked yet. Tick them in the list below.</span>
               </template>
               <template x-for="(lbl, idx) in (editingRule.plexLabelSync.labels || [])" :key="idx + '-' + lbl">
-                <span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-muted);padding:3px 8px;border-radius:4px;font-size:12px">
-                  <code x-text="lbl"></code>
+                <span class="wz-chip">
+                  <span x-text="lbl"></span>
                   <template x-if="plexLabelRuleEffectiveLabel(lbl, editingRule.plexLabelSync.labelDisplay) !== lbl">
-                    <span style="color:var(--text-secondary);font-size:11px">&rarr; <code x-text="plexLabelRuleEffectiveLabel(lbl, editingRule.plexLabelSync.labelDisplay)"></code></span>
+                    <span class="wz-chip-sub" x-text="'as ' + plexLabelRuleEffectiveLabel(lbl, editingRule.plexLabelSync.labelDisplay)"></span>
                   </template>
-                  <button type="button" @click="plexLabelSyncWizardToggleTag(lbl)" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;line-height:1;padding:0">&times;</button>
+                  <button type="button" class="wz-chip-x" @click="plexLabelSyncWizardToggleTag(lbl)" title="Remove">&times;</button>
                 </span>
               </template>
             </div>
 
-            <!-- Tag list from Arr (fetched on step entry / instance change) -->
             <template x-if="plexLabelRuleTagsLoading">
-              <div style="padding:10px 14px;font-size:12px;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px">
-                <span class="spinner"></span> Loading tags from Arr&hellip;
-              </div>
+              <div class="wz-hint"><span class="spinner"></span> Loading tags&hellip;</div>
             </template>
             <template x-if="!plexLabelRuleTagsLoading && plexLabelRuleTagsError">
-              <div style="padding:10px 14px;font-size:12px;color:var(--accent-red);background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px">
-                Failed to load tags from Arr: <span x-text="plexLabelRuleTagsError"></span>.
-              </div>
+              <div class="wz-warn">Could not load the tags: <span x-text="plexLabelRuleTagsError"></span></div>
             </template>
             <template x-if="!plexLabelRuleTagsLoading && !plexLabelRuleTagsError && plexLabelRuleAvailableTags.length === 0">
-              <div style="padding:10px 14px;font-size:12px;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px">
-                No tags configured on this Arr instance yet. Add tags in Radarr/Sonarr first.
-              </div>
+              <div class="wz-hint">This instance has no tags yet.</div>
             </template>
             <template x-if="!plexLabelRuleTagsLoading && plexLabelRuleAvailableTags.length > 0">
               <div>
-                <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
-                  <input type="text" class="input" style="flex:1;padding:4px 10px;font-size:12px" x-model="plexLabelRuleTagFilter" placeholder="Search tags — space-separate for several, e.g. fel mel">
+                <div style="display:flex;align-items:center;gap:8px;margin:10px 0 6px">
+                  <input type="text" class="input" style="flex:1" x-model="plexLabelRuleTagFilter" placeholder="Search tags. Separate words with spaces to find several, for example fel mel">
                   <template x-if="plexLabelRuleTagFilter">
                     <button type="button" class="btn btn-sm" @click="plexLabelRuleTagFilter = ''" title="Clear search">Clear</button>
                   </template>
-                  <span style="font-size:11px;color:var(--text-secondary);white-space:nowrap" x-text="plexLabelRuleTagFilter ? (plexLabelRuleFilteredAvailableTags().length + ' of ' + plexLabelRuleAvailableTags.length) : (plexLabelRuleAvailableTags.length + ' tags')"></span>
+                  <span class="wz-hint" style="margin:0;white-space:nowrap" x-text="plexLabelRuleTagFilter ? (plexLabelRuleFilteredAvailableTags().length + ' of ' + plexLabelRuleAvailableTags.length) : (plexLabelRuleAvailableTags.length + ' tags')"></span>
                 </div>
-                <div style="border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-card);padding:6px;max-height:220px;overflow-y:auto">
+                <div class="wz-scroll wz-scroll-tall">
                   <template x-for="tag in plexLabelRuleFilteredAvailableTags()" :key="tag.label">
-                    <div style="display:flex;align-items:center;gap:8px;padding:2px 8px;font-size:13px;border-radius:4px;flex-wrap:wrap">
-                      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;flex:1;min-width:200px">
+                    <div class="wz-pick-row">
+                      <label class="wz-pick-label">
                         <input type="checkbox"
                                :checked="(editingRule.plexLabelSync.labels || []).some(l => l.toLowerCase() === tag.label.toLowerCase())"
-                               @change="plexLabelSyncWizardToggleTag(tag.label)"
-                               style="accent-color:var(--accent-blue)">
-                        <code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="tag.label"></code>
-                        <span style="font-size:11px;color:var(--text-secondary)" x-text="'(' + tag.usageCount + ' tagged)'"></span>
+                               @change="plexLabelSyncWizardToggleTag(tag.label)">
+                        <span class="wz-pick-name" x-text="tag.label"></span>
+                        <span class="wz-pick-tag" x-text="tag.usageCount + (tag.usageCount === 1 ? ' item' : ' items')"></span>
                       </label>
                       <template x-if="(editingRule.plexLabelSync.labels || []).some(l => l.toLowerCase() === tag.label.toLowerCase())">
-                        <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary)"
-                             title="What this tag should look like as a label on Plex. Leave empty to use the Arr tag-name verbatim.">
-                          <span>Plex label:</span>
-                          <input type="text" class="input" style="padding:2px 8px;font-size:12px;width:160px"
-                                 :placeholder="tag.label"
-                                 :value="(editingRule.plexLabelSync.labelDisplay && editingRule.plexLabelSync.labelDisplay[tag.label]) ? editingRule.plexLabelSync.labelDisplay[tag.label] : ''"
-                                 @input="plexLabelSyncWizardSetDisplay(tag.label, $event.target.value)">
-                        </div>
+                        <input type="text" class="input" style="width:170px;font-size:12px;padding:3px 8px"
+                               title="The name this tag gets in Plex. Blank keeps the tag name."
+                               :placeholder="'Name in Plex: ' + tag.label"
+                               :value="(editingRule.plexLabelSync.labelDisplay && editingRule.plexLabelSync.labelDisplay[tag.label]) ? editingRule.plexLabelSync.labelDisplay[tag.label] : ''"
+                               @input="plexLabelSyncWizardSetDisplay(tag.label, $event.target.value)">
                       </template>
                     </div>
                   </template>
                   <template x-if="plexLabelRuleFilteredAvailableTags().length === 0">
-                    <div style="padding:12px;color:var(--text-secondary);font-size:12px;font-style:italic;text-align:center">No tags match the search.</div>
+                    <div class="wz-hint" style="padding:8px 0">No tags match.</div>
                   </template>
                 </div>
+                <div class="wz-hint">Tick the tags to copy. You can give a tag a nicer name in Plex. Blank keeps the tag name.</div>
               </div>
             </template>
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:8px;line-height:1.5">
-              Only the tags you tick here get added or removed on Plex. Anything you've added manually in Plex outside this list stays untouched.
-            </div>
           </div>
 
-          <!-- Target types -->
-          <div class="form-group">
-            <label class="label">Plex target <span style="color:var(--text-secondary);font-weight:400">— pick one or both</span></label>
-            <div style="display:flex;flex-direction:column;gap:6px">
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px">
+          <div class="wz-group">
+            <div class="wz-sec-title">Write to Plex as</div>
+            <div class="wz-checklist">
+              <label class="wz-check">
                 <input type="checkbox"
                        :checked="(editingRule.plexLabelSync.targetTypes || []).includes('label')"
-                       @change="plexLabelSyncWizardToggleTargetType('label')"
-                       style="accent-color:var(--accent-blue);margin-top:3px">
-                <span><strong>Labels</strong> <span style="color:var(--text-secondary)">— write to Plex Label[]. Lightweight tags, filterable in the UI.</span></span>
+                       @change="plexLabelSyncWizardToggleTargetType('label')">
+                <span>Labels <span class="wz-inline-note">you can filter on them in Plex</span></span>
               </label>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px">
+              <label class="wz-check">
                 <input type="checkbox"
                        :checked="(editingRule.plexLabelSync.targetTypes || []).includes('collection')"
-                       @change="plexLabelSyncWizardToggleTargetType('collection')"
-                       style="accent-color:var(--accent-blue);margin-top:3px">
-                <span><strong>Collections</strong> <span style="color:var(--text-secondary)">— write to Plex Collection[]. Shown as proper grouped views in Plex Web.</span></span>
+                       @change="plexLabelSyncWizardToggleTargetType('collection')">
+                <span>Collections <span class="wz-inline-note">they show as groups in Plex</span></span>
               </label>
             </div>
             <template x-if="!editingRule.plexLabelSync.targetTypes || editingRule.plexLabelSync.targetTypes.length === 0">
-              <div style="margin-top:6px;font-size:11px;color:var(--accent-red)">Pick at least one Plex target.</div>
+              <div class="wz-warn">Pick labels, collections or both.</div>
             </template>
           </div>
         </div>
       </template>
 
-      <!-- ===== Schedule step (cron pickers) =====
-           Hidden when the user picked Manual run only on Basics.
-           Houses the preset buttons + per-preset time pickers + cron
-           preview + next-fire list. Lets the Basics step stay short
-           ("Run as: Schedule | Manual") since most rules don't need
-           the cron-config UI on the same screen as the action. -->
+      <!-- ===== Schedule step =====
+           Hidden when "Only when I click Run now" is picked on Basics.
+           Presets, time pickers, a custom cron box and the next runs. -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'schedule'">
         <div>
-          <button class="help-toggle" :class="helpOpen.ruleSchedule && 'is-open'" @click="helpOpen.ruleSchedule = !helpOpen.ruleSchedule" style="margin-bottom:12px">
+          <button class="help-toggle" :class="helpOpen.ruleSchedule && 'is-open'" @click="helpOpen.ruleSchedule = !helpOpen.ruleSchedule">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleSchedule ? 'Hide help' : 'How it works'"></span>
           </button>
           <div class="help-panel" x-show="helpOpen.ruleSchedule" x-cloak>
             <div class="help-section">
-              <h4>Pick when this rule fires</h4>
-              <p>Use one of the presets — Hourly, Daily, Weekly, Monthly — or pick <strong>Custom</strong> to type a five-field cron expression. The preview below the picker shows the exact cron the rule will save with, plus the next handful of fire times so you can sanity-check before continuing.</p>
+              <h4>When the rule runs</h4>
+              <p>Pick Hourly, Daily, Weekly or Monthly and set the time. Custom takes a cron line for anything else. Below you see the next times the rule will run.</p>
             </div>
             <div class="help-section">
-              <h4>Switching back to Manual run only</h4>
-              <p>Go back to <strong>Basics</strong> and pick <em>Manual run only</em> — this Schedule step disappears and the rule saves as a Run-now preset.</p>
+              <h4>Only run it by hand</h4>
+              <p>Go back to Basics and pick "Only when I click Run now". This step then goes away.</p>
             </div>
           </div>
 
           <div class="form-group">
-            <label class="label">Schedule</label>
+            <label class="label">Runs</label>
             <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
               <template x-for="opt in schedulePresets" :key="opt.id">
                 <label class="btn btn-sm" :class="editingRule.preset === opt.id ? 'btn-primary' : ''" style="cursor:pointer">
@@ -10655,28 +10625,28 @@
             <template x-if="editingRule.preset === 'custom'">
               <div style="margin-top:8px">
                 <input class="input" x-model="editingRule.cron" @input.debounce.300ms="computeRuleEditorNextFires()" placeholder="0 3 * * *" style="font-family:ui-monospace,monospace;width:100%">
-                <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Five-field cron (minute hour day month dow)</div>
+                <div class="wz-hint">Five parts: minute, hour, day of month, month, day of week.</div>
               </div>
             </template>
 
-            <div style="margin-top:10px;padding:8px 12px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:6px;font-size:12px">
-              <div style="color:var(--text-secondary)">Cron: <code style="color:var(--accent-sky);font-family:ui-monospace,monospace" x-text="editingRule.cron || '(invalid)'"></code></div>
+            <dl class="wz-dl" style="margin-top:16px">
+              <dt>Runs</dt>
+              <dd x-text="editingRule.cron ? cronText(editingRule.cron) : 'Not set yet'"></dd>
               <template x-if="ruleEditor.cronError">
-                <div style="color:var(--accent-red);margin-top:4px" x-text="ruleEditor.cronError"></div>
+                <dt>Problem</dt>
+              </template>
+              <template x-if="ruleEditor.cronError">
+                <dd class="wz-warn-inline" x-text="ruleEditor.cronError"></dd>
               </template>
               <template x-if="!ruleEditor.cronError && ruleEditor.nextFires.length > 0">
-                <div style="margin-top:4px;color:var(--text-secondary)">
-                  Next fires:
-                  <template x-for="(t, i) in ruleEditor.nextFires" :key="i">
-                    <span style="color:var(--text-body);margin-right:8px" x-text="t"></span>
-                  </template>
-                </div>
+                <dt>Next runs</dt>
               </template>
-            </div>
+              <template x-if="!ruleEditor.cronError && ruleEditor.nextFires.length > 0">
+                <dd x-text="ruleEditor.nextFires.join(', ')"></dd>
+              </template>
+            </dl>
           </div>
 
-          <!-- Enable checkbox stays on Basics so it applies to both
-               manual-only and scheduled rules. Don't duplicate here. -->
         </div>
       </template>
 
