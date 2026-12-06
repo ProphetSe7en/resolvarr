@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	"resolvarr/internal/arr"
@@ -82,6 +83,7 @@ func TestWebhookDiscoverAddSwitchedOn_TicksGroupInRule(t *testing.T) {
 		{"switched on, rule has list", true, []string{"g0"}, 2},
 		{"switched off", false, []string{"g0"}, 1},
 		{"rule covers every group", true, nil, 0},
+		{"rule list at the limit", true, fullList(webhookRuleTokenListMaxLen), webhookRuleTokenListMaxLen},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -161,4 +163,12 @@ func TestMergeRuleGroupIDs(t *testing.T) {
 			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
 		}
 	}
+}
+
+func fullList(n int) []string {
+	out := make([]string, n)
+	for i := range out {
+		out[i] = fmt.Sprintf("g%d", i)
+	}
+	return out
 }

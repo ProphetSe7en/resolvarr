@@ -726,7 +726,7 @@ func (s *Server) dispatchDiscover(
 		if rule.DiscoverAutoEnable {
 			for i := range c.WebhookRules {
 				wr := &c.WebhookRules[i]
-				if wr.ID == rule.ID && len(wr.ReleaseGroupIDs) > 0 {
+				if wr.ID == rule.ID && len(wr.ReleaseGroupIDs) > 0 && len(wr.ReleaseGroupIDs) < webhookRuleTokenListMaxLen {
 					wr.ReleaseGroupIDs = append(wr.ReleaseGroupIDs, newGroup.ID)
 				}
 			}

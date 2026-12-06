@@ -281,7 +281,8 @@ function appScheduleCronSave() {
       // Per-rule snapshots: only sent when the section is relevant to
       // the current rule's mode. Recover-only rules don't carry RG/
       // Filters/Extra-tags noise, keeping the persisted shape clean.
-      if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = [...(r.releaseGroupIds || [])];
+      // Only groups that still exist: a deleted group's ID is dropped here.
+      if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = (r.releaseGroupIds || []).filter(id => !(this.groups || []).length || this.groups.some(g => g.id === id));
       if (body.releaseGroupIds && Array.isArray(r._rgBase)) body.releaseGroupIdsBase = r._rgBase;
       if (this.ruleEditorTabVisible('filters'))  body.filters = { ...r.filters };
       if (this.ruleEditorTabVisible('audio') && r.audioTags)    body.audioTags = JSON.parse(JSON.stringify(r.audioTags));
@@ -389,7 +390,8 @@ function appScheduleCronSave() {
       // is relevant. Webhook rules use the same gates (ruleAffectsTag
       // etc.) as schedule rules, so this mirrors saveRuleEditor's
       // schedule branch.
-      if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = [...(r.releaseGroupIds || [])];
+      // Only groups that still exist: a deleted group's ID is dropped here.
+      if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = (r.releaseGroupIds || []).filter(id => !(this.groups || []).length || this.groups.some(g => g.id === id));
       if (body.releaseGroupIds && Array.isArray(r._rgBase)) body.releaseGroupIdsBase = r._rgBase;
       if (this.ruleEditorTabVisible('filters'))  body.filters = { ...r.filters };
       if (this.ruleEditorTabVisible('audio') && r.audioTags)    body.audioTags = JSON.parse(JSON.stringify(r.audioTags));
@@ -673,6 +675,11 @@ function appScheduleCronSave() {
         // loaded earlier could drop a group ticked since.
         if (rule.syncToInstanceId) body.syncToInstanceId = rule.syncToInstanceId;
         if (rule.discoverAutoEnable) body.discoverAutoEnable = rule.discoverAutoEnable;
+        // The server sets these from every save, so they are always sent.
+        body.tagSource = rule.tagSource || '';
+        body.filterOnlyTag = rule.filterOnlyTag || '';
+        body.syncSkipOrphanCleanup = !!rule.syncSkipOrphanCleanup;
+        body.notifyOnFire = !!rule.notifyOnFire;
         if (rule.grabRename)      body.grabRename = rule.grabRename;
         if (rule.qbitSe)          body.qbitSe = rule.qbitSe;
         if (rule.qbitCategoryFix) body.qbitCategoryFix = rule.qbitCategoryFix;
