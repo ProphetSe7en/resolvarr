@@ -281,8 +281,7 @@ function appScheduleCronSave() {
       // Per-rule snapshots: only sent when the section is relevant to
       // the current rule's mode. Recover-only rules don't carry RG/
       // Filters/Extra-tags noise, keeping the persisted shape clean.
-      // Only groups that still exist: a deleted group's ID is dropped here.
-      if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = (r.releaseGroupIds || []).filter(id => !(this.groups || []).length || this.groups.some(g => g.id === id));
+      if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = [...(r.releaseGroupIds || [])];
       if (body.releaseGroupIds && Array.isArray(r._rgBase)) body.releaseGroupIdsBase = r._rgBase;
       if (this.ruleEditorTabVisible('filters'))  body.filters = { ...r.filters };
       if (this.ruleEditorTabVisible('audio') && r.audioTags)    body.audioTags = JSON.parse(JSON.stringify(r.audioTags));
@@ -390,8 +389,7 @@ function appScheduleCronSave() {
       // is relevant. Webhook rules use the same gates (ruleAffectsTag
       // etc.) as schedule rules, so this mirrors saveRuleEditor's
       // schedule branch.
-      // Only groups that still exist: a deleted group's ID is dropped here.
-      if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = (r.releaseGroupIds || []).filter(id => !(this.groups || []).length || this.groups.some(g => g.id === id));
+      if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = [...(r.releaseGroupIds || [])];
       if (body.releaseGroupIds && Array.isArray(r._rgBase)) body.releaseGroupIdsBase = r._rgBase;
       if (this.ruleEditorTabVisible('filters'))  body.filters = { ...r.filters };
       if (this.ruleEditorTabVisible('audio') && r.audioTags)    body.audioTags = JSON.parse(JSON.stringify(r.audioTags));
