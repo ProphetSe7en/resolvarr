@@ -15,13 +15,19 @@ function appDiscoverNames() {
     // Called from the result window's x-effect when a result opens.
     async loadDiscoverNames(appType) {
       if (!appType) return;
+      // A verdict saved while this load is in flight wins: drop the
+      // older answer instead of overwriting the newer lists.
+      const token = (this._discoverNamesToken = (this._discoverNamesToken || 0) + 1);
+      let data;
       try {
         const resp = await this.apiFetch('/api/discover/names/' + encodeURIComponent(appType));
         if (!resp.ok) throw new Error(await resp.text());
-        this.discoverNames = await resp.json();
+        data = await resp.json();
       } catch (e) {
-        this.discoverNames = { appType: appType, ignored: [], confirmed: [] };
+        data = { appType: appType, ignored: [], confirmed: [] };
       }
+      if (token !== this._discoverNamesToken) return;
+      this.discoverNames = data;
       // Open on the list that has rows.
       const rows = (this.scanResults.discover && this.scanResults.discover.discovered) || [];
       const fresh = rows.filter(d => !d.looksLikeMessage).length;
@@ -60,6 +66,7 @@ function appDiscoverNames() {
       const appType = this.discoverAppType() || this.discoverNames.appType;
       if (!appType || !name || this.discoverNamesBusy) return;
       this.discoverNamesBusy = true;
+      this._discoverNamesToken = (this._discoverNamesToken || 0) + 1;
       try {
         const resp = await this.apiFetch('/api/discover/names/' + encodeURIComponent(appType), {
           method: 'PUT',

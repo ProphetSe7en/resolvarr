@@ -107,17 +107,19 @@ function appDiscoverWizard() {
           const found = all.filter(d => !d.looksLikeMessage);
           const held = all.length - found.length;
           if (held > 0) {
-            this.showToast(held + (held === 1 ? ' name looks' : ' names look') + ' like a message and was not added. Run a Discover preview to mark them.', 'info');
+            this.showToast(held + (held === 1 ? ' name looks like a message and was' : ' names look like a message and were') + ' not added. Mark ' + (held === 1 ? 'it' : 'them') + ' under "to check".', 'info');
           }
           if (found.length > 0) {
             const searches = found.map(d => d.search);
             await this.addDiscoveredSearches(searches);
-            // Dismiss the result modal — user lands back on the
-            // Tag quality releases page with a toast + the updated
-            // Active list. Otherwise the modal would still show
-            // the auto-added candidates as if pending review.
-            this.scanResults.discover = null;
-          } else {
+            // Close the result window, since everything in it was
+            // added. When names are held back it stays open on them
+            // (the add already took the added names out of the list).
+            if (held === 0) this.scanResults.discover = null;
+          }
+          if (held > 0) {
+            this.discoverFilter = 'message';
+          } else if (found.length === 0) {
             this.showToast('Discover found no candidates.', 'info');
           }
         }

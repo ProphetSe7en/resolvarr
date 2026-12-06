@@ -130,7 +130,7 @@ func (s *Server) runDiscover(ctx context.Context, cfg core.Config, inst *core.In
 			continue
 		}
 		discovered[rgLower] = &scanDiscoveredGroup{
-			LooksLikeMessage: names.NeedsCheck(rg),
+			LooksLikeMessage: !knownSet[rgLower] && names.NeedsCheck(rg), // a group already on the list is not flagged
 			Search:           rg,
 			Count:            1,
 			SampleMovieID:    item.ID,
