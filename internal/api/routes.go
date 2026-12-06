@@ -129,6 +129,11 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/recover/exclusions/{instanceId}", s.handleAddRecoverExclusions)
 	mux.HandleFunc("DELETE /api/recover/exclusions/{instanceId}", s.handleRemoveRecoverExclusions)
 
+	// Discover verdicts per app type: names to ignore, and long names
+	// confirmed as real groups. See discover_names.go.
+	mux.HandleFunc("GET /api/discover/names/{appType}", s.handleGetDiscoverNames)
+	mux.HandleFunc("PUT /api/discover/names/{appType}", s.handleSetDiscoverName)
+
 	// Schedules (M3d — saved workflows fired by cron)
 	mux.HandleFunc("GET /api/schedules", s.handleListSchedules)
 	mux.HandleFunc("POST /api/schedules", s.handleCreateSchedule)

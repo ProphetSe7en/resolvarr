@@ -1853,212 +1853,202 @@
           </div>
 
   <!-- ===== Discover results modal =====
-       Auto-pops when scanResults.discover is set (Run Discover, History
-       row click, QFA chain phase click). Esc / X / click-outside closes
-       via dismissDiscoverResults which clears state. Same trigger
-       pattern as the Recover and Tag detail modals. -->
+       Opens when scanResults.discover is set (Run Discover, History,
+       a rule's phase row). Esc, Close and click-outside call
+       dismissDiscoverResults, which clears the state. -->
   </div>
   <div class="modal-overlay" x-show="scanResults.discover" x-cloak @click.self="dismissDiscoverResults()" @keydown.escape.window="if (scanResults.discover) dismissDiscoverResults()">
-    <div class="modal" style="width:1280px;max-width:96vw;height:min(820px, 92vh);display:flex;flex-direction:column;padding:0">
-
-      <!-- Header — title + totals + close -->
-      <div style="flex:0 0 auto;padding:16px 22px;border-bottom:1px solid var(--border-subtle)">
-        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-          <div class="modal-title" style="margin:0">Discover — new release groups</div>
-          <template x-if="scanResults.discover">
-            <div style="display:flex;gap:14px;font-size:12px;color:var(--text-secondary)">
-              <div><span>Library items scanned</span> <span class="v-num-keep" x-text="scanResults.discover.totals.items"></span></div>
-              <div><span>Groups discovered</span> <span class="v-num-add" x-text="(scanResults.discover.totals.discovered || 0)"></span></div>
-            </div>
-          </template>
-          <div style="flex:1"></div>
-          <button class="btn btn-sm" @click="dismissDiscoverResults()">Close</button>
-        </div>
-        <!-- Historical-run banner — same shape as the other partials.
-             Tells the user "this is a saved snapshot, not live" so the
-             disabled Add buttons make sense. -->
-        <template x-if="historicalRunInfo && historicalRunInfo.kind === 'discover'">
-          <div title="Page state is a snapshot — re-run Discover for current data."
-               style="margin-top:10px;padding:6px 12px;background:var(--alpha-blue-soft);border:1px solid var(--alpha-blue-border-strong);border-radius:6px;color:var(--accent-sky);font-size:12px;display:flex;align-items:center;gap:8px">
-            <span style="background:var(--alpha-blue);padding:1px 8px;border-radius:8px;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:0.4px">Historical</span>
-            <span x-text="historicalRunLabel()"></span>
-          </div>
-        </template>
+    <div class="modal" style="width:1280px;max-width:96vw;height:min(820px, 92vh);display:flex;flex-direction:column;padding:0"
+         x-effect="if (scanResults.discover) loadDiscoverNames(discoverAppType())">
+      <div class="rs-head">
+        <div class="modal-title" style="margin:0">New release groups</div>
+        <div style="flex:1"></div>
+        <button class="btn btn-sm" @click="dismissDiscoverResults()">Close</button>
       </div>
+      <div class="rs-body">
+        <template x-if="scanResults.discover">
+          <div>
+            <!-- Summary with the one action (add the ticked names). -->
+            <div class="rs-summary">
+              <div style="flex:1;min-width:0">
+                <template x-if="historicalRunInfo && historicalRunInfo.kind === 'discover'">
+                  <div class="rs-muted" style="margin-bottom:4px" title="A saved result. Run Discover again for current data." x-text="historicalRunLabel()"></div>
+                </template>
+                <div class="rs-summary-text">
+                  <strong x-text="scanResults.discover.instance && scanResults.discover.instance.name"></strong>
+                  <span class="rs-dot">·</span>
+                  <span x-text="(scanResults.discover.totals.items || 0) + (discoverAppType() === 'sonarr' ? ' series checked' : ' movies checked')"></span>
+                  <span class="rs-dot">·</span>
+                  <span :class="discoverNewCount() > 0 ? 'v-add' : 'rs-muted'" x-text="discoverNewCount() + (discoverNewCount() === 1 ? ' new group' : ' new groups')"></span>
+                  <template x-if="discoverMessageCount() > 0">
+                    <span class="wz-warn-inline" x-text="'· ' + discoverMessageCount() + ' to check'"></span>
+                  </template>
+                  <template x-if="(scanResults.discover.totals.discoverIgnored || 0) > 0">
+                    <span class="rs-muted" x-text="'· ' + scanResults.discover.totals.discoverIgnored + ' ignored'"></span>
+                  </template>
+                </div>
+              </div>
+              <template x-if="discoverNewCount() > 0">
+                <button class="btn btn-primary"
+                        @click="addSelectedDiscovered()"
+                        :disabled="discoveredSelectedCount() === 0 || scanDiscoverAdding || isHistoricalForAction('discover')"
+                        :title="isHistoricalForAction('discover') ? 'Run Discover again before you add. This is a saved result, not live data.' : 'Adds the ticked names to your release group list (not to ' + (discoverAppType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ')'">
+                  <span x-show="!scanDiscoverAdding" x-text="'Add ' + discoveredSelectedCount() + ' ticked'"></span>
+                  <span x-show="scanDiscoverAdding">Adding…</span>
+                </button>
+              </template>
+            </div>
 
-      <!-- Scrollable body — candidate panel content -->
-      <div style="flex:1 1 auto;overflow-y:auto;padding:16px 22px">
-            <template x-if="scanResults.discover">
-              <div>
+            <!-- Filters. "to check" lists names over 20 characters that
+                 may be a message; "ignored" lists names left out of
+                 Discover, with Include again. -->
+            <div class="rs-filters">
+              <span class="rs-filter-label">Show</span>
+              <button class="filter-pill" :class="{ 'is-active': discoverFilter === 'new' }" @click="discoverFilter = 'new'">
+                <span>new groups</span>
+                <span class="filter-count" x-text="discoverNewCount()"></span>
+              </button>
+              <button class="filter-pill" :class="{ 'is-active': discoverFilter === 'message' }" @click="discoverFilter = 'message'"
+                      :disabled="discoverMessageCount() === 0"
+                      title="Long names that may be a message, not a group. Mark each one so the next run gets it right.">
+                <span>to check</span>
+                <span class="filter-count" x-text="discoverMessageCount()"></span>
+              </button>
+              <button class="filter-pill" :class="{ 'is-active': discoverFilter === 'ignored' }" @click="discoverFilter = 'ignored'"
+                      :disabled="(discoverNames.ignored || []).length === 0"
+                      title="Names you ignore. Discover leaves them out.">
+                <span>ignored</span>
+                <span class="filter-count" x-text="(discoverNames.ignored || []).length"></span>
+              </button>
+              <template x-if="discoverFilter === 'new' && discoverNewCount() > 0">
+                <span style="margin-left:auto;display:inline-flex;gap:12px;align-items:center">
+                  <button type="button" class="wz-link wz-link-sm" @click="selectAllDiscovered()">Tick all</button>
+                  <button type="button" class="wz-link wz-link-sm" @click="deselectAllDiscovered()" :disabled="discoveredSelectedCount() === 0">Untick all</button>
+                </span>
+              </template>
+            </div>
 
-                <template x-if="scanResults.discover.discovered && scanResults.discover.discovered.length > 0">
-                  <div>
-                    <!-- Sticky action bar — combines Select all / Deselect /
-                         count / description / Add Selected on one row at the
-                         top of the scrollable area. Sticky so the Add button
-                         stays in view as the user scrolls a long candidate
-                         list. Replaces the older split-toolbar (top selection
-                         row + bottom Add-Selected footer) which forced a scroll
-                         to commit. -->
-                    <div style="position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:10px 12px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px">
-                      <button class="btn btn-sm" @click="selectAllDiscovered()">Select all</button>
-                      <button class="btn btn-sm" @click="deselectAllDiscovered()" :disabled="discoveredSelectedCount() === 0">Deselect all</button>
-                      <div style="flex:1;min-width:200px;font-size:12px;color:var(--text-secondary)">
-                        <span x-show="discoveredSelectedCount() === 0">
-                          <strong style="color:var(--text-body)" x-text="scanResults.discover.discovered.length"></strong>
-                          new release-<span x-text="scanResults.discover.discovered.length === 1 ? 'group' : 'groups'"></span> found —
-                          tick the ones you want to add as <code style="background:var(--bg-page);padding:1px 6px;border-radius:3px">filtered</code>-mode entries.
-                        </span>
-                        <span x-show="discoveredSelectedCount() > 0">
-                          <strong class="v-num-add" x-text="discoveredSelectedCount()"></strong>
-                          of <span x-text="scanResults.discover.discovered.length"></span> selected. Adds
-                          <span x-text="discoveredSelectedCount() === 1 ? 'one release group' : discoveredSelectedCount() + ' release groups'"></span>
-                          to your list (not to Radarr). Resolvarr tags matching movies from this list.
-                        </span>
+            <template x-if="discoverFilter === 'message' && discoverMessageCount() > 0">
+              <div class="rs-muted" style="margin:0 0 10px">These names are over 20 characters, so they may be a message that ended up in the release group field. Open one to see its files, then say what it is. Discover remembers it, and names like these are never added on their own.</div>
+            </template>
+
+            <!-- New groups and names to check -->
+            <template x-if="discoverFilter !== 'ignored' && discoverRows().length > 0">
+              <div class="rs-list">
+                <template x-for="(d, idx) in discoverRows()" :key="d.search">
+                  <div class="rs-row">
+                    <div class="rs-row-head" style="align-items:center">
+                      <template x-if="!d.looksLikeMessage">
+                        <input type="checkbox" :checked="!!scanDiscoverSelected[d.search]" @change.stop="toggleDiscoverSelected(d.search)" :aria-label="'Tick ' + d.search">
+                      </template>
+                      <div class="rs-click" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap" @click="toggleDiscoverExpanded(d.search)">
+                        <span class="rs-caret" x-text="scanDiscoverExpanded[d.search] ? '▾' : '▸'"></span>
+                        <span class="rs-title" style="font-weight:600" x-text="d.search"></span>
+                        <span class="rs-muted" x-text="d.count + (discoverAppType() === 'sonarr' ? ' series' : (d.count === 1 ? ' movie' : ' movies'))"></span>
+                        <template x-if="d.looksLikeMessage">
+                          <span class="rs-tag wz-warn-inline">Looks like a message, not a group</span>
+                        </template>
+                        <div style="flex:1"></div>
+                        <template x-if="d.qualityDetail"><span class="rs-tag" style="color:var(--accent-green)" x-text="d.qualityDetail"></span></template>
+                        <template x-if="d.audioDetail"><span class="rs-tag" style="color:var(--accent-orange)" x-text="d.audioDetail"></span></template>
                       </div>
-                      <button class="btn btn-primary"
-                              @click="addSelectedDiscovered()"
-                              :disabled="discoveredSelectedCount() === 0 || scanDiscoverAdding || isHistoricalForAction('discover')"
-                              :title="isHistoricalForAction('discover') ? 'Run a fresh Discover before adding — this is a saved snapshot, not live data.' : ''">
-                        <span x-show="!scanDiscoverAdding">Add Selected</span>
-                        <span x-show="scanDiscoverAdding">Adding…</span>
-                      </button>
-                    </div>
-
-                    <!-- Discovered candidates list — click row to expand samples -->
-                    <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
-                      <template x-for="(d, idx) in scanResults.discover.discovered" :key="d.search">
-                        <div :style="idx % 2 === 0 ? 'background:var(--bg-page)' : 'background:var(--bg-card)'" style="border-bottom:1px solid var(--bg-muted)">
-                          <!-- Header row -->
-                          <div style="padding:10px 14px;display:flex;align-items:center;gap:12px">
-                            <input type="checkbox" :checked="!!scanDiscoverSelected[d.search]" @change.stop="toggleDiscoverSelected(d.search)" style="cursor:pointer">
-                            <div style="flex:1;min-width:0;cursor:pointer" @click="toggleDiscoverExpanded(d.search)" :title="scanDiscoverExpanded[d.search] ? 'Click to collapse' : 'Click to see all matching movies'">
-                              <div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">
-                                <span style="color:var(--text-secondary);font-size:11px;width:10px;display:inline-block;align-self:center" x-text="scanDiscoverExpanded[d.search] ? '▼' : '▶'"></span>
-                                <code style="color:var(--accent-sky);font-size:14px;font-weight:600" x-text="d.search"></code>
-                                <span style="font-size:12px;color:var(--text-secondary)"><span class="v-num-keep" x-text="d.count"></span> <span x-text="d.count === 1 ? 'movie' : 'movies'"></span></span>
-                                <span style="font-size:12px;color:var(--accent-green)" x-text="d.qualityDetail"></span>
-                                <span style="font-size:12px;color:var(--accent-orange)" x-text="d.audioDetail"></span>
-                              </div>
-                              <div style="font-size:12px;color:var(--text-muted-secondary);margin-top:2px;margin-left:18px">Sample: <span x-text="d.sampleMovieTitle"></span></div>
-                            </div>
-                            <button class="btn btn-sm"
-                                    @click.stop="addOneDiscovered(d.search)"
-                                    :disabled="scanDiscoverAdding || isHistoricalForAction('discover')"
-                                    :title="isHistoricalForAction('discover') ? 'Run a fresh Discover before adding — this is a saved snapshot, not live data.' : ('Add ' + d.search + ' as a new release-group')"
-                                    style="flex-shrink:0">+ Add</button>
-                          </div>
-
-                          <!-- Expanded samples — click any row in the list to verify it's not a false match -->
-                          <template x-if="scanDiscoverExpanded[d.search]">
-                            <div style="padding:4px 16px 16px 44px;background:var(--bg-page)">
-                              <div style="font-size:13px;color:var(--text-secondary);margin:10px 0 8px 0">
-                                <strong>Movies that triggered this group</strong>
-                                <template x-if="d.count > d.samples.length"><span> (showing first <span x-text="d.samples.length"></span> of <span x-text="d.count"></span>)</span></template>
-                              </div>
-                              <div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;display:flex;gap:14px;flex-wrap:wrap">
-                                <span><span style="display:inline-block;width:10px;height:10px;background:var(--accent-blue);border-radius:2px;margin-right:4px;vertical-align:-1px"></span>Release group</span>
-                                <span><span style="display:inline-block;width:10px;height:10px;background:var(--accent-green);border-radius:2px;margin-right:4px;vertical-align:-1px"></span>Quality filter token</span>
-                                <span><span style="display:inline-block;width:10px;height:10px;background:var(--accent-orange);border-radius:2px;margin-right:4px;vertical-align:-1px"></span>Audio filter token</span>
-                              </div>
-                              <!-- Samples list: vertical scroll if a group has many movies (TheFarm: 76+).
-                                   max-height keeps the page navigable; overflow-y:auto adds the scrollbar
-                                   only when needed. scrollbar-gutter:stable reserves the scrollbar lane
-                                   even when not scrolling so content never reflows on overflow. The
-                                   extra padding-right on each row prevents text from sliding under the
-                                   scrollbar on browsers that paint overlay scrollbars over content. -->
-                              <!-- Per-sample list. Each row is collapsed to title +
-                                   (year) + matched releaseGroup + filter detail
-                                   chips (quality / audio); click expands to show
-                                   the full file context (movieId / tmdbId /
-                                   sceneName / relativePath with colored tokens).
-                                   Mirrors the Tag inventory drill-down + search
-                                   results pattern. Composite expand-state key
-                                   <search>:<movieId> because a movie can appear
-                                   under more than one discover group. -->
-                              <div style="max-height:500px;overflow-y:auto;scrollbar-gutter:stable;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px">
-                                <template x-for="(s, sidx) in d.samples" :key="s.movieId">
-                                  <div style="border-bottom:1px solid var(--bg-muted)">
-                                    <div style="padding:8px 14px;cursor:pointer;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"
-                                         @click="toggleDiscoverSampleRow(d.search, s.movieId)"
-                                         :style="{ background: discoverSampleExpanded[d.search + ':' + s.movieId] ? 'var(--bg-elevated)' : 'transparent' }">
-                                      <span style="color:var(--text-secondary);font-size:11px;width:10px;flex-shrink:0;align-self:center" x-text="discoverSampleExpanded[d.search + ':' + s.movieId] ? '▼' : '▶'"></span>
-                                      <span style="color:var(--text-primary);font-size:14px;font-weight:500" x-text="s.title"></span>
-                                      <template x-if="s.year">
-                                        <span style="color:var(--text-secondary);font-size:12px" x-text="'(' + s.year + ')'"></span>
-                                      </template>
-                                      <template x-if="s.releaseGroup">
-                                        <span style="color:var(--accent-sky);font-size:12px;font-family:'SF Mono','Cascadia Mono',Consolas,monospace">match: <span x-text="s.releaseGroup"></span></span>
-                                      </template>
-                                      <template x-if="s.qualityDetail">
-                                        <span style="color:var(--accent-green);font-size:12px" x-text="s.qualityDetail"></span>
-                                      </template>
-                                      <template x-if="s.audioDetail">
-                                        <span style="color:var(--accent-orange);font-size:12px" x-text="s.audioDetail"></span>
-                                      </template>
-                                    </div>
-                                    <template x-if="discoverSampleExpanded[d.search + ':' + s.movieId]">
-                                      <div style="padding:8px 14px 12px 32px;font-size:13px;color:var(--text-secondary);background:var(--bg-page);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
-                                        <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
-                                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
-                                            <span style="color:var(--text-muted-secondary)">releaseGroup:</span>
-                                            <span x-html="highlightMatchTokens(s.releaseGroup || '(empty)', s.releaseGroup)"></span>
-                                          </span>
-                                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
-                                            <span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span>
-                                            <span style="color:var(--text-body)" x-text="s.movieId"></span>
-                                          </span>
-                                          <template x-if="s.tmdbId">
-                                            <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
-                                              <span style="color:var(--text-muted-secondary)">tmdbId:</span>
-                                              <span style="color:var(--text-body)" x-text="s.tmdbId"></span>
-                                            </span>
-                                          </template>
-                                          <template x-if="s.tvdbId">
-                                            <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
-                                              <span style="color:var(--text-muted-secondary)">tvdbId:</span>
-                                              <span style="color:var(--text-body)" x-text="s.tvdbId"></span>
-                                            </span>
-                                          </template>
-                                        </div>
-                                        <template x-if="s.sceneName">
-                                          <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px">
-                                            <span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span>
-                                            <span x-html="highlightMatchTokens(s.sceneName, s.releaseGroup)" style="flex:1;min-width:0;word-break:break-all"></span>
-                                          </div>
-                                        </template>
-                                        <template x-if="s.relativePath">
-                                          <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px">
-                                            <span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span>
-                                            <span x-html="highlightMatchTokens(s.relativePath, s.releaseGroup)" style="flex:1;min-width:0;word-break:break-all"></span>
-                                          </div>
-                                        </template>
-                                      </div>
-                                    </template>
-                                  </div>
-                                </template>
-                              </div>
-                            </div>
-                          </template>
-                        </div>
+                      <template x-if="d.looksLikeMessage">
+                        <span style="display:inline-flex;gap:12px">
+                          <button type="button" class="wz-link wz-link-sm" @click.stop="setDiscoverName(d.search, 'ignored')" :disabled="discoverNamesBusy"
+                                  title="Put it on the ignore list. Discover leaves it out from now on.">It's a message</button>
+                          <button type="button" class="wz-link wz-link-sm" @click.stop="setDiscoverName(d.search, 'group')" :disabled="discoverNamesBusy"
+                                  title="Clear the flag. It is treated like any other new group, now and in later runs.">It's a group</button>
+                        </span>
+                      </template>
+                      <template x-if="!d.looksLikeMessage">
+                        <span style="display:inline-flex;gap:12px">
+                          <button type="button" class="wz-link wz-link-sm" @click.stop="setDiscoverName(d.search, 'ignored')" :disabled="discoverNamesBusy"
+                                  title="Not a group you want. Discover leaves it out from now on.">Ignore</button>
+                          <button type="button" class="wz-link wz-link-sm"
+                                  @click.stop="addOneDiscovered(d.search)"
+                                  :disabled="scanDiscoverAdding || isHistoricalForAction('discover')"
+                                  :title="isHistoricalForAction('discover') ? 'Run Discover again before you add. This is a saved result, not live data.' : ('Add ' + d.search + ' to your release group list')">Add</button>
+                        </span>
                       </template>
                     </div>
 
-                    <!-- Bottom Add-Selected footer dropped — moved into the
-                         sticky top action bar so the user doesn't have to
-                         scroll past every candidate to commit. -->
-                  </div>
-                </template>
-
-                <template x-if="!scanResults.discover.discovered || scanResults.discover.discovered.length === 0">
-                  <div style="padding:20px;text-align:center;color:var(--text-secondary);font-size:13px;border:1px dashed var(--border-subtle);border-radius:8px">
-                    No new release-groups found — every group in your library that passes the current filters is already configured.
-                    <span x-show="!scanIncludeKnown" style="display:block;margin-top:6px;font-size:12px">Try toggling <em>Include groups already configured</em> for an audit-style view of your full filter-pass inventory.</span>
+                    <!-- Files that made this name show up, to check it is
+                         a real match. -->
+                    <template x-if="scanDiscoverExpanded[d.search]">
+                      <div class="rs-sub">
+                        <div class="rs-muted" style="padding:6px 0" x-text="d.count > d.samples.length ? ('The first ' + d.samples.length + ' of ' + d.count + ':') : ''" x-show="d.count > d.samples.length"></div>
+                        <template x-for="(s, sidx) in d.samples" :key="s.movieId">
+                          <div class="rs-subrow">
+                            <div class="rs-row-head rs-click" @click="toggleDiscoverSampleRow(d.search, s.movieId)">
+                              <span class="rs-caret" x-text="discoverSampleExpanded[d.search + ':' + s.movieId] ? '▾' : '▸'"></span>
+                              <span class="rs-title" x-text="s.title"></span>
+                              <template x-if="s.year"><span class="rs-muted" x-text="s.year"></span></template>
+                              <div style="flex:1"></div>
+                              <template x-if="s.qualityDetail"><span class="rs-tag" style="color:var(--accent-green)" x-text="s.qualityDetail"></span></template>
+                              <template x-if="s.audioDetail"><span class="rs-tag" style="color:var(--accent-orange)" x-text="s.audioDetail"></span></template>
+                            </div>
+                            <template x-if="discoverSampleExpanded[d.search + ':' + s.movieId]">
+                              <div class="rs-detail">
+                                <dl class="rs-dl">
+                                  <dt>Release group</dt>
+                                  <dd x-html="highlightMatchTokens(s.releaseGroup || '(none)', s.releaseGroup)"></dd>
+                                  <dt x-text="discoverAppType() === 'sonarr' ? 'Series ID' : 'Movie ID'"></dt>
+                                  <dd x-text="s.movieId"></dd>
+                                  <template x-if="s.tmdbId"><dt>TMDb ID</dt></template>
+                                  <template x-if="s.tmdbId"><dd x-text="s.tmdbId"></dd></template>
+                                  <template x-if="s.tvdbId"><dt>TVDb ID</dt></template>
+                                  <template x-if="s.tvdbId"><dd x-text="s.tvdbId"></dd></template>
+                                  <template x-if="s.sceneName"><dt>Release name</dt></template>
+                                  <template x-if="s.sceneName"><dd class="rs-break" x-html="highlightMatchTokens(s.sceneName, s.releaseGroup)"></dd></template>
+                                  <template x-if="s.relativePath"><dt>File</dt></template>
+                                  <template x-if="s.relativePath"><dd class="rs-break" x-html="highlightMatchTokens(s.relativePath, s.releaseGroup)"></dd></template>
+                                </dl>
+                              </div>
+                            </template>
+                          </div>
+                        </template>
+                      </div>
+                    </template>
                   </div>
                 </template>
               </div>
             </template>
-      </div><!-- /modal-body -->
+
+            <!-- Ignored names, with Include again -->
+            <template x-if="discoverFilter === 'ignored' && (discoverNames.ignored || []).length > 0">
+              <div class="rs-list">
+                <template x-for="n in discoverNames.ignored" :key="n">
+                  <div class="rs-row">
+                    <div class="rs-row-head" style="align-items:center">
+                      <span class="rs-title" x-text="n"></span>
+                      <div style="flex:1"></div>
+                      <button type="button" class="wz-link wz-link-sm" @click="setDiscoverName(n, 'none')" :disabled="discoverNamesBusy"
+                              title="Take it off the ignore list. It shows up again on the next Discover run.">Include again</button>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <template x-if="discoverFilter === 'ignored' && (discoverNames.ignored || []).length === 0">
+              <div class="rs-empty">Nothing is ignored.</div>
+            </template>
+
+            <template x-if="discoverFilter !== 'ignored' && discoverRows().length === 0">
+              <div class="rs-empty">
+                <template x-if="((scanResults.discover.discovered || []).length) === 0">
+                  <div>
+                    <div>No new release groups. Every group that passes your filters is already in your list.</div>
+                    <div class="rs-muted" style="margin-top:6px" x-show="!scanIncludeKnown">To list every group that passes, run Discover again with <em>Include groups already configured</em>.</div>
+                  </div>
+                </template>
+                <template x-if="((scanResults.discover.discovered || []).length) > 0">
+                  <span>Nothing here. Pick another filter above.</span>
+                </template>
+              </div>
+            </template>
+          </div>
+        </template>
+      </div><!-- /rs-body -->
     </div><!-- /modal -->
   </div><!-- /modal-overlay (Discover results) -->
 
@@ -4993,7 +4983,7 @@
                 </label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
                   <input type="radio" name="discover-wiz-mode" value="apply" x-model="discoverWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Apply</strong> <span style="color:var(--text-secondary)">— auto-add every candidate with the add-behavior below. No manual review. Use when you trust your filter.</span></span>
+                  <span><strong>Apply</strong> <span style="color:var(--text-secondary)">adds every candidate with the add-behavior below, with no review. Use it when you trust your filter. Names that may be a message are not added; mark them in a preview.</span></span>
                 </label>
               </div>
             </div>
@@ -8592,7 +8582,7 @@
                       <span class="wz-hint">It is tagged right away. If the rule has groups ticked, tick it there too to keep tagging it later. Use this when you trust your filters.</span></span>
                   </label>
                 </div>
-                <div class="wz-hint">New groups are added as Filtered. Groups already on your list are not changed.</div>
+                <div class="wz-hint">New groups are added as Filtered. Groups already on your list are not changed. Names you ignore in Discover are skipped, and so are names over 20 characters that may be a message until you mark them in a Discover preview.</div>
               </div>
             </div>
           </template>
@@ -11582,6 +11572,7 @@
 <script src="/js/modules/discover-wizard.js"></script>
 <script src="/js/modules/tag-quality-wizard.js"></script>
 <script src="/js/modules/recover-exclusions.js"></script>
+<script src="/js/modules/discover-names.js"></script>
 <script src="/js/modules/qbit-instances.js"></script>
 <script src="/js/modules/hash-routing.js"></script>
 <script src="/js/modules/webhook-subsystem.js"></script>

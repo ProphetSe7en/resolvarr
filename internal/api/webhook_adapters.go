@@ -643,6 +643,16 @@ func (s *Server) dispatchDiscover(
 	}
 	rgLower := strings.ToLower(rg)
 
+	// The user's verdicts in Discover: an ignored name is never added,
+	// and a long name nobody has checked yet waits for the user.
+	names := cfg.DiscoverNamesFor(rule.AppType)
+	if names.IsIgnored(rg) {
+		return functionResult{Function: core.WebhookFnDiscover, OK: true, Summary: "skipped (" + rg + " is on the ignore list)"}
+	}
+	if names.NeedsCheck(rg) {
+		return functionResult{Function: core.WebhookFnDiscover, OK: true, Summary: "skipped (" + rg + " looks like a message; mark it in Discover)"}
+	}
+
 	// Known-group set (active OR disabled — disabled is bash-commented
 	// equivalent). Match by EITHER Search-collision OR Tag-collision,
 	// matching Library scan's applyDiscoverWriteBack dedup at

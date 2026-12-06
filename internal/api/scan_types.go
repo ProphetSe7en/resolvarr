@@ -292,6 +292,7 @@ type scanTotals struct {
 	ToKeep     int `json:"toKeep,omitempty"`
 	NoFile     int `json:"noFile,omitempty"`     // movies without a movieFile — skipped, matches tagarr.sh
 	Discovered int `json:"discovered,omitempty"` // discover-mode: # unique release-groups passing filters
+	DiscoverIgnored int `json:"discoverIgnored,omitempty"` // discover-mode: # unique names left out because the user ignores them
 	// Secondary-sync aggregate counts (M3e). Populated only when the
 	// request set SyncToInstanceID. Each is summed across all (movie, group)
 	// pairs the same way the primary totals are.
@@ -587,6 +588,10 @@ type scanDiscoveredGroup struct {
 	QualityDetail    string                 `json:"qualityDetail"`    // from first sample — "MA WEB-DL" / "Play WEB-DL" / "Unknown WEB-DL"
 	AudioDetail      string                 `json:"audioDetail"`      // from first sample — "TrueHD Atmos" / "DTS-X" / etc.
 	Samples          []scanDiscoveredSample `json:"samples"`          // up to discoveredMaxSamples movies that drove the discovery
+	// LooksLikeMessage flags a long name the user has not yet checked
+	// (core.DiscoverNames.NeedsCheck). Flagged names are never added
+	// automatically; the user marks them as a message or a group.
+	LooksLikeMessage bool `json:"looksLikeMessage,omitempty"`
 }
 
 // scanDiscoveredSample is one movie that triggered discovery for a group.

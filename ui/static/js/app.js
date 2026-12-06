@@ -50,6 +50,7 @@ function app() {
     ...appDiscoverWizard(),
     ...appTagQualityWizard(),
     ...appRecoverExclusions(),
+    ...appDiscoverNames(),
     ...appQbitInstances(),
     ...appHashRouting(),
     ...appWebhookSubsystem(),

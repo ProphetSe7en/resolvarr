@@ -499,7 +499,9 @@ function appQbitSeBacklog() {
             for (let i = 0; i < data.discovered.length; i++) {
               const d = data.discovered[i];
               const search = d.search || '';
-              if (!search || seen.has(search.toLowerCase())) continue;
+              // Apply mode would not add a flagged name, so the preview
+              // leaves it out too.
+              if (!search || d.looksLikeMessage || seen.has(search.toLowerCase())) continue;
               seen.add(search.toLowerCase());
               inject.push({
                 id: 'ephemeral-' + i,

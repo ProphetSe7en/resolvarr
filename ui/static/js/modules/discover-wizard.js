@@ -101,7 +101,14 @@ function appDiscoverWizard() {
         // for the user to tick which to add.
         if (this.discoverWizard.runMode === 'apply' &&
             this.scanResults && this.scanResults.discover) {
-          const found = this.scanResults.discover.discovered || [];
+          // Names that look like a message wait for the user to mark
+          // them, so they are never added here.
+          const all = this.scanResults.discover.discovered || [];
+          const found = all.filter(d => !d.looksLikeMessage);
+          const held = all.length - found.length;
+          if (held > 0) {
+            this.showToast(held + (held === 1 ? ' name looks' : ' names look') + ' like a message and was not added. Run a Discover preview to mark them.', 'info');
+          }
           if (found.length > 0) {
             const searches = found.map(d => d.search);
             await this.addDiscoveredSearches(searches);
@@ -341,7 +348,8 @@ function appDiscoverWizard() {
     selectAllDiscovered() {
       if (!this.scanResults.discover || !this.scanResults.discover.discovered) return;
       const next = {};
-      for (const d of this.scanResults.discover.discovered) next[d.search] = true;
+      // A name that looks like a message is not ticked; mark it first.
+      for (const d of this.scanResults.discover.discovered) if (!d.looksLikeMessage) next[d.search] = true;
       this.scanDiscoverSelected = next;
     },
     deselectAllDiscovered() {

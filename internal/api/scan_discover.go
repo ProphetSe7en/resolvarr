@@ -49,6 +49,11 @@ func (s *Server) runDiscover(ctx context.Context, cfg core.Config, inst *core.In
 		knownSet[strings.ToLower(g.Search)] = true
 	}
 
+	// Names the user ignored are left out entirely; long names they
+	// have not checked yet are flagged below.
+	names := cfg.DiscoverNamesFor(appType)
+	ignoredSeen := make(map[string]bool)
+
 	client := s.arrClientFor(inst)
 	items, err := client.ListItems(ctx, appType)
 	if err != nil {
@@ -77,6 +82,10 @@ func (s *Server) runDiscover(ctx context.Context, cfg core.Config, inst *core.In
 		// see everything in their library that passes filters, including
 		// already-configured groups.
 		if !req.IncludeKnown && knownSet[rgLower] {
+			continue
+		}
+		if names.IsIgnored(rg) {
+			ignoredSeen[rgLower] = true
 			continue
 		}
 
@@ -121,6 +130,7 @@ func (s *Server) runDiscover(ctx context.Context, cfg core.Config, inst *core.In
 			continue
 		}
 		discovered[rgLower] = &scanDiscoveredGroup{
+			LooksLikeMessage: names.NeedsCheck(rg),
 			Search:           rg,
 			Count:            1,
 			SampleMovieID:    item.ID,
@@ -165,8 +175,9 @@ func (s *Server) runDiscover(ctx context.Context, cfg core.Config, inst *core.In
 			Type: inst.Type,
 		},
 		Totals: scanTotals{
-			Items:      len(items),
-			Discovered: len(out),
+			Items:           len(items),
+			Discovered:      len(out),
+			DiscoverIgnored: len(ignoredSeen),
 		},
 		Discovered: out,
 	}
@@ -222,9 +233,17 @@ func (s *Server) applyDiscoverWriteBack(discovered []scanDiscoveredGroup, instTy
 			seenTag[strings.ToLower(g.Tag)] = true
 			seenSearch[strings.ToLower(g.Search)] = true
 		}
+		names := c.DiscoverNamesFor(instType)
 		for _, d := range discovered {
 			search := strings.TrimSpace(d.Search)
 			if search == "" {
+				continue
+			}
+			// Never add a name the user ignores, or a long one they
+			// have not checked yet. Checked against the stored config,
+			// not the scan result, so a verdict given during the run
+			// still counts.
+			if names.IsIgnored(search) || names.NeedsCheck(search) {
 				continue
 			}
 			tag := strings.ToLower(search)

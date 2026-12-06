@@ -359,6 +359,11 @@ type Config struct {
 	// Include-again button.
 	RecoverExclusions map[string]RecoverExclusion `json:"recoverExclusions,omitempty"`
 
+	// DiscoverNames holds the user's verdicts on names Discover found,
+	// keyed by app type ("radarr", "sonarr"): names to ignore, and long
+	// names confirmed as real groups. See discover_names.go.
+	DiscoverNames map[string]DiscoverNames `json:"discoverNames,omitempty"`
+
 	// QbitInstances is a user-named list of qBittorrent instances. Kept
 	// standalone (not 1:1 paired with Arr instances) so a single qBit
 	// can be referenced from multiple Arr webhook configs without
@@ -1545,6 +1550,17 @@ func (s *ConfigStore) Get() Config {
 				}
 			}
 			out.RecoverExclusions[k] = ne
+		}
+	}
+	// Deep-copy DiscoverNames for the same reason: SetStatus filters
+	// the slices, and a Discover run reads them while it walks.
+	if len(s.cfg.DiscoverNames) > 0 {
+		out.DiscoverNames = make(map[string]DiscoverNames, len(s.cfg.DiscoverNames))
+		for k, v := range s.cfg.DiscoverNames {
+			out.DiscoverNames[k] = DiscoverNames{
+				Ignored:   append([]string(nil), v.Ignored...),
+				Confirmed: append([]string(nil), v.Confirmed...),
+			}
 		}
 	}
 	return out

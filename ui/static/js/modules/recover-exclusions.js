@@ -280,7 +280,8 @@ function appRecoverExclusions() {
 
         // Phase 2 — auto-add discovered candidates when combined+apply.
         if (bothEnabled && this.scanMode === 'apply' && this.scanResults.discover) {
-          const discovered = this.scanResults.discover.discovered || [];
+          // Names that look like a message wait for the user.
+          const discovered = (this.scanResults.discover.discovered || []).filter(d => !d.looksLikeMessage);
           if (discovered.length > 0) {
             await this.addDiscoveredSearches(discovered.map(d => d.search));
             if (this.scanError) return;
