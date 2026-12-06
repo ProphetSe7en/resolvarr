@@ -146,6 +146,9 @@ function appHashRouting() {
         }
         if (this.currentPage === 'settings' && this.section === 'instances' && (this.instances || []).length) this.loadConnectionsPage();
         if (this.currentPage === 'scan' && this.scanSection === 'run') this.loadRulesPage();
+        // A link or reload straight to History loads the list, the same
+        // as a sidebar click does.
+        if (this.currentPage === 'scan' && this.scanSection === 'history') this.loadScanHistory();
         if (this.currentPage === 'settings' && this.section === 'qbit') this.loadQbitInstances();
         if (this.currentPage === 'settings' && this.section === 'plex') { this.loadPlexInstances(); this.loadConnectionUsage(); }
         // Mirror localStorage so a refresh without the hash also lands

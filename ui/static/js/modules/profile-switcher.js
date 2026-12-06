@@ -147,6 +147,7 @@ function appProfileSwitcher() {
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
         this.profileByTagResult = d;
+        this.historicalRunInfo = null; // a fresh result, not a saved one
         this.pbtResultFilter = 'all';
         p.open = false; // close the wizard; the result modal takes over
         if (d.status === 'error') {

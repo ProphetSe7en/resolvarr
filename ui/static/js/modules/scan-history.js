@@ -163,6 +163,25 @@ function appScanHistory() {
             // one-off + QFA drill-in use.
             this.viewPhaseDetails({ phase: 'plexsync', response: (data && data.run) || {}, instanceId: data && data.instance && data.instance.id });
             break;
+          case 'reconcile':
+            this.viewPhaseDetails({ phase: 'reconcile', response: data, instanceId: (data.instance && data.instance.id) || row.instanceId });
+            break;
+          case 'profilebytag':
+            this.profileByTagResult = (data && data.run) || null;
+            this.pbtResultFilter = 'all';
+            break;
+          case 'release-type-overview':
+            this.releaseTypeResults = data;
+            this.releaseTypeExpanded = {};
+            this.releaseTypeFilter = '';
+            this.scanAppType = 'sonarr';
+            this.scanSection = 'release-type-overview';
+            break;
+          case 'release-type-recover':
+            this.rtrResults = data;
+            this.scanAppType = 'sonarr';
+            this.scanSection = 'release-type-recover';
+            break;
           default: this.showToast('Unknown action: ' + row.action, 'error'); return;
         }
         // kind enables the Historical-run banner if the user later
@@ -173,6 +192,9 @@ function appScanHistory() {
           source: 'adhoc',
           startedAt: row.timestamp,
         };
+        // Some results open on their own page; keep the address in step
+        // so Back and the History link work from there.
+        if (this.scanSection !== 'history') this.pushNav();
         this.showToast('Loaded ' + this.scanHistoryActionLabel(row.action) + ' from ' + this.formatDate(row.timestamp), 'success');
       } catch (e) {
         this.showToast('Could not open scan: ' + e.message, 'error');

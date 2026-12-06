@@ -128,6 +128,7 @@ function appReconcile() {
         const data = await resp.json();
         if (seq !== this._reconcileSeq) return;
         this.reconcileShowResult(data, id);
+        this.historicalRunInfo = null; // a fresh result, not a saved one
         if (mode === 'apply') {
           const n = (this.reconcileResults.totals && this.reconcileResults.totals.reconcileRecategorised) || 0;
           this.showToast('Moved ' + n + ' download' + (n === 1 ? '' : 's') + ' to the new category', 'success');

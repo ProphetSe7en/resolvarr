@@ -28,6 +28,7 @@ function appReleaseType() {
         let data = {}; try { data = JSON.parse(body); } catch {}
         if (!resp.ok) throw new Error(data.error || ('HTTP ' + resp.status));
         this.releaseTypeResults = data;
+        this.historicalRunInfo = null; // a fresh result, not a saved one
         this.showToast('Release type scan complete', 'success');
       } catch (e) {
         this.releaseTypeError = e.message || 'Release type scan failed';
@@ -99,6 +100,7 @@ function appReleaseType() {
         let data = {}; try { data = JSON.parse(body); } catch {}
         if (!resp.ok) throw new Error(data.error || ('HTTP ' + resp.status));
         this.rtrResults = data;
+        this.historicalRunInfo = null; // a fresh result, not a saved one
         const n = (data.totals && data.totals.releaseTypeRecoverCandidates) || 0;
         const conf = (data.totals && data.totals.releaseTypeRecoverQbitConfirmed) || 0;
         this.showToast(n + ' recovery candidate' + (n === 1 ? '' : 's') + ' found' + (conf ? ' · ' + conf + ' confirmed by qBittorrent' : ''), 'success');

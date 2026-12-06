@@ -899,13 +899,13 @@
               class="apptype-pill"
               :class="{ 'is-active': scanAppType === 'radarr', 'is-disabled': !scanAppTypeAvailable('radarr') }"
               :disabled="!scanAppTypeAvailable('radarr')"
-              :title="scanAppTypeAvailable('radarr') ? 'Show Radarr scan tools' : 'No Radarr instance configured — add one in Settings → Instances'"
+              :title="scanAppTypeAvailable('radarr') ? 'Show Radarr scan tools' : 'No Radarr instance yet. Add one under Radarr and Sonarr.'"
               @click="setScanAppType('radarr')">Radarr</button>
       <button type="button"
               class="apptype-pill"
               :class="{ 'is-active': scanAppType === 'sonarr', 'is-disabled': !scanAppTypeAvailable('sonarr') }"
               :disabled="!scanAppTypeAvailable('sonarr')"
-              :title="scanAppTypeAvailable('sonarr') ? 'Show Sonarr scan tools (Recover only — more landing per milestone)' : 'No Sonarr instance configured — add one in Settings → Instances'"
+              :title="scanAppTypeAvailable('sonarr') ? 'Show Sonarr tools' : 'No Sonarr instance yet. Add one under Radarr and Sonarr.'"
               @click="setScanAppType('sonarr')">Sonarr</button>
     </div>
 
@@ -3497,6 +3497,9 @@
 
           <template x-if="reconcileResults">
             <div>
+              <template x-if="isHistoricalForAction('reconcile')">
+                <div class="rs-muted" style="margin-bottom:6px" x-text="historicalRunLabel() + '. Find stuck downloads again to act on it.'"></div>
+              </template>
               <!-- Summary line -->
               <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">
                 <span x-text="(reconcileResults.totals.reconcileStuck || 0)"></span> stuck ·
@@ -3552,7 +3555,7 @@
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
                         </template>
                         <template x-if="reconcileIsLoop(it) && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
-                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
+                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || isHistoricalForAction('reconcile')" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
                         </template>
                         <template x-if="it.status === 'recategorised'">
                           <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">
@@ -3610,7 +3613,7 @@
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
                         </template>
                         <template x-if="reconcileIsLoop(it) && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
-                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
+                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || isHistoricalForAction('reconcile')" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
                         </template>
                         <template x-if="it.status === 'recategorised'">
                           <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">
@@ -3635,7 +3638,7 @@
               <template x-if="(reconcileResults.reconcile || []).length > 0">
                 <div>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:4px">
-                    <button class="btn btn-primary" @click="applyReconcile()" :disabled="reconcileApplying || reconcileSelectedCount() === 0 || !!reconcileTargetsError()">
+                    <button class="btn btn-primary" @click="applyReconcile()" :disabled="reconcileApplying || reconcileSelectedCount() === 0 || !!reconcileTargetsError() || isHistoricalForAction('reconcile')">
                       <span x-show="!reconcileApplying">
                         Move <span x-text="reconcileSelectedCount()"></span> selected
                         <template x-if="(reconcileTargetsPayload() || []).length <= 1"><span> to <code x-text="reconcilePostCategory || '(set a category first)'"></code></span></template>
@@ -3644,7 +3647,7 @@
                       <span x-show="reconcileApplying">Applying…</span>
                     </button>
                     <template x-if="reconcileLoopCount() > 0">
-                      <button class="btn" @click="openReconcileBlocklist(reconcileLoopRows())" :disabled="reconcileApplying" title="Stop Radarr/Sonarr grabbing the looping releases again">
+                      <button class="btn" @click="openReconcileBlocklist(reconcileLoopRows())" :disabled="reconcileApplying || isHistoricalForAction('reconcile')" title="Stop Radarr/Sonarr grabbing the looping releases again">
                         Blocklist all looping (<span x-text="reconcileLoopCount()"></span>)
                       </button>
                     </template>
@@ -3696,7 +3699,7 @@
                     </template>
                   </div>
                   <div style="margin-top:8px">
-                    <button class="btn" @click="removeReconcileWaiting()" :disabled="reconcileWaitingRemoving || reconcileWaitingSelectedIds().length === 0">
+                    <button class="btn" @click="removeReconcileWaiting()" :disabled="reconcileWaitingRemoving || reconcileWaitingSelectedIds().length === 0 || isHistoricalForAction('reconcile')">
                       <span x-show="!reconcileWaitingRemoving">Remove <span x-text="reconcileWaitingSelectedIds().length"></span> from queue</span>
                       <span x-show="reconcileWaitingRemoving">Removing…</span>
                     </button>
@@ -3750,6 +3753,9 @@
 
           <template x-if="releaseTypeResults">
             <div>
+              <template x-if="isHistoricalForAction('release-type-overview')">
+                <div class="rs-muted" style="margin-bottom:6px" x-text="historicalRunLabel() + '. Scan again for current data.'"></div>
+              </template>
               <!-- Instance-wide tally — each type is a clickable filter chip -->
               <div style="font-size:12px;color:var(--text-muted-secondary);margin-bottom:6px"><strong x-text="releaseTypeResults.totals.releaseTypeTotal || 0"></strong> episode files. Click a type to show only the series and seasons that have it.</div>
               <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px">
@@ -3860,6 +3866,9 @@
 
           <template x-if="rtrResults">
             <div>
+              <template x-if="isHistoricalForAction('release-type-recover')">
+                <div class="rs-muted" style="margin-bottom:6px" x-text="historicalRunLabel() + '. Preview fixes again to fix files.'"></div>
+              </template>
               <!-- Summary -->
               <div style="font-size:13px;color:var(--text-secondary);margin-bottom:10px">
                 <strong x-text="rtrResults.totals.releaseTypeRecoverChecked || 0"></strong> unknown files checked ·
@@ -3904,7 +3913,7 @@
                       <input type="checkbox" :checked="rtrAllApplyableSelected()" @change="rtrToggleSelectAll()" :disabled="rtrApplying">
                       Select all <span x-text="rtrApplyableCandidates().length"></span> fixable
                     </label>
-                    <button class="btn btn-primary" @click="rtrApplySelected()" :disabled="rtrApplying || rtrSelectedIds().length === 0">
+                    <button class="btn btn-primary" @click="rtrApplySelected()" :disabled="rtrApplying || rtrSelectedIds().length === 0 || isHistoricalForAction('release-type-recover')">
                       <span x-show="!rtrApplying">Fix <span x-text="rtrSelectedIds().length"></span> selected</span>
                       <span x-show="rtrApplying">Sending…</span>
                     </button>
@@ -3980,14 +3989,14 @@
                           <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:2px;word-break:break-word" x-text="c.relativePath"></div>
                         </div>
                         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
-                          <span style="font-size:11px;white-space:nowrap;padding:2px 8px;border-radius:10px" :style="c.confidence==='high' ? 'background:var(--accent-green-bg, rgba(34,197,94,0.15));color:var(--accent-green)' : (c.confidence==='medium' ? 'background:var(--accent-orange-bg, rgba(234,179,8,0.15));color:var(--accent-orange)' : 'background:var(--bg-muted);color:var(--text-muted-secondary)')" x-text="c.confidence"></span>
+                          <span :style="'font-size:11px;white-space:nowrap;padding:2px 8px;border-radius:10px;' + (c.confidence==='high' ? 'background:var(--accent-green-bg, rgba(34,197,94,0.15));color:var(--accent-green)' : (c.confidence==='medium' ? 'background:var(--accent-orange-bg, rgba(234,179,8,0.15));color:var(--accent-orange)' : 'background:var(--bg-muted);color:var(--text-muted-secondary)'))" x-text="c.confidence"></span>
                           <span x-show="c.qbitConfirmed" style="font-size:10px;white-space:nowrap;padding:1px 7px;border-radius:10px;background:var(--accent-blue-bg, rgba(59,130,246,0.15));color:var(--accent-blue)" title="Confirmed against qBittorrent by exact file size">✓ qBit</span>
                           <span x-show="c.status === 'fixed'" style="font-size:10px;white-space:nowrap;padding:1px 7px;border-radius:10px;background:var(--accent-green-bg, rgba(34,197,94,0.15));color:var(--accent-green)" title="Sent to Sonarr; it finishes importing in the background">✓ sent</span>
                           <span x-show="c.status === 'fix-failed'" :title="c.error" style="font-size:10px;white-space:nowrap;padding:1px 7px;border-radius:10px;background:var(--accent-red-bg, rgba(239,68,68,0.15));color:var(--accent-red);cursor:help">✗ failed</span>
                         </div>
                         <!-- Fix button, its own column, kept apart from the badges -->
                         <div style="display:flex;align-items:center;align-self:stretch">
-                          <button x-show="rtrIsApplyable(c)" @click.stop="rtrApplyOne(c)" :disabled="rtrApplying" class="btn" style="font-size:11px;padding:3px 14px" title="Re-import this file with the corrected release type">Fix</button>
+                          <button x-show="rtrIsApplyable(c)" @click.stop="rtrApplyOne(c)" :disabled="rtrApplying || isHistoricalForAction('release-type-recover')" class="btn" style="font-size:11px;padding:3px 14px" title="Re-import this file with the corrected release type">Fix</button>
                         </div>
                       </div>
                       <!-- Why high/medium + grab evidence -->
@@ -4078,56 +4087,48 @@
              they are created and observed. -->
         <div x-show="scanSection === 'history'" x-cloak>
 
-          <!-- Section title + description first, help-toggle after.
-               Standardised order across the UI: header → desc → help → action. -->
-          <div class="settings-section-title">History</div>
-          <div class="settings-section-desc">A log of every adhoc scan you've run by hand. Click any row to replay that result in its native panel without re-running the scan. Saved rules + their per-run history live on the Run mode tab — this view is purely for adhoc replays.</div>
-
-          <button class="help-toggle" :class="helpOpen.history && 'is-open'" @click="helpOpen.history = !helpOpen.history" style="margin-top:8px;margin-bottom:8px">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.history ? 'Hide help' : 'How it works'"></span>
-          </button>
-          <div class="help-panel" x-show="helpOpen.history" x-cloak>
-            <div class="help-section">
-              <h4>What you do here</h4>
-              <p>This is the scan-history view. Every scan you run by hand, from Tag quality releases (Discover / Recover / tag / cleanup), Tag Audio, Tag Video, Tag DV Details, or Quick fix-all, saves a result you can reopen here. Click any row to replay that result in its native panel without re-running the scan.</p>
-              <p>Runs from your saved schedules show up here too, marked <strong>Scheduled</strong> with the rule name. So whether a scan was manual or fired on a schedule, it lands in one list. Click a scheduled row to open its full result, same as a manual scan.</p>
-              <p>Filter chips above the list narrow by action type. Retention follows the <strong>Settings → Logging</strong> Keep-days setting (default 14). The list is scoped to the currently-selected instance type — switch the instance picker at the top to flip the view.</p>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">History</div>
+              <p class="pg-desc">Every run you started by hand, and every scheduled rule run, is saved here. Click a row to open its result again without running anything.</p>
             </div>
-          </div>
-
-
-          <!-- ===== Scan history =====
-               Lists adhoc scan-result dumps under /config/logs/scan-*.json
-               grouped by action type (Tag library / Discover / Recover /
-               Cleanup / Audio / Video / DV detail). Rule + schedule runs
-               have their own per-card history above and are intentionally
-               excluded from this list. Click a row to re-open that scan
-               in its native result panel without re-running anything. -->
-          <div style="margin-top:24px">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
-              <div style="font-size:15px;font-weight:600;color:var(--text-body)">Scan history</div>
-              <button class="btn btn-sm" @click="loadScanHistory()" :disabled="scanHistoryLoading" title="Re-fetch the dump list — useful after a recent scan">
+            <div class="pg-actions">
+              <button class="btn btn-sm" @click="loadScanHistory()" :disabled="scanHistoryLoading" title="Load the list again">
                 <span x-show="!scanHistoryLoading">Refresh</span>
                 <span x-show="scanHistoryLoading">…</span>
               </button>
             </div>
-            <div style="font-size:12px;color:var(--text-secondary);margin-bottom:12px;line-height:1.5">
-              Every scan you run by hand (Library scan or Quick fix-all) is saved here so you can come back and look at it later. Sorted newest-first within each type. Files are kept for the same number of days as the audit log (Settings → Logging).
+          </div>
+          <div class="pg-meta">
+            <button class="help-toggle" :class="helpOpen.history && 'is-open'" @click="helpOpen.history = !helpOpen.history">
+              <span class="help-icon">i</span>
+              <span x-text="helpOpen.history ? 'Hide help' : 'How it works'"></span>
+            </button>
+          </div>
+          <div class="help-panel" x-show="helpOpen.history" x-cloak>
+            <div class="help-section">
+              <h4>What is saved</h4>
+              <p>Each run you start from a page, a preview or an apply, is saved with its full result. Rule runs are listed too, marked <strong>Scheduled</strong> with the rule name.</p>
+              <p>Opening a saved result shows it as it was. To change anything, run it again: buttons that would write are turned off on a saved result.</p>
             </div>
+            <div class="help-section">
+              <h4>How long they are kept</h4>
+              <p>As long as the logs, set under <strong>Settings</strong>, <strong>Logging</strong> (14 days by default). The list shows the app you picked at the top of the sidebar.</p>
+            </div>
+          </div>
 
-            <!-- Per-type filter chips. All counts use scanHistoryForCurrentApp
+          <div>
+          <!-- Per-type filter chips. All counts use scanHistoryForCurrentApp
                  so the totals respect the page-level Radarr/Sonarr picker —
                  a Radarr scan never counts in a Sonarr-context view and
                  vice versa. -->
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
-              <button class="btn btn-sm" :class="scanHistoryFilter === 'all' ? 'btn-primary' : ''" @click="scanHistoryFilter = 'all'">
-                All <span style="opacity:0.7" x-text="'(' + scanHistoryForCurrentApp().length + ')'"></span>
+            <div class="rs-filters" x-show="scanHistoryForCurrentApp().length > 0">
+              <button class="filter-pill" :class="{ 'is-active': scanHistoryFilter === 'all' }" @click="scanHistoryFilter = 'all'">
+                <span>All</span><span class="filter-count" x-text="'(' + scanHistoryForCurrentApp().length + ')'"></span>
               </button>
               <template x-for="t in scanHistoryTypes" :key="t.action">
-                <button class="btn btn-sm" :class="scanHistoryFilter === t.action ? 'btn-primary' : ''" @click="scanHistoryFilter = t.action" :disabled="scanHistoryCountByAction(t.action) === 0">
-                  <span x-text="t.label"></span>
-                  <span style="opacity:0.7" x-text="'(' + scanHistoryCountByAction(t.action) + ')'"></span>
+                <button class="filter-pill" x-show="scanHistoryCountByAction(t.action) > 0 || scanHistoryFilter === t.action" :class="{ 'is-active': scanHistoryFilter === t.action }" @click="scanHistoryFilter = t.action">
+                  <span x-text="t.label"></span><span class="filter-count" x-text="'(' + scanHistoryCountByAction(t.action) + ')'"></span>
                 </button>
               </template>
             </div>
@@ -4137,7 +4138,7 @@
                  zero Sonarr scans shows the empty state even if Radarr
                  scans exist in the global list. -->
             <template x-if="!scanHistoryLoading && scanHistoryForCurrentApp().length === 0">
-              <div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:13px;border:1px dashed var(--border-subtle);border-radius:6px">No saved scan results yet — runs you fire from Library scan or Quick fix-all will land here.</div>
+              <div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:13px;border:1px dashed var(--border-subtle);border-radius:6px">Nothing saved yet. Runs you start show up here.</div>
             </template>
             <template x-if="scanHistoryForCurrentApp().length > 0">
               <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;background:var(--bg-page)">
@@ -4165,9 +4166,9 @@
                     </template>
                     <div style="flex:1"></div>
                     <template x-if="row.itemCount">
-                      <span style="font-size:12px;color:var(--text-muted-secondary)"><strong x-text="row.itemCount"></strong> items</span>
+                      <span style="font-size:12px;color:var(--text-muted-secondary)"><strong x-text="row.itemCount"></strong> <span x-text="row.itemCount === 1 ? 'item' : 'items'"></span></span>
                     </template>
-                    <span style="font-size:11px;color:var(--accent-sky)">View →</span>
+                    <span style="font-size:12px;color:var(--accent-sky)">Open</span>
                   </div>
                 </template>
               </div>
@@ -4413,8 +4414,8 @@
             <!-- Apply bar (preview with pending moves) -->
             <template x-if="profileByTagResult.runMode !== 'apply' && pbtResultMovesCount() > 0">
               <div style="margin-bottom:12px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;display:flex;align-items:center;gap:16px">
-                <div style="flex:1;font-size:13px;color:var(--text-secondary)">Nothing has changed yet. Apply moves the items below to their new profile.</div>
-                <button class="btn btn-primary" @click="pbtRun('apply')" :disabled="profileByTagWizard.busy" x-text="profileByTagWizard.busy ? 'Applying…' : ('Apply ' + pbtResultMovesCount() + ' change' + (pbtResultMovesCount() === 1 ? '' : 's'))"></button>
+                <div style="flex:1;font-size:13px;color:var(--text-secondary)" x-text="isHistoricalForAction('profilebytag') ? historicalRunLabel() + '. Run the Profile switcher again to apply.' : 'Nothing has changed yet. Apply moves the items below to their new profile.'"></div>
+                <button class="btn btn-primary" @click="pbtRun('apply')" :disabled="profileByTagWizard.busy || isHistoricalForAction('profilebytag')" x-text="profileByTagWizard.busy ? 'Applying…' : ('Apply ' + pbtResultMovesCount() + ' change' + (pbtResultMovesCount() === 1 ? '' : 's'))"></button>
               </div>
             </template>
 
@@ -5585,59 +5586,48 @@
 
   <!-- ============ TAGS PAGE ============ -->
   <div class="page" x-show="currentPage === 'tags'" x-cloak>
-    <div class="section-title page-legacy-head">Tag inventory</div>
-    <div class="section-subtitle">Every tag on the selected instance, with a count of how many movies/series carry it. Click into a row to see exactly which items have the tag.</div>
-
-    <!-- Help toggle. -->
-    <button class="help-toggle" :class="helpOpen.tags && 'is-open'" @click="helpOpen.tags = !helpOpen.tags" style="margin-bottom:8px">
-      <span class="help-icon">i</span>
-      <span x-text="helpOpen.tags ? 'Hide help' : 'How it works'"></span>
-    </button>
+    <div class="settings-layout"><div class="settings-content">
+    <div class="pg-head">
+      <div>
+        <div class="pg-title">Tag inventory</div>
+        <p class="pg-desc" x-text="'Every tag on the instance, and how many ' + (tagsAppType === 'sonarr' ? 'series' : 'movies') + ' have it. Open a row to see which. Rename, compare or delete tags here.'"></p>
+      </div>
+    </div>
+    <div class="pg-meta">
+      <button class="help-toggle" :class="helpOpen.tags && 'is-open'" @click="helpOpen.tags = !helpOpen.tags">
+        <span class="help-icon">i</span>
+        <span x-text="helpOpen.tags ? 'Hide help' : 'How it works'"></span>
+      </button>
+    </div>
     <div class="help-panel" x-show="helpOpen.tags" x-cloak>
       <div class="help-section">
         <h4>What this page is for</h4>
-        <p>A list of every tag on the chosen instance, with how many movies or series carry each one. Use it to check what tagarr actually did — for example, after a scan you can confirm that all your <code>FLUX</code> releases really got the <code>flux</code> tag, or spot tags that aren't used anywhere and clean them up.</p>
+        <p>A list of every tag on the instance, with how many movies or series have each one. Use it to check what resolvarr did. For example, after tagging you can confirm that all your <code>FLUX</code> releases got the <code>flux</code> tag, or find tags nothing uses any more and remove them.</p>
       </div>
       <div class="help-section">
-        <h4>Find items by tag (search)</h4>
-        <p>The search field at the top lets you ask questions about your library — "which movies have these tags?" — and shows the answer as a list of items, with the matching tags highlighted in blue. Type a query and the results appear above the tag table; clear the field to hide them again. Some practical examples you can paste in:</p>
-        <ul style="margin:6px 0 6px 18px;padding:0;color:var(--text-body);font-size:12px;line-height:1.7">
-          <li><code>flux nbcu</code> — items that have <strong>both</strong> the <code>flux</code> and <code>nbcu</code> tags (writing two tags side by side means AND)</li>
-          <li><code>flux OR thefarm</code> — items that have <strong>at least one</strong> of the two</li>
-          <li><code>not fel</code> or <code>-fel</code> — items that <strong>don't</strong> have the <code>fel</code> tag (use the actual tag name as it appears in your library — drop or add a prefix to match what you've configured)</li>
-          <li><code>rg-*</code> — items that have <strong>any tag starting with</strong> <code>rg-</code> (the <code>*</code> is a wildcard at the end)</li>
-          <li><code>not bucket:dv-detail</code> — items with <strong>no DV-detail tag at all</strong> (the bucket macro covers every tag in that group, no matter what prefix you've configured — recommended when you don't know the prefix)</li>
-          <li><code>(flux OR sic) AND not rg-old</code> — combine with parentheses for grouped expressions</li>
+        <h4>Find items by tag</h4>
+        <p>Type a search to list the movies or series that match. The matching tags are shown in blue.</p>
+        <ul>
+          <li><code>flux nbcu</code>: has <strong>both</strong> tags. Two tags side by side means AND.</li>
+          <li><code>flux OR thefarm</code>: has <strong>at least one</strong> of them.</li>
+          <li><code>not fel</code> or <code>-fel</code>: does <strong>not</strong> have the tag. Use the tag name as it is in your library, prefix included.</li>
+          <li><code>rg-*</code>: has <strong>a tag starting with</strong> <code>rg-</code>.</li>
+          <li><code>not bucket:dv-detail</code>: has <strong>no Dolby Vision detail tag</strong>, whatever prefix you use.</li>
+          <li><code>(flux OR sic) AND not rg-old</code>: use brackets to group.</li>
         </ul>
-        <p>Available bucket names: <code>resolution</code>, <code>codec</code>, <code>hdr</code>, <code>dv-detail</code>, <code>audio-codec</code>, <code>audio-channels</code>, <code>audio-flags</code>, <code>audio</code> (everything audio).</p>
-        <p>Click any result row to see the file context (release group, scene name, file path) so you can spot mistagged items at a glance. The library is loaded once and cached — hit <strong>Refresh</strong> if you've changed tags in Radarr/Sonarr and want fresh data.</p>
+        <p>Group names you can use with <code>bucket:</code> are <code>resolution</code>, <code>codec</code>, <code>hdr</code>, <code>dv-detail</code>, <code>audio-codec</code>, <code>audio-channels</code>, <code>audio-flags</code> and <code>audio</code> (all audio tags).</p>
+        <p>Open a result to see the release group, scene name and file path, so a wrong tag is easy to spot. The library is loaded once; click <strong>Refresh</strong> after you change tags in Radarr or Sonarr.</p>
       </div>
       <div class="help-section">
-        <h4>Pick Radarr or Sonarr first</h4>
-        <p>The <strong>Radarr</strong> and <strong>Sonarr</strong> buttons at the top of the sidebar decide what kind of instances show up below. Pick <strong>Radarr</strong> and the dropdown only lists your Radarr instances; pick <strong>Sonarr</strong> and you get your Sonarr instances. Everything on the page (tags, search, rename, delete) only touches the instance you have picked. If a button is greyed out, you don't have an instance of that kind yet: add one under <strong>Connections → Radarr &amp; Sonarr</strong>.</p>
-      </div>
-      <div class="help-section">
-        <h4>Rename one tag</h4>
-        <p>Click <strong>Rename</strong> on a row to give the tag a new name. The movies or series that already had the old name keep the tag — it just shows up under the new name afterwards. Handy when you want to tidy up names without losing what was already tagged. Example: rename <code>flux</code> to <code>rg-flux</code> and all 47 movies with the tag now show <code>rg-flux</code> instead.</p>
-      </div>
-      <div class="help-section">
-        <h4>Rename many tags at once</h4>
-        <p>Tick the checkbox on two or more rows, then click <strong>Batch rename</strong>. You can add the same prefix or suffix to all of them, or find-and-replace a piece of text. Practical example: tick <code>flux</code>, <code>sic</code> and <code>thefarm</code>, pick <strong>Add suffix</strong>, type <code>-old</code>, and they all become <code>flux-old</code>, <code>sic-old</code> and <code>thefarm-old</code> in one go. The preview table shows you exactly what each tag will end up as before you press Apply, so there are no surprises.</p>
-      </div>
-      <div class="help-section">
-        <h4>Delete a tag</h4>
-        <p>Click <strong>Delete</strong> to remove a tag from every movie or series that has it, and remove the tag itself from the instance. Useful for cleaning up tags you no longer want. <strong>Be careful:</strong> if anything else reads the tag (a Quality Profile, a Custom Format, a third-party cleanup tool) it loses that reference — so double-check before deleting widely-used tags.</p>
-      </div>
-      <div class="help-section">
-        <h4>Compare two tags</h4>
-        <p>Tick the checkbox on exactly two rows, then click <strong>Compare selected</strong>. You'll see three lists: items that carry both tags, items with only the first one, and items with only the second. Practical example: pick <code>flux</code> and <code>web-dl</code> to see which of your FLUX releases are actually WEB-DLs, and which ones got the wrong source tag. Useful for catching mis-tags or finding tags that overlap so much you might want to merge them.</p>
-      </div>
-      <div class="help-section">
-        <h4>Compare the same tag across two instances</h4>
-        <p>If you have more than one instance of the same kind (for example a primary Radarr and a 4K Radarr), the dropdown next to <strong>Compare</strong> appears. Pick the other instance, tick exactly <strong>one</strong> tag in the table, and click <strong>Compare across</strong> — it looks up the same tag name on the other side and shows you which movies have it both places, only on the current one, or only on the other one. Practical example: you sync your <code>flux</code> tag from primary to 4K via tag-mode. Pick 4K from the dropdown, tick <code>flux</code>, and the result tells you exactly which FLUX movies haven't made it across yet — a 30-second sanity check on whether your sync workflow is keeping up. Items that don't have a matching ID on both sides (movies without <code>tmdbId</code>, series without <code>tvdbId</code>) are skipped and noted at the top of the result.</p>
-      </div>
-      <div class="help-tip">
-        <strong>Tip:</strong> Click anywhere on a tag row to expand it and see the full list of items that carry the tag — with filename, scene name and release group shown side-by-side, so you can quickly spot anything that ended up tagged by mistake.
+        <h4>Rename, compare and delete</h4>
+        <ul>
+          <li><strong>Rename</strong> (pencil): gives the tag a new name. Every item keeps it, under the new name.</li>
+          <li><strong>Batch rename</strong>: tick two or more tags to add a prefix or suffix to all of them, or replace a piece of text.</li>
+          <li><strong>Compare selected</strong>: tick two tags to see which items have both, only the first, or only the second.</li>
+          <li><strong>Compare across instances</strong>: with two instances of the same kind, pick the other one in the list, tick one tag and compare. Items are matched by TMDb or TVDb ID.</li>
+          <li><strong>Delete</strong> (bin): removes the tag from every item and from the instance. Check first that nothing else uses it, such as a quality profile, list or notification.</li>
+          <li><strong>Select unused</strong>: ticks every tag that no item has and nothing else uses, so you can delete them in one go.</li>
+        </ul>
       </div>
     </div>
 
@@ -5652,13 +5642,13 @@
                 class="apptype-pill"
                 :class="{ 'is-active': tagsAppType === 'radarr', 'is-disabled': !tagsAppTypeAvailable('radarr') }"
                 :disabled="!tagsAppTypeAvailable('radarr')"
-                :title="tagsAppTypeAvailable('radarr') ? 'Show Radarr tags' : 'No Radarr instance configured — add one in Settings → Instances'"
+                :title="tagsAppTypeAvailable('radarr') ? 'Show Radarr tags' : 'No Radarr instance yet. Add one under Radarr and Sonarr.'"
                 @click="setTagsAppType('radarr')">Radarr</button>
         <button type="button"
                 class="apptype-pill"
                 :class="{ 'is-active': tagsAppType === 'sonarr', 'is-disabled': !tagsAppTypeAvailable('sonarr') }"
                 :disabled="!tagsAppTypeAvailable('sonarr')"
-                :title="tagsAppTypeAvailable('sonarr') ? 'Show Sonarr tags' : 'No Sonarr instance configured — add one in Settings → Instances'"
+                :title="tagsAppTypeAvailable('sonarr') ? 'Show Sonarr tags' : 'No Sonarr instance yet. Add one under Radarr and Sonarr.'"
                 @click="setTagsAppType('sonarr')">Sonarr</button>
       </div>
       <label style="display:block;font-size:14px;color:var(--text-body);margin-bottom:6px;font-weight:500">Instance</label>
@@ -5666,7 +5656,7 @@
         <select class="input" style="flex:1" x-model="tagsInstanceId" @change="localStorage.setItem('tagarr-tags-instance', tagsInstanceId); resetTagSearchState(); compareCrossInstanceTarget = ''; closeCompare(); loadTags()"
                 x-init="$nextTick(() => { if (tagsInstanceId) $el.value = tagsInstanceId })">
           <template x-if="tagsAvailableInstances().length === 0">
-            <option value="" x-text="'— no ' + tagsAppType + ' instance configured —'"></option>
+            <option value="" x-text="'No ' + (tagsAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instance added'"></option>
           </template>
           <template x-if="tagsAvailableInstances().length > 0">
             <option value="">Pick an instance</option>
@@ -5710,7 +5700,7 @@
           <button class="btn btn-sm" @click="clearTagSearch()" :disabled="!tagSearchQuery"
                   title="Clear the search field and hide the results panel">Clear</button>
           <button class="btn btn-sm" @click="loadTagSearchInventory(true)" :disabled="!tagsInstanceId || tagSearchLoading"
-                  title="Re-fetch the library — use after you've changed tags in Radarr/Sonarr">
+                  title="Load the library again, after you change tags in Radarr or Sonarr">
             <span x-show="!tagSearchLoading">Refresh</span><span x-show="tagSearchLoading">…</span>
           </button>
         </div>
@@ -5788,7 +5778,7 @@
                       <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span style="color:var(--text-body);white-space:nowrap;overflow-x:auto;flex:1;min-width:0" x-text="row.relativePath"></span></div>
                     </template>
                     <template x-if="!row.releaseGroup && !row.sceneName && !row.relativePath">
-                      <div style="color:var(--text-muted-secondary);font-family:inherit">No file context — item has no movie file imported yet.</div>
+                      <div style="color:var(--text-muted-secondary);font-family:inherit">No file yet, so there is nothing more to show.</div>
                     </template>
                   </div>
                 </template>
@@ -5820,7 +5810,7 @@
           <button class="btn btn-sm"
                   @click="selectUnusedTags()"
                   :disabled="unusedSafelyDeletableCount() === 0"
-                  :title="unusedSafelyDeletableCount() === 0 ? 'No tags qualify — every tag either has movies attached OR is referenced elsewhere' : 'Select tags that have 0 movies and aren\'t used in any List, Custom Format, Notification, etc.'">
+                  :title="unusedSafelyDeletableCount() === 0 ? 'Every tag is on at least one item, or used elsewhere' : 'Select tags that have 0 movies and aren\'t used in any List, Custom Format, Notification, etc.'">
             <span x-text="'Select unused (' + unusedSafelyDeletableCount() + ')'"></span>
           </button>
           <div style="font-size:13px;color:var(--text-secondary)" x-text="tagsSelected.size + ' of ' + tags.length + ' selected'"></div>
@@ -5835,9 +5825,9 @@
                     style="font-size:12px;padding:4px 8px;height:30px;max-width:200px"
                     x-model="compareCrossInstanceTarget"
                     @change="closeCompare()"
-                    :title="'Compare across instances — picks the same tag name on the chosen instance'"
+                    :title="'Compare with another instance. The same tag name is used there.'"
                     x-init="$nextTick(() => { if (compareCrossInstanceTarget) $el.value = compareCrossInstanceTarget })">
-              <option value="">— same instance —</option>
+              <option value="">Same instance</option>
               <template x-for="inst in compareCrossInstanceCandidates()" :key="inst.id">
                 <option :value="inst.id" x-text="'vs ' + inst.name"></option>
               </template>
@@ -5854,7 +5844,7 @@
                   :disabled="tagsSelected.size < 2 || tagsBusy"
                   :title="tagsSelected.size < 2 ? 'Pick at least 2 tags to enable' : 'Apply a prefix / suffix / find-replace to every selected tag at once'"
                   @click="openBatchRename()">Batch rename</button>
-          <button class="btn btn-sm btn-danger"
+          <button class="btn btn-sm"
                   :disabled="tagsSelected.size === 0 || tagsBusy"
                   @click="openBulkDelete()">Delete selected</button>
         </div>
@@ -5879,7 +5869,7 @@
             </template>
             <template x-if="compareResults.crossInstance && (compareResults.aUnjoinable > 0 || compareResults.bUnjoinable > 0)">
               <div style="padding:10px 14px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;color:var(--text-secondary);font-size:12px;margin-bottom:12px">
-                <span x-text="(compareResults.aUnjoinable + compareResults.bUnjoinable) + ' item(s) skipped — they have no '"></span>
+                <span x-text="(compareResults.aUnjoinable + compareResults.bUnjoinable) + ' skipped, they have no '"></span>
                 <code style="background:var(--bg-muted);padding:1px 5px;border-radius:3px" x-text="compareResults.joinKey"></code>
                 <span> and can't be matched across instances.</span>
               </div>
@@ -5931,7 +5921,7 @@
 
             <template x-if="compareExpanded.both && compareResults.both.length > 0">
               <div style="margin-bottom:12px">
-                <div style="font-size:13px;color:var(--accent-green);margin-bottom:6px"><strong>In both</strong> — items tagged with <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code> AND <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code></div>
+                <div style="font-size:13px;color:var(--accent-green);margin-bottom:6px"><strong>In both</strong>: items tagged with <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code> AND <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code></div>
                 <div style="max-height:340px;overflow-y:auto;scrollbar-gutter:stable;padding:8px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;display:flex;flex-direction:column;gap:8px">
                   <template x-for="it in compareResults.both" :key="'both-' + it.id">
                     <div style="background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;padding:14px 18px">
@@ -5956,7 +5946,7 @@
 
             <template x-if="compareExpanded.onlyA && compareResults.onlyA.length > 0">
               <div style="margin-bottom:12px">
-                <div style="font-size:13px;color:var(--accent-orange);margin-bottom:6px"><strong>Only in A</strong> — tagged with <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code> but NOT <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code></div>
+                <div style="font-size:13px;color:var(--accent-orange);margin-bottom:6px"><strong>Only in A</strong>: tagged with <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code> but NOT <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code></div>
                 <div style="max-height:340px;overflow-y:auto;scrollbar-gutter:stable;padding:8px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;display:flex;flex-direction:column;gap:8px">
                   <template x-for="it in compareResults.onlyA" :key="'a-' + it.id">
                     <div style="background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;padding:14px 18px">
@@ -5981,7 +5971,7 @@
 
             <template x-if="compareExpanded.onlyB && compareResults.onlyB.length > 0">
               <div style="margin-bottom:12px">
-                <div style="font-size:13px;color:var(--accent-orange);margin-bottom:6px"><strong>Only in B</strong> — tagged with <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code> but NOT <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code></div>
+                <div style="font-size:13px;color:var(--accent-orange);margin-bottom:6px"><strong>Only in B</strong>: tagged with <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code> but NOT <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code></div>
                 <div style="max-height:340px;overflow-y:auto;scrollbar-gutter:stable;padding:8px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;display:flex;flex-direction:column;gap:8px">
                   <template x-for="it in compareResults.onlyB" :key="'b-' + it.id">
                     <div style="background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;padding:14px 18px">
@@ -6018,7 +6008,7 @@
             <span x-show="tagsSort === 'usage'" style="color:var(--text-body)" x-text="tagsSortDir === 'asc' ? '▲' : '▼'"></span>
           </div>
           <div style="flex:1"></div>
-          <div style="width:160px;text-align:right">Actions</div>
+          <div style="width:72px"></div>
         </div>
 
         <!-- Rows -->
@@ -6031,13 +6021,17 @@
                      @change="toggleOneTag(t.id, $event.target.checked)"
                      @click.stop
                      style="accent-color:var(--accent-blue)">
-              <div :style="t.usageCount > 0 ? 'cursor:pointer' : 'cursor:default'" @click="t.usageCount > 0 && toggleTagExpanded(t.id)" style="display:flex;align-items:center;gap:10px;flex:1;min-width:0" :title="t.usageCount > 0 ? (tagExpanded[t.id] ? 'Click to collapse' : 'Click to see which items have this tag') : 'No items use this tag'">
+              <div :style="'display:flex;align-items:center;gap:10px;flex:1;min-width:0;' + (t.usageCount > 0 ? 'cursor:pointer' : 'cursor:default')" @click="t.usageCount > 0 && toggleTagExpanded(t.id)" :title="t.usageCount > 0 ? (tagExpanded[t.id] ? 'Click to collapse' : 'Click to see which items have this tag') : 'No items use this tag'">
                 <span style="color:var(--text-secondary);font-size:11px;width:10px;display:inline-block" x-text="t.usageCount > 0 ? (tagExpanded[t.id] ? '▼' : '▶') : ''"></span>
                 <div style="font-size:13px;font-weight:500;min-width:200px" x-text="t.label"></div>
                 <div style="font-size:13px;color:var(--text-muted)" x-text="t.usageCount + ' ' + itemLabel(t.usageCount)"></div>
               </div>
-              <button class="btn btn-sm" @click.stop="openRenameTag(t)">Rename</button>
-              <button class="btn btn-sm btn-danger" @click.stop="openDeleteTag(t)">Delete</button>
+              <button class="icon-btn" @click.stop="openRenameTag(t)" title="Rename">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M11.5 1.5l3 3-9 9H2.5v-3l9-9z M10 3l3 3"/></svg>
+              </button>
+              <button class="icon-btn icon-btn-danger" @click.stop="openDeleteTag(t)" title="Delete">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M3 4h10 M5.5 4V2.5h5V4 M4.5 4l1 9.5h5l1-9.5 M6.5 6.5v5 M9.5 6.5v5"/></svg>
+              </button>
             </div>
 
             <!-- Expanded items list — same drill-down style as Discover/Tag library -->
@@ -6125,6 +6119,7 @@
         </template>
       </div>
     </template>
+    </div></div>
   </div>
 
   <!-- ============================================================
@@ -6202,13 +6197,13 @@
               class="apptype-pill"
               :class="{ 'is-active': webhookAppType === 'radarr', 'is-disabled': !webhookAppTypeAvailable('radarr') }"
               :disabled="!webhookAppTypeAvailable('radarr')"
-              :title="webhookAppTypeAvailable('radarr') ? 'Show Radarr webhook configurations' : 'No Radarr instance configured — add one in Settings → Instances'"
+              :title="webhookAppTypeAvailable('radarr') ? 'Show Radarr webhook configurations' : 'No Radarr instance yet. Add one under Radarr and Sonarr.'"
               @click="setWebhookAppType('radarr')">Radarr</button>
       <button type="button"
               class="apptype-pill"
               :class="{ 'is-active': webhookAppType === 'sonarr', 'is-disabled': !webhookAppTypeAvailable('sonarr') }"
               :disabled="!webhookAppTypeAvailable('sonarr')"
-              :title="webhookAppTypeAvailable('sonarr') ? 'Show Sonarr webhook configurations' : 'No Sonarr instance configured — add one in Settings → Instances'"
+              :title="webhookAppTypeAvailable('sonarr') ? 'Show Sonarr webhook configurations' : 'No Sonarr instance yet. Add one under Radarr and Sonarr.'"
               @click="setWebhookAppType('sonarr')">Sonarr</button>
     </div>
 
@@ -6367,8 +6362,8 @@
                       </template>
                       <template x-for="c in eventOutcomeChips(ev)" :key="c.ruleId">
                         <div style="display:flex;align-items:center;gap:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" :title="c.summary">
-                          <span style="font-weight:600;flex-shrink:0" :style="'color:' + c.color" x-text="c.symbol"></span>
-                          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0" :style="'color:' + c.color" x-text="c.ruleName"></span>
+                          <span :style="'font-weight:600;flex-shrink:0;' + ('color:' + c.color)" x-text="c.symbol"></span>
+                          <span :style="'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;' + ('color:' + c.color)" x-text="c.ruleName"></span>
                         </div>
                       </template>
                     </div>
@@ -6416,7 +6411,7 @@
                           <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.4px;color:var(--text-muted-secondary)">Rule outcomes</div>
                           <template x-for="c in eventOutcomeChips(ev)" :key="c.ruleId">
                             <div style="font-size:12px;display:flex;align-items:flex-start;gap:8px;padding:4px 0">
-                              <span style="font-weight:600;font-size:14px;flex-shrink:0;width:14px" :style="'color:' + c.color" x-text="c.symbol"></span>
+                              <span :style="'font-weight:600;font-size:14px;flex-shrink:0;width:14px;' + ('color:' + c.color)" x-text="c.symbol"></span>
                               <div style="flex:1;min-width:0">
                                 <div style="color:var(--text-primary);font-weight:500" x-text="c.ruleName"></div>
                                 <div style="color:var(--text-secondary);font-size:11px;font-family:'SF Mono','Cascadia Mono',Consolas,monospace;word-break:break-word;margin-top:2px" x-text="c.summary"></div>
@@ -6498,7 +6493,7 @@
                   <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">
                     <template x-for="c in eventOutcomeChips(ev)" :key="c.ruleId">
                       <div style="font-size:12px;display:flex;align-items:flex-start;gap:8px">
-                        <span style="font-weight:600;flex-shrink:0;width:12px" :style="'color:' + c.color" x-text="c.symbol"></span>
+                        <span :style="'font-weight:600;flex-shrink:0;width:12px;' + ('color:' + c.color)" x-text="c.symbol"></span>
                         <div style="flex:1;min-width:0">
                           <span style="color:var(--text-primary)" x-text="c.ruleName"></span>
                           <span style="color:var(--text-secondary);margin-left:6px;font-family:'SF Mono','Cascadia Mono',Consolas,monospace" x-text="c.summary"></span>
@@ -6580,8 +6575,8 @@
 
       <!-- Inline test result banner — populated by Test Connection -->
       <template x-if="qbitInstanceModal.testResult">
-        <div :style="qbitInstanceModal.testOk ? 'background:var(--alpha-green);border:1px solid var(--accent-green);color:var(--accent-green)' : 'background:var(--accent-red-bg);border:1px solid var(--accent-red);color:var(--accent-red)'"
-             style="padding:8px 12px;border-radius:6px;font-size:12px;line-height:1.4;margin-bottom:12px"
+        <div :style="'padding:8px 12px;border-radius:6px;font-size:12px;line-height:1.4;margin-bottom:12px;' + (qbitInstanceModal.testOk ? 'background:var(--alpha-green);border:1px solid var(--accent-green);color:var(--accent-green)' : 'background:var(--accent-red-bg);border:1px solid var(--accent-red);color:var(--accent-red)')"
+            
              x-text="qbitInstanceModal.testResult"></div>
       </template>
 
@@ -6645,7 +6640,7 @@
             <div>
               <!-- State indicator -->
               <div style="padding:10px 14px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-page);margin-bottom:14px;display:flex;align-items:center;gap:8px">
-                <div style="width:8px;height:8px;border-radius:50%" :style="'background:' + qbitWebhookStateLabel().color"></div>
+                <div :style="'width:8px;height:8px;border-radius:50%;' + ('background:' + qbitWebhookStateLabel().color)"></div>
                 <div style="font-size:13px;color:var(--text-body)" x-text="qbitWebhookStateLabel().text"></div>
               </div>
 
@@ -6724,8 +6719,8 @@
 
               <!-- Test result banner -->
               <template x-if="qbitWebhookTestResult">
-                <div :style="qbitWebhookTestResult.ok ? 'background:var(--alpha-green);border:1px solid var(--accent-green);color:var(--accent-green)' : 'background:var(--alpha-red);border:1px solid var(--accent-red);color:var(--accent-red)'"
-                     style="padding:10px 14px;border-radius:6px;font-size:12px;line-height:1.5;margin-bottom:14px"
+                <div :style="'padding:10px 14px;border-radius:6px;font-size:12px;line-height:1.5;margin-bottom:14px;' + (qbitWebhookTestResult.ok ? 'background:var(--alpha-green);border:1px solid var(--accent-green);color:var(--accent-green)' : 'background:var(--alpha-red);border:1px solid var(--accent-red);color:var(--accent-red)')"
+                    
                      x-text="qbitWebhookTestResult.message"></div>
               </template>
 
@@ -6853,8 +6848,8 @@
 
       <!-- Inline test result banner — populated by Test Connection -->
       <template x-if="plexInstanceModal.testResult">
-        <div :style="plexInstanceModal.testOk ? 'background:var(--alpha-green);border:1px solid var(--accent-green);color:var(--accent-green)' : 'background:var(--accent-red-bg);border:1px solid var(--accent-red);color:var(--accent-red)'"
-             style="padding:8px 12px;border-radius:6px;font-size:12px;line-height:1.4;margin-bottom:12px"
+        <div :style="'padding:8px 12px;border-radius:6px;font-size:12px;line-height:1.4;margin-bottom:12px;' + (plexInstanceModal.testOk ? 'background:var(--alpha-green);border:1px solid var(--accent-green);color:var(--accent-green)' : 'background:var(--accent-red-bg);border:1px solid var(--accent-red);color:var(--accent-red)')"
+            
              x-text="plexInstanceModal.testResult"></div>
       </template>
 
@@ -7161,8 +7156,8 @@
             <div>
               <!-- Status pill + summary line -->
               <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
-                <span :style="plexLabelRunStatusStyle(plexLabelRunModal.result.status)"
-                      style="font-size:11px;font-weight:500;padding:3px 10px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px"
+                <span :style="'font-size:11px;font-weight:500;padding:3px 10px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px;' + (plexLabelRunStatusStyle(plexLabelRunModal.result.status))"
+                     
                       x-text="plexLabelRunModal.result.status"></span>
                 <template x-if="plexLabelRunModal.result.runMode === 'preview'">
                   <span style="font-size:11px;font-weight:500;background:var(--alpha-orange,rgba(255,165,0,0.15));color:var(--accent-orange,#ff9800);padding:3px 10px;border-radius:10px">PREVIEW</span>
@@ -7210,8 +7205,8 @@
                       </thead>
                       <tbody>
                         <template x-for="row in plexLabelRunLabelSummary(plexLabelRunModal.result)" :key="row.label">
-                          <tr style="border-top:1px solid var(--border-subtle);cursor:pointer"
-                              :style="plexLabelRunModal.detailsFilter && plexLabelRunModal.detailsFilter.toLowerCase() === row.label.toLowerCase() ? 'background:var(--alpha-blue)' : ''"
+                          <tr
+                              :style="'border-top:1px solid var(--border-subtle);cursor:pointer;' + (plexLabelRunModal.detailsFilter && plexLabelRunModal.detailsFilter.toLowerCase() === row.label.toLowerCase() ? 'background:var(--alpha-blue)' : '')"
                               @click="plexLabelRunModal.detailsFilter = (plexLabelRunModal.detailsFilter && plexLabelRunModal.detailsFilter.toLowerCase() === row.label.toLowerCase()) ? '' : row.label">
                             <td style="padding:6px 10px"><code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="row.label"></code></td>
                             <td style="padding:6px 10px;text-align:right;color:var(--accent-green);font-variant-numeric:tabular-nums" x-text="row.added"></td>
@@ -7275,8 +7270,8 @@
                   <div style="border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-card);padding:6px;max-height:240px;overflow-y:auto;margin-top:6px">
                     <template x-for="(change, idx) in plexLabelRunFilteredPerLabel(plexLabelRunModal.result)" :key="idx">
                       <div style="display:flex;align-items:center;gap:8px;padding:3px 8px;font-size:12px;border-radius:4px">
-                        <span :style="change.action === 'add' ? 'color:var(--accent-green)' : 'color:var(--accent-red)'"
-                              style="font-family:monospace;font-weight:600;min-width:14px;text-align:center"
+                        <span :style="'font-family:monospace;font-weight:600;min-width:14px;text-align:center;' + (change.action === 'add' ? 'color:var(--accent-green)' : 'color:var(--accent-red)')"
+                             
                               x-text="change.action === 'add' ? '+' : '−'"></span>
                         <code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="change.label"></code>
                         <template x-if="change.target">
@@ -7933,7 +7928,7 @@
       </div>
 
       <div x-show="instFormError" style="color:var(--accent-red);font-size:12px;margin-top:4px;word-break:break-word" x-text="instFormError"></div>
-      <div x-show="instFormTestResult" style="font-size:12px;margin-top:4px;word-break:break-word" :style="instFormTestResult.startsWith('OK') ? 'color:var(--accent-green)' : 'color:var(--accent-red)'" x-text="instFormTestResult"></div>
+      <div x-show="instFormTestResult" :style="'font-size:12px;margin-top:4px;word-break:break-word;' + (instFormTestResult.startsWith('OK') ? 'color:var(--accent-green)' : 'color:var(--accent-red)')" x-text="instFormTestResult"></div>
       <div class="modal-actions">
         <button class="btn" @click="testInstanceForm()" :disabled="instFormTesting">
           <span x-show="!instFormTesting">Test</span><span x-show="instFormTesting">Testing...</span>
@@ -10447,7 +10442,7 @@
                 <div>
                   <div :style="{background: i % 2 === 0 ? 'var(--bg-page)' : 'var(--bg-card)'}" style="display:grid;grid-template-columns:160px 90px 1fr 70px;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--bg-muted);font-size:12px;cursor:pointer" @click="selectHistoryRun(entry.originalIdx)">
                     <div style="color:var(--text-body)" x-text="formatDate(entry.run.startedAt)"></div>
-                    <div :style="scheduleStatusStyle(entry.run.status)" x-text="entry.run.status || 'unknown'" style="text-transform:capitalize;font-weight:500"></div>
+                    <div style="text-transform:capitalize;font-weight:500" :style="scheduleStatusStyle(entry.run.status)" x-text="entry.run.status || 'unknown'"></div>
                     <div style="color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" x-text="entry.run.summary || '(no summary)'"></div>
                     <div style="color:var(--text-muted-secondary);text-align:right" x-text="formatDuration(entry.run.durationMs)"></div>
                   </div>
@@ -10458,7 +10453,7 @@
                       <div style="display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin-bottom:10px">
                         <span style="color:var(--text-secondary)">Started:</span><span style="color:var(--text-body)" x-text="formatDate(entry.run.startedAt)"></span>
                         <span style="color:var(--text-secondary)">Duration:</span><span style="color:var(--text-body)" x-text="formatDuration(entry.run.durationMs)"></span>
-                        <span style="color:var(--text-secondary)">Status:</span><span :style="scheduleStatusStyle(entry.run.status)" x-text="entry.run.status || 'unknown'" style="text-transform:capitalize;font-weight:500"></span>
+                        <span style="color:var(--text-secondary)">Status:</span><span style="text-transform:capitalize;font-weight:500" :style="scheduleStatusStyle(entry.run.status)" x-text="entry.run.status || 'unknown'"></span>
                         <template x-if="entry.run.logPath">
                           <span style="color:var(--text-secondary)">Log file:</span>
                         </template>
@@ -10542,7 +10537,7 @@
             <div>
               <!-- State indicator -->
               <div style="padding:10px 14px;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-page);margin-bottom:14px;display:flex;align-items:center;gap:8px">
-                <div style="width:8px;height:8px;border-radius:50%" :style="'background:' + perRuleWebhookStateLabel().color"></div>
+                <div :style="'width:8px;height:8px;border-radius:50%;' + ('background:' + perRuleWebhookStateLabel().color)"></div>
                 <div style="font-size:13px;color:var(--text-body)" x-text="perRuleWebhookStateLabel().text"></div>
               </div>
 
@@ -10701,8 +10696,8 @@
                     <template x-if="run.itemTitle">
                       <span style="font-size:13px;color:var(--text-secondary)" x-text="'· ' + run.itemTitle + (run.itemContext ? ' (' + run.itemContext + ')' : '')"></span>
                     </template>
-                    <span style="font-size:11px;font-weight:500;padding:1px 8px;border-radius:8px;letter-spacing:0.2px;white-space:nowrap"
-                          :style="'background:' + webhookRuleRunHeadlineColors(run).bg + ';color:' + webhookRuleRunHeadlineColors(run).fg"
+                    <span
+                          :style="'font-size:11px;font-weight:500;padding:1px 8px;border-radius:8px;letter-spacing:0.2px;white-space:nowrap;' + ('background:' + webhookRuleRunHeadlineColors(run).bg + ';color:' + webhookRuleRunHeadlineColors(run).fg)"
                           x-text="webhookRuleRunHeadlineLabel(run)"></span>
                     <span style="flex:1"></span>
                     <span style="font-size:11px;color:var(--text-muted-secondary)" x-text="formatDate(run.startedAt) + ' · ' + formatDuration(run.durationMs)"></span>
@@ -10739,8 +10734,8 @@
                         <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;padding-top:8px;border-top:1px solid var(--border-subtle)">
                           <template x-for="(fr, frIdx) in parseRuleRunSummary(run.summary)" :key="frIdx + ':' + fr.fn">
                             <div style="display:grid;grid-template-columns:18px 150px 1fr;gap:10px;align-items:start;font-size:12px;line-height:1.5">
-                              <span style="font-size:12px;font-weight:600;text-align:center;line-height:1.5"
-                                    :style="'color:' + webhookFnResultColors(fr.status).fg"
+                              <span
+                                    :style="'font-size:12px;font-weight:600;text-align:center;line-height:1.5;' + ('color:' + webhookFnResultColors(fr.status).fg)"
                                     x-text="webhookFnResultIcon(fr.status)"></span>
                               <span style="color:var(--text-body);font-weight:500" x-text="webhookFnDisplayName(fr.fn)"></span>
                               <!-- Result column — Grab Rename gets a structured
@@ -10798,8 +10793,8 @@
                               </template>
                               <template x-if="!fr.grabRename">
                                 <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;min-width:0">
-                                  <span style="font-size:11px;font-weight:500;padding:1px 8px;border-radius:8px;letter-spacing:0.2px;white-space:nowrap"
-                                        :style="'background:' + webhookFnResultColors(fr.status).bg + ';color:' + webhookFnResultColors(fr.status).fg"
+                                  <span
+                                        :style="'font-size:11px;font-weight:500;padding:1px 8px;border-radius:8px;letter-spacing:0.2px;white-space:nowrap;' + ('background:' + webhookFnResultColors(fr.status).bg + ';color:' + webhookFnResultColors(fr.status).fg)"
                                         x-text="fr.result || '(no result)'"></span>
                                   <template x-if="fr.detail">
                                     <span style="color:var(--text-muted-secondary);word-break:break-word;min-width:0" x-text="fr.detail"></span>
