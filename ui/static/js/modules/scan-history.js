@@ -149,6 +149,11 @@ function appScanHistory() {
         // (so we don't duplicate them here). Recover + Cleanup have
         // dedicated modals that read recoverResults / cleanupResults
         // directly — set the slot and return.
+        // Results that open on their own page carry their saved state with
+        // them, so their write buttons stay off however the page is reached
+        // later. A fresh run replaces the object and turns them back on.
+        const savedLabel = 'Saved ' + (this.scanHistoryActionLabel(row.action) || row.action) + ' scan from ' + this.formatDate(row.timestamp);
+        const savedInstanceId = (data && data.instance && data.instance.id) || row.instanceId || '';
         switch (row.action) {
           case 'tag':       this.viewPhaseDetails({ phase: 'tag',       response: data }); break;
           case 'discover':  this.viewPhaseDetails({ phase: 'discover',  response: data }); break;
@@ -164,22 +169,29 @@ function appScanHistory() {
             this.viewPhaseDetails({ phase: 'plexsync', response: (data && data.run) || {}, instanceId: data && data.instance && data.instance.id });
             break;
           case 'reconcile':
-            this.viewPhaseDetails({ phase: 'reconcile', response: data, instanceId: (data.instance && data.instance.id) || row.instanceId });
+            if (data) data._saved = savedLabel;
+            this.viewPhaseDetails({ phase: 'reconcile', response: data, instanceId: savedInstanceId });
             break;
           case 'profilebytag':
-            this.profileByTagResult = (data && data.run) || null;
+            if (!data || !data.run) { this.showToast('This saved Profile switcher run has no result to show.', 'error'); return; }
+            data.run._saved = savedLabel;
+            this.profileByTagResult = data.run;
             this.pbtResultFilter = 'all';
             break;
           case 'release-type-overview':
+            data._saved = savedLabel;
             this.releaseTypeResults = data;
             this.releaseTypeExpanded = {};
             this.releaseTypeFilter = '';
             this.scanAppType = 'sonarr';
+            if (savedInstanceId) this.scanInstanceId = savedInstanceId;
             this.scanSection = 'release-type-overview';
             break;
           case 'release-type-recover':
+            data._saved = savedLabel;
             this.rtrResults = data;
             this.scanAppType = 'sonarr';
+            if (savedInstanceId) this.scanInstanceId = savedInstanceId;
             this.scanSection = 'release-type-recover';
             break;
           default: this.showToast('Unknown action: ' + row.action, 'error'); return;

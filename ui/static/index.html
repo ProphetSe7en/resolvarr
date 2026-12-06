@@ -3497,8 +3497,8 @@
 
           <template x-if="reconcileResults">
             <div>
-              <template x-if="isHistoricalForAction('reconcile')">
-                <div class="rs-muted" style="margin-bottom:6px" x-text="historicalRunLabel() + '. Find stuck downloads again to act on it.'"></div>
+              <template x-if="!!(reconcileResults && reconcileResults._saved)">
+                <div class="rs-muted" style="margin-bottom:6px" x-text="reconcileResults._saved + '. Find stuck downloads again to act on it.'"></div>
               </template>
               <!-- Summary line -->
               <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">
@@ -3555,7 +3555,7 @@
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
                         </template>
                         <template x-if="reconcileIsLoop(it) && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
-                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || isHistoricalForAction('reconcile')" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
+                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
                         </template>
                         <template x-if="it.status === 'recategorised'">
                           <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">
@@ -3613,7 +3613,7 @@
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
                         </template>
                         <template x-if="reconcileIsLoop(it) && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
-                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || isHistoricalForAction('reconcile')" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
+                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
                         </template>
                         <template x-if="it.status === 'recategorised'">
                           <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">
@@ -3638,7 +3638,7 @@
               <template x-if="(reconcileResults.reconcile || []).length > 0">
                 <div>
                   <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:4px">
-                    <button class="btn btn-primary" @click="applyReconcile()" :disabled="reconcileApplying || reconcileSelectedCount() === 0 || !!reconcileTargetsError() || isHistoricalForAction('reconcile')">
+                    <button class="btn btn-primary" @click="applyReconcile()" :disabled="reconcileApplying || reconcileSelectedCount() === 0 || !!reconcileTargetsError() || !!(reconcileResults && reconcileResults._saved)">
                       <span x-show="!reconcileApplying">
                         Move <span x-text="reconcileSelectedCount()"></span> selected
                         <template x-if="(reconcileTargetsPayload() || []).length <= 1"><span> to <code x-text="reconcilePostCategory || '(set a category first)'"></code></span></template>
@@ -3647,7 +3647,7 @@
                       <span x-show="reconcileApplying">Applying…</span>
                     </button>
                     <template x-if="reconcileLoopCount() > 0">
-                      <button class="btn" @click="openReconcileBlocklist(reconcileLoopRows())" :disabled="reconcileApplying || isHistoricalForAction('reconcile')" title="Stop Radarr/Sonarr grabbing the looping releases again">
+                      <button class="btn" @click="openReconcileBlocklist(reconcileLoopRows())" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing the looping releases again">
                         Blocklist all looping (<span x-text="reconcileLoopCount()"></span>)
                       </button>
                     </template>
@@ -3699,7 +3699,7 @@
                     </template>
                   </div>
                   <div style="margin-top:8px">
-                    <button class="btn" @click="removeReconcileWaiting()" :disabled="reconcileWaitingRemoving || reconcileWaitingSelectedIds().length === 0 || isHistoricalForAction('reconcile')">
+                    <button class="btn" @click="removeReconcileWaiting()" :disabled="reconcileWaitingRemoving || reconcileWaitingSelectedIds().length === 0 || !!(reconcileResults && reconcileResults._saved)">
                       <span x-show="!reconcileWaitingRemoving">Remove <span x-text="reconcileWaitingSelectedIds().length"></span> from queue</span>
                       <span x-show="reconcileWaitingRemoving">Removing…</span>
                     </button>
@@ -3753,8 +3753,8 @@
 
           <template x-if="releaseTypeResults">
             <div>
-              <template x-if="isHistoricalForAction('release-type-overview')">
-                <div class="rs-muted" style="margin-bottom:6px" x-text="historicalRunLabel() + '. Scan again for current data.'"></div>
+              <template x-if="!!(releaseTypeResults && releaseTypeResults._saved)">
+                <div class="rs-muted" style="margin-bottom:6px" x-text="releaseTypeResults._saved + '. Scan again for current data.'"></div>
               </template>
               <!-- Instance-wide tally — each type is a clickable filter chip -->
               <div style="font-size:12px;color:var(--text-muted-secondary);margin-bottom:6px"><strong x-text="releaseTypeResults.totals.releaseTypeTotal || 0"></strong> episode files. Click a type to show only the series and seasons that have it.</div>
@@ -3866,8 +3866,8 @@
 
           <template x-if="rtrResults">
             <div>
-              <template x-if="isHistoricalForAction('release-type-recover')">
-                <div class="rs-muted" style="margin-bottom:6px" x-text="historicalRunLabel() + '. Preview fixes again to fix files.'"></div>
+              <template x-if="!!(rtrResults && rtrResults._saved)">
+                <div class="rs-muted" style="margin-bottom:6px" x-text="rtrResults._saved + '. Preview fixes again to fix files.'"></div>
               </template>
               <!-- Summary -->
               <div style="font-size:13px;color:var(--text-secondary);margin-bottom:10px">
@@ -3913,7 +3913,7 @@
                       <input type="checkbox" :checked="rtrAllApplyableSelected()" @change="rtrToggleSelectAll()" :disabled="rtrApplying">
                       Select all <span x-text="rtrApplyableCandidates().length"></span> fixable
                     </label>
-                    <button class="btn btn-primary" @click="rtrApplySelected()" :disabled="rtrApplying || rtrSelectedIds().length === 0 || isHistoricalForAction('release-type-recover')">
+                    <button class="btn btn-primary" @click="rtrApplySelected()" :disabled="rtrApplying || rtrSelectedIds().length === 0 || !!(rtrResults && rtrResults._saved)">
                       <span x-show="!rtrApplying">Fix <span x-text="rtrSelectedIds().length"></span> selected</span>
                       <span x-show="rtrApplying">Sending…</span>
                     </button>
@@ -3996,7 +3996,7 @@
                         </div>
                         <!-- Fix button, its own column, kept apart from the badges -->
                         <div style="display:flex;align-items:center;align-self:stretch">
-                          <button x-show="rtrIsApplyable(c)" @click.stop="rtrApplyOne(c)" :disabled="rtrApplying || isHistoricalForAction('release-type-recover')" class="btn" style="font-size:11px;padding:3px 14px" title="Re-import this file with the corrected release type">Fix</button>
+                          <button x-show="rtrIsApplyable(c)" @click.stop="rtrApplyOne(c)" :disabled="rtrApplying || !!(rtrResults && rtrResults._saved)" class="btn" style="font-size:11px;padding:3px 14px" title="Re-import this file with the corrected release type">Fix</button>
                         </div>
                       </div>
                       <!-- Why high/medium + grab evidence -->
@@ -4414,8 +4414,8 @@
             <!-- Apply bar (preview with pending moves) -->
             <template x-if="profileByTagResult.runMode !== 'apply' && pbtResultMovesCount() > 0">
               <div style="margin-bottom:12px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;display:flex;align-items:center;gap:16px">
-                <div style="flex:1;font-size:13px;color:var(--text-secondary)" x-text="isHistoricalForAction('profilebytag') ? historicalRunLabel() + '. Run the Profile switcher again to apply.' : 'Nothing has changed yet. Apply moves the items below to their new profile.'"></div>
-                <button class="btn btn-primary" @click="pbtRun('apply')" :disabled="profileByTagWizard.busy || isHistoricalForAction('profilebytag')" x-text="profileByTagWizard.busy ? 'Applying…' : ('Apply ' + pbtResultMovesCount() + ' change' + (pbtResultMovesCount() === 1 ? '' : 's'))"></button>
+                <div style="flex:1;font-size:13px;color:var(--text-secondary)" x-text="!!(profileByTagResult && profileByTagResult._saved) ? profileByTagResult._saved + '. Run the Profile switcher again to apply.' : 'Nothing has changed yet. Apply moves the items below to their new profile.'"></div>
+                <button class="btn btn-primary" @click="pbtRun('apply')" :disabled="profileByTagWizard.busy || !!(profileByTagResult && profileByTagResult._saved)" x-text="profileByTagWizard.busy ? 'Applying…' : ('Apply ' + pbtResultMovesCount() + ' change' + (pbtResultMovesCount() === 1 ? '' : 's'))"></button>
               </div>
             </template>
 
