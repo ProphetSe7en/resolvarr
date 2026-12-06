@@ -141,6 +141,16 @@ function appScheduleCronSave() {
     // Quick fix-all follow tagPhaseNeedsGroups (Discover that switches
     // new groups on can fill an empty pick); a webhook rule that tags
     // always needs one.
+    // qbitSeForSave copies the qBit S/E settings for the request. A
+    // cleared window (Alpine stores '') would fail the server's int
+    // decode; send 60, the value the wizard shows for a new rule, since
+    // the server reads 0 as a much shorter window.
+    qbitSeForSave(q) {
+      const out = JSON.parse(JSON.stringify(q));
+      if (out.aggregationWindowSeconds === '') out.aggregationWindowSeconds = 60;
+      return out;
+    },
+
     ruleEditorRGRequired() {
       if (!this.ruleEditorIsWebhook()) return this.tagPhaseNeedsGroups();
       const o = (this.editingRule && this.editingRule.options) || {};
@@ -281,7 +291,7 @@ function appScheduleCronSave() {
       // combinedModes so the backend persists it on the saved rule.
       if (this.ruleAffectsMissingEpisodes() && r.missingEpisodes) body.missingEpisodes = JSON.parse(JSON.stringify(r.missingEpisodes));
       // qBit S/E — Sonarr-only qbitsetag phase (editingRule.qbitSe).
-      if (this.ruleAffectsQbitSe() && r.qbitSe) body.qbitSe = JSON.parse(JSON.stringify(r.qbitSe));
+      if (this.ruleAffectsQbitSe() && r.qbitSe) body.qbitSe = this.qbitSeForSave(r.qbitSe);
       // Plex sync — dedicated wizard step (editingRule.plexSync). Send
       // whenever the phase is selected so the backend persists the
       // snapshot on the saved schedule.
@@ -388,7 +398,7 @@ function appScheduleCronSave() {
       // combinedModes so the backend persists it on the saved rule.
       if (this.ruleAffectsMissingEpisodes() && r.missingEpisodes) body.missingEpisodes = JSON.parse(JSON.stringify(r.missingEpisodes));
       // qBit S/E — Sonarr-only qbitsetag phase (editingRule.qbitSe).
-      if (this.ruleAffectsQbitSe() && r.qbitSe) body.qbitSe = JSON.parse(JSON.stringify(r.qbitSe));
+      if (this.ruleAffectsQbitSe() && r.qbitSe) body.qbitSe = this.qbitSeForSave(r.qbitSe);
       // Tag-source ("Source of release groups") — persist the user's
       // pick so it survives save -> reopen. Previously only filter-only
       // was sent, so picking active / discover was silently dropped and
@@ -426,10 +436,13 @@ function appScheduleCronSave() {
         body.grabRename = JSON.parse(JSON.stringify(r.grabRename));
       }
       if (o.fnQbitSeTag && r.qbitSe) {
-        body.qbitSe = JSON.parse(JSON.stringify(r.qbitSe));
+        body.qbitSe = this.qbitSeForSave(r.qbitSe);
       }
       if (o.fnQbitCategoryFix && r.qbitCategoryFix) {
-        body.qbitCategoryFix = JSON.parse(JSON.stringify(r.qbitCategoryFix));
+        const cf = JSON.parse(JSON.stringify(r.qbitCategoryFix));
+        // A cleared number input is ''; send 0 (the 30-second default).
+        if (cf.deferSeconds === '') cf.deferSeconds = 0;
+        body.qbitCategoryFix = cf;
       }
       if (o.fnStuckReconcile && r.stuckReconcile) {
         const srErr = this.stuckReconcileWarning();

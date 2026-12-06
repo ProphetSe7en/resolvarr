@@ -30,13 +30,15 @@ function appReconcile() {
     },
     closeReconcileWizard() { this.reconcileWizard.open = false; },
 
-    // Called on open + whenever the modal's instance picker changes. When
-    // the instance actually changed (e.g. Sonarr → Radarr), reset the qBit
-    // instance + categories — a different Arr means a different download
-    // client + categories. Then re-fetch the categories and auto-pick the
-    // qBit instance when there's only one.
     // The qBit instance locked to an Arr instance (Settings → Instances →
     // Default qBittorrent instance), if it still points to a real qBit.
+    defaultQbitForArr(arrInstanceId) {
+      const inst = (this.instances || []).find(i => i.id === arrInstanceId);
+      const id = inst && inst.defaultQbitInstanceId;
+      if (id && (this.qbitInstances || []).some(q => q.id === id)) return id;
+      return '';
+    },
+
     // qbitSole returns the only qBittorrent client when exactly one is
     // set up; the wizard then shows its name instead of a picker.
     qbitSole() {
@@ -51,13 +53,11 @@ function appReconcile() {
       if (obj && sole && obj[key] !== sole.id) obj[key] = sole.id;
     },
 
-    defaultQbitForArr(arrInstanceId) {
-      const inst = (this.instances || []).find(i => i.id === arrInstanceId);
-      const id = inst && inst.defaultQbitInstanceId;
-      if (id && (this.qbitInstances || []).some(q => q.id === id)) return id;
-      return '';
-    },
-
+    // Called on open + whenever the modal's instance picker changes. When
+    // the instance actually changed (e.g. Sonarr → Radarr), reset the qBit
+    // instance + categories: a different Arr means a different download
+    // client + categories. Then re-fetch the categories and auto-pick the
+    // qBit instance when there's only one.
     reconcileOnInstanceChange() {
       const id = this.reconcileWizard.instanceId;
       if (id !== this.reconcileLastInstanceId) {
