@@ -1391,20 +1391,20 @@
             </div>
             <div class="help-section">
               <h4>What the result looks like</h4>
-              <p>Each row in the result represents one episode file labelled <code>Series Title — S01E05</code>. A series with 200 missing-RG episodes shows as 200 rows; the per-row exclude checkbox lets you skip individual files when applying.</p>
+              <p>The result is grouped by series and season, with one row per episode file. Untick a row to leave that file out when you fix.</p>
               <ul>
-                <li><strong>would-fix</strong> — Recover found a verified group from grab history; ready to apply.</li>
-                <li><strong>flagged</strong> — Filename already carries a group; Sonarr's metadata just doesn't reflect it. Manual verify recommended.</li>
-                <li><strong>no-history</strong> / <strong>no-rls-group</strong> / <strong>failed-verify</strong> — different states where Recover couldn't determine the group with certainty. Drill in to see why.</li>
+                <li><strong>can fix</strong>: the grab was found in the history and names the release group.</li>
+                <li><strong>check by hand</strong>: the file name has a group, but Sonarr's release group field is empty.</li>
+                <li><strong>no history</strong>, <strong>grab has no group</strong> and <strong>grab not matched</strong>: Recover could not be sure of the group. Open the row to see why.</li>
               </ul>
             </div>
             <div class="help-tip">
-              <strong>Trigger rename after fix:</strong> tick this in the result panel before applying to also re-run Sonarr's on-disk RenameFiles command so filenames reflect the recovered group.
+              <strong>Then rename the files in Sonarr:</strong> tick this in the result before you fix, and Sonarr renames the files so their names show the group.
             </div>
             <div class="help-section">
-              <h4>Exclude</h4>
-              <p>Some series or seasons just can't be fixed — the indexer dropped the release group and the grab history doesn't help. Rather than seeing them in every scan, click <strong>Exclude series</strong> on a series header or <strong>Exclude season</strong> on a season header to skip them in future scans entirely. Saves both time and result-list space.</p>
-              <p>Excluded items aren't deleted — they live in a <strong>Show excluded</strong> panel at the bottom of the result. If something changes (the indexer adds the missing data, you re-import the file, etc.), click <em>Include again</em> on its row and the next scan will look at it.</p>
+              <h4>Skip</h4>
+              <p>Some series or seasons can't be fixed, because the release group is missing from the history too. Click <strong>Skip series</strong> or <strong>Skip season</strong> so they are left out of future runs.</p>
+              <p>Nothing is deleted. The <strong>skipped</strong> filter in the result lists them, and <em>Include again</em> puts one back in the next run.</p>
             </div>
           </div>
 
@@ -1415,7 +1415,7 @@
                 <div style="font-size:13px;color:var(--text-secondary);margin-top:6px;line-height:1.5">
                   Walks every episode file in Sonarr whose release-group field is empty or <em>Unknown</em>, looks up the matching grab in Sonarr's history, and works out which release group the file came from.
                   <br><br>
-                  <strong style="color:var(--text-body)">Run Recover is read-only — nothing is written.</strong> It opens a result panel showing what could be fixed and why; in there you tick the rows you want, optionally tick <em>Trigger rename after fix</em>, and click <strong>Apply selected fixes</strong> to commit the changes. Apply is the only step that touches Sonarr.
+                  <strong style="color:var(--text-body)">Run Recover only reads.</strong> It opens a result that shows what can be fixed and why. Tick the rows you want, and click <strong>Fix</strong> to write them. Only Fix changes anything in Sonarr.
                 </div>
               </div>
               <button class="btn btn-primary" @click="openRecoverWizard()"
@@ -2298,321 +2298,188 @@
           </div>
         </template>
 
-        <!-- ===== DV detail drill-in =====
-             Distinct from audio/video because the per-item shape
-             differs: dvDecisions (action+status+tag, no bucket),
-             dvDetail (profile/cmVersion/layer), dvStatus (cached/
-             extracted/failed/tools-missing/skipped). Same visual
-             rhythm — totals strip → per-tag breakdown → status chips
-             → action chips → per-movie list. -->
+        <!-- ===== Dolby Vision result =====
+             Its own block, since each row carries dvDecisions (no
+             bucket), dvDetail (profile, layer, CM version) and dvStatus
+             (how the data was read). Same layout as audio/video:
+             summary with Apply, filters, then the list. -->
         <template x-if="qfaDetail === 'dv' && qfaDetailDv">
           <div>
-            <!-- Totals strip — two rows. Top: mode + instance + the
-                 DV-specific counts (candidates / cached / extracted /
-                 failed / tools-missing). Bottom: tag-action counts
-                 (Add / Remove / Keep). -->
-            <div style="margin-bottom:12px;padding:10px 16px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;font-size:13px">
-              <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-                <span style="font-size:10px;padding:2px 8px;border-radius:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px"
-                      :class="qfaDetailDv.mode === 'apply' ? 'chip-mode-apply' : 'chip-mode-preview'"
-                      x-text="qfaDetailDv.mode === 'apply' ? 'Applied' : 'Preview'"></span>
-                <strong x-text="qfaDetailDv.instance && qfaDetailDv.instance.name" style="color:var(--text-primary);flex-shrink:0;min-width:110px"></strong>
-                <span><span style="color:var(--text-secondary)">Movies scanned</span> <strong x-text="qfaDetailDv.totals.items || 0"></strong></span>
-                <span style="color:var(--text-muted-secondary)">·</span>
-                <span><span style="color:var(--text-secondary)">DV candidates</span> <strong x-text="qfaDetailDv.totals.dvCandidates || 0"></strong></span>
-                <template x-if="(qfaDetailDv.totals.dvCacheHits || 0) > 0">
-                  <span><span style="color:var(--text-muted-secondary)">·</span> <span style="color:var(--accent-green)">Cached <strong x-text="qfaDetailDv.totals.dvCacheHits"></strong></span></span>
+            <div class="rs-summary">
+              <div class="rs-summary-text">
+                <span class="rs-mode" :class="qfaDetailDv.mode === 'apply' && 'is-apply'" x-text="qfaDetailDv.mode === 'apply' ? 'Applied' : 'Preview'"></span>
+                <strong x-text="qfaDetailDv.instance && qfaDetailDv.instance.name"></strong>
+                <span class="rs-dot">·</span>
+                <span x-text="(qfaDetailDv.totals.items || 0) + ' movies checked, ' + (qfaDetailDv.totals.dvCandidates || 0) + ' Dolby Vision'"></span>
+                <span class="rs-dot">·</span>
+                <template x-if="((qfaDetailDv.totals.toAdd || 0) + (qfaDetailDv.totals.toRemove || 0)) === 0">
+                  <span x-text="qfaDetailDv.mode === 'apply' ? 'nothing changed' : 'nothing to change'"></span>
                 </template>
-                <template x-if="(qfaDetailDv.totals.dvExtracted || 0) > 0">
-                  <span><span style="color:var(--text-muted-secondary)">·</span> <span style="color:var(--accent-sky)">Extracted <strong x-text="qfaDetailDv.totals.dvExtracted"></strong></span></span>
+                <template x-if="((qfaDetailDv.totals.toAdd || 0) + (qfaDetailDv.totals.toRemove || 0)) > 0">
+                  <span>
+                    <span :class="(qfaDetailDv.totals.toAdd || 0) > 0 ? 'v-add' : 'rs-muted'" x-text="(qfaDetailDv.totals.toAdd || 0) + ((qfaDetailDv.totals.toAdd || 0) === 1 ? ' tag' : ' tags') + (qfaDetailDv.mode === 'apply' ? ' added' : ' to add')"></span>,
+                    <span :class="(qfaDetailDv.totals.toRemove || 0) > 0 ? 'v-rem' : 'rs-muted'" x-text="(qfaDetailDv.totals.toRemove || 0) + (qfaDetailDv.mode === 'apply' ? ' removed' : ' to remove')"></span>
+                  </span>
                 </template>
                 <template x-if="(qfaDetailDv.totals.dvExtractFailed || 0) > 0">
-                  <span><span style="color:var(--text-muted-secondary)">·</span> <span style="color:var(--accent-red)">Failed <strong x-text="qfaDetailDv.totals.dvExtractFailed"></strong></span></span>
+                  <span class="v-rem" x-text="'· ' + qfaDetailDv.totals.dvExtractFailed + ' could not be read'"></span>
                 </template>
                 <template x-if="(qfaDetailDv.totals.dvToolsMissing || 0) > 0">
-                  <span><span style="color:var(--text-muted-secondary)">·</span> <span style="color:var(--accent-orange)">Tools missing <strong x-text="qfaDetailDv.totals.dvToolsMissing"></strong></span></span>
+                  <span class="wz-warn-inline" :title="dvStatusExplain('tools-missing')" x-text="'· tools missing for ' + qfaDetailDv.totals.dvToolsMissing"></span>
                 </template>
               </div>
-              <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:6px;padding-top:8px;border-top:1px solid var(--bg-muted)">
-                <span style="font-size:11px;color:var(--text-muted-secondary);text-transform:uppercase;letter-spacing:0.4px;margin-right:4px">Tags to change</span>
-                <span style="color:var(--accent-green)"><span x-text="qfaDetailDv.mode === 'apply' ? 'Added' : 'To add'"></span> <strong x-text="qfaDetailDv.totals.toAdd || 0"></strong></span>
-                <span style="color:var(--text-muted-secondary)">·</span>
-                <span style="color:var(--accent-red)"><span x-text="qfaDetailDv.mode === 'apply' ? 'Removed' : 'To remove'"></span> <strong x-text="qfaDetailDv.totals.toRemove || 0"></strong></span>
-                <span style="color:var(--text-muted-secondary)">·</span>
-                <span><span style="color:var(--text-secondary)" x-text="qfaDetailDv.mode === 'apply' ? 'Kept' : 'To keep'"></span> <strong x-text="qfaDetailDv.totals.toKeep || 0"></strong></span>
-              </div>
-            </div>
-
-            <!-- Promote-to-apply strip (top mirror) — preview-only.
-                 Mirrors the bottom strip below so users with long
-                 result lists don't have to scroll all the way down
-                 to apply. -->
-            <template x-if="qfaDetailDv && qfaDetailDv.mode === 'preview'">
-              <div style="margin-bottom:12px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;display:flex;align-items:center;gap:16px">
-                <div style="flex:1;font-size:13px;color:var(--text-secondary);line-height:1.6">
-                  <template x-if="((qfaDetailDv.totals.toAdd || 0) + (qfaDetailDv.totals.toRemove || 0)) === 0">
-                    <span>No changes would be applied — already in sync.</span>
-                  </template>
-                  <template x-if="((qfaDetailDv.totals.toAdd || 0) + (qfaDetailDv.totals.toRemove || 0)) > 0">
-                    <span>
-                      <strong x-text="qfaDetailDv.instance && qfaDetailDv.instance.name"></strong>:
-                      <strong style="color:var(--accent-green)" x-text="qfaDetailDv.totals.toAdd || 0"></strong> add(s),
-                      <strong style="color:var(--accent-red)" x-text="qfaDetailDv.totals.toRemove || 0"></strong> removal(s).
-                    </span>
-                  </template>
-                </div>
+              <template x-if="qfaDetailDv.mode === 'preview'">
                 <button class="btn btn-primary"
                         @click="openDvDetailApplyConfirm()"
                         :disabled="((qfaDetailDv.totals.toAdd || 0) + (qfaDetailDv.totals.toRemove || 0)) === 0 || isHistoricalForAction('dvdetail')"
-                        :title="applyNowTooltip('dvdetail')">Apply now</button>
-              </div>
-            </template>
-
-            <!-- Per-tag rollup — collapsible, click-to-filter rows
-                 (same as audio/video; the DV variant has no bucket
-                 column since every DV-detail tag lives in one
-                 vocabulary). -->
-            <template x-if="(qfaDetailDv.totals.dvDetailRollups || []).length > 0">
-              <div style="margin-bottom:12px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
-                <div style="padding:8px 16px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:10px;cursor:pointer" @click="qfaDetailBreakdownOpen = !qfaDetailBreakdownOpen">
-                  <span style="color:var(--text-secondary);font-size:11px;width:10px" x-text="qfaDetailBreakdownOpen ? '▼' : '▶'"></span>
-                  <span style="font-size:12px;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Per-tag breakdown</span>
-                  <span style="font-size:12px;color:var(--text-muted-secondary)" x-text="'(' + qfaDetailDv.totals.dvDetailRollups.length + ' rows)'"></span>
-                  <div style="flex:1"></div>
-                  <span x-show="!qfaDetailBreakdownOpen" style="font-size:11px;color:var(--text-muted-secondary)">click rows to filter movies</span>
-                </div>
-                <template x-if="qfaDetailBreakdownOpen">
-                  <table style="width:100%;border-collapse:collapse;font-size:13px">
-                    <thead>
-                      <tr style="border-bottom:1px solid var(--border-subtle)">
-                        <th style="text-align:left;padding:8px 16px;color:var(--text-secondary);font-weight:500">Action</th>
-                        <th style="text-align:left;padding:8px 16px;color:var(--text-secondary);font-weight:500">Tag</th>
-                        <th style="text-align:right;padding:8px 16px;color:var(--text-secondary);font-weight:500">Count</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <template x-for="(row, idx) in qfaDetailDv.totals.dvDetailRollups" :key="row.action + '|' + row.tag">
-                        <tr :class="idx % 2 ? 'qfa-rollup-alt' : ''"
-                            :style="{ cursor: 'pointer', background: (qfaDetailDvTagFilter && qfaDetailDvTagFilter.tag === row.tag && qfaDetailDvFilter === row.action) ? 'var(--alpha-blue)' : '' }"
-                            @click="setDvTagFilter(row.action, row.tag)"
-                            :title="'Click to show only movies that ' + row.action + ' ' + row.tag">
-                          <td style="padding:6px 16px">
-                            <span :class="row.action === 'add' ? 'v-add' : row.action === 'remove' ? 'v-rem' : 'v-keep'" x-text="row.action"></span>
-                          </td>
-                          <td style="padding:6px 16px"><code style="color:var(--accent-sky)" x-text="row.tag"></code></td>
-                          <td style="padding:6px 16px;text-align:right;color:var(--text-body)" x-text="row.count"></td>
-                        </tr>
-                      </template>
-                    </tbody>
-                  </table>
-                </template>
-              </div>
-            </template>
-
-            <!-- Status chip row — narrows the per-movie list by where
-                 the DV detail data came from. Each chip's tooltip
-                 explains the status (so the vocabulary doesn't need
-                 to be memorised). Status section is wrapped with a
-                 collapsible explainer that spells out "what is
-                 cached" + the other statuses for users seeing this
-                 panel for the first time. -->
-            <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:12px">
-              <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px">
-                <span style="font-size:11px;color:var(--text-muted-secondary);text-transform:uppercase;letter-spacing:0.4px;margin-right:4px">Status</span>
-                <button class="btn btn-sm" :class="!qfaDetailDvStatusFilter ? 'btn-primary' : ''" @click="qfaDetailDvStatusFilter = null">
-                  All
-                </button>
-                <template x-for="s in ['cached','extracted','failed','tools-missing','skipped','no-mediainfo']" :key="'dvst-'+s">
-                  <template x-if="qfaDetailDvStatusCounts()[s] > 0">
-                    <button class="btn btn-sm" :class="qfaDetailDvStatusFilter === s ? 'btn-primary' : ''"
-                            :title="dvStatusExplain(s)"
-                            @click="qfaDetailDvStatusFilter = s">
-                      <span x-text="s"></span>
-                      <span style="margin-left:4px;opacity:0.7" x-text="'(' + qfaDetailDvStatusCounts()[s] + ')'"></span>
-                    </button>
-                  </template>
-                </template>
-                <div style="flex:1"></div>
-                <button type="button"
-                        @click="qfaDetailDvStatusHelpOpen = !qfaDetailDvStatusHelpOpen"
-                        style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:11px;display:inline-flex;align-items:center;gap:4px"
-                        :title="qfaDetailDvStatusHelpOpen ? 'Hide explainer' : 'What do these mean?'">
-                  <span x-text="qfaDetailDvStatusHelpOpen ? '▼' : '▶'"></span>
-                  <span>What do these mean?</span>
-                </button>
-              </div>
-              <div x-show="qfaDetailDvStatusHelpOpen" x-cloak style="padding:10px 14px;border-top:1px solid var(--border-subtle);font-size:12px;color:var(--text-secondary);line-height:1.55">
-                <div style="margin-bottom:4px"><span style="color:var(--accent-green);font-weight:600">cached</span> — DV detail was extracted on a previous scan and read from <code>/config/dv-cache.json</code> this run. No ffmpeg work; this is the fast path.</div>
-                <div style="margin-bottom:4px"><span style="color:var(--accent-sky);font-weight:600">extracted</span> — Freshly extracted from the file via <code>ffmpeg</code> + <code>dovi_tool</code> during this scan, then written to the cache for next time.</div>
-                <div style="margin-bottom:4px"><span style="color:var(--accent-red);font-weight:600">failed</span> — Extraction tried but failed (file unreachable, RPU corrupt, ffmpeg/dovi_tool error). Open the row for the per-file error.</div>
-                <div style="margin-bottom:4px"><span style="color:var(--accent-orange);font-weight:600">tools-missing</span> — <code>ffmpeg</code> or <code>dovi_tool</code> not on PATH. Tools ship baked into the image; if you see this status the image build is broken. Check <code>docker logs</code> and report the issue.</div>
-                <div><span style="color:var(--text-secondary);font-weight:600">skipped</span>: Radarr's mediaInfo doesn't flag the file as Dolby Vision, so no extraction runs. The file gets no-dv if that value is selected, and DV detail tags left from an earlier file are removed.</div>
-                <div><span style="color:var(--text-secondary);font-weight:600">no-mediainfo</span>: Radarr hasn't analysed the file yet, so it's unknown whether it's Dolby Vision. Its tags are left as they are.</div>
-              </div>
-            </div>
-
-            <!-- Action chip row + active-tag-filter pill. The pill
-                 surfaces when a breakdown row narrowed the list to a
-                 specific tag; click × to clear and return to the
-                 action-chip view. -->
-            <div class="filter-row" style="padding:8px 12px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:12px">
-              <span class="filter-label">Show movies where tags will be:</span>
-              <button class="filter-pill" :class="{ 'is-active': qfaDetailDvFilter === 'add' }" @click="qfaDetailDvFilter = 'add'; clearDvTagFilter()"
-                      :title="qfaDetailDv.mode === 'apply' ? 'Movies that just had DV tags added' : 'Movies that will get DV tags added on Apply'">
-                <span class="filter-symbol" style="color:var(--accent-green)">+</span>
-                <span x-text="qfaDetailDv.mode === 'apply' ? 'Added' : 'Add'"></span>
-                <span class="filter-count" x-text="'(' + qfaDetailDvFilterCounts().add + ')'"></span>
-              </button>
-              <button class="filter-pill" :class="{ 'is-active': qfaDetailDvFilter === 'remove' }" @click="qfaDetailDvFilter = 'remove'; clearDvTagFilter()"
-                      :title="qfaDetailDv.mode === 'apply' ? 'Movies that just had DV tags removed' : 'Movies that will have DV tags removed on Apply'">
-                <span class="filter-symbol" style="color:var(--accent-red)">−</span>
-                <span x-text="qfaDetailDv.mode === 'apply' ? 'Removed' : 'Remove'"></span>
-                <span class="filter-count" x-text="'(' + qfaDetailDvFilterCounts().remove + ')'"></span>
-              </button>
-              <button class="filter-pill" :class="{ 'is-active': qfaDetailDvFilter === 'keep' }" @click="qfaDetailDvFilter = 'keep'; clearDvTagFilter()"
-                      :title="'Movies whose DV tags already match — no changes needed'">
-                <span class="filter-symbol" style="color:var(--text-muted-secondary)">=</span>
-                <span x-text="qfaDetailDv.mode === 'apply' ? 'Kept' : 'Keep'"></span>
-                <span class="filter-count" x-text="'(' + qfaDetailDvFilterCounts().keep + ')'"></span>
-              </button>
-              <template x-if="qfaDetailDvTagFilter">
-                <span style="margin-left:8px;font-size:12px;display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:8px;background:var(--alpha-blue);color:var(--accent-sky)">
-                  <code style="color:var(--accent-sky)" x-text="qfaDetailDvTagFilter.tag"></code>
-                  <button @click.stop="clearDvTagFilter()" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;font-size:14px;line-height:1;padding:0 2px" title="Clear tag filter">×</button>
-                </span>
+                        :title="applyNowTooltip('dvdetail')">Apply</button>
               </template>
             </div>
 
-            <!-- Per-movie list -->
+            <!-- Filter by change, like audio/video. -->
+            <div class="rs-filters">
+              <span class="rs-filter-label">Movies with tags</span>
+              <button class="filter-pill" :class="{ 'is-active': qfaDetailDvFilter === 'add' }" @click="qfaDetailDvFilter = 'add'; clearDvTagFilter()">
+                <span x-text="qfaDetailDv.mode === 'apply' ? 'added' : 'to add'"></span>
+                <span class="filter-count" x-text="qfaDetailDvFilterCounts().add"></span>
+              </button>
+              <button class="filter-pill" :class="{ 'is-active': qfaDetailDvFilter === 'remove' }" @click="qfaDetailDvFilter = 'remove'; clearDvTagFilter()">
+                <span x-text="qfaDetailDv.mode === 'apply' ? 'removed' : 'to remove'"></span>
+                <span class="filter-count" x-text="qfaDetailDvFilterCounts().remove"></span>
+              </button>
+              <button class="filter-pill" :class="{ 'is-active': qfaDetailDvFilter === 'keep' }" @click="qfaDetailDvFilter = 'keep'; clearDvTagFilter()"
+                      title="Tags that are already right and stay as they are">
+                <span>unchanged</span>
+                <span class="filter-count" x-text="qfaDetailDvFilterCounts().keep"></span>
+              </button>
+              <template x-if="qfaDetailDvTagFilter">
+                <span class="wz-chip">
+                  <span x-text="'Only ' + qfaDetailDvTagFilter.tag"></span>
+                  <button type="button" class="wz-chip-x" @click.stop="clearDvTagFilter()" title="Show all tags">×</button>
+                </span>
+              </template>
+              <div style="flex:1"></div>
+              <template x-if="(qfaDetailDv.totals.dvDetailRollups || []).length > 0">
+                <button type="button" class="wz-link wz-link-sm" @click="qfaDetailBreakdownOpen = !qfaDetailBreakdownOpen"
+                        x-text="qfaDetailBreakdownOpen ? 'Hide count per tag' : 'Count per tag'"></button>
+              </template>
+            </div>
+
+            <!-- Filter by how the Dolby Vision data was read. Each chip
+                 explains itself on hover; "What these mean" lists all. -->
+            <div class="rs-filters">
+              <span class="rs-filter-label">Dolby Vision data</span>
+              <button class="filter-pill" :class="{ 'is-active': !qfaDetailDvStatusFilter }" @click="qfaDetailDvStatusFilter = null">all</button>
+              <template x-for="s in ['cached','extracted','failed','tools-missing','skipped','no-mediainfo']" :key="'dvst-'+s">
+                <template x-if="qfaDetailDvStatusCounts()[s] > 0">
+                  <button class="filter-pill" :class="{ 'is-active': qfaDetailDvStatusFilter === s }"
+                          :title="dvStatusExplain(s)"
+                          @click="qfaDetailDvStatusFilter = s">
+                    <span x-text="dvStatusLabel(s)"></span>
+                    <span class="filter-count" x-text="qfaDetailDvStatusCounts()[s]"></span>
+                  </button>
+                </template>
+              </template>
+              <div style="flex:1"></div>
+              <button type="button" class="wz-link wz-link-sm" @click="qfaDetailDvStatusHelpOpen = !qfaDetailDvStatusHelpOpen"
+                      x-text="qfaDetailDvStatusHelpOpen ? 'Hide' : 'What these mean'"></button>
+            </div>
+            <div x-show="qfaDetailDvStatusHelpOpen" x-cloak>
+              <dl class="rs-dl rs-explain">
+                <template x-for="s in ['cached','extracted','failed','tools-missing','skipped','no-mediainfo']" :key="'dvex-'+s">
+                  <div class="rs-dl-pair">
+                    <dt x-text="dvStatusLabel(s)"></dt>
+                    <dd x-text="dvStatusExplain(s)"></dd>
+                  </div>
+                </template>
+              </dl>
+            </div>
+
+            <!-- Count per tag; click a row to show only those movies. -->
+            <template x-if="qfaDetailBreakdownOpen && (qfaDetailDv.totals.dvDetailRollups || []).length > 0">
+              <table class="rs-table">
+                <thead>
+                  <tr><th>Tag</th><th>Change</th><th class="rs-num">Movies</th></tr>
+                </thead>
+                <tbody>
+                  <template x-for="(row, idx) in qfaDetailDv.totals.dvDetailRollups" :key="row.action + '|' + row.tag">
+                    <tr class="rs-click"
+                        :class="(qfaDetailDvTagFilter && qfaDetailDvTagFilter.tag === row.tag && qfaDetailDvFilter === row.action) && 'is-active'"
+                        @click="setDvTagFilter(row.action, row.tag)"
+                        :title="'Show only the movies where ' + row.tag + ' is ' + (row.action === 'add' ? 'added' : row.action === 'remove' ? 'removed' : 'unchanged')">
+                      <td x-text="row.tag"></td>
+                      <td><span :class="row.action === 'add' ? 'v-add' : row.action === 'remove' ? 'v-rem' : 'v-keep'" x-text="row.action === 'add' ? 'add' : row.action === 'remove' ? 'remove' : 'unchanged'"></span></td>
+                      <td class="rs-num" x-text="row.count"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </template>
+
             <template x-if="qfaDetailDvFilteredItems().length === 0">
-              <div style="padding:24px;text-align:center;color:var(--text-secondary);font-size:14px;border:1px dashed var(--border-subtle);border-radius:8px">No movies in this bucket — pick a different chip above.</div>
+              <div class="rs-empty">Nothing here. Pick another filter above.</div>
             </template>
 
             <template x-if="qfaDetailDvFilteredItems().length > 0">
-              <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
+              <div class="rs-list">
                 <template x-for="(item, idx) in qfaDetailDvFilteredItems()" :key="item.id">
-                  <div :class="idx % 2 === 0 ? 'qfa-row-even' : 'qfa-row-odd'" style="border-bottom:1px solid var(--bg-muted)">
-                    <!-- Collapsed row: title + year + decision pills.
-                         Identical rhythm to the audio/video drill-in.
-                         Per-row dvStatus + Profile/Layer/CM summary
-                         live in the expanded view to keep the row
-                         clean — status filter chip above already
-                         lets the user narrow by cached/extracted/
-                         failed without having to read each row. -->
-                    <div style="padding:8px 14px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;cursor:pointer" @click="qfaDetailExpanded[item.id] = !qfaDetailExpanded[item.id]">
-                      <span style="color:var(--text-secondary);font-size:11px;width:10px;flex-shrink:0;align-self:center" x-text="qfaDetailExpanded[item.id] ? '▼' : '▶'"></span>
-                      <span style="color:var(--text-primary);font-size:14px;font-weight:500" x-text="item.title"></span>
+                  <div class="rs-row">
+                    <div class="rs-row-head rs-click" @click="qfaDetailExpanded[item.id] = !qfaDetailExpanded[item.id]">
+                      <span class="rs-caret" x-text="qfaDetailExpanded[item.id] ? '▾' : '▸'"></span>
+                      <span class="rs-title" x-text="item.title"></span>
                       <template x-if="item.year">
-                        <span style="color:var(--text-secondary);font-size:12px" x-text="'(' + item.year + ')'"></span>
+                        <span class="rs-muted" x-text="item.year"></span>
                       </template>
                       <div style="flex:1"></div>
                       <template x-for="d in item.decisionsFiltered" :key="d.tag + '|' + d.action">
-                        <span style="font-size:12px">
-                          <span :class="d.action === 'add' ? 'v-add' : d.action === 'remove' ? 'v-rem' : 'v-keep'"
-                                x-text="(d.action === 'add' ? '+ ' : d.action === 'remove' ? '− ' : '') + d.tag"></span>
-                        </span>
+                        <span class="rs-tag" :class="d.action === 'add' ? 'v-add' : d.action === 'remove' ? 'v-rem' : 'v-keep'"
+                              x-text="(d.action === 'add' ? '+ ' : d.action === 'remove' ? '− ' : '') + d.tag"></span>
                       </template>
                     </div>
                     <template x-if="qfaDetailExpanded[item.id]">
-                      <div style="padding:8px 16px 14px 36px;background:var(--bg-page);font-size:13px;color:var(--text-secondary);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
-                        <!-- IDs row + status pill alongside, since DV
-                             status is per-row metadata about how this
-                             item was processed (cached vs extracted
-                             vs failed). -->
-                        <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
-                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">movieId:</span> <span style="color:var(--text-body)" x-text="item.id"></span></span>
-                          <template x-if="item.tmdbId">
-                            <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tmdbId:</span> <span style="color:var(--text-body)" x-text="item.tmdbId"></span></span>
-                          </template>
+                      <div class="rs-detail">
+                        <dl class="rs-dl">
+                          <dt>Movie ID</dt>
+                          <dd x-text="item.id"></dd>
+                          <template x-if="item.tmdbId"><dt>TMDb ID</dt></template>
+                          <template x-if="item.tmdbId"><dd x-text="item.tmdbId"></dd></template>
+                          <template x-if="item.dvStatus"><dt>Data</dt></template>
                           <template x-if="item.dvStatus">
-                            <span style="font-size:10px;padding:2px 8px;border-radius:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.4px;font-family:inherit"
-                                  :style="qfaDvStatusStyle(item.dvStatus)"
-                                  :title="dvStatusExplain(item.dvStatus)"
-                                  x-text="item.dvStatus"></span>
+                            <dd :title="dvStatusExplain(item.dvStatus)">
+                              <span :style="{ color: qfaDvStatusStyle(item.dvStatus).color }" x-text="dvStatusLabel(item.dvStatus)"></span>
+                            </dd>
                           </template>
-                          <template x-if="qfaDvDetailSummary(item)">
-                            <span style="color:var(--text-body);font-family:inherit" x-text="qfaDvDetailSummary(item)"></span>
-                          </template>
-                        </div>
-                        <template x-if="item.relativePath">
-                          <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span style="color:var(--text-body);flex:1;min-width:0;word-break:break-all" x-text="item.relativePath"></span></div>
-                        </template>
-                        <template x-if="item.sceneName">
-                          <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px"><span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span> <span style="color:var(--text-body);flex:1;min-width:0;word-break:break-all" x-text="item.sceneName"></span></div>
-                        </template>
-                        <!-- Raw RPU detail — useful when comparing
-                             against external tools (dovi_tool dump,
-                             bash dv_hdr_manual_tagging.sh log). -->
-                        <template x-if="item.dvDetail">
-                          <div style="margin-top:6px;display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
-                            <template x-if="item.dvDetail.profile">
-                              <span><span style="color:var(--text-muted-secondary)">profile:</span> <span style="color:var(--text-body)" x-text="item.dvDetail.subProfile || item.dvDetail.profile"></span></span>
-                            </template>
-                            <template x-if="item.dvDetail.layer">
-                              <span><span style="color:var(--text-muted-secondary)">layer:</span> <span style="color:var(--text-body)" x-text="item.dvDetail.layer"></span></span>
-                            </template>
-                            <template x-if="item.dvDetail.cmVersion">
-                              <span><span style="color:var(--text-muted-secondary)">cmVersion:</span> <span style="color:var(--text-body)" x-text="item.dvDetail.cmVersion"></span></span>
-                            </template>
-                          </div>
-                        </template>
-                        <!-- Per-row error from the extraction pipeline,
-                             when present. Most rows won't have one. -->
-                        <template x-if="item.dvError">
-                          <div style="margin-top:4px;color:var(--accent-red)">
-                            <span style="color:var(--text-muted-secondary)">error:</span> <span x-text="item.dvError"></span>
-                          </div>
-                        </template>
-                        <!-- Full decision list. -->
-                        <template x-if="(item.dvDecisions || []).length > 0">
-                          <div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bg-muted)">
-                            <div style="color:var(--text-muted-secondary);margin-bottom:4px">All decisions for this movie:</div>
-                            <div style="display:flex;flex-wrap:wrap;gap:14px">
+                          <template x-if="qfaDvDetailSummary(item)"><dt>Dolby Vision</dt></template>
+                          <template x-if="qfaDvDetailSummary(item)"><dd x-text="qfaDvDetailSummary(item)"></dd></template>
+                          <template x-if="item.dvError"><dt>Error</dt></template>
+                          <template x-if="item.dvError"><dd class="v-rem" style="font-weight:400" x-text="item.dvError"></dd></template>
+                          <template x-if="item.relativePath"><dt>File</dt></template>
+                          <template x-if="item.relativePath"><dd class="rs-break" x-text="item.relativePath"></dd></template>
+                          <template x-if="item.sceneName"><dt>Release name</dt></template>
+                          <template x-if="item.sceneName"><dd class="rs-break" x-text="item.sceneName"></dd></template>
+                          <template x-if="(item.dvDecisions || []).length > 0"><dt>All tags</dt></template>
+                          <template x-if="(item.dvDecisions || []).length > 0">
+                            <dd class="rs-tags">
                               <template x-for="d in (item.dvDecisions || [])" :key="d.tag + '|' + d.action + '|' + (d.status || '')">
-                                <span style="font-size:12px">
+                                <span>
                                   <span :class="d.action === 'add' ? 'v-add' : d.action === 'remove' ? 'v-rem' : 'v-keep'"
-                                        x-text="(d.action === 'add' ? ' + ' : d.action === 'remove' ? ' − ' : ' ') + d.tag"></span>
+                                        x-text="(d.action === 'add' ? '+ ' : d.action === 'remove' ? '− ' : '') + d.tag"></span>
                                   <template x-if="d.status">
-                                    <span style="color:var(--text-muted-secondary);font-size:10px;margin-left:4px" x-text="'(' + d.status + ')'"></span>
+                                    <span class="rs-muted" x-text="'(' + d.status + ')'"></span>
                                   </template>
                                 </span>
                               </template>
-                            </div>
-                          </div>
-                        </template>
+                            </dd>
+                          </template>
+                        </dl>
                       </div>
                     </template>
                   </div>
                 </template>
               </div>
             </template>
-
-            <!-- Promote-to-apply strip — preview-only. Mirrors the
-                 audio/video Apply-now strip above; opens the existing
-                 DV apply-confirm modal. -->
-            <template x-if="qfaDetailDv && qfaDetailDv.mode === 'preview'">
-              <div style="margin-top:16px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;display:flex;align-items:center;gap:16px">
-                <div style="flex:1;font-size:13px;color:var(--text-secondary);line-height:1.6">
-                  <template x-if="((qfaDetailDv.totals.toAdd || 0) + (qfaDetailDv.totals.toRemove || 0)) === 0">
-                    <span>No changes would be applied — already in sync.</span>
-                  </template>
-                  <template x-if="((qfaDetailDv.totals.toAdd || 0) + (qfaDetailDv.totals.toRemove || 0)) > 0">
-                    <span>
-                      <strong x-text="qfaDetailDv.instance && qfaDetailDv.instance.name"></strong>:
-                      <strong style="color:var(--accent-green)" x-text="qfaDetailDv.totals.toAdd || 0"></strong> add(s),
-                      <strong style="color:var(--accent-red)" x-text="qfaDetailDv.totals.toRemove || 0"></strong> removal(s).
-                    </span>
-                  </template>
-                </div>
-                <button class="btn btn-primary"
-                        @click="openDvDetailApplyConfirm()"
-                        :disabled="((qfaDetailDv.totals.toAdd || 0) + (qfaDetailDv.totals.toRemove || 0)) === 0 || isHistoricalForAction('dvdetail')"
-                        :title="applyNowTooltip('dvdetail')">Apply now</button>
-              </div>
-            </template>
           </div>
         </template>
-
       </div>
     </div>
   </div>
@@ -2627,20 +2494,13 @@
        which also clears historicalRunInfo when relevant. -->
   <div class="modal-overlay" x-show="recoverResults" x-cloak @click.self="dismissRecoverResults()" @keydown.escape.window="if (recoverResults) dismissRecoverResults()">
     <div class="modal" style="width:1200px;max-width:96vw;height:min(820px, 92vh);display:flex;flex-direction:column;padding:0">
-      <!-- Header strip — phase label + Close button. recoverResults
-           always carries the instance for context. -->
-      <div style="flex:0 0 auto;padding:14px 22px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <span style="font-size:11px;font-weight:500;background:var(--alpha-blue);color:var(--accent-sky);padding:2px 10px;border-radius:8px;text-transform:uppercase;letter-spacing:0.4px">Recover</span>
-        <div class="modal-title" style="margin:0">
-          <span x-text="recoverResults && recoverResults.instance ? recoverResults.instance.name : 'Recover — detail'"></span>
-        </div>
-        <!-- Instance variant switcher — visible when the wizard ran
-             Recover on 2+ instances (target='both'). Mirrors the QFA
-             detail modal's switcher so the user can flip between
-             primary / secondary results without re-running the scan. -->
+      <!-- Header: title, instance switch (target=both), Close -->
+      <div class="rs-head">
+        <div class="modal-title" style="margin:0">Recover missing release groups</div>
+        <!-- Shown when Recover ran on 2+ instances, so the user can flip
+             between results without a new run. -->
         <template x-if="(qfaDetailVariants || []).length > 1">
-          <div style="display:flex;align-items:center;gap:6px;margin-left:6px">
-            <span style="font-size:11px;color:var(--text-muted-secondary);text-transform:uppercase;letter-spacing:0.4px">Instance:</span>
+          <div class="rs-variants">
             <template x-for="(v, idx) in qfaDetailVariants" :key="v.instanceId + ':' + idx">
               <button class="filter-pill" :class="{ 'is-active': idx === qfaDetailVariantIdx }" @click="selectQfaDetailVariant(idx)" x-text="v.label"></button>
             </template>
@@ -2649,7 +2509,7 @@
         <div style="flex:1"></div>
         <button class="btn btn-sm" @click="dismissRecoverResults()">Close</button>
       </div>
-      <div style="flex:1 1 auto;overflow-y:auto;padding:16px 22px">
+      <div class="rs-body">
         {{template "recover-result-panel.html" .}}
       </div>
     </div>
@@ -2662,15 +2522,12 @@
        library tab. Esc / X / click-outside closes via dismissTagResults. -->
   <div class="modal-overlay" x-show="scanResults.tag" x-cloak @click.self="dismissTagResults()" @keydown.escape.window="if (scanResults.tag) dismissTagResults()">
     <div class="modal" style="width:1200px;max-width:96vw;height:min(820px, 92vh);display:flex;flex-direction:column;padding:0">
-      <div style="flex:0 0 auto;padding:14px 22px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <span style="font-size:11px;font-weight:500;background:var(--alpha-blue);color:var(--accent-sky);padding:2px 10px;border-radius:8px;text-transform:uppercase;letter-spacing:0.4px">Tag quality releases</span>
-        <div class="modal-title" style="margin:0">
-          <span x-text="scanResults.tag && scanResults.tag.instance ? scanResults.tag.instance.name : 'Tag quality releases — detail'"></span>
-        </div>
+      <div class="rs-head">
+        <div class="modal-title" style="margin:0">Release group tags</div>
         <div style="flex:1"></div>
         <button class="btn btn-sm" @click="dismissTagResults()">Close</button>
       </div>
-      <div style="flex:1 1 auto;overflow-y:auto;padding:16px 22px">
+      <div class="rs-body">
         {{template "tag-result-panel.html" .}}
       </div>
     </div>
@@ -2682,15 +2539,12 @@
        integration — Cleanup is standalone-only. -->
   <div class="modal-overlay" x-show="cleanupResults" x-cloak @click.self="dismissCleanupResults()" @keydown.escape.window="if (cleanupResults) dismissCleanupResults()">
     <div class="modal" style="width:900px;max-width:96vw;height:min(720px, 90vh);display:flex;flex-direction:column;padding:0">
-      <div style="flex:0 0 auto;padding:14px 22px;border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-        <span style="font-size:11px;font-weight:500;background:var(--alpha-orange-bg);color:var(--accent-orange);padding:2px 10px;border-radius:8px;text-transform:uppercase;letter-spacing:0.4px">Cleanup</span>
-        <div class="modal-title" style="margin:0">
-          <span x-text="cleanupResults && cleanupResults.instance ? cleanupResults.instance.name : 'Cleanup — detail'"></span>
-        </div>
+      <div class="rs-head">
+        <div class="modal-title" style="margin:0">Clean up unused tags</div>
         <div style="flex:1"></div>
         <button class="btn btn-sm" @click="dismissCleanupResults()">Close</button>
       </div>
-      <div style="flex:1 1 auto;overflow-y:auto;padding:16px 22px">
+      <div class="rs-body">
         {{template "cleanup-result-panel.html" .}}
       </div>
     </div>
@@ -9825,7 +9679,8 @@
 
               <!-- Aggregation window: only for qBit's own "torrent added"
                    hook (cross-seed bursts). Sonarr Grab events are never
-                   delayed. 0 = default 60; 1..3600 enforced server-side. -->
+                   delayed. The wizard uses 60; the server reads 0 as 2 seconds
+                   and enforces 1..3600. -->
               <div class="wz-group" x-show="ruleEditorIsWebhook()">
                 <div class="wz-sec-title">Torrents added together</div>
                 <div class="form-group" style="margin:0">

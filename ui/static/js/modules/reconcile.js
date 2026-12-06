@@ -812,13 +812,13 @@ function appReconcile() {
     // status string verbatim — easier to add new buckets later.
     recoverStatusLabel(status) {
       switch (status) {
-        case 'would-fix':     return 'Would fix';
-        case 'fixed':         return 'Fixed';
-        case 'fix-failed':    return 'Fix failed';
-        case 'flagged':       return 'Flagged';
-        case 'no-history':    return 'No history';
-        case 'no-rls-group':  return 'No-RlsGroup';
-        case 'failed-verify': return 'Failed verify';
+        case 'would-fix':     return 'can fix';
+        case 'fixed':         return 'fixed';
+        case 'fix-failed':    return 'fix failed';
+        case 'flagged':       return 'check by hand';
+        case 'no-history':    return 'no history';
+        case 'no-rls-group':  return 'grab has no group';
+        case 'failed-verify': return 'grab not matched';
         default:              return status || '?';
       }
     },
@@ -840,6 +840,30 @@ function appReconcile() {
     //   failed-verify → btn-teal    (filled teal)          — limitation
     //   no-history    → '' (neutral grey, no accent)       — pure no-data
     //   fallback      → '' neutral
+    // recoverStatusExplain says in plain words what a Recover status
+    // means; used as the tooltip on the chips and the row status.
+    recoverStatusExplain(status) {
+      switch (status) {
+        case 'would-fix':     return 'The grab was found and it names the release group. Apply writes it.';
+        case 'fixed':         return 'The release group was written.';
+        case 'fix-failed':    return 'Writing the release group failed. Tick it to try again.';
+        case 'flagged':       return 'The file name has a group, but the release group field is empty. Check it by hand.';
+        case 'no-history':    return 'There is no grab or import in the history for it.';
+        case 'no-rls-group':  return 'The grab was found, but it has no release group either.';
+        case 'failed-verify': return 'No grab in the history matches the latest import.';
+        default:              return '';
+      }
+    },
+    // recoverStatusTextClass colours a status as text in the result list.
+    recoverStatusTextClass(status) {
+      switch (status) {
+        case 'fixed':      return 'v-add';
+        case 'fix-failed': return 'v-rem';
+        case 'would-fix':  return 'rs-ok';
+        case 'flagged':    return 'wz-warn-inline';
+        default:           return 'rs-muted';
+      }
+    },
     recoverStatusBtnClass(status) {
       switch (status) {
         case 'fixed':         return 'btn-primary';

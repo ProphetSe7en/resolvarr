@@ -137,10 +137,6 @@ function appScheduleCronSave() {
       else arr.push(id);
       this.editingRule.releaseGroupIds = arr;
     },
-    // True when saving needs at least one picked group: schedule and
-    // Quick fix-all follow tagPhaseNeedsGroups (Discover that switches
-    // new groups on can fill an empty pick); a webhook rule that tags
-    // always needs one.
     // qbitSeForSave copies the qBit S/E settings for the request. A
     // cleared window (Alpine stores '') would fail the server's int
     // decode; send 60, the value the wizard shows for a new rule, since
@@ -151,6 +147,10 @@ function appScheduleCronSave() {
       return out;
     },
 
+    // True when saving needs at least one picked group: schedule and
+    // Quick fix-all follow tagPhaseNeedsGroups (Discover that switches
+    // new groups on can fill an empty pick); a webhook rule that tags
+    // always needs one.
     ruleEditorRGRequired() {
       if (!this.ruleEditorIsWebhook()) return this.tagPhaseNeedsGroups();
       const o = (this.editingRule && this.editingRule.options) || {};

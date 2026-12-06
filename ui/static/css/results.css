@@ -39,3 +39,8 @@
 .rs-season-head { display: flex; align-items: baseline; gap: 10px; padding: 6px 4px; font-size: 13px; color: var(--text-body); }
 .rs-episode { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 4px 4px 4px 24px; font-size: 12px; }
 .rs-ep { min-width: 70px; font-weight: 600; color: var(--text-body); }
+.rs-dl-pair { display: contents; }
+.rs-explain { grid-template-columns: 130px 1fr; font-size: 12px; margin: 0 0 14px; padding: 10px 0; border-bottom: 1px solid var(--bg-muted); }
+.rs-sub { padding: 0 0 8px 20px; }
+.rs-subrow { border-top: 1px solid var(--bg-muted); }
+.rs-ok { color: var(--accent-sky); }

@@ -114,23 +114,29 @@ function appDvDetailDrillin() {
     // tooltip on each status chip + each per-row pill so users don't
     // have to memorise the vocabulary. Keep in sync with the engine's
     // status emit logic in scan_dv_detail.go.
+    // dvStatusLabel names a dvStatus value in plain words, for the
+    // filter chips and the opened row.
+    dvStatusLabel(status) {
+      return ({ cached: 'from cache', extracted: 'read now', failed: 'could not read', 'tools-missing': 'tools missing', skipped: 'not Dolby Vision', 'no-mediainfo': 'no media info' })[(status || '').toLowerCase()] || status || '';
+    },
+
     dvStatusExplain(status) {
       const s = (status || '').toLowerCase();
       switch (s) {
         case 'cached':
-          return 'DV detail was already extracted on a previous scan and read from /config/dv-cache.json — no ffmpeg work needed this time.';
+          return 'Read on an earlier scan and kept, so the file was not opened again.';
         case 'extracted':
-          return 'DV detail was freshly extracted from the file via ffmpeg + dovi_tool during this scan, then cached.';
+          return 'The file was read during this scan, and the result is kept for next time.';
         case 'failed':
-          return 'Extraction tried but failed — file unreachable, RPU corrupt, or an ffmpeg/dovi_tool error. See the per-row error in the expanded view.';
+          return 'The file could not be read, for example because it could not be reached or its Dolby Vision data is damaged. Open the row to see why.';
         case 'tools-missing':
-          return 'ffmpeg or dovi_tool not on PATH. Tools ship baked into the image; if you see this status the image build is broken — check docker logs and report the issue.';
+          return 'The tools that read Dolby Vision data (ffmpeg and dovi_tool) were not found. They come with the image, so please report this together with the container log.';
         case 'skipped':
-          return 'Not a Dolby Vision file, according to Radarr. No extraction runs: the file gets the no-dv tag if that value is selected, and DV detail tags left from an earlier file are removed.';
+          return 'Radarr says this file is not Dolby Vision, so it is not read. It gets no-dv if that value is ticked, and Dolby Vision tags left from an earlier file are removed.';
         case 'no-mediainfo':
-          return 'Radarr has not analysed this file yet (no mediaInfo), so it is unknown whether it is Dolby Vision. Its tags are left as they are.';
+          return 'Radarr has not analysed this file yet, so it is not known whether it is Dolby Vision. Its tags are left as they are.';
         case 'no-dv':
-          return 'Not a Dolby Vision file — skipped before extraction.';
+          return 'Not a Dolby Vision file, so it is not read.';
         default:
           return 'DV detail status: ' + s;
       }
