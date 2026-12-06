@@ -266,6 +266,11 @@ func (r *schedulerRunner) runDiscoverSchedule(ctx context.Context, cfg core.Conf
 				verb = "added + enabled"
 			}
 			summary += fmt.Sprintf(" — %d %s", len(added), verb)
+			if job.Options.AutoActivateDiscovered {
+				if _, tickErr := r.tickAddedGroupsInRule(job.ID, added); tickErr != nil {
+					summary += fmt.Sprintf(". Could not tick them in this rule: %s", tickErr.Error())
+				}
+			}
 			if r.server.Scheduler != nil {
 				r.server.Scheduler.Reload()
 			}
@@ -310,6 +315,39 @@ func (r *schedulerRunner) persistDiscoveredGroups(discovered []scanDiscoveredGro
 		}
 	}
 	return out, nil
+}
+
+// tickAddedGroupsInRule adds groups that Discover just added switched
+// on to the rule's own list of groups, so the rule keeps tagging them on
+// later runs. A rule with no list of its own already covers every group
+// and is left alone. Returns how many groups were ticked.
+func (r *schedulerRunner) tickAddedGroupsInRule(jobID string, added []core.ReleaseGroup) (int, error) {
+	if jobID == "" || len(added) == 0 {
+		return 0, nil
+	}
+	ticked := 0
+	err := r.server.App.Config.Update(func(c *core.Config) {
+		for i := range c.Schedules {
+			job := &c.Schedules[i]
+			if job.ID != jobID || len(job.ReleaseGroupIDs) == 0 {
+				continue
+			}
+			have := make(map[string]bool, len(job.ReleaseGroupIDs))
+			for _, id := range job.ReleaseGroupIDs {
+				have[id] = true
+			}
+			for _, g := range added {
+				if g.ID == "" || !g.Enabled || have[g.ID] {
+					continue
+				}
+				have[g.ID] = true
+				job.ReleaseGroupIDs = append(job.ReleaseGroupIDs, g.ID)
+				ticked++
+			}
+			return
+		}
+	})
+	return ticked, err
 }
 
 // runRecoverSchedule runs recover-mode in apply by default (otherwise

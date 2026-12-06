@@ -161,6 +161,11 @@ func chainDiscover(st *chainState) error {
 				verb = "added + enabled"
 			}
 			st.lines = append(st.lines, fmt.Sprintf("%d %s", len(added), verb))
+			if st.job.Options.AutoActivateDiscovered {
+				if _, tickErr := st.r.tickAddedGroupsInRule(st.job.ID, added); tickErr != nil {
+					st.lines = append(st.lines, "could not tick new groups in this rule: "+tickErr.Error())
+				}
+			}
 			// The rule could not pre-select these groups (they did
 			// not exist when it was saved), but the auto-add intent
 			// selects them for THIS run.
