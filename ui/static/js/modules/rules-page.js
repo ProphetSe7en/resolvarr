@@ -185,6 +185,8 @@ function appRulesPageModule() {
       const f = String(expr || '').trim().split(/\s+/);
       if (f.length !== 5) return 'Custom: ' + expr;
       const [m, h, dom, mon, dow] = f;
+      // Out-of-range numbers are left to the cron check to report.
+      if ((isNum(m) && Number(m) > 59) || (isNum(h) && Number(h) > 23)) return 'Custom: ' + expr;
       const anyDay = dom === '*' && mon === '*';
       if (anyDay && dow === '*' && isNum(m) && isNum(h)) return 'Daily at ' + this._cronTime(h, m);
       if (anyDay && dow === '*' && isNum(m) && h === '*') return 'Every hour';

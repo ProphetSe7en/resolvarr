@@ -8753,7 +8753,7 @@
                 <h4>Where the groups come from</h4>
                 <ul>
                   <li><strong>My release groups:</strong> each ticked group that is on gets its own tag.</li>
-                  <li><strong>Discover first:</strong> Discover runs first and can add new groups. Then your ticked groups are tagged, plus groups Discover switches on right now. A new group is not ticked in the rule for you: tick it here to keep tagging it later.</li>
+                  <li><strong>Discover first:</strong> Discover runs first and can add new groups. Then your ticked groups are tagged, plus groups Discover switches on right now. If the rule has groups ticked, a new group is not added to them: tick it here to keep tagging it later.</li>
                   <li><strong>One tag for everything:</strong> the release group is not looked at. Every movie that passes your filters gets the same tag, for example <code>lossless-web</code>.</li>
                 </ul>
               </div>
@@ -8883,7 +8883,7 @@
                            :checked="editingRule.options.discoverWriteBack && editingRule.options.autoActivateDiscovered"
                            @change="editingRule.options.discoverWriteBack = true; editingRule.options.autoActivateDiscovered = true">
                     <span><span class="wz-radio-label">Add it switched on</span>
-                      <span class="wz-hint">It is tagged right away. Tick it in this rule to keep tagging it later. Use this when you trust your filters.</span></span>
+                      <span class="wz-hint">It is tagged right away. If the rule has groups ticked, tick it there too to keep tagging it later. Use this when you trust your filters.</span></span>
                   </label>
                 </div>
                 <div class="wz-hint">New groups are added as Filtered. Groups already on your list are not changed.</div>
@@ -9515,7 +9515,7 @@
                 <span>% of the season downloaded</span>
               </label>
               <label class="wz-inline-field" title="0 counts every aired episode. Sonarr's own default is 24. Up to 672 (28 days).">
-                <span>Skip episodes that aired less than</span>
+                <span>Only seasons where every episode aired at least</span>
                 <input class="input" type="number" min="0" max="672" x-model.number="editingRule.missingEpisodes.bufferHours">
                 <span>hours ago</span>
               </label>
@@ -10642,7 +10642,7 @@
                 <dt>Next runs</dt>
               </template>
               <template x-if="!ruleEditor.cronError && ruleEditor.nextFires.length > 0">
-                <dd x-text="ruleEditor.nextFires.join(', ')"></dd>
+                <dd x-text="ruleEditor.nextFires.join('  ·  ')"></dd>
               </template>
             </dl>
           </div>

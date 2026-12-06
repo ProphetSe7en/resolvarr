@@ -152,7 +152,7 @@ function appModeVisibility() {
       if (m.actionTag) actions.push('tag "' + (m.tagName || 'missing-episodes') + '"');
       if (m.actionSearch) actions.push('search');
       const actionStr = actions.length ? actions.join(' and ') : 'nothing (lists only)';
-      return `Checks seasons that are at least ${m.thresholdPercent ?? 70}% downloaded, and skips episodes that aired less than ${m.bufferHours ?? 24} hours ago. Looks at ${series.join(', ') || 'no series'}. On Apply: ${actionStr}.`;
+      return `Checks seasons that are at least ${m.thresholdPercent ?? 70}% downloaded, once every episode in the season aired at least ${m.bufferHours ?? 24} hours ago. Looks at ${series.join(', ') || 'no series'}. On Apply: ${actionStr}.`;
     },
     reviewTbaRefreshSummary() {
       const t = this.editingRule && this.editingRule.tbaRefresh;
