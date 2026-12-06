@@ -75,6 +75,7 @@ type webhookRuleRequest struct {
 	VideoTags             *core.VideoTagsConfig  `json:"videoTags,omitempty"`
 	DvDetail              *core.DvDetailConfig   `json:"dvDetail,omitempty"`
 	ReleaseGroupIDs       []string               `json:"releaseGroupIds,omitempty"`
+	ReleaseGroupIDsBase   []string               `json:"releaseGroupIdsBase,omitempty"` // see scheduleRequest
 	SyncToInstanceID      string                 `json:"syncToInstanceId,omitempty"`
 	SyncSkipOrphanCleanup bool                   `json:"syncSkipOrphanCleanup,omitempty"`
 	DiscoverAutoEnable    bool                   `json:"discoverAutoEnable,omitempty"`
@@ -518,8 +519,10 @@ func (req *webhookRuleRequest) applyTo(rule *core.WebhookRule, isUpdate bool) {
 	if !isUpdate || req.DvDetail != nil {
 		rule.DvDetail = req.DvDetail
 	}
-	if !isUpdate || req.ReleaseGroupIDs != nil {
+	if !isUpdate {
 		rule.ReleaseGroupIDs = req.ReleaseGroupIDs
+	} else if req.ReleaseGroupIDs != nil {
+		rule.ReleaseGroupIDs = mergeRuleGroupIDs(rule.ReleaseGroupIDs, req.ReleaseGroupIDs, req.ReleaseGroupIDsBase)
 	}
 	if !isUpdate || req.GrabRename != nil {
 		rule.GrabRename = req.GrabRename

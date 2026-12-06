@@ -276,6 +276,9 @@ function appPlexWizardSteps() {
       // Backfill struct-typed fields (grabRename / qbitSe /
       // qbitCategoryFix) for legacy rules that pre-date them.
       copy = this.normalizeWebhookRuleClientShape(copy);
+      // The group list as loaded: on save, groups the server ticked
+      // since (Discover adding a group switched on) are kept.
+      copy._rgBase = Array.isArray(copy.releaseGroupIds) ? [...copy.releaseGroupIds] : null;
       // Webhook editor uses mode='webhook' as a sentinel — the
       // backend doesn't read it (function dispatch is via
       // Functions[]) but the wizard's manualOnly + isWebhook gates

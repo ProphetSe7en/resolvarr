@@ -282,6 +282,7 @@ function appScheduleCronSave() {
       // the current rule's mode. Recover-only rules don't carry RG/
       // Filters/Extra-tags noise, keeping the persisted shape clean.
       if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = [...(r.releaseGroupIds || [])];
+      if (body.releaseGroupIds && Array.isArray(r._rgBase)) body.releaseGroupIdsBase = r._rgBase;
       if (this.ruleEditorTabVisible('filters'))  body.filters = { ...r.filters };
       if (this.ruleEditorTabVisible('audio') && r.audioTags)    body.audioTags = JSON.parse(JSON.stringify(r.audioTags));
       if (this.ruleEditorTabVisible('video') && r.videoTags)    body.videoTags = JSON.parse(JSON.stringify(r.videoTags));
@@ -389,6 +390,7 @@ function appScheduleCronSave() {
       // etc.) as schedule rules, so this mirrors saveRuleEditor's
       // schedule branch.
       if (this.ruleEditorTabVisible('rg'))       body.releaseGroupIds = [...(r.releaseGroupIds || [])];
+      if (body.releaseGroupIds && Array.isArray(r._rgBase)) body.releaseGroupIdsBase = r._rgBase;
       if (this.ruleEditorTabVisible('filters'))  body.filters = { ...r.filters };
       if (this.ruleEditorTabVisible('audio') && r.audioTags)    body.audioTags = JSON.parse(JSON.stringify(r.audioTags));
       if (this.ruleEditorTabVisible('video') && r.videoTags)    body.videoTags = JSON.parse(JSON.stringify(r.videoTags));
@@ -667,7 +669,8 @@ function appScheduleCronSave() {
         if (rule.audioTags)       body.audioTags = rule.audioTags;
         if (rule.videoTags)       body.videoTags = rule.videoTags;
         if (rule.dvDetail)        body.dvDetail = rule.dvDetail;
-        if (rule.releaseGroupIds) body.releaseGroupIds = rule.releaseGroupIds;
+        // The group list is left out: the server keeps it, and a list
+        // loaded earlier could drop a group ticked since.
         if (rule.syncToInstanceId) body.syncToInstanceId = rule.syncToInstanceId;
         if (rule.discoverAutoEnable) body.discoverAutoEnable = rule.discoverAutoEnable;
         if (rule.grabRename)      body.grabRename = rule.grabRename;

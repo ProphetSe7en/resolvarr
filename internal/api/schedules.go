@@ -48,6 +48,10 @@ type scheduleRequest struct {
 	QbitSe          *core.QbitSeRules            `json:"qbitSe,omitempty"`
 	Reconcile       *core.ReconcileConfig        `json:"reconcile,omitempty"`
 	ReleaseGroupIDs []string                     `json:"releaseGroupIds,omitempty"`
+	// ReleaseGroupIDsBase is the rule's list of groups as the editor
+	// loaded it. When sent, groups ticked on the server since then (a
+	// Discover run adding a group switched on) are kept on save.
+	ReleaseGroupIDsBase []string `json:"releaseGroupIdsBase,omitempty"`
 }
 
 // validate enforces the schedule contract before persistence. Returns
@@ -539,7 +543,7 @@ func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request) {
 				c.Schedules[i].Reconcile = req.Reconcile
 			}
 			if req.ReleaseGroupIDs != nil {
-				c.Schedules[i].ReleaseGroupIDs = req.ReleaseGroupIDs
+				c.Schedules[i].ReleaseGroupIDs = mergeRuleGroupIDs(c.Schedules[i].ReleaseGroupIDs, req.ReleaseGroupIDs, req.ReleaseGroupIDsBase)
 			}
 			// History intentionally untouched.
 			return
@@ -610,4 +614,31 @@ func (s *Server) handleRunSchedule(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(202)
 	_ = json.NewEncoder(w).Encode(map[string]string{"status": "queued"})
+}
+
+// mergeRuleGroupIDs returns the list of groups to save for a rule.
+// requested is what the editor sends; base is the list the editor
+// started from. Groups in current that are in neither were ticked on
+// the server after the editor loaded the rule (Discover adding a group
+// switched on), so they are kept. Groups the user unticked are in base
+// and stay off. Without a base the requested list is saved as it is.
+func mergeRuleGroupIDs(current, requested, base []string) []string {
+	if base == nil {
+		return requested
+	}
+	seen := make(map[string]bool, len(requested)+len(base))
+	for _, id := range requested {
+		seen[id] = true
+	}
+	for _, id := range base {
+		seen[id] = true
+	}
+	out := append([]string(nil), requested...)
+	for _, id := range current {
+		if !seen[id] {
+			seen[id] = true
+			out = append(out, id)
+		}
+	}
+	return out
 }

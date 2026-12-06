@@ -67,6 +67,9 @@ function appCleanupWizard() {
     openEditRuleModal(sj) {
       if (this.pgWizardBlocked()) return;
       const copy = JSON.parse(JSON.stringify(sj));
+      // The group list as loaded: on save, groups the server ticked
+      // since (Discover adding a group switched on) are kept.
+      copy._rgBase = Array.isArray(copy.releaseGroupIds) ? [...copy.releaseGroupIds] : null;
       // Manual-only rules persist with cron="" — derive the UI flag
       // from that and substitute a sane default cron so the pickers
       // have something to show if the user toggles back to scheduled.

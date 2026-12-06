@@ -720,6 +720,17 @@ func (s *Server) dispatchDiscover(
 		}
 		c.ReleaseGroups = append(c.ReleaseGroups, newGroup)
 		addedID = newGroup.ID
+		// Added switched on: tick it in this rule's own list of groups
+		// too, so later fires keep tagging with it. A rule with no list
+		// of its own already covers every group.
+		if rule.DiscoverAutoEnable {
+			for i := range c.WebhookRules {
+				wr := &c.WebhookRules[i]
+				if wr.ID == rule.ID && len(wr.ReleaseGroupIDs) > 0 {
+					wr.ReleaseGroupIDs = append(wr.ReleaseGroupIDs, newGroup.ID)
+				}
+			}
+		}
 	})
 	if updateErr != nil {
 		return functionResult{Function: core.WebhookFnDiscover, OK: false, Summary: "save discovered group", Err: updateErr}

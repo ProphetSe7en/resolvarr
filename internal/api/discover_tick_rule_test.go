@@ -6,6 +6,7 @@ import (
 
 	"resolvarr/internal/arr"
 	"resolvarr/internal/core"
+	"resolvarr/internal/core/engine"
 )
 
 // A rule that adds new groups switched on also ticks them in its own
@@ -66,5 +67,98 @@ func TestDiscoverAddSwitchedOn_TicksGroupInRule(t *testing.T) {
 				t.Fatalf("second run changed rule groups: %v -> %v", got, again)
 			}
 		})
+	}
+}
+
+// A webhook rule that adds a group switched on ticks it in its own
+// list; one switched off, or a rule with no list, is left alone.
+func TestWebhookDiscoverAddSwitchedOn_TicksGroupInRule(t *testing.T) {
+	cases := []struct {
+		name     string
+		activate bool
+		ruleIDs  []string
+		want     int
+	}{
+		{"switched on, rule has list", true, []string{"g0"}, 2},
+		{"switched off", false, []string{"g0"}, 1},
+		{"rule covers every group", true, nil, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := core.NewConfigStore(t.TempDir())
+			if err := store.Load(); err != nil {
+				t.Fatal(err)
+			}
+			rule := core.WebhookRule{ID: "w1", AppType: "radarr", DiscoverAutoEnable: tc.activate,
+				Filters: &engine.FilterConfig{}, ReleaseGroupIDs: append([]string(nil), tc.ruleIDs...)}
+			if err := store.Update(func(c *core.Config) { c.WebhookRules = append(c.WebhookRules, rule) }); err != nil {
+				t.Fatal(err)
+			}
+			s := &Server{App: &core.App{Config: store}}
+			body := []byte(`{"movie": {"id": 42}, "movieFile": {"id": 100, "releaseGroup": "AUTOGROUP"}}`)
+			env := &connectEventEnvelope{EventType: string(core.WebhookEventDownload)}
+			if res := s.dispatchDiscover(context.Background(), &rule, store.Get(), env, body); !res.OK {
+				t.Fatalf("dispatch: %+v", res)
+			}
+			cfg := store.Get()
+			got := cfg.WebhookRules[0].ReleaseGroupIDs
+			if len(got) != tc.want {
+				t.Fatalf("rule groups = %v, want %d", got, tc.want)
+			}
+			if tc.want == 2 && got[1] != cfg.ReleaseGroups[0].ID {
+				t.Fatalf("rule groups = %v, want new group %s ticked", got, cfg.ReleaseGroups[0].ID)
+			}
+		})
+	}
+}
+
+// Ticking the same group twice leaves one entry.
+func TestTickAddedGroupsInRule_NoDuplicates(t *testing.T) {
+	cr := newChainServer(t, chainScenario{Inst: "r1", Mode: core.JobModeTag, Run: "apply"})
+	cr.job.ReleaseGroupIDs = []string{"g1"}
+	if err := cr.store.Update(func(c *core.Config) { c.Schedules = append(c.Schedules, cr.job) }); err != nil {
+		t.Fatal(err)
+	}
+	added := []core.ReleaseGroup{{ID: "gN", Enabled: true}, {ID: "gOff", Enabled: false}}
+	r := newSchedulerRunner(cr.s)
+	for i, want := range []int{1, 0} {
+		n, err := r.tickAddedGroupsInRule("job", added)
+		if err != nil || n != want {
+			t.Fatalf("run %d: ticked %d (err %v), want %d", i, n, err, want)
+		}
+	}
+	if got := cr.store.Get().Schedules[0].ReleaseGroupIDs; len(got) != 2 || got[1] != "gN" {
+		t.Fatalf("rule groups = %v, want [g1 gN]", got)
+	}
+}
+
+// Saving a rule keeps groups ticked on the server after the editor
+// loaded it, and still drops the ones the user unticked.
+func TestMergeRuleGroupIDs(t *testing.T) {
+	eq := func(a, b []string) bool {
+		if len(a) != len(b) {
+			return false
+		}
+		for i := range a {
+			if a[i] != b[i] {
+				return false
+			}
+		}
+		return true
+	}
+	cases := []struct {
+		name                     string
+		current, requested, base []string
+		want                     []string
+	}{
+		{"no base saves as sent", []string{"a", "b", "new"}, []string{"a"}, nil, []string{"a"}},
+		{"keeps a group ticked since", []string{"a", "b", "new"}, []string{"a", "b"}, []string{"a", "b"}, []string{"a", "b", "new"}},
+		{"user untick stays off", []string{"a", "b", "new"}, []string{"a"}, []string{"a", "b"}, []string{"a", "new"}},
+		{"user tick kept once", []string{"a", "new"}, []string{"a", "new", "c"}, []string{"a"}, []string{"a", "new", "c"}},
+	}
+	for _, tc := range cases {
+		if got := mergeRuleGroupIDs(tc.current, tc.requested, tc.base); !eq(got, tc.want) {
+			t.Errorf("%s: got %v, want %v", tc.name, got, tc.want)
+		}
 	}
 }

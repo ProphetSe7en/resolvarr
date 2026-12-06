@@ -1193,14 +1193,13 @@ function appQbitSeBacklog() {
           cron: sj.cron,
           enabled: !sj.enabled,
           options: sj.options || {},
-          // Echo back the per-rule snapshots so the PUT-handler doesn't
-          // see them as nil and fall through to the keep-existing path
-          // (which is fine, but echoing is the cleaner contract).
+          // Echo back the per-rule snapshots. The group list is left
+          // out: the server keeps it, and a list loaded earlier could
+          // drop a group a Discover run ticked since.
           filters: sj.filters,
           audioTags: sj.audioTags,
           videoTags: sj.videoTags,
           dvDetail: sj.dvDetail,
-          releaseGroupIds: sj.releaseGroupIds,
           reconcile: sj.reconcile,
         };
         const r = await this.apiFetch(`/api/schedules/${sj.id}`, {
