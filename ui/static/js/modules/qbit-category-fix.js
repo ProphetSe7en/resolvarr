@@ -195,13 +195,13 @@ function appQbitCategoryFix() {
       const preview = opts.runMode === 'preview';
       if (targets.length > 0) {
         parts.push((preview ? 'Preview: would move' : 'Moves') + ' stuck downloads that are safe to move: ' +
-          targets.map(t => (this.qbitInstanceName(t.qbitInstanceId) || 'client') + ' \u2192 ' + t.postCategory).join(', '));
+          targets.map(t => (this.qbitInstanceName(t.qbitInstanceId) || 'client') + ' to category ' + t.postCategory).join(', '));
       } else {
         parts.push('Reports stuck downloads, moves nothing');
       }
       const h = body.removeWaitingAfterHours || 0;
       if (h > 0) parts.push((preview ? 'Preview: would remove' : 'Removes') + ' releases parked in the queue for more than ' + h + ' hour' + (h === 1 ? '' : 's'));
-      return parts.join(' \u00b7 ');
+      return parts.join('. ') + '.';
     },
 
     stuckReconcileTargets() {

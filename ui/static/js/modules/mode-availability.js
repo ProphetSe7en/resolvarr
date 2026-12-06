@@ -34,7 +34,7 @@ function appModeAvailability() {
     // Radarr-only — extraction is per-file and series-level
     // aggregation isn't meaningful.
     ruleCombinedSubstepCatalog: [
-      { value: 'discover',        label: 'Discover new release-groups',         appliesTo: ['radarr'] },
+      { value: 'discover',        label: 'Discover new release groups',         appliesTo: ['radarr'] },
       { value: 'recover',         label: 'Recover missing release-groups',      appliesTo: ['radarr', 'sonarr'] },
       { value: 'tag',             label: 'Tag quality releases',                  appliesTo: ['radarr'] },
       { value: 'audiotags',       label: 'Tag Audio',                           appliesTo: ['radarr', 'sonarr'] },
@@ -75,6 +75,23 @@ function appModeAvailability() {
       const named = this.ruleCombinedSubstepCatalog.map(s => ({ ...s, label: this.actionLabel(s.value, s.label) }));
       if (!t) return named;
       return named.filter(s => this.actionAppliesTo(s.value, s.appliesTo).includes(t));
+    },
+    // Other instances of the same type as the rule's primary: where
+    // "Also copy the tags to" can send them.
+    ruleEditorOtherInstances() {
+      const r = this.editingRule;
+      if (!r) return [];
+      const primary = (this.instances || []).find(j => j.id === r.instanceId);
+      if (!primary) return [];
+      return (this.instances || []).filter(i => i.type === primary.type && i.id !== primary.id);
+    },
+    // "They run in this order: ..." for the ticked steps, in the order
+    // the server runs them (the catalog order).
+    ruleEditorOrderText() {
+      const picked = this.ruleCombinedSubstepsForInstance().filter(s => this.ruleEditorCombinedHas(s.value));
+      if (picked.length === 0) return 'Tick at least one step.';
+      if (picked.length === 1) return '';
+      return 'They run in this order: ' + picked.map(s => s.label).join(', ') + '.';
     },
     ruleDefaultModeForInstanceType(type) {
       if (type === 'sonarr') return 'recover';

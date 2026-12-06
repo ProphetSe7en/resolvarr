@@ -7429,13 +7429,19 @@
       </div>
 
       <div class="form-group">
-        <label class="label">Plex instance</label>
+        <label class="label">Plex server</label>
+        <div x-effect="plexAutoPick(plexLabelRuleModal, 'plexInstanceId', 'libraryKeys')"></div>
+        <template x-if="plexSoleServer()">
+          <div class="wz-text" x-text="plexSoleServer().name"></div>
+        </template>
+        <template x-if="!plexSoleServer()">
         <select class="input" x-model="plexLabelRuleModal.plexInstanceId" @change="plexLabelRuleModal.libraryKeys = []" x-init="$nextTick(() => { if (plexLabelRuleModal.plexInstanceId) $el.value = plexLabelRuleModal.plexInstanceId })">
           <option value="">— Pick a Plex instance —</option>
           <template x-for="pi in plexInstances" :key="pi.id">
             <option :value="pi.id" :selected="pi.id === plexLabelRuleModal.plexInstanceId" x-text="pi.name + ((pi.libraries || []).length === 0 ? ' (libraries not fetched yet)' : '')"></option>
           </template>
         </select>
+        </template>
         <template x-if="plexLabelRuleModal.plexInstanceId && plexLabelRuleSelectedPlexLibraries().length === 0">
           <div style="margin-top:8px;padding:8px 12px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;font-size:12px;color:var(--accent-red);line-height:1.5">
             ⚠ No libraries cached for this Plex instance. Go to <strong>Settings → Plex</strong> and click <strong>Fetch libraries</strong> on its row first.
@@ -8379,9 +8385,13 @@
         <template x-if="ruleEditor.isCreate && !ruleEditor.settingsOnly">
           <div class="wz-steps">
             <template x-for="(s, idx) in ruleEditorVisibleSteps()" :key="s">
-              <span class="wz-step" :class="{ 'is-current': idx === ruleEditor.step, 'is-done': idx < ruleEditor.step }">
+              <button type="button" class="wz-step"
+                      :class="{ 'is-current': idx === ruleEditor.step, 'is-done': idx < ruleEditor.step, 'is-link': ruleEditorCanGoToStep(idx) }"
+                      :disabled="!ruleEditorCanGoToStep(idx)"
+                      :title="ruleEditorCanGoToStep(idx) ? 'Go to this step' : ''"
+                      @click="ruleEditorGoToStep(idx)">
                 <span class="wz-n" x-text="idx < ruleEditor.step ? '✓' : idx + 1"></span><span x-text="ruleEditorStepLabel(s)"></span>
-              </span>
+              </button>
             </template>
           </div>
         </template>
@@ -8407,331 +8417,216 @@
           </button>
           <div class="help-panel" x-show="helpOpen.ruleBasics" x-cloak>
             <div class="help-section">
-              <h4>What is a rule?</h4>
-              <p>A rule is a saved set of actions that run automatically when Sonarr or Radarr tells resolvarr something happened — a file imported, a torrent grabbed, a file deleted. <strong>Tick all the actions you want — they all live on the same rule and run together</strong>. Most setups only need ONE rule per Sonarr/Radarr instance with several actions ticked. At the end of the wizard you'll get a checklist of what to turn on in Sonarr/Radarr so the messages actually reach resolvarr.</p>
+              <h4>What a webhook rule is</h4>
+              <p x-text="'A webhook rule runs each time ' + (ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' tells resolvarr that something happened: a release was grabbed, a file was imported, or a file was deleted. Tick every step you want. Most setups need only one rule per instance.'"></p>
             </div>
             <div class="help-section">
-              <h4>What each function does</h4>
+              <h4>What each step does</h4>
               <ul>
-                <!-- Rendered from FUNCTION_INFO (webhook context) so this
-                     list, the schedule-mode help-panel, and the inline
-                     checkbox list below all stay in sync. includeSeparate
-                     keeps Mirror-to-secondary in the description list
-                     even though it lives as its own control below. -->
+                <!-- From FUNCTION_INFO, so this list matches the schedule
+                     rule's list. -->
                 <template x-for="fn in functionInfoList({ webhook: true, includeSeparate: true })" :key="fn.id">
                   <li style="margin-bottom:6px">
-                    <strong x-text="fn.label"></strong>
-                    <span x-text="' — ' + functionInfoSummary(fn, { webhook: true })"></span>
+                    <strong x-text="fn.label"></strong>: <span x-text="functionInfoSummary(fn, { webhook: true })"></span>
                     <template x-if="(functionInfoTriggers(fn) || []).length > 0">
-                      <span style="display:block;color:var(--text-muted-secondary);font-size:11px;margin-top:2px">
-                        Triggers:
-                        <template x-for="(ev, idx) in functionInfoTriggers(fn)" :key="ev">
-                          <span><span x-show="idx > 0"> + </span><code x-text="ev"></code></span>
-                        </template>
-                      </span>
+                      <span style="display:block;color:var(--text-muted-secondary);font-size:12px;margin-top:2px"
+                            x-text="'Runs on: ' + functionInfoTriggers(fn).join(', ')"></span>
                     </template>
                   </li>
                 </template>
               </ul>
             </div>
             <div class="help-section">
-              <h4>When would I want more than one rule?</h4>
-              <p>Most setups only need ONE rule per Sonarr/Radarr — tick all the actions you want and you're done. A second rule is useful when you want <strong>different settings on the same Sonarr/Radarr</strong>. For example: one rule for 4K imports with a strict "lossless audio only" filter, plus a second rule for everything else with looser rules. Both run on the same Radarr, but each treats its files differently. If you don't need different settings for different kinds of files, stick with one rule.</p>
+              <h4>When a second rule helps</h4>
+              <p>Use a second rule when files on the same instance need different settings. For example, one rule for 4K imports that only tags lossless audio, and one for everything else.</p>
             </div>
             <div class="help-section">
-              <h4>Rules remember their settings</h4>
-              <p>The Filters, Audio / Video / DV tag picks, and Active-groups list all have defaults you set under <strong>Library scan</strong>. When you save a rule, those defaults are copied into the rule so the rule keeps working the same way even if you later change the Library scan defaults. The steps after Basics let you override any of those copied settings for this rule only.</p>
+              <h4>Settings are copied into the rule</h4>
+              <p>Filters, tag choices and release groups start from the defaults on their scan pages. The rule keeps its own copy, so changing a default later does not change the rule. The next steps let you change them for this rule only.</p>
             </div>
           </div>
 
           <div class="form-group">
-            <label class="label">Rule name</label>
-            <input type="text" class="input" x-model="editingRule.name" placeholder="e.g. Auto-tag Radarr 4K imports">
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Shown in the rule list + every fire's audit log entry. Pick something distinguishable when you have multiple rules per instance.</div>
+            <label class="label">Name</label>
+            <input type="text" class="input" x-model="editingRule.name" placeholder="For example: Tag new imports" autocomplete="off">
           </div>
 
           <div class="form-group">
-            <label class="label" x-text="'Target ' + (ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instance'"></label>
-            <!-- $nextTick force-sync: classic Alpine x-model + x-for
-                 timing bug — the select binds its value BEFORE the
-                 template-for has rendered options, so the browser
-                 silently drops the saved instanceId and falls back
-                 to the first option. Forcing $el.value AFTER the
-                 next tick (when options exist) re-selects the right
-                 row. Without this, opening Edit on a rule and
-                 clicking Save silently re-points it at whichever
-                 instance happens to be first in the list. -->
+            <label class="label">What it does</label>
+            <!-- webhookFnToggle keeps dependent choices in step, the same
+                 way Run once does. -->
+            <div class="wz-checklist">
+              <template x-for="fn in functionInfoList({ webhook: true })" :key="fn.id">
+                <label class="wz-check" :class="webhookFnDisabled(fn) && 'is-disabled'" :title="webhookFnDisabledReason(fn)">
+                  <input type="checkbox" :checked="!!editingRule.options[fn.optionFlag]"
+                         :disabled="webhookFnDisabled(fn) && !editingRule.options[fn.optionFlag]"
+                         @change="webhookFnToggle(fn, $event.target.checked)">
+                  <span x-text="fn.label"></span>
+                  <template x-if="webhookFnDisabled(fn)">
+                    <span class="wz-check-note" x-text="webhookFnDisabledReason(fn)"></span>
+                  </template>
+                </label>
+              </template>
+            </div>
+            <div class="wz-hint" x-show="!webhookRuleAnyFunctionTicked()">Tick at least one step.</div>
+          </div>
+
+          <div class="form-group">
+            <label class="label" x-text="(ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instance'"></label>
+            <!-- $nextTick: options render after the value is bound, so set
+                 it again once they exist. Without it, Edit then Save could
+                 move the rule to the first instance in the list. -->
             <select class="input" x-model="editingRule.instanceId" @change="ruleEditorOnInstanceChange()"
                     x-init="$nextTick(() => { if (editingRule.instanceId) $el.value = editingRule.instanceId })">
               <template x-for="inst in ruleEditorInstancesAvailable()" :key="inst.id">
                 <option :value="inst.id" x-text="inst.name"></option>
               </template>
             </select>
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">The rule fires only when Connect events from this instance arrive. Each instance has its own webhook URL — see the Webhooks page for the URL + setup instructions.</div>
+            <div class="wz-hint">The rule runs when this instance sends a webhook.</div>
           </div>
 
-          <div class="form-group">
-            <label class="label">Functions to enable</label>
-            <!-- Lean checkbox list — labels only, same minimal style
-                 QFA's Basics step uses. Per-function descriptions live
-                 in the "How it works" panel above so this surface stays
-                 a clean pick-list.  Toggle goes through webhookFnToggle
-                 so dependent state (Discover defaults, Sync-on-Tag-untick
-                 cleanup) follows the same rules QFA enforces. -->
-            <div style="display:flex;flex-direction:column;gap:6px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-              <template x-for="fn in functionInfoList({ webhook: true })" :key="fn.id">
-                <label
-                  :style="webhookFnDisabled(fn)
-                    ? 'display:flex;align-items:center;gap:8px;cursor:not-allowed;font-size:13px;color:var(--text-secondary);opacity:0.55'
-                    : 'display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)'"
-                  :title="webhookFnDisabledReason(fn)">
-                  <input type="checkbox" :checked="!!editingRule.options[fn.optionFlag]"
-                         :disabled="webhookFnDisabled(fn) && !editingRule.options[fn.optionFlag]"
-                         @change="webhookFnToggle(fn, $event.target.checked)"
-                         style="accent-color:var(--accent-blue)">
-                  <span x-text="fn.label"></span>
-                  <template x-if="webhookFnDisabled(fn)">
-                    <span style="font-size:11px;color:var(--accent-orange);margin-left:auto" x-text="'⚠ ' + webhookFnDisabledReason(fn)"></span>
-                  </template>
-                </label>
-              </template>
-            </div>
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:6px">See <em>How it works</em> above for what each function does and which Connect events it needs.</div>
-            <template x-if="!webhookRuleAnyFunctionTicked()">
-              <div style="font-size:11px;color:var(--accent-orange);margin-top:6px">
-                ⓘ At least one function must be enabled. Without one the rule has nothing to do — empty Function lists are rejected on save.
-              </div>
-            </template>
-          </div>
-
-          <!-- Mirror-to-secondary as its own control — same layout as the
-               schedule-mode block (line ~5949). Surfaces only when Tag
-               release groups is ticked AND a same-Arr-type secondary
-               exists. ruleAffectsTag() returns true for both schedule
-               (mode/combinedModes) and webhook (fnTagReleaseGroups).
-               Webhook mode binds to options.fnSyncToSecondary because
-               the save-flow at saveWebhookRuleEditor reads that field
-               to add 'syncToSecondary' to the Functions[] list — the
-               schedule-mode field options.syncToSecondary stays
-               untouched. -->
-          <template x-if="ruleAffectsTag()">
+          <!-- Copy tags to a second instance. Bound to fnSyncToSecondary:
+               saving a webhook rule turns it into the syncToSecondary
+               function. -->
+          <template x-if="ruleAffectsTag() && ruleEditorOtherInstances().length > 0">
             <div class="form-group">
-              <template x-if="instances.filter(i => i.type === (instances.find(j => j.id === editingRule.instanceId) || {}).type && i.id !== editingRule.instanceId).length > 0">
-                <div>
-                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)">
-                    <input type="checkbox" x-model="editingRule.options.fnSyncToSecondary" style="accent-color:var(--accent-blue)">
-                    <span>
-                      <span>Mirror this rule's tag decisions to</span>
-                      <template x-if="instances.filter(i => i.type === (instances.find(j => j.id === editingRule.instanceId) || {}).type && i.id !== editingRule.instanceId).length === 1">
-                        <strong x-text="(instances.find(i => i.type === (instances.find(j => j.id === editingRule.instanceId) || {}).type && i.id !== editingRule.instanceId) || {}).name"></strong>
-                      </template>
-                    </span>
-                  </label>
-                  <template x-if="instances.filter(i => i.type === (instances.find(j => j.id === editingRule.instanceId) || {}).type && i.id !== editingRule.instanceId).length > 1">
-                    <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-body);margin:6px 0 0 26px">
-                      <span>Mirror to:</span>
-                      <select class="input" x-model="editingRule.options.syncToInstanceId" :disabled="!editingRule.options.fnSyncToSecondary" style="width:220px;font-size:12px"
-                              x-init="$nextTick(() => { if (editingRule.options.syncToInstanceId) $el.value = editingRule.options.syncToInstanceId })">
-                        <option value="">Auto-pick first available</option>
-                        <template x-for="i in instances.filter(i => i.type === (instances.find(j => j.id === editingRule.instanceId) || {}).type && i.id !== editingRule.instanceId)" :key="i.id">
-                          <option :value="i.id" x-text="i.name"></option>
-                        </template>
-                      </select>
-                    </div>
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.options.fnSyncToSecondary">
+                <span>
+                  <span>Also copy the tags to</span>
+                  <template x-if="ruleEditorOtherInstances().length === 1">
+                    <strong x-text="ruleEditorOtherInstances()[0].name"></strong>
                   </template>
-                  <div style="font-size:11px;color:var(--text-secondary);margin:6px 0 0 26px;line-height:1.5">Per-group tags AND filter-only tag (e.g. <code>lossless-web</code>) are both mirrored · primary is source of truth · automatic orphan cleanup — see <em>How it works</em> above for the remux-cleanup workflow.</div>
+                  <template x-if="ruleEditorOtherInstances().length > 1">
+                    <span>another instance</span>
+                  </template>
+                </span>
+              </label>
+              <template x-if="ruleEditorOtherInstances().length > 1">
+                <div class="wz-indent">
+                  <select class="input" x-model="editingRule.options.syncToInstanceId" :disabled="!editingRule.options.fnSyncToSecondary" style="width:240px"
+                          x-init="$nextTick(() => { if (editingRule.options.syncToInstanceId) $el.value = editingRule.options.syncToInstanceId })">
+                    <option value="">The first one available</option>
+                    <template x-for="i in ruleEditorOtherInstances()" :key="i.id">
+                      <option :value="i.id" x-text="i.name"></option>
+                    </template>
+                  </select>
                 </div>
               </template>
+              <div class="wz-hint wz-indent">It gets the same release-group tags as this instance, the filter tag included. Tags that no longer apply here are removed there too.</div>
             </div>
           </template>
 
-          <!-- Notifications kill-switch (M-Webhook). Master per-rule
-               toggle; agent-side Functions whitelist decides what
-               each agent renders. Empty agent list / no enabled agent
-               → toggle has no observable effect. Hidden behind a help
-               line so the wizard stays clean for users who don't care
-               about notifications. -->
+          <!-- Per-rule notification switch. What each agent sends is set
+               on the agent under Settings, Notifications. -->
           <div class="form-group">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
-              <input type="checkbox" x-model="editingRule.options.notifyOnFire" style="accent-color:var(--accent-blue)">
-              <span><strong>Notify on fire</strong> <span style="color:var(--text-secondary)">— send a Discord/Gotify/NTFY/Pushover/Apprise message every time this rule actually changes something.</span></span>
+            <label class="wz-check">
+              <input type="checkbox" x-model="editingRule.options.notifyOnFire">
+              <span>Send a notification when this rule changes something</span>
             </label>
-            <div style="font-size:11px;color:var(--text-secondary);margin:6px 0 0 26px;line-height:1.5">
-              What gets sent is decided by each notification agent's <em>Events</em> + <em>Which actions</em> picks under
-              <a href="#" @click.prevent="currentPage='settings'; section='notifications'" style="color:var(--accent-blue)">Settings → Notifications</a>.
-              Leave this off if you want the rule silent; turn it on and the agents take over from there.
+            <div class="wz-hint wz-indent">
+              Which messages go out is set per notification under
+              <a href="#" @click.prevent="currentPage='settings'; section='notifications'" style="color:var(--accent-blue)">Settings, Notifications</a>.
             </div>
           </div>
 
           <div class="form-group">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
-              <input type="checkbox" x-model="editingRule.enabled" style="accent-color:var(--accent-blue)">
-              <span><strong>Rule enabled</strong> <span style="color:var(--text-secondary)">— uncheck to pause this rule without deleting it. Disabled rules don't fire on Connect events; their config + history stay intact.</span></span>
+            <label class="wz-check">
+              <input type="checkbox" x-model="editingRule.enabled">
+              <span>Rule is on</span>
             </label>
+            <div class="wz-hint wz-indent">Turn it off to pause the rule. Its settings and history are kept.</div>
           </div>
         </div>
       </template>
 
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'basics' && !ruleEditorIsWebhook()">
         <div>
-          <!-- "How it works" panel — covers every toggle on this step
-               so the inline copy can stay short. Same collapsible
-               pattern Library-scan fanes use. -->
           <button class="help-toggle" :class="helpOpen.ruleBasics && 'is-open'" @click="helpOpen.ruleBasics = !helpOpen.ruleBasics">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleBasics ? 'Hide help' : 'How it works'"></span>
           </button>
           <div class="help-panel" x-show="helpOpen.ruleBasics" x-cloak>
-            <!-- Radarr-context help. -->
+            <div class="help-section">
+              <h4 x-text="ruleEditor.isQuickFix ? 'Run once' : 'What a rule is'"></h4>
+              <p x-text="ruleEditor.isQuickFix
+                ? 'Run once does the steps you tick one time. Nothing is saved as a rule.'
+                : 'A rule is a set of steps resolvarr runs for you, at set times or when you click Run now. Tick every step you want. They run together, one after the other.'"></p>
+            </div>
+            <div class="help-section">
+              <h4>What each step does</h4>
+              <ul>
+                <!-- From FUNCTION_INFO, so this list matches the webhook
+                     rule's list. -->
+                <template x-for="fn in functionInfoList({ webhook: false, includeSeparate: true })" :key="fn.id">
+                  <li><strong x-text="fn.label"></strong>: <span x-text="functionInfoSummary(fn)"></span></li>
+                </template>
+              </ul>
+            </div>
             <template x-if="ruleEditorInstanceType() !== 'sonarr'">
-              <div>
-                <div class="help-section">
-                  <h4>What is a rule?</h4>
-                  <p>A rule is a saved set of steps you want to run on your library. Tick the steps you want below; they always run in this order: <strong>Discover → Recover → Tag quality releases → Tag Audio → Tag Video → Tag DV Details</strong>. You can pick one step or several — both work.</p>
-                </div>
-                <div class="help-section">
-                  <h4>What each step does</h4>
-                  <ul>
-                    <!-- Rendered from FUNCTION_INFO so this list and the
-                         webhook-mode function checkboxes stay in sync. -->
-                    <template x-for="fn in functionInfoList({ webhook: false, includeSeparate: true })" :key="fn.id">
-                      <li>
-                        <strong x-text="fn.label"></strong>
-                        <em x-show="fn.id === 'tagDvDetail'"> (opt-in)</em>
-                        <span x-text="' — ' + functionInfoSummary(fn)"></span>
-                      </li>
-                    </template>
-                  </ul>
-                </div>
-                <div class="help-section">
-                  <h4>Tag quality releases requirements</h4>
-                  <ul>
-                    <li><strong>Filter is mandatory</strong> — at least one of Quality (trusted WEB-DL source) or Audio (lossless codec) must be on. The Filter step blocks Next until you tick one.</li>
-                    <li><strong>Need release groups too</strong> — either pre-existing entries on your Active list, OR enable Discover above so this run finds them. The Basics step blocks Next if you have neither.</li>
-                  </ul>
-                </div>
-                <div class="help-section">
-                  <h4>Preview vs Apply</h4>
-                  <p>On the Review step you pick whether to <strong>Preview</strong> (just shows what would change, doesn't touch Radarr) or <strong>Apply</strong> (actually writes the changes). When in doubt, run Preview first.</p>
-                </div>
+              <div class="help-section">
+                <h4>Tag quality releases</h4>
+                <p>It needs at least one filter on the Filters step (a trusted WEB-DL source or lossless audio). It also needs release groups to look for: groups on your Active list, or Discover ticked so the run finds new ones.</p>
               </div>
             </template>
-
-            <!-- Sonarr-context help. -->
             <template x-if="ruleEditorInstanceType() === 'sonarr'">
-              <div>
-                <div class="help-section">
-                  <h4>What is a rule?</h4>
-                  <p>A rule is a saved set of steps you want to run on your library. Tick the steps you want below; they always run in this order: <strong>Recover → Tag Audio → Tag Video</strong>. You can pick one step or several — both work.</p>
-                </div>
-                <div class="help-section">
-                  <h4>What each step does</h4>
-                  <ul>
-                    <!-- Rendered from FUNCTION_INFO; functionInfoList +
-                         functionInfoSummary already pick the Sonarr
-                         variant when ruleEditorInstanceType() ===
-                         'sonarr'. -->
-                    <template x-for="fn in functionInfoList({ webhook: false, includeSeparate: true })" :key="fn.id">
-                      <li>
-                        <strong x-text="fn.label"></strong>
-                        <span x-text="' — ' + functionInfoSummary(fn)"></span>
-                      </li>
-                    </template>
-                  </ul>
-                </div>
-                <div class="help-section">
-                  <h4>How tags work on Sonarr</h4>
-                  <p>Sonarr only allows tags on the series itself, not per episode. So if your episodes have different audio or video, the tags get combined into one set on the series. By default, every value that shows up in at least one episode gets tagged. You can change this in Settings under Tag Audio / Tag Video if you'd rather only tag values every episode shares, or only the highest-quality one.</p>
-                </div>
-                <div class="help-section">
-                  <h4>Preview vs Apply</h4>
-                  <p>On the Review step you pick whether to <strong>Preview</strong> (just shows what would change, doesn't touch Sonarr) or <strong>Apply</strong> (actually writes the changes). When in doubt, run Preview first.</p>
-                </div>
-                <div class="help-section">
-                  <h4>What about other steps?</h4>
-                  <p>Tag quality releases, Discover and Tag DV Details aren't supported on Sonarr — those land in future updates. For now Sonarr rules cover Recover, Tag Audio and Tag Video.</p>
-                </div>
+              <div class="help-section">
+                <h4>Tags on Sonarr</h4>
+                <p>Sonarr puts tags on a series, not on single episodes. When episodes differ, the series gets every value found in at least one episode. Under Settings you can choose to tag only values every episode shares, or only the best one.</p>
               </div>
             </template>
+            <div class="help-section">
+              <h4>Preview and Apply</h4>
+              <p x-text="'Preview lists what would change and writes nothing. Apply makes the changes in ' + (ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + '. If you are unsure, start with Preview.'"></p>
+            </div>
           </div>
 
-          <!-- Name field hidden in quickfix mode — auto-named "Quick
-               fix-all" since the run isn't saved as a rule. -->
+          <!-- Run once is not saved, so it has no name. -->
           <div class="form-group" x-show="!ruleEditor.isQuickFix">
             <label class="label">Name</label>
-            <input class="input" x-model="editingRule.name" placeholder="e.g. Nightly tag" autocomplete="off">
+            <input class="input" x-model="editingRule.name" placeholder="For example: Nightly tags" autocomplete="off">
           </div>
 
-          <!-- Both Create and QFA wizards use chain checkboxes only.
-               Dropdown was retired — single-mode rules just tick one box
-               (e.g. only Recover). Frontend forces editingRule.mode =
-               'combined' on open so the chain renderer always runs;
-               combinedModes carries the user's pick(s).
-               Sonarr-context shows a heads-up about limited support.
-               Per-action wizards (openAudioWizard, openVideoWizard,
-               openDvWizard, openRecoverWizard) come in via
-               openSpecificActionWizard which sets ruleEditor.fixedAction
-               to the single phase the user picked. We hide the chain
-               checkboxes there — the action is locked, the user came
-               to run that one thing. They can still tweak instance,
-               run-mode, and per-bucket config on later steps. -->
+          <!-- The steps to run. A per-action wizard (opened from a scan
+               page) has its one step fixed, so it shows that instead. -->
           <template x-if="!ruleEditor.fixedAction">
             <div class="form-group">
-              <label class="label">What does this rule do?</label>
-              <div style="display:flex;flex-direction:column;gap:6px;padding:10px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
+              <label class="label">What it does</label>
+              <div class="wz-checklist">
                 <template x-for="sub in ruleCombinedSubstepsForInstance()" :key="sub.value">
-                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)">
-                    <input type="checkbox" :checked="ruleEditorCombinedHas(sub.value)" @change="ruleEditorCombinedToggle(sub.value)" style="accent-color:var(--accent-blue)">
+                  <label class="wz-check">
+                    <input type="checkbox" :checked="ruleEditorCombinedHas(sub.value)" @change="ruleEditorCombinedToggle(sub.value)">
                     <span x-text="sub.label"></span>
-                    <span x-show="sub.optIn" style="color:var(--accent-orange);font-size:11px">(opt-in)</span>
                   </label>
                 </template>
               </div>
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:6px"
-                   x-text="ruleEditorInstanceType() === 'sonarr'
-                     ? 'Steps run in this order: Recover → Audio tags → Video tags. Pick one or more.'
-                     : 'Steps run in this order: Discover → Recover → Tag → Audio tags → Video tags → DV detail. Pick one or more.'"></div>
+              <div class="wz-hint" x-show="ruleEditorOrderText()" x-text="ruleEditorOrderText()"></div>
             </div>
           </template>
-          <!-- When fixedAction is set, just confirm what the user
-               came here to run — no checkboxes, no chain editing. -->
           <template x-if="ruleEditor.fixedAction">
             <div class="form-group">
-              <label class="label">Action</label>
-              <div style="padding:10px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;font-size:13px;color:var(--text-body)">
-                <strong x-text="actionLabel(ruleEditor.fixedAction)"></strong>
-                <span style="color:var(--text-secondary)" x-text="'— ' + (
-                  ruleEditor.fixedAction === 'audiotags' ? 'walk every movie/series and tag them with codec / channels / atmos info from each file\'s mediaInfo.' :
-                  ruleEditor.fixedAction === 'videotags' ? 'walk every movie/series and tag them with resolution / codec / HDR info from each file\'s mediaInfo.' :
-                  ruleEditor.fixedAction === 'dvdetail'  ? 'extract Dolby Vision profile / layer / cm-version per file via dovi_tool and tag.' :
-                  ruleEditor.fixedAction === 'recover'   ? 'find files with empty / Unknown release group and recover the value from grab history.' :
+              <label class="label">What it does</label>
+              <div class="wz-text">
+                <strong x-text="actionLabel(ruleEditor.fixedAction)"></strong><span x-text="': ' + (
+                  ruleEditor.fixedAction === 'audiotags' ? 'tags each movie or series with the codec, channels and Atmos found in its file.' :
+                  ruleEditor.fixedAction === 'videotags' ? 'tags each movie or series with the resolution, codec and HDR found in its file.' :
+                  ruleEditor.fixedAction === 'dvdetail'  ? 'reads the Dolby Vision profile, layer and version from each file and tags them.' :
+                  ruleEditor.fixedAction === 'recover'   ? 'finds files with an empty or Unknown release group and fills it in from the grab history.' :
                   ''
                 )"></span>
               </div>
             </div>
           </template>
 
-          <!-- Per-action auto-tag wizards (Tag Audio / Video / DV
-               Details) get a unified Instance picker that includes
-               a "Both instances" option — primary vs secondary has
-               no semantic meaning for these phases (each instance
-               reads its own mediaInfo independently). The legacy
-               "Primary instance" picker + per-bucket target picker
-               are kept for QFA + Create rule + Recover where head
-               phases (tag/discover/recover) have real primary
-               semantics. -->
+          <!-- Tag Audio / Video / DV wizards: one picker with a Both
+               option, since each instance reads its own files. Every
+               other rule has a primary instance (Discover, Recover and
+               Tag work on it) and can copy tags to a second one. -->
           <template x-if="isPerActionAutoTag()">
             <div class="form-group">
               <label class="label" x-text="(ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instance'"></label>
-              <!-- $nextTick force-sync: with :value + an async-loaded
-                   <template x-for> option list, Alpine sets the value
-                   attribute before for-template renders options. The
-                   browser then displays the first DOM option as
-                   selected — text often matches the seeded instance by
-                   coincidence, but the underlying $el.value is the
-                   wrong ID. Forcing $el.value AFTER the next tick (when
-                   options exist) makes the picker actually use what
-                   it visually shows. -->
+              <!-- $nextTick: options render after the value is bound, so
+                   set it again once they exist. -->
               <select class="input" :value="perActionInstanceSelectorValue()" @change="setPerActionInstance($event.target.value); ruleEditorOnInstanceChange()"
                       x-init="$nextTick(() => { const v = perActionInstanceSelectorValue(); if (v) $el.value = v })">
                 <template x-for="inst in ruleEditorInstancesAvailable()" :key="inst.id">
@@ -8741,118 +8636,97 @@
                   <option value="__both__">Both instances</option>
                 </template>
               </select>
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">
-                <span x-text="ruleEditorInstancesAvailable().length >= 2 ? 'Pick a single instance, or run on both — each instance reads its own files independently.' : 'The scan walks every movie/series on this instance.'"></span>
-              </div>
+              <div class="wz-hint" x-text="ruleEditorInstancesAvailable().length >= 2 ? 'Each instance reads its own files, so you can run on one or both.' : 'Goes through every ' + (ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie') + ' on this instance.'"></div>
             </div>
           </template>
           <template x-if="!isPerActionAutoTag()">
             <div class="form-group">
-              <label class="label">Primary instance</label>
-              <!-- $nextTick force-sync — see same comment on the
-                   webhook-mode instance picker above. Same Alpine
-                   x-model + x-for timing bug. -->
+              <label class="label" x-text="(ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instance'"></label>
+              <!-- $nextTick: see the picker above. -->
               <select class="input" x-model="editingRule.instanceId" @change="ruleEditorOnInstanceChange()"
                       x-init="$nextTick(() => { if (editingRule.instanceId) $el.value = editingRule.instanceId })">
                 <template x-for="inst in ruleEditorInstancesAvailable()" :key="inst.id">
                   <option :value="inst.id" x-text="inst.name"></option>
                 </template>
               </select>
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">
-                <span x-text="'Only ' + (ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instances are listed — this rule is locked to the app type you picked in the Library scan header.'"></span>
-                <span style="color:var(--accent-sky)">Primary vs Secondary?</span> See the primer on <strong>Settings → Instances</strong>.
-              </div>
             </div>
           </template>
 
-          <template x-if="editingRule.mode === 'tag' || editingRule.mode === 'combined'">
+          <!-- Copy tags to a second instance of the same type. Removing
+               old release-group tags lives on the Release groups step. -->
+          <template x-if="ruleAffectsTag() && ruleEditorOtherInstances().length > 0">
             <div class="form-group">
-              <label class="label">Run mode</label>
-              <div style="display:flex;gap:16px">
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-                  <input type="radio" name="rule-runmode" value="preview" x-model="editingRule.options.runMode">
-                  Preview only
-                </label>
-                <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-                  <input type="radio" name="rule-runmode" value="apply" x-model="editingRule.options.runMode">
-                  Apply (write changes)
-                </label>
-              </div>
-            </div>
-          </template>
-
-          <template x-if="ruleAffectsTag()">
-            <div class="form-group">
-              <!-- "Delete release-group tags that no longer match any movie"
-                   moved to the Release Groups step — it's a per-RG-list
-                   action, belongs next to the RG selection. The
-                   Mirror-tags-to-secondary block stays here on Basics
-                   because it concerns the rule's instance-pair, not
-                   the per-RG list. -->
-              <template x-if="instances.filter(i => i.type === (instances.find(j => j.id === editingRule.instanceId) || {}).type && i.id !== editingRule.instanceId).length > 0">
-                <div>
-                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)">
-                    <input type="checkbox" x-model="editingRule.options.syncToSecondary" style="accent-color:var(--accent-blue)">
-                    <span>
-                      <span>Mirror this rule's tag decisions to</span>
-                      <template x-if="instances.filter(i => i.type === (instances.find(j => j.id === editingRule.instanceId) || {}).type && i.id !== editingRule.instanceId).length === 1">
-                        <strong x-text="(instances.find(i => i.type === (instances.find(j => j.id === editingRule.instanceId) || {}).type && i.id !== editingRule.instanceId) || {}).name"></strong>
-                      </template>
-                    </span>
-                  </label>
-                  <template x-if="instances.filter(i => i.type === (instances.find(j => j.id === editingRule.instanceId) || {}).type && i.id !== editingRule.instanceId).length > 1">
-                    <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-body);margin:6px 0 0 26px">
-                      <span>Mirror to:</span>
-                      <select class="input" x-model="editingRule.options.syncToInstanceId" :disabled="!editingRule.options.syncToSecondary" style="width:220px;font-size:12px"
-                              x-init="$nextTick(() => { if (editingRule.options.syncToInstanceId) $el.value = editingRule.options.syncToInstanceId })">
-                        <option value="">Auto-pick first available</option>
-                        <template x-for="i in instances.filter(i => i.type === (instances.find(j => j.id === editingRule.instanceId) || {}).type && i.id !== editingRule.instanceId)" :key="i.id">
-                          <option :value="i.id" x-text="i.name"></option>
-                        </template>
-                      </select>
-                    </div>
-                  </template>
-                  <div style="font-size:11px;color:var(--text-secondary);margin:6px 0 0 26px;line-height:1.5">Per-group tags AND filter-only tag (e.g. <code>lossless-web</code>) are both mirrored · primary is source of truth · automatic orphan cleanup — see <em>How it works</em> above for the remux-cleanup workflow.</div>
-                </div>
-              </template>
-            </div>
-          </template>
-
-          <!-- Auto-tag secondary control replaced by per-step target
-               pickers on the Audio / Video / DV detail steps. Each step
-               carries its own target (primary | secondary | both) so
-               users can mix-and-match — e.g. audio on both, video on
-               primary only, DV on secondary. Token allow-lists stay
-               universal: same per-rule settings get applied wherever
-               the phase runs. -->
-
-
-          <!-- Run-as picker — replaces the older inline Schedule block.
-               When "Schedule" is picked the wizard inserts a dedicated
-               Schedule step before Review with all the cron pickers, so
-               Basics stays short. Manual-only saves the rule as a preset
-               with cron="" — Run-now on the card is the only way to fire. -->
-          <div class="form-group" x-show="!ruleEditor.isQuickFix">
-            <label class="label">Run as</label>
-            <div style="display:flex;flex-direction:column;gap:8px">
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;padding:10px 12px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:6px"
-                     :style="{ borderColor: !editingRule.manualOnly ? 'var(--accent-blue)' : 'var(--border-subtle)' }">
-                <input type="radio" name="rule-runas" :checked="!editingRule.manualOnly" @change="editingRule.manualOnly = false" style="accent-color:var(--accent-blue);margin-top:2px">
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.options.syncToSecondary">
                 <span>
-                  <span style="display:block;color:var(--text-primary);font-size:13px;font-weight:500">Schedule</span>
-                  <span style="display:block;color:var(--text-secondary);font-size:12px;margin-top:2px">Fires automatically on a cron timer. The next step lets you pick when.</span>
+                  <span>Also copy the tags to</span>
+                  <template x-if="ruleEditorOtherInstances().length === 1">
+                    <strong x-text="ruleEditorOtherInstances()[0].name"></strong>
+                  </template>
+                  <template x-if="ruleEditorOtherInstances().length > 1">
+                    <span>another instance</span>
+                  </template>
                 </span>
               </label>
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;padding:10px 12px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:6px"
-                     :style="{ borderColor: editingRule.manualOnly ? 'var(--accent-blue)' : 'var(--border-subtle)' }">
-                <input type="radio" name="rule-runas" :checked="editingRule.manualOnly" @change="editingRule.manualOnly = true" style="accent-color:var(--accent-blue);margin-top:2px">
+              <template x-if="ruleEditorOtherInstances().length > 1">
+                <div class="wz-indent">
+                  <select class="input" x-model="editingRule.options.syncToInstanceId" :disabled="!editingRule.options.syncToSecondary" style="width:240px"
+                          x-init="$nextTick(() => { if (editingRule.options.syncToInstanceId) $el.value = editingRule.options.syncToInstanceId })">
+                    <option value="">The first one available</option>
+                    <template x-for="i in ruleEditorOtherInstances()" :key="i.id">
+                      <option :value="i.id" x-text="i.name"></option>
+                    </template>
+                  </select>
+                </div>
+              </template>
+              <div class="wz-hint wz-indent">It gets the same release-group tags as this instance, the filter tag included. Tags that no longer apply here are removed there too.</div>
+            </div>
+          </template>
+
+          <!-- When it runs. "On a schedule" adds a Schedule step before
+               Review; "Only when I click Run now" saves it without a
+               time (cron ""). -->
+          <div class="form-group" x-show="!ruleEditor.isQuickFix">
+            <label class="label">When it runs</label>
+            <div class="wz-radios">
+              <label class="wz-radio">
+                <input type="radio" name="rule-runas" :checked="!editingRule.manualOnly" @change="editingRule.manualOnly = false">
                 <span>
-                  <span style="display:block;color:var(--text-primary);font-size:13px;font-weight:500">Manual run only</span>
-                  <span style="display:block;color:var(--text-secondary);font-size:12px;margin-top:2px">Saved as a preset — fires only when you click <strong>Run now</strong> on the card. No cron, no Schedule step.</span>
+                  <span class="wz-radio-label">On a schedule</span>
+                  <span class="wz-hint">You pick the times on the next step.</span>
+                </span>
+              </label>
+              <label class="wz-radio">
+                <input type="radio" name="rule-runas" :checked="editingRule.manualOnly" @change="editingRule.manualOnly = true">
+                <span>
+                  <span class="wz-radio-label">Only when I click Run now</span>
+                  <span class="wz-hint">Nothing runs on its own.</span>
                 </span>
               </label>
             </div>
           </div>
+
+          <template x-if="editingRule.mode === 'tag' || editingRule.mode === 'combined'">
+            <div class="form-group">
+              <label class="label">Preview or Apply</label>
+              <div class="wz-radios">
+                <label class="wz-radio">
+                  <input type="radio" name="rule-runmode" value="preview" x-model="editingRule.options.runMode">
+                  <span>
+                    <span class="wz-radio-label">Preview</span>
+                    <span class="wz-hint">Lists what would change. Writes nothing.</span>
+                  </span>
+                </label>
+                <label class="wz-radio">
+                  <input type="radio" name="rule-runmode" value="apply" x-model="editingRule.options.runMode">
+                  <span>
+                    <span class="wz-radio-label">Apply</span>
+                    <span class="wz-hint" x-text="'Makes the changes in ' + (ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + '.'"></span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </template>
 
           <!-- Enabled checkbox dropped from the wizard — newly-created
                rules default to enabled, and the rule card has a pause
@@ -8912,8 +8786,8 @@
                swaps the per-group picker below for a single tag-
                input. -->
           <template x-if="ruleAffectsTag()">
-            <div style="margin-bottom:14px;padding:14px 16px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Source of release groups (Tag phase)</div>
+            <div class="wz-group">
+              <div class="wz-sec-title">Source of release groups (Tag phase)</div>
               <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-primary)">
                 <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
                   <input type="radio" name="rule-tag-source"
@@ -9027,7 +8901,7 @@
                removal on requalification (+ secondary mirror) is the
                separate Tag-RG / Sync functions, which work per-event. -->
           <template x-if="ruleAffectsTag() && editingRule.options.tagSource !== 'filter-only' && !ruleEditorIsWebhook()">
-            <div style="margin-bottom:14px;padding:14px 16px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
+            <div class="wz-group">
               <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary);line-height:1.45">
                 <input type="checkbox" x-model="editingRule.options.cleanupUnusedTags" style="accent-color:var(--accent-blue);margin-top:3px">
                 <span>
@@ -9045,8 +8919,8 @@
                Discover runs at all is decided on Basics; this just
                decides what happens to the candidates it finds. -->
           <template x-if="ruleAffectsDiscover()">
-            <div style="margin-bottom:14px;padding:14px 16px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">When Discover finds a new release group</div>
+            <div class="wz-group">
+              <div class="wz-sec-title">When Discover finds a new release group</div>
               <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-primary)">
                 <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
                   <input type="radio" name="rule-discover-add-mode"
@@ -9121,77 +8995,75 @@
       <!-- ===== Filters ===== -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'filters'">
         <div>
-          <button class="help-toggle" :class="helpOpen.ruleFilters && 'is-open'" @click="helpOpen.ruleFilters = !helpOpen.ruleFilters" style="margin-bottom:12px">
+          <button class="help-toggle" :class="helpOpen.ruleFilters && 'is-open'" @click="helpOpen.ruleFilters = !helpOpen.ruleFilters">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleFilters ? 'Hide help' : 'How it works'"></span>
           </button>
           <div class="help-panel" x-show="helpOpen.ruleFilters" x-cloak>
             <div class="help-section">
-              <h4>What Filters do</h4>
-              <p>Filters gate which releases qualify for a tag in <em>filtered</em>-mode release groups. A release must match the group's name AND pass the active filter checks below to get tagged. <em>Simple</em>-mode groups skip filters entirely (every match is tagged).</p>
+              <h4>What filters do</h4>
+              <p>Filters decide which releases get a release-group tag. A release is tagged when it comes from one of your release groups and passes the filters you turn on here. Turn both off and every release from your groups is tagged.</p>
             </div>
             <div class="help-section">
-              <h4>Quality filters</h4>
-              <p>Restricts which WEB-DL sources count. <strong>MA</strong> (Movies Anywhere) and <strong>Play</strong> (Google Play) preserve the studio master audio — the basis for the remux-cleanup workflow. Other sources (AMZN, NF, DSNP, etc.) typically compress to lossy formats and are not premium-source even when high-bitrate.</p>
+              <h4>Groups set to Simple</h4>
+              <p>On the Release groups page, a group set to Simple tags every release and skips these filters. A group set to Filtered uses them.</p>
             </div>
             <div class="help-section">
-              <h4>Audio filters</h4>
-              <p>Restricts which audio codecs count. Lossless codecs (TrueHD, DTS-HD MA, DTS:X) preserve studio master audio quality. Lossy codecs (EAC3/DD+, AAC, AC3) are excluded when this filter is on — even at high bitrates they're inferior to lossless.</p>
+              <h4>Trusted web source</h4>
+              <p>Movies Anywhere (MA) and Google Play keep the studio's original audio. Other streaming services, like Amazon and Netflix, usually compress it.</p>
             </div>
-            <div class="help-tip">
-              Mode chip below reflects the current selection live: both quality + audio off → <em>simple</em>; either on → <em>filtered</em>.
+            <div class="help-section">
+              <h4>Lossless audio</h4>
+              <p>Only the audio formats you tick pass. A release named as upmixed, transcoded or re-encoded fails, even if the format is lossless.</p>
             </div>
-          </div>
-
-          <!-- Live mode chip — derived from the master toggles below.
-               Both off → simple; either on → filtered. Mirrors the
-               badge that shows on the schedule card after Save. -->
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-            <span style="font-size:13px;color:var(--text-secondary)">This rule will run as:</span>
-            <span class="mode-chip" :class="ruleEffectiveMode() === 'simple' ? 'mode-simple' : 'mode-filtered'" style="font-size:13px;padding:4px 10px"
-                  x-text="ruleEffectiveMode() === 'simple' ? 'simple' : 'filtered'"></span>
-            <span style="font-size:12px;color:var(--text-secondary)" x-text="ruleEffectiveMode() === 'simple' ? '— every release-group match gets tagged, no quality/audio gating' : '— releases must pass the active checks below to get tagged'"></span>
-          </div>
-
-          <div class="wz-intro">
-            <p style="margin:0">Turn either master switch on to enable filters (filtered mode); leave both off to tag every match (simple mode). The chip above updates live. Extra tags ignore filters either way — they tag straight from media-info.</p>
-          </div>
-
-          <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px;margin-bottom:10px">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text-primary);font-weight:500">
-              <input type="checkbox" x-model="editingRule.filters.Quality" style="accent-color:var(--accent-blue)">
-              Require a trusted WEB-DL source
-            </label>
-            <div style="color:var(--text-secondary);font-size:12px;margin:4px 0 10px 26px">Only releases from one of the enabled sources pass. Streaming services like AMZN, NF, DSNP, HMAX compress audio.</div>
-            <div style="margin-left:26px;display:flex;flex-direction:column;gap:5px">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)" :class="!editingRule.filters.Quality && 'is-disabled'">
-                <input type="checkbox" x-model="editingRule.filters.MAWebDL" style="accent-color:var(--accent-blue)"> MA (Movies Anywhere)
-              </label>
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)" :class="!editingRule.filters.Quality && 'is-disabled'">
-                <input type="checkbox" x-model="editingRule.filters.PlayWebDL" style="accent-color:var(--accent-blue)"> Play (Google Play)
-              </label>
+            <div class="help-section">
+              <h4>Also used by Discover</h4>
+              <p>Discover uses the same filters when it looks for new release groups. Audio, Video and DV tags don't use them.</p>
             </div>
           </div>
 
-          <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text-primary);font-weight:500">
-              <input type="checkbox" x-model="editingRule.filters.Audio" style="accent-color:var(--accent-blue)">
-              Require lossless audio
-            </label>
-            <div style="color:var(--text-secondary);font-size:12px;margin:4px 0 10px 26px">Lossy formats (EAC3/AAC/AC3) always fail. Upmixed/transcoded/re-encoded audio is rejected even with a lossless codec.</div>
-            <div style="margin-left:26px;display:flex;flex-direction:column;gap:5px">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)" :class="!editingRule.filters.Audio && 'is-disabled'">
-                <input type="checkbox" x-model="editingRule.filters.TrueHD" style="accent-color:var(--accent-blue)"> TrueHD
+          <p class="wz-text" style="margin:0 0 16px"
+             x-text="ruleEffectiveMode() === 'simple' ? 'Filters are off. Every release from your groups is tagged.' : 'Filters are on. Releases must pass them to be tagged.'"></p>
+
+          <div class="wz-group">
+            <div class="form-group" style="margin:0">
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.filters.Quality">
+                <span>Require a trusted web source</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)" :class="!editingRule.filters.Audio && 'is-disabled'">
-                <input type="checkbox" x-model="editingRule.filters.TrueHDAtmos" style="accent-color:var(--accent-blue)"> TrueHD Atmos
+              <div class="wz-hint wz-indent">Only releases from the sources you tick pass.</div>
+              <div class="wz-indent wz-checklist">
+                <label class="wz-check" :class="!editingRule.filters.Quality && 'is-disabled'">
+                  <input type="checkbox" x-model="editingRule.filters.MAWebDL"> <span>MA (Movies Anywhere)</span>
+                </label>
+                <label class="wz-check" :class="!editingRule.filters.Quality && 'is-disabled'">
+                  <input type="checkbox" x-model="editingRule.filters.PlayWebDL"> <span>Play (Google Play)</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="wz-group">
+            <div class="form-group" style="margin:0">
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.filters.Audio">
+                <span>Require lossless audio</span>
               </label>
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)" :class="!editingRule.filters.Audio && 'is-disabled'">
-                <input type="checkbox" x-model="editingRule.filters.DTSX" style="accent-color:var(--accent-blue)"> DTS:X
-              </label>
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)" :class="!editingRule.filters.Audio && 'is-disabled'">
-                <input type="checkbox" x-model="editingRule.filters.DTSHDMA" style="accent-color:var(--accent-blue)"> DTS-HD Master Audio
-              </label>
+              <div class="wz-hint wz-indent">Only releases with the formats you tick pass. Upmixed or re-encoded audio fails.</div>
+              <div class="wz-indent wz-checklist">
+                <label class="wz-check" :class="!editingRule.filters.Audio && 'is-disabled'">
+                  <input type="checkbox" x-model="editingRule.filters.TrueHD"> <span>TrueHD</span>
+                </label>
+                <label class="wz-check" :class="!editingRule.filters.Audio && 'is-disabled'">
+                  <input type="checkbox" x-model="editingRule.filters.TrueHDAtmos"> <span>TrueHD Atmos</span>
+                </label>
+                <label class="wz-check" :class="!editingRule.filters.Audio && 'is-disabled'">
+                  <input type="checkbox" x-model="editingRule.filters.DTSX"> <span>DTS:X</span>
+                </label>
+                <label class="wz-check" :class="!editingRule.filters.Audio && 'is-disabled'">
+                  <input type="checkbox" x-model="editingRule.filters.DTSHDMA"> <span>DTS-HD Master Audio</span>
+                </label>
+              </div>
             </div>
           </div>
         </div>
@@ -9256,8 +9128,8 @@
                mediaInfo-derived tags. Token allow-list below
                applies to the instance that received the event. -->
           <template x-if="ruleHasSecondary() && !isPerActionAutoTag() && !ruleEditorIsWebhook()">
-            <div style="margin-bottom:14px;padding:12px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Run audio tags on</div>
+            <div class="wz-group">
+              <div class="wz-sec-title">Run audio tags on</div>
               <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-primary)">
                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
                   <input type="radio" name="rule-audio-target" value="primary" x-model="editingRule.options.audioTagsTarget" style="accent-color:var(--accent-blue)">
@@ -9366,7 +9238,7 @@
             </div>
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin-top:10px">
               <input type="checkbox" x-model="editingRule.audioTags.removeOrphanedTags" style="accent-color:var(--accent-blue)">
-              <span>Remove orphaned audio tags on Apply <span style="color:var(--text-muted-secondary)">— </span><span style="color:var(--accent-red);font-weight:600">destructive</span><template x-if="ruleEditorIsWebhook()"><span style="color:var(--text-muted-secondary)"> · per imported file only</span></template><template x-if="!ruleEditorIsWebhook() && ruleHasSecondary() && (editingRule.options.audioTagsTarget || 'primary') === 'both'"><span style="color:var(--text-muted-secondary)"> · runs against both instances</span></template></span>
+              <span>Remove orphaned audio tags on Apply <template x-if="ruleEditorIsWebhook()"><span style="color:var(--text-muted-secondary)"> · per imported file only</span></template><template x-if="!ruleEditorIsWebhook() && ruleHasSecondary() && (editingRule.options.audioTagsTarget || 'primary') === 'both'"><span style="color:var(--text-muted-secondary)"> · runs against both instances</span></template></span>
             </label>
             <template x-if="ruleEditorIsWebhook()">
               <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin-top:6px">
@@ -9452,8 +9324,8 @@
                per-action video wizards + webhook rules (event
                dictates the instance, no choice to make). -->
           <template x-if="ruleHasSecondary() && !isPerActionAutoTag() && !ruleEditorIsWebhook()">
-            <div style="margin-bottom:14px;padding:12px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Run video tags on</div>
+            <div class="wz-group">
+              <div class="wz-sec-title">Run video tags on</div>
               <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-primary)">
                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
                   <input type="radio" name="rule-video-target" value="primary" x-model="editingRule.options.videoTagsTarget" style="accent-color:var(--accent-blue)">
@@ -9531,7 +9403,7 @@
 
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin:6px 0 6px 0">
             <input type="checkbox" x-model="editingRule.videoTags.removeOrphanedTags" style="accent-color:var(--accent-blue)">
-            <span>Remove orphaned video tags on Apply <span style="color:var(--text-muted-secondary)">— </span><span style="color:var(--accent-red);font-weight:600">destructive</span><template x-if="ruleHasSecondary() && (editingRule.options.videoTagsTarget || 'primary') === 'both'"><span style="color:var(--text-muted-secondary)"> · runs against both instances</span></template></span>
+            <span>Remove orphaned video tags on Apply <template x-if="ruleHasSecondary() && (editingRule.options.videoTagsTarget || 'primary') === 'both'"><span style="color:var(--text-muted-secondary)"> · runs against both instances</span></template></span>
           </label>
 
           <template x-if="ruleEditorIsWebhook()">
@@ -9599,8 +9471,8 @@
           <!-- Target picker — schedule rules only. Webhook rules
                fire per-event tied to one instance. -->
           <template x-if="ruleHasSecondary() && !isPerActionAutoTag() && !ruleEditorIsWebhook()">
-            <div style="margin-bottom:14px;padding:12px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Run DV detail on</div>
+            <div class="wz-group">
+              <div class="wz-sec-title">Run DV detail on</div>
               <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--text-primary)">
                 <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
                   <input type="radio" name="rule-dv-target" value="primary" x-model="editingRule.options.dvDetailTarget" style="accent-color:var(--accent-blue)">
@@ -9682,7 +9554,7 @@
 
           <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:var(--text-secondary);margin:6px 0 6px 0">
             <input type="checkbox" x-model="editingRule.dvDetail.removeOrphanedTags" style="accent-color:var(--accent-blue)">
-            <span>Remove orphaned DV-detail tags on Apply <span style="color:var(--text-muted-secondary)">— </span><span style="color:var(--accent-red);font-weight:600">destructive</span><template x-if="ruleHasSecondary() && (editingRule.options.dvDetailTarget || 'primary') === 'both'"><span style="color:var(--text-muted-secondary)"> · runs against both instances</span></template></span>
+            <span>Remove orphaned DV-detail tags on Apply <template x-if="ruleHasSecondary() && (editingRule.options.dvDetailTarget || 'primary') === 'both'"><span style="color:var(--text-muted-secondary)"> · runs against both instances</span></template></span>
           </label>
 
           <template x-if="ruleEditorIsWebhook()">
@@ -9725,7 +9597,7 @@
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" x-model="editingRule.missingEpisodes.includeEnded"><span>Include ended</span></label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer" title="Season 0 = ad-hoc specials. Skipped by default."><input type="checkbox" x-model="editingRule.missingEpisodes.includeSpecials"><span>Include specials</span></label>
           </div>
-          <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:6px">Action on Apply</div>
+          <div class="wz-sec-title">Action on Apply</div>
           <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px">
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" x-model="editingRule.missingEpisodes.actionTag"><span><strong>Tag</strong> affected series</span></label>
             <label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" x-model="editingRule.missingEpisodes.actionSearch"><span><strong>Search</strong> for missing episodes</span></label>
@@ -9774,12 +9646,18 @@
               <!-- Plex server -->
               <div class="form-group">
                 <label class="label">Plex server</label>
+                <div x-effect="plexAutoPick(editingRule.plexSync, 'plexInstanceId', 'libraryKeys')"></div>
+                <template x-if="plexSoleServer()">
+                  <div class="wz-text" x-text="plexSoleServer().name"></div>
+                </template>
+                <template x-if="!plexSoleServer()">
                 <select class="input" x-model="editingRule.plexSync.plexInstanceId">
                   <option value="">— Pick a Plex server —</option>
                   <template x-for="pi in plexInstances" :key="pi.id">
                     <option :value="pi.id" :selected="pi.id === editingRule.plexSync.plexInstanceId" x-text="pi.name"></option>
                   </template>
                 </select>
+                </template>
               </div>
 
               <!-- Libraries (gated by Arr type) -->
@@ -10632,7 +10510,12 @@
 
           <!-- Plex instance picker -->
           <div class="form-group">
-            <label class="label">Plex instance</label>
+            <label class="label">Plex server</label>
+            <div x-effect="plexAutoPick(editingRule.plexLabelSync, 'plexInstanceId', 'libraryKeys')"></div>
+            <template x-if="plexSoleServer()">
+              <div class="wz-text" x-text="plexSoleServer().name"></div>
+            </template>
+            <template x-if="!plexSoleServer()">
             <select class="input"
                     x-model="editingRule.plexLabelSync.plexInstanceId"
                     @change="editingRule.plexLabelSync.libraryKeys = []">
@@ -10641,6 +10524,7 @@
                 <option :value="pi.id" :selected="pi.id === editingRule.plexLabelSync.plexInstanceId" x-text="pi.name + ((pi.libraries || []).length === 0 ? ' (libraries not fetched yet)' : '')"></option>
               </template>
             </select>
+            </template>
             <template x-if="editingRule.plexLabelSync.plexInstanceId && plexLabelSyncWizardSelectedPlexLibraries().length === 0">
               <div style="margin-top:8px;padding:8px 12px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;font-size:12px;color:var(--accent-red);line-height:1.5">
                 &#9888; No libraries cached for this Plex instance. Go to <strong>Settings &rarr; Plex</strong> and click <strong>Fetch libraries</strong> on its row first.
@@ -10881,367 +10765,226 @@
            reads easily; each section is a card with its own
            header. -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'review'">
-        <div style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <p class="wz-intro"
+             x-text="!ruleEditor.isCreate ? 'Everything this rule is set to do. Use the tabs above to change something, then Save changes.'
+               : (ruleEditor.isQuickFix ? 'Check the steps, then run them. Nothing is saved as a rule.'
+               : 'Check the rule, then create it. You can change it later from Rules.')"></p>
 
-          <div style="font-size:13px;color:var(--text-secondary);line-height:1.5"
-               x-text="!ruleEditor.isCreate ? 'A summary of everything configured for this rule. Jump to any tab above to change a setting, then Save changes.' : (ruleEditor.isQuickFix ? 'Review and run. This is a one-shot dispatch — nothing is saved as a rule.' : (ruleEditorIsWebhook() ? 'Review and create. The rule fires automatically when matching Connect events arrive — see the trigger list below for which events to enable in Sonarr/Radarr.' : 'Review and create. You can edit any of these later from the Scheduled runs list.'))"></div>
-
-          <!-- Webhook-mode trigger list — surfaces the exact Connect
-               events the user needs to toggle ON in Sonarr/Radarr's
-               Connect → Webhook config based on the picked functions.
-               Hidden for schedule rules (they fire on cron, not events).
-               Driven by webhookEventsForCurrentRule which reads off
-               editingRule.options.fn* directly so the list updates
-               live if the user goes back to Basics and changes ticks. -->
+          <!-- Webhook rule: the events to turn on in Radarr / Sonarr,
+               from the ticked steps (webhookEventsForCurrentRule). -->
           <template x-if="ruleEditorIsWebhook() && webhookEventsForCurrentRule().length > 0">
-            <div style="background:var(--alpha-blue-soft);border:1px solid var(--alpha-blue-border-strong);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--accent-sky);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Sonarr/Radarr Connect triggers to enable</div>
-              <div style="font-size:13px;color:var(--text-body);line-height:1.55;margin-bottom:10px">
-                After saving, open
-                <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>
-                → <strong>Settings → Connect</strong>, edit the resolvarr webhook entry, and toggle on:
-              </div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">
-                <template x-for="ev in webhookEventsForCurrentRule()" :key="ev">
-                  <span style="display:inline-block;padding:3px 10px;background:var(--alpha-blue);color:var(--accent-sky);border-radius:8px;font-size:12px;font-weight:500;font-family:'SF Mono','Cascadia Mono',Consolas,monospace" x-text="ev"></span>
-                </template>
-              </div>
-              <div style="font-size:11px;color:var(--text-muted-secondary);line-height:1.5">
-                These are the only triggers needed for the functions you picked. If you have other rules on this instance their triggers union into the per-instance setup card on the Webhooks page — keep all listed triggers enabled in Sonarr/Radarr.
-              </div>
+            <div class="wz-note">
+              <div class="wz-sec-title" x-text="'Turn these on in ' + (ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr')"></div>
+              <p x-text="'In ' + (ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ', open Settings, Connect, edit the resolvarr webhook and turn on: ' + webhookEventsForCurrentRule().join(', ') + '.'"></p>
+              <p class="wz-hint">Other rules on this instance may need more events. Connections lists them all for the instance.</p>
             </div>
           </template>
 
-          <!-- ===== Run mode + schedule + identity ===== -->
-          <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-            <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Run</div>
-            <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
-              <div x-show="!ruleEditor.isQuickFix"><strong style="color:var(--text-body)">Name:</strong> <span x-text="editingRule.name || '(unnamed)'"></span></div>
-              <div>
-                <strong style="color:var(--text-body)">Mode:</strong>
-                <span x-text="reviewModeLabel()"></span>
-              </div>
-              <div>
-                <strong style="color:var(--text-body)">Run mode:</strong>
-                <span :style="(editingRule.options.runMode === 'preview') ? 'color:var(--accent-sky)' : 'color:var(--accent-green)'"
-                      x-text="reviewRunModeLabel()"></span>
-              </div>
-              <div x-show="!ruleEditor.isQuickFix"><strong style="color:var(--text-body)">Schedule:</strong> <code style="color:var(--accent-sky);font-family:ui-monospace,monospace" x-text="reviewScheduleLabel()"></code></div>
-              <div x-show="!ruleEditor.isQuickFix"><strong style="color:var(--text-body)" x-text="ruleEditor.isCreate ? 'Enabled at create:' : 'Enabled:'"></strong> <span x-text="editingRule.enabled ? 'yes' : 'no — paused'"></span></div>
-            </div>
-          </div>
-
-          <!-- ===== Target instance(s) =====
-               Per-action auto-tag wizards (Tag Audio / Video / DV)
-               with Both selected show a different label since
-               there's no primary-vs-secondary semantic — both
-               instances run independently. QFA + Create rule keep
-               the Primary/Secondary breakdown because head phases
-               (tag / discover / recover) DO have primary semantics. -->
-          <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-            <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Target</div>
-            <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
-              <template x-if="isPerActionAutoTag() && perActionInstanceSelectorValue() === '__both__'">
-                <div>
-                  <strong style="color:var(--text-body)">Both instances:</strong>
-                  <span x-text="(instances.find(i => i.id === editingRule.instanceId) || {}).name || editingRule.instanceId"></span>
-                  <span style="color:var(--text-secondary)"> + </span>
-                  <span x-text="(ruleSecondaryInstance() && ruleSecondaryInstance().name) || '?'"></span>
-                  <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Each instance walks its own files independently — same allow-list, separate scan.</div>
-                </div>
+          <!-- ===== The rule itself ===== -->
+          <div class="wz-rv-sec">
+            <dl class="wz-dl">
+              <template x-if="!ruleEditor.isQuickFix">
+                <dt>Name</dt>
               </template>
-              <template x-if="!(isPerActionAutoTag() && perActionInstanceSelectorValue() === '__both__')">
-                <div>
-                  <strong style="color:var(--text-body)" x-text="isPerActionAutoTag() ? 'Instance:' : 'Primary:'"></strong>
-                  <span x-text="(instances.find(i => i.id === editingRule.instanceId) || {}).name || editingRule.instanceId"></span>
-                  <span style="color:var(--text-secondary)">(<span x-text="(instances.find(i => i.id === editingRule.instanceId) || {}).type || '?'"></span>)</span>
-                </div>
+              <template x-if="!ruleEditor.isQuickFix">
+                <dd x-text="editingRule.name || 'No name yet'"></dd>
+              </template>
+              <dt>Steps</dt>
+              <dd x-text="reviewStepsText()"></dd>
+              <!-- Tag Audio / Video / DV wizard with Both picked: two
+                   instances that each read their own files. -->
+              <dt>Instance</dt>
+              <dd>
+                <span x-text="(instances.find(i => i.id === editingRule.instanceId) || {}).name || editingRule.instanceId"></span>
+                <template x-if="isPerActionAutoTag() && perActionInstanceSelectorValue() === '__both__'">
+                  <span x-text="' and ' + ((ruleSecondaryInstance() && ruleSecondaryInstance().name) || '?')"></span>
+                </template>
+              </dd>
+              <template x-if="!isPerActionAutoTag() && reviewSecondaryInstance()">
+                <dt>Tags copied to</dt>
               </template>
               <template x-if="!isPerActionAutoTag() && reviewSecondaryInstance()">
-                <div>
-                  <strong style="color:var(--text-body)">Secondary:</strong>
-                  <span x-text="reviewSecondaryInstance().name"></span>
-                  <span style="color:var(--text-secondary)">(<span x-text="reviewSecondaryInstance().type"></span>)</span>
-                </div>
+                <dd x-text="reviewSecondaryInstance().name"></dd>
               </template>
-              <template x-if="editingRule.options.syncToSecondary && !reviewSecondaryInstance()">
-                <div style="color:var(--accent-orange)">
-                  <strong>⚠ Secondary sync enabled but no target resolves</strong> — pick a SyncToInstance in Basics.
-                </div>
+              <template x-if="!ruleEditor.isQuickFix">
+                <dt>Runs</dt>
               </template>
-            </div>
+              <template x-if="!ruleEditor.isQuickFix">
+                <dd x-text="reviewWhenText()"></dd>
+              </template>
+              <template x-if="!ruleEditorIsWebhook()">
+                <dt>Mode</dt>
+              </template>
+              <template x-if="!ruleEditorIsWebhook()">
+                <dd x-text="reviewRunModeLabel()"></dd>
+              </template>
+              <template x-if="!ruleEditor.isQuickFix && (ruleEditorIsWebhook() || !editingRule.enabled)">
+                <dt>Status</dt>
+              </template>
+              <template x-if="!ruleEditor.isQuickFix && (ruleEditorIsWebhook() || !editingRule.enabled)">
+                <dd x-text="editingRule.enabled ? 'On' : 'Paused'"></dd>
+              </template>
+            </dl>
+            <template x-if="editingRule.options.syncToSecondary && !reviewSecondaryInstance()">
+              <p class="wz-warn">Copying tags is on, but there is no other instance to copy to. Pick one on the Basics step.</p>
+            </template>
           </div>
 
-          <!-- ===== Tag library section (when affects tag) =====
-               Surfaces the tag-source choice (active / discover /
-               filter-only) so the Review step actually reflects what
-               the wizard collected. The "Release Groups: N selected"
-               line is gated on tagSource === 'active' — for
-               filter-only the count is irrelevant (every passing
-               movie gets one shared tag), and for Discover-as-source
-               the groups are seeded at runtime, not picked here. -->
+          <!-- ===== Tag quality releases ===== -->
           <template x-if="ruleAffectsTag()">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Tag library</div>
-              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
-                <div>
-                  <strong style="color:var(--text-body)">Tag source:</strong>
-                  <template x-if="(editingRule.options.tagSource || 'active') === 'filter-only'">
-                    <span><strong style="color:var(--accent-blue)">Use filter only</strong> — every movie passing the quality + audio filter gets tagged <code style="color:var(--accent-sky)" x-text="'&quot;' + (editingRule.options.filterOnlyTag || 'lossless-web') + '&quot;'"></code>; release groups are ignored.</span>
-                  </template>
-                  <template x-if="editingRule.options.tagSource === 'discover' && ruleAffectsDiscover()">
-                    <span><strong style="color:var(--accent-blue)">Use Discover</strong> — Discover finds new groups passing the filter, adds them to the Active list, then the Tag pass tags whatever it just added.</span>
-                  </template>
-                  <template x-if="(editingRule.options.tagSource || 'active') === 'active'">
-                    <span><strong style="color:var(--accent-blue)">Use active groups</strong> — only movies whose release group is in the Active list below get tagged.</span>
-                  </template>
-                </div>
+            <div class="wz-rv-sec">
+              <div class="wz-sec-title">Tag quality releases</div>
+              <dl class="wz-dl">
+                <dt>Tags by</dt>
+                <dd x-text="(editingRule.options.tagSource || 'active') === 'filter-only'
+                  ? 'Filters only: every movie that passes gets the tag ' + (editingRule.options.filterOnlyTag || 'lossless-web')
+                  : (editingRule.options.tagSource === 'discover' && ruleAffectsDiscover()
+                    ? 'Groups Discover finds in this run'
+                    : 'Release groups on your Active list')"></dd>
                 <template x-if="(editingRule.options.tagSource || 'active') === 'active'">
-                  <div>
-                    <strong style="color:var(--text-body)">Release Groups:</strong>
-                    <span x-text="(editingRule.releaseGroupIds || []).length"></span> selected
-                    <template x-if="(editingRule.releaseGroupIds || []).length === 0">
-                      <span style="color:var(--accent-orange)"> ⚠ none — nothing will be tagged</span>
-                    </template>
-                  </div>
+                  <dt>Release groups</dt>
                 </template>
-                <div>
-                  <strong style="color:var(--text-body)">Filters active:</strong>
-                  <span x-text="reviewActiveFilters().length === 0 ? '(none — every matched release group passes)' : reviewActiveFilters().join(', ')"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Cleanup unused tags after Apply:</strong>
-                  <span :style="editingRule.options.cleanupUnusedTags ? 'color:var(--accent-red);font-weight:500' : ''"
-                        x-text="editingRule.options.cleanupUnusedTags ? 'yes — destructive · managed tags with 0 movies get deleted from Radarr' : 'no'"></span>
-                </div>
-                <template x-if="editingRule.options.syncToSecondary && reviewSecondaryInstance()">
-                  <div>
-                    <strong style="color:var(--text-body)">Secondary sync:</strong>
-                    mirror tag decisions to <span x-text="reviewSecondaryInstance().name"></span> via TmdbID — primary + secondary are kept in lockstep (orphan cleanup runs automatically)
-                  </div>
+                <template x-if="(editingRule.options.tagSource || 'active') === 'active'">
+                  <dd :class="(editingRule.releaseGroupIds || []).length === 0 && 'wz-warn-inline'"
+                      x-text="(editingRule.releaseGroupIds || []).length === 0 ? 'None picked, so nothing is tagged' : (editingRule.releaseGroupIds || []).length + ' picked'"></dd>
                 </template>
-              </div>
+                <dt>Filters</dt>
+                <dd x-text="reviewActiveFilters().length === 0 ? 'None: every matched group passes' : reviewActiveFilters().join(', ')"></dd>
+                <dt>Remove old tags</dt>
+                <dd x-text="editingRule.options.cleanupUnusedTags ? 'Yes: release-group tags no movie has are removed' : 'No'"></dd>
+              </dl>
             </div>
           </template>
 
-          <!-- ===== Discover section ===== -->
+          <!-- ===== Discover ===== -->
           <template x-if="ruleAffectsDiscover()">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Discover</div>
-              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
-                <div>
-                  <strong style="color:var(--text-body)">When new groups are found:</strong>
-                  <template x-if="editingRule.options.autoActivateDiscovered">
-                    <span>added to config and <strong style="color:var(--accent-green)">enabled</strong>
-                    <template x-if="(editingRule.options.combinedModes || []).includes('tag')">
-                      <span> — the Tag phase later in this run tags them right away</span>
-                    </template>
-                    </span>
-                  </template>
-                  <template x-if="!editingRule.options.autoActivateDiscovered">
-                    <span>added to config, left <strong style="color:var(--accent-orange)">disabled</strong> until reviewed</span>
-                  </template>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Scan secondary library too:</strong>
-                  <span x-text="editingRule.options.discoverScanSecondary ? 'yes' : 'no — primary only'"></span>
-                </div>
-                <div style="font-size:12px;color:var(--text-secondary);line-height:1.5">Existing groups (already in your config) are never touched — only brand-new candidates get added. Auto-added groups default to <em>filtered</em> mode.</div>
-              </div>
+            <div class="wz-rv-sec">
+              <div class="wz-sec-title">Discover</div>
+              <dl class="wz-dl">
+                <dt>New groups</dt>
+                <dd x-text="editingRule.options.autoActivateDiscovered
+                  ? ((editingRule.options.combinedModes || []).includes('tag') ? 'Added and switched on, and tagged in this run' : 'Added and switched on')
+                  : 'Added but switched off, until you turn them on'"></dd>
+                <dt>Second instance</dt>
+                <dd x-text="editingRule.options.discoverScanSecondary ? 'Looked through too' : 'Not looked through'"></dd>
+              </dl>
+              <p class="wz-hint">Groups already on your list are not changed.</p>
             </div>
           </template>
 
-          <!-- ===== Recover section =====
-               Recover walks each instance's own history independently —
-               no cross-instance state. recoverTarget (primary | secondary
-               | both) decides which passes fire. The "Runs against:" line
-               reflects the target choice; when isPerActionAutoTag is true
-               the unified Target panel above already shows it (recover
-               joined the per-action picker 2026-05-09), so we hide the
-               per-section line for that path to avoid duplication. -->
+          <!-- ===== Recover ===== -->
           <template x-if="ruleAffectsRecover()">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Recover</div>
-              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
+            <div class="wz-rv-sec">
+              <div class="wz-sec-title">Recover missing release groups</div>
+              <dl class="wz-dl">
                 <template x-if="!isPerActionAutoTag()">
-                  <div>
-                    <strong style="color:var(--text-body)">Runs against:</strong>
-                    <span x-text="reviewTargetLabel(editingRule.options.recoverTarget)"></span>
-                  </div>
+                  <dt>Runs on</dt>
                 </template>
-                <div>
-                  <strong style="color:var(--text-body)">Rename files after fix:</strong> yes
-                  <span style="color:var(--text-secondary)">— Apply triggers a Radarr/Sonarr RenameFiles command after the releaseGroup patch lands</span>
-                </div>
-                <div style="font-size:12px;color:var(--text-secondary)">
-                  Walks the instance's history: for every movie/episode whose <code>releaseGroup</code> field is empty or "Unknown", finds the matching grab event (downloadId or title+year) and writes the recovered group back. Apply mode patches the movieFile/episodefile + triggers rename; Preview shows what would happen.
-                </div>
-              </div>
+                <template x-if="!isPerActionAutoTag()">
+                  <dd x-text="reviewTargetLabel(editingRule.options.recoverTarget)"></dd>
+                </template>
+                <dt>After a fix</dt>
+                <dd x-text="'The file is renamed in ' + (ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' so its name has the group'"></dd>
+              </dl>
             </div>
           </template>
 
-          <!-- ===== Audio tags section ===== -->
+          <!-- ===== Tag Audio ===== -->
           <template x-if="ruleAffectsAudio()">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Audio tags</div>
-              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
-                <div>
-                  <strong style="color:var(--text-body)">Audio bucket:</strong>
-                  <span x-text="reviewBucketSummary(editingRule.audioTags && editingRule.audioTags.audio, audioFullVocab().length)"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Remove orphaned audio tags on Apply:</strong>
-                  <span :style="editingRule.audioTags && editingRule.audioTags.removeOrphanedTags ? 'color:var(--accent-red);font-weight:500' : ''"
-                        x-text="editingRule.audioTags && editingRule.audioTags.removeOrphanedTags ? 'yes — destructive cleanup' : 'no'"></span>
-                </div>
+            <div class="wz-rv-sec">
+              <div class="wz-sec-title">Tag Audio</div>
+              <dl class="wz-dl">
+                <dt>Audio tags</dt>
+                <dd x-text="reviewBucketSummary(editingRule.audioTags && editingRule.audioTags.audio, audioFullVocab().length)"></dd>
+                <dt>Remove old tags</dt>
+                <dd x-text="editingRule.audioTags && editingRule.audioTags.removeOrphanedTags ? 'Yes: audio tags no file matches are removed' : 'No'"></dd>
                 <template x-if="ruleHasSecondary() && !isPerActionAutoTag()">
-                  <div>
-                    <strong style="color:var(--text-body)">Runs on:</strong>
-                    <span x-text="reviewTargetLabel(editingRule.options.audioTagsTarget)"></span>
-                  </div>
+                  <dt>Runs on</dt>
                 </template>
-              </div>
+                <template x-if="ruleHasSecondary() && !isPerActionAutoTag()">
+                  <dd x-text="reviewTargetLabel(editingRule.options.audioTagsTarget)"></dd>
+                </template>
+              </dl>
             </div>
           </template>
 
-          <!-- ===== Video tags section ===== -->
+          <!-- ===== Tag Video ===== -->
           <template x-if="ruleAffectsVideo()">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Video tags</div>
-              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
-                <div>
-                  <strong style="color:var(--text-body)">Resolution bucket:</strong>
-                  <span x-text="reviewBucketSummary(editingRule.videoTags && editingRule.videoTags.resolution, videoVocab.resolution.length)"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Codec bucket:</strong>
-                  <span x-text="reviewBucketSummary(editingRule.videoTags && editingRule.videoTags.codec, videoVocab.codec.length)"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">HDR bucket:</strong>
-                  <span x-text="reviewBucketSummary(editingRule.videoTags && editingRule.videoTags.hdr, videoVocab.hdr.length)"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Remove orphaned video tags on Apply:</strong>
-                  <span :style="editingRule.videoTags && editingRule.videoTags.removeOrphanedTags ? 'color:var(--accent-red);font-weight:500' : ''"
-                        x-text="editingRule.videoTags && editingRule.videoTags.removeOrphanedTags ? 'yes — destructive cleanup' : 'no'"></span>
-                </div>
+            <div class="wz-rv-sec">
+              <div class="wz-sec-title">Tag Video</div>
+              <dl class="wz-dl">
+                <dt>Resolution</dt>
+                <dd x-text="reviewBucketSummary(editingRule.videoTags && editingRule.videoTags.resolution, videoVocab.resolution.length)"></dd>
+                <dt>Codec</dt>
+                <dd x-text="reviewBucketSummary(editingRule.videoTags && editingRule.videoTags.codec, videoVocab.codec.length)"></dd>
+                <dt>HDR</dt>
+                <dd x-text="reviewBucketSummary(editingRule.videoTags && editingRule.videoTags.hdr, videoVocab.hdr.length)"></dd>
+                <dt>Remove old tags</dt>
+                <dd x-text="editingRule.videoTags && editingRule.videoTags.removeOrphanedTags ? 'Yes: video tags no file matches are removed' : 'No'"></dd>
                 <template x-if="ruleHasSecondary() && !isPerActionAutoTag()">
-                  <div>
-                    <strong style="color:var(--text-body)">Runs on:</strong>
-                    <span x-text="reviewTargetLabel(editingRule.options.videoTagsTarget)"></span>
-                  </div>
+                  <dt>Runs on</dt>
                 </template>
-              </div>
+                <template x-if="ruleHasSecondary() && !isPerActionAutoTag()">
+                  <dd x-text="reviewTargetLabel(editingRule.options.videoTagsTarget)"></dd>
+                </template>
+              </dl>
             </div>
           </template>
 
-          <!-- ===== DV detail section ===== -->
+          <!-- ===== Tag DV Details ===== -->
           <template x-if="ruleAffectsDvDetail()">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Dolby Vision detail <span style="color:var(--accent-orange);font-weight:500;text-transform:none;letter-spacing:0">· requires ffmpeg + dovi_tool</span></div>
-              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
-                <div>
-                  <strong style="color:var(--text-body)">Bucket:</strong>
-                  <span x-text="reviewBucketSummary(editingRule.dvDetail, dvDetailVocab.length, dvDetailOptIn.length ? 'all values except the opt-in Profile 8 types' : '')"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Remove orphaned DV-detail tags on Apply:</strong>
-                  <span :style="editingRule.dvDetail && editingRule.dvDetail.removeOrphanedTags ? 'color:var(--accent-red);font-weight:500' : ''"
-                        x-text="editingRule.dvDetail && editingRule.dvDetail.removeOrphanedTags ? 'yes — destructive cleanup' : 'no'"></span>
-                </div>
+            <div class="wz-rv-sec">
+              <div class="wz-sec-title">Tag DV Details</div>
+              <dl class="wz-dl">
+                <dt>DV tags</dt>
+                <dd x-text="reviewBucketSummary(editingRule.dvDetail, dvDetailVocab.length, dvDetailOptIn.length ? 'all values except the Profile 8 types you turn on yourself' : '')"></dd>
+                <dt>Remove old tags</dt>
+                <dd x-text="editingRule.dvDetail && editingRule.dvDetail.removeOrphanedTags ? 'Yes: DV tags no file matches are removed' : 'No'"></dd>
                 <template x-if="ruleHasSecondary() && !isPerActionAutoTag()">
-                  <div>
-                    <strong style="color:var(--text-body)">Runs on:</strong>
-                    <span x-text="reviewTargetLabel(editingRule.options.dvDetailTarget)"></span>
-                  </div>
+                  <dt>Runs on</dt>
                 </template>
-              </div>
+                <template x-if="ruleHasSecondary() && !isPerActionAutoTag()">
+                  <dd x-text="reviewTargetLabel(editingRule.options.dvDetailTarget)"></dd>
+                </template>
+              </dl>
             </div>
           </template>
 
-          <!-- ===== Plex label sync section =====
-               Shown when the Sync to Plex function is ticked. Mirrors
-               the structure of the auto-tag sections — labelled header
-               + per-config-piece bullet rows. Bound to
-               editingRule.plexLabelSync inline config. -->
-          <template x-if="ruleAffectsPlexLabelSync() && editingRule.plexLabelSync">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Plex label sync</div>
-              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
-                <div>
-                  <strong style="color:var(--text-body)">Plex instance:</strong>
-                  <span x-text="reviewPlexInstanceName()"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Libraries:</strong>
-                  <span x-text="reviewPlexLibraryTitles()"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Tags to sync:</strong>
-                  <span x-text="reviewPlexTagsSummary()"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Write to Plex as:</strong>
-                  <span x-text="reviewPlexTargetTypesLabel()"></span>
-                </div>
-              </div>
+          <template x-if="reviewPlexCfg()">
+            <div class="wz-rv-sec">
+              <div class="wz-sec-title">Sync to Plex</div>
+              <dl class="wz-dl">
+                <dt>Plex server</dt>
+                <dd x-text="reviewPlexInstanceName(reviewPlexCfg())"></dd>
+                <dt>Libraries</dt>
+                <dd x-text="reviewPlexLibraryTitles(reviewPlexCfg())"></dd>
+                <dt>Tags</dt>
+                <dd x-text="reviewPlexTagsSummary(reviewPlexCfg())"></dd>
+                <dt>Written as</dt>
+                <dd x-text="reviewPlexTargetTypesLabel(reviewPlexCfg())"></dd>
+              </dl>
             </div>
           </template>
 
-          <!-- ===== Sync to Plex section (schedule / QFA) =====
-               Shown when the Sync to Plex phase is in combinedModes.
-               Bound to editingRule.plexSync (distinct from the webhook
-               block above, which reads editingRule.plexLabelSync). Same
-               review helpers, passed the schedule's config object. -->
-          <template x-if="ruleAffectsPlexSync() && editingRule.plexSync">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Sync to Plex</div>
-              <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
-                <div>
-                  <strong style="color:var(--text-body)">Plex instance:</strong>
-                  <span x-text="reviewPlexInstanceName(editingRule.plexSync)"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Libraries:</strong>
-                  <span x-text="reviewPlexLibraryTitles(editingRule.plexSync)"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Tags to sync:</strong>
-                  <span x-text="reviewPlexTagsSummary(editingRule.plexSync)"></span>
-                </div>
-                <div>
-                  <strong style="color:var(--text-body)">Write to Plex as:</strong>
-                  <span x-text="reviewPlexTargetTypesLabel(editingRule.plexSync)"></span>
-                </div>
-              </div>
-            </div>
-          </template>
-
-          <!-- ===== Missing Episodes summary (read-only) =====
-               Config lives on the dedicated Missing episodes step; this
-               is the Review-page overview. -->
           <template x-if="ruleAffectsMissingEpisodes() && editingRule.missingEpisodes">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Missing episodes <span style="color:var(--accent-sky);font-weight:500;text-transform:none;letter-spacing:0">· Sonarr only</span></div>
-              <div style="font-size:13px;color:var(--text-body)" x-text="reviewMissingEpisodesSummary()"></div>
+            <div class="wz-rv-sec">
+              <div class="wz-sec-title">Find missing episodes</div>
+              <p class="wz-text" x-text="reviewMissingEpisodesSummary()"></p>
             </div>
           </template>
 
-          <!-- ===== Stuck downloads summary (read-only, schedule / Quick fix-all) ===== -->
           <template x-if="!ruleEditorIsWebhook() && ruleAffectsReconcile()">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">Stuck downloads</div>
-              <div style="font-size:13px;color:var(--text-body)" x-text="reviewReconcileSummary()"></div>
+            <div class="wz-rv-sec">
+              <div class="wz-sec-title">Stuck downloads</div>
+              <p class="wz-text" x-text="reviewReconcileSummary()"></p>
             </div>
           </template>
 
-          <!-- ===== TBA refresh summary (read-only) =====
-               Config lives on the dedicated TBA refresh step. -->
           <template x-if="ruleAffectsTbaRefresh() && editingRule.tbaRefresh">
-            <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;font-weight:600;margin-bottom:8px">TBA refresh <span style="color:var(--accent-sky);font-weight:500;text-transform:none;letter-spacing:0">· Sonarr only</span></div>
-              <div style="font-size:13px;color:var(--text-body)" x-text="reviewTbaRefreshSummary()"></div>
+            <div class="wz-rv-sec">
+              <div class="wz-sec-title">TBA refresh</div>
+              <p class="wz-text" x-text="reviewTbaRefreshSummary()"></p>
             </div>
           </template>
 

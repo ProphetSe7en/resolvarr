@@ -78,6 +78,21 @@ function appRuleEditorPlex() {
       if (t === 'sonarr') return 'show';
       return '';
     },
+    // With only one Plex server set up there is nothing to pick: the
+    // pickers show its name instead, and plexAutoPick fills it in.
+    plexSoleServer() {
+      const list = this.plexInstances || [];
+      return list.length === 1 ? list[0] : null;
+    },
+    // Fills obj[idKey] with the only Plex server when it is empty or
+    // names a server that no longer exists. Libraries picked for another
+    // server are cleared, since their keys belong to that server.
+    plexAutoPick(obj, idKey, libsKey) {
+      const only = this.plexSoleServer();
+      if (!obj || !only || obj[idKey] === only.id) return;
+      if (obj[idKey] && libsKey) obj[libsKey] = [];
+      obj[idKey] = only.id;
+    },
     wizardPlexSelectedLibraries() {
       const ps = this.editingRule && this.editingRule.plexSync;
       if (!ps || !ps.plexInstanceId) return [];

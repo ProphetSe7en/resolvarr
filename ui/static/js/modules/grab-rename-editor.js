@@ -306,9 +306,43 @@ function appGrabRenameEditor() {
       if (this.ruleEditorStepBlockedReason()) return;
       const steps = this.ruleEditorVisibleSteps();
       this.ruleEditor.step = Math.min(steps.length - 1, this.ruleEditor.step + 1);
+      this._ruleEditorMarkReached();
     },
     ruleEditorPrev() {
       this.ruleEditor.step = Math.max(0, this.ruleEditor.step - 1);
+    },
+    // Remember the furthest step reached, and for which list of steps.
+    // Changing the ticked steps on Basics changes the list, and then only
+    // the steps before the current one count as reached.
+    _ruleEditorMarkReached() {
+      const re = this.ruleEditor;
+      const sig = this.ruleEditorVisibleSteps().join(',');
+      if (re.reachedSig !== sig) { re.reachedSig = sig; re.reached = re.step; }
+      else re.reached = Math.max(re.reached || 0, re.step);
+    },
+    // Steps up to here can be opened from the step strip.
+    ruleEditorReachedStep() {
+      const re = this.ruleEditor;
+      if (re.reachedSig !== this.ruleEditorVisibleSteps().join(',')) return re.step;
+      return Math.max(re.reached || 0, re.step);
+    },
+    ruleEditorCanGoToStep(idx) {
+      return idx !== this.ruleEditor.step && idx <= this.ruleEditorReachedStep();
+    },
+    // Click on a step in the strip. Going back is always allowed. Going
+    // forward walks the steps one by one and stops at the first one that
+    // still needs something (the same check the Next button uses).
+    ruleEditorGoToStep(idx) {
+      if (!this.ruleEditorCanGoToStep(idx)) return;
+      if (idx < this.ruleEditor.step) {
+        // Keep what was reached so the user can jump forward again.
+        this._ruleEditorMarkReached();
+        this.ruleEditor.step = idx;
+        return;
+      }
+      while (this.ruleEditor.step < idx && !this.ruleEditorStepBlockedReason()) {
+        this.ruleEditor.step++;
+      }
     },
     ruleEditorCurrentStep() { return this.ruleEditorVisibleSteps()[this.ruleEditor.step] || 'basics'; },
     ruleEditorIsLastStep()  { return this.ruleEditor.step === this.ruleEditorVisibleSteps().length - 1; },

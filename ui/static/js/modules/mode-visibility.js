@@ -151,8 +151,8 @@ function appModeVisibility() {
       const actions = [];
       if (m.actionTag) actions.push('tag "' + (m.tagName || 'missing-episodes') + '"');
       if (m.actionSearch) actions.push('search');
-      const actionStr = actions.length ? actions.join(' + ') : 'preview only';
-      return `${m.thresholdPercent ?? 70}% coverage · ${m.bufferHours ?? 24}h buffer · ${series.join('/') || 'no series picked'} · on apply: ${actionStr}`;
+      const actionStr = actions.length ? actions.join(' and ') : 'nothing (lists only)';
+      return `Checks seasons that are at least ${m.thresholdPercent ?? 70}% downloaded, and skips episodes that aired less than ${m.bufferHours ?? 24} hours ago. Looks at ${series.join(', ') || 'no series'}. On Apply: ${actionStr}.`;
     },
     reviewTbaRefreshSummary() {
       const t = this.editingRule && this.editingRule.tbaRefresh;
@@ -161,7 +161,7 @@ function appModeVisibility() {
       if (t.includeContinuing) series.push('continuing');
       if (t.includeEnded) series.push('ended');
       if (t.includeSpecials) series.push('specials');
-      return `${series.join('/') || 'no series picked'} · renames every TBA file found on apply`;
+      return `Looks at ${series.join(', ') || 'no series'}. On Apply, renames every file still named TBA.`;
     },
 
 

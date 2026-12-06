@@ -132,8 +132,8 @@ function appRuleEditorCore() {
       if (!this.editingRule) return '';
       const app = (this.ruleEditor && this.ruleEditor.appType === 'sonarr') ? 'Sonarr' : 'Radarr';
       const m = this.editingRule.options && this.editingRule.options.runMode;
-      if (m === 'preview') return `Preview (read-only — nothing is written to ${app})`;
-      return `Apply (writes tag changes to ${app})`;
+      if (m === 'preview') return 'Preview: lists what would change, writes nothing';
+      return 'Apply: makes the changes in ' + app;
     },
 
     // Resolve the secondary instance that sync / auto-tags-on-secondary
@@ -167,7 +167,7 @@ function appRuleEditorCore() {
       const sName = secondary.name || 'secondary';
       if (t === 'primary')   return pName + ' only';
       if (t === 'secondary') return sName + ' only';
-      if (t === 'both')      return 'both — ' + pName + ' then ' + sName;
+      if (t === 'both')      return 'Both: ' + pName + ', then ' + sName;
       return t;
     },
 
@@ -237,16 +237,26 @@ function appRuleEditorCore() {
       return this.editingRule && this.editingRule.plexLabelSync;
     },
 
+    // The Plex settings the Review shows: webhook rules keep them in
+    // plexLabelSync, schedule rules and Run once in plexSync.
+    reviewPlexCfg() {
+      const r = this.editingRule;
+      if (!r) return null;
+      if (this.ruleAffectsPlexLabelSync() && r.plexLabelSync) return r.plexLabelSync;
+      if (this.ruleAffectsPlexSync() && r.plexSync) return r.plexSync;
+      return null;
+    },
+
     reviewPlexInstanceName(cfgArg) {
       const cfg = this._reviewPlexCfg(cfgArg);
-      if (!cfg || !cfg.plexInstanceId) return '(none picked)';
+      if (!cfg || !cfg.plexInstanceId) return 'None picked';
       const pi = (this.plexInstances || []).find(p => p.id === cfg.plexInstanceId);
       return pi ? pi.name : cfg.plexInstanceId;
     },
 
     reviewPlexLibraryTitles(cfgArg) {
       const cfg = this._reviewPlexCfg(cfgArg);
-      if (!cfg || !cfg.libraryKeys || cfg.libraryKeys.length === 0) return '(none picked)';
+      if (!cfg || !cfg.libraryKeys || cfg.libraryKeys.length === 0) return 'None picked';
       const pi = (this.plexInstances || []).find(p => p.id === cfg.plexInstanceId);
       const libs = pi ? (pi.libraries || []) : [];
       const titles = cfg.libraryKeys.map(k => {
@@ -258,11 +268,11 @@ function appRuleEditorCore() {
 
     reviewPlexTagsSummary(cfgArg) {
       const cfg = this._reviewPlexCfg(cfgArg);
-      if (!cfg || !cfg.labels || cfg.labels.length === 0) return '(none picked)';
+      if (!cfg || !cfg.labels || cfg.labels.length === 0) return 'None picked';
       const display = cfg.labelDisplay || {};
       const parts = cfg.labels.map(lbl => {
         const override = (display[lbl] || '').trim();
-        return override && override !== lbl ? `${lbl} → ${override}` : lbl;
+        return override && override !== lbl ? `${lbl} (shown as ${override})` : lbl;
       });
       return parts.join(', ');
     },
@@ -273,60 +283,50 @@ function appRuleEditorCore() {
       const hasLabel = types.includes('label');
       const hasCollection = types.includes('collection');
       if (hasLabel && hasCollection) return 'Plex labels and collections';
-      if (hasCollection) return 'Plex collections only';
+      if (hasCollection) return 'Plex collections';
       return 'Plex labels';
     },
 
     reviewBucketSummary(bucket, vocabSize, allLabel) {
-      if (!bucket || !bucket.enabled) return 'Disabled';
-      const parts = ['Enabled'];
-      const prefix = bucket.prefix && bucket.prefix.trim();
-      parts.push(prefix ? 'prefix `' + prefix + '`' : 'bare values');
+      if (!bucket || !bucket.enabled) return 'Off';
       const av = bucket.allowedValues || [];
-      if (av.length === 0) {
-        parts.push(allLabel || 'all values allowed');
-      } else if (vocabSize) {
-        parts.push(av.length + ' of ' + vocabSize + ' values');
-      } else {
-        parts.push(av.length + ' value' + (av.length === 1 ? '' : 's') + ' selected');
-      }
-      return parts.join(' — ').replace(' — ', ' · ');
+      let what;
+      if (av.length === 0) what = allLabel || 'all values';
+      else if (vocabSize) what = av.length + ' of ' + vocabSize + ' values';
+      else what = av.length + ' value' + (av.length === 1 ? '' : 's');
+      const prefix = bucket.prefix && bucket.prefix.trim();
+      return 'On, ' + what + (prefix ? ', tags start with "' + prefix + '"' : '');
     },
 
-    // Mode-label for human-readable rendering. Combined-mode also
-    // returns the chain order joined by arrows.
-    reviewModeLabel() {
-      if (!this.editingRule) return '';
-      const m = this.editingRule.mode;
-      const map = {
-        tag: 'Tag quality releases',
-        discover: 'Discover release groups',
-        recover: 'Recover missing release groups',
-        audiotags: 'Tag Audio',
-        videotags: 'Tag Video',
-        dvdetail: 'Tag DV Details',
-        combined: 'Combined chain',
-      };
-      const name = (x) => x === 'combined' ? map.combined : this.actionLabel(x, map[x]);
-      const label = name(m);
-      if (m !== 'combined') return label;
-      const cm = (this.editingRule.options.combinedModes || []).map(name);
-      return label + (cm.length ? ' — ' + cm.join(' → ') : ' — (no phases picked)');
+    // The steps the run does, in run order. Webhook rules list the
+    // ticked functions; schedule rules and Run once the chosen phases.
+    reviewStepsText() {
+      const r = this.editingRule;
+      if (!r) return '';
+      if (this.ruleEditorIsWebhook()) {
+        const names = this.functionInfoList({ webhook: true, includeSeparate: true })
+          .filter(fn => r.options && r.options[fn.optionFlag]).map(fn => fn.label);
+        return names.length ? names.join(', ') : 'None picked';
+      }
+      if (r.mode !== 'combined') return this.actionLabel(r.mode);
+      const picked = this.ruleCombinedSubstepsForInstance().filter(s => this.ruleEditorCombinedHas(s.value));
+      return picked.length ? picked.map(s => s.label).join(', ') : 'None picked';
     },
 
-    // Schedule label for non-quickfix rules.
-    reviewScheduleLabel() {
-      if (!this.editingRule) return '';
-      // manualOnly is the authoritative UI flag — cron carries a default
-      // placeholder during the wizard session (so the picker has
-      // something to show if the user toggles manualOnly off again).
-      // Save-time persists cron='' for manual rules; both paths land
-      // on the same answer here.
-      if (this.editingRule.manualOnly) {
-        return 'Manual run only (Run-now button on the Run mode card)';
+    // When the rule runs, in words. manualOnly wins over cron: cron
+    // keeps a placeholder during the wizard so the picker has a value
+    // if the user switches back.
+    reviewWhenText() {
+      const r = this.editingRule;
+      if (!r) return '';
+      if (this.ruleEditorIsWebhook()) {
+        const inst = (this.instances || []).find(i => i.id === r.instanceId);
+        const ev = this.webhookEventsForCurrentRule();
+        return 'When ' + (inst ? inst.name : 'the instance') + ' sends ' + (ev.length ? ev.join(', ') : 'a webhook');
       }
-      const cron = (this.editingRule.cron || '').trim();
-      return cron === '' ? 'Manual run only (Run-now button on the Run mode card)' : cron;
+      const cron = (r.cron || '').trim();
+      if (r.manualOnly || cron === '') return 'Only when you click Run now';
+      return this.cronText(cron);
     },
 
     // Tracks which auto-tag sections will actually emit on this run

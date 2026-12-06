@@ -11,7 +11,13 @@
 .wz-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
 .wz-tag { font-size: 11px; color: var(--text-secondary); background: var(--bg-muted); padding: 2px 8px; border-radius: 8px; }
 .wz-steps { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; font-size: 12px; color: var(--text-muted-secondary); }
-.wz-step { display: inline-flex; align-items: center; gap: 6px; }
+.wz-step {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: none; border: 0; padding: 2px 0; font: inherit; color: inherit; cursor: default;
+}
+.wz-step.is-link { cursor: pointer; }
+.wz-step.is-link:hover > span:last-child { text-decoration: underline; color: var(--text-primary); }
+.wz-step:focus-visible { outline: 2px solid var(--accent-sky); outline-offset: 2px; border-radius: 4px; }
 .wz-step .wz-n {
   width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border-subtle);
   display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 600;
@@ -32,3 +38,35 @@
 }
 .wz-tab:hover { color: var(--text-primary); }
 .wz-tab.is-active { color: var(--text-primary); font-weight: 600; border-bottom-color: var(--accent-green); }
+
+/* Calm sections: a plain heading and space between groups, no grey
+   boxes inside the dialog. */
+.wz-sec-title { font-size: 13px; font-weight: 600; color: var(--text-primary); margin-bottom: 8px; }
+.wz-group { margin-bottom: 22px; }
+.wz-checklist { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.wz-rv-sec { padding: 14px 0; border-top: 1px solid var(--border-subtle); }
+.wz-rv-sec:first-of-type { border-top: 0; padding-top: 4px; }
+.wz-check, .form-group label.wz-check { display: flex; margin-bottom: 0; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text-primary); }
+.wz-check input { accent-color: var(--accent-blue); }
+.wz-hint { display: block; font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-top: 6px; }
+.wz-text { font-size: 13px; color: var(--text-body); line-height: 1.5; }
+.wz-indent { margin-left: 26px; }
+div.wz-indent { margin-top: 6px; }
+.wz-radios { display: flex; flex-direction: column; gap: 10px; }
+.wz-radio, .form-group label.wz-radio { display: flex; margin-bottom: 0; color: var(--text-body); align-items: flex-start; gap: 8px; cursor: pointer; font-size: 13px; }
+.wz-radio input { margin-top: 3px; accent-color: var(--accent-blue); }
+.wz-radio-label { display: block; color: var(--text-primary); }
+.wz-radio .wz-hint { margin-top: 1px; }
+.wz-check.is-disabled { cursor: not-allowed; color: var(--text-secondary); }
+.wz-check.is-disabled > span:not(.wz-check-note) { opacity: 0.6; }
+.wz-check-note { margin-left: auto; font-size: 12px; color: var(--text-muted-secondary); }
+.wz-body .help-toggle { margin-bottom: 14px; }
+/* Review: label and value in two columns. */
+.wz-dl { display: grid; grid-template-columns: 150px 1fr; gap: 6px 16px; margin: 0; font-size: 13px; }
+.wz-dl dt { color: var(--text-secondary); }
+.wz-dl dd { margin: 0; color: var(--text-body); }
+.wz-rv-sec .wz-text { margin: 0; }
+.wz-note { padding: 12px 14px; margin-bottom: 14px; border-left: 3px solid var(--accent-sky); background: var(--bg-muted); border-radius: 0 6px 6px 0; font-size: 13px; color: var(--text-body); }
+.wz-note p { margin: 0; line-height: 1.5; }
+.wz-warn { margin: 8px 0 0; font-size: 13px; color: var(--accent-orange); }
+.wz-warn-inline { color: var(--accent-orange); }
