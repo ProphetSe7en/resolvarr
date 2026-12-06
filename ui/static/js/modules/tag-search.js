@@ -1255,7 +1255,7 @@ function appTagSearch() {
                          : last.status === 'cancelled' ? 'info'
                          : 'success';
               const summary = last.summary ? ' — ' + last.summary : '';
-              this.showToast(`Schedule "${sj.name}" finished${summary}`, tone);
+              this.showToast(`Rule "${sj.name}" finished${summary}`, tone);
             }
             this.lastSeenScheduleRuns[sj.id] = last.startedAt;
           }

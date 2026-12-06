@@ -805,7 +805,7 @@ function appQbitSeBacklog() {
         if (!overrideRule && fixedAction && actionLabels[fixedAction]) {
           this.showToast(this.actionLabel(fixedAction, actionLabels[fixedAction]) + ' ' + verb, 'success');
         } else {
-          this.showToast('Quick fix-all ' + verb + ': ' + ranList.map(x => this.actionLabel(x)).join(', '), 'success');
+          this.showToast('Run once ' + verb + ': ' + ranList.map(x => this.actionLabel(x)).join(', '), 'success');
         }
         // Pop the standalone result modal for per-action runs so
         // users see the result in-place (Discover does this via
@@ -1066,7 +1066,7 @@ function appQbitSeBacklog() {
           const d = await r.json().catch(() => ({}));
           throw new Error(d.error || 'HTTP ' + r.status);
         }
-        this.showToast('Schedule deleted', 'success');
+        this.showToast('Rule deleted', 'success');
         this.deleteScheduleTarget = null;
         await this.loadSchedules();
       } catch (e) {
@@ -1134,7 +1134,7 @@ function appQbitSeBacklog() {
           this.scheduleBusyId = null;
           if (this.activityResults && this.activityResults.pending) {
             this.activityResults = null;
-            this.showToast('Run-now timed out — check Schedule history', 'error');
+            this.showToast('Run now is taking long. Its result will show under History.', 'error');
           }
           return;
         }

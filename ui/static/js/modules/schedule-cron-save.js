@@ -319,7 +319,7 @@ function appScheduleCronSave() {
         if (!res.ok) throw new Error(d.error || 'HTTP ' + res.status);
         this.ruleEditor.open = false;
         this.editingRule = null;
-        this.showToast(r.id ? 'Schedule updated' : 'Schedule created', 'success');
+        this.showToast(r.id ? 'Scheduled rule updated' : 'Scheduled rule created', 'success');
         await this.loadSchedules();
       } catch (e) {
         this.ruleEditor.error = e.message || 'Save failed';

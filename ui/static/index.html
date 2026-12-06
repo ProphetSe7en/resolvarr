@@ -558,7 +558,7 @@
                     <div class="conn-label">Used by</div>
                     <div class="conn-value">
                       <template x-if="plexUsageParts(pi).length === 0">
-                        <span class="conn-muted">No rules yet. Add a Plex labels step to a rule or webhook rule.</span>
+                        <span class="conn-muted">No rules yet. Add a Plex labels step to a scheduled rule or a webhook rule.</span>
                       </template>
                       <template x-for="(u, ui) in plexUsageParts(pi)" :key="u.text">
                         <span><span x-show="ui > 0" class="conn-muted"> · </span><a class="conn-link" href="#" @click.prevent="_goWithType(u.type, u.go)" x-text="u.text"></a></span>
@@ -1078,7 +1078,7 @@
          in-memory result from before this fix isn't orphaned. -->
     <div x-show="quickFixResults && (!quickFixResults.appType || quickFixResults.appType === scanAppType)" x-cloak style="border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px;margin-bottom:14px;background:var(--bg-page)">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap">
-        <span style="font-size:15px;font-weight:600;color:var(--text-body)">⚡ Quick fix-all result</span>
+        <span style="font-size:15px;font-weight:600;color:var(--text-body)">Run once result</span>
         <span class="pill" :class="(quickFixResults || {}).ok ? 'green' : 'gray'" x-text="(quickFixResults || {}).ok ? 'ok' : (quickFixResults || {}).error ? 'failed' : 'partial'"></span>
         <template x-if="(quickFixResults || {}).runMode">
           <span class="pill" :class="quickFixResults.runMode === 'apply' ? 'green' : 'blue'" style="text-transform:uppercase;font-size:10px" x-text="quickFixResults.runMode"></span>
@@ -2923,7 +2923,7 @@
               <p>From this tab the cleanup walks every movie in the picked Radarr. The same toggle exists on webhook rules too, but there it only touches the single file Sonarr/Radarr just imported or upgraded — webhook rules never go back and clean up the rest of your library.</p>
             </div>
             <div class="help-tip">
-              <strong>Run order:</strong> Video tags first (so the base <code>dv</code> tag exists), then DV detail layers profile / layer / CM tags on top. Quick fix-all + schedules sequence them automatically.
+              <strong>Run order:</strong> Video tags first (so the base <code>dv</code> tag exists), then DV detail layers profile / layer / CM tags on top. Rules run them in this order for you.
             </div>
             <div class="help-tip">
               <strong>Tag character limits:</strong> Radarr only accepts <code>a-z</code>, <code>0-9</code>, and <code>-</code> in tag labels. Stick to those when picking a custom prefix.
@@ -5351,7 +5351,7 @@
             <span><strong x-text="dvCacheStats.entryCount"></strong> cached file<span x-show="dvCacheStats.entryCount !== 1">s</span>, <strong x-text="formatBytes(dvCacheStats.fileSizeBytes)"></strong></span>
           </template>.
         </p>
-        <p><strong style="color:var(--accent-green)">Untouched:</strong> DV tags already on movies in Radarr, your DV detail config (allowed values, prefix), filter rules, schedules.</p>
+        <p><strong style="color:var(--accent-green)">Untouched:</strong> DV tags already on movies in Radarr, your DV detail config (allowed values, prefix), filter rules, saved rules.</p>
         <p><strong style="color:var(--accent-orange)">What happens next:</strong> the next DV scan re-runs <code>ffmpeg</code> + <code>dovi_tool</code> on every file. Fast on modern remux sources but adds up — expect noticeably longer scan time depending on library size and disk speed.</p>
         <p style="margin-bottom:0;color:var(--text-secondary);font-size:12px"><strong>Useful when:</strong> dovi_tool gets upgraded (a new version may detect different layer/CM-version semantics), or files were re-encoded with the same Radarr movie file ID (rare — the size key normally catches that).</p>
       </div>
@@ -6880,9 +6880,9 @@
     <div class="modal" style="width:640px;max-width:96vw;max-height:90vh;overflow-y:auto">
       <div class="modal-title">Run Plex label sync</div>
       <div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 14px;line-height:1.5">
-        Pick what to sync and run it once. Nothing is saved here — to run this
-        automatically, add a <strong>Sync to Plex</strong> step on a Schedule or
-        a Webhook rule.
+        Pick what to sync and run it once. Nothing is saved here. To run it
+        automatically, add a <strong>Plex labels</strong> step to a scheduled
+        rule or a webhook rule.
       </div>
 
       <div class="form-group">
@@ -8626,7 +8626,7 @@
               <p>Off: when you untick a value, new tags for it stop, but the ones already there stay. On: tags for unticked values are removed on the next Apply.</p>
               <p>Turning Audio tags off leaves every audio tag in place.</p>
               <template x-if="ruleEditorIsWebhook()">
-                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Tag Audio under Library scan.</p>
+                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use the Audio page.</p>
               </template>
             </div>
             <template x-if="ruleHasSecondary()">
@@ -8820,7 +8820,7 @@
               <p>Off: when you untick a value, new tags for it stop, but the ones already there stay. On: tags for unticked values are removed on the next Apply.</p>
               <p>Turning Resolution, Codec or HDR off leaves its tags in place. Unticking every value in one of them turns it off.</p>
               <template x-if="ruleEditorIsWebhook()">
-                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Tag Video under Library scan.</p>
+                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use the Video page.</p>
               </template>
             </div>
             <template x-if="ruleHasSecondary()">
@@ -8994,7 +8994,7 @@
               <h4>Remove tags for unticked values</h4>
               <p>Off: when you untick a value, new tags for it stop, but the ones already there stay. On: tags for unticked values are removed on the next Apply.</p>
               <template x-if="ruleEditorIsWebhook()">
-                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use Tag DV Details under Library scan.</p>
+                <p>A webhook rule only sees the file that was just imported, so removal happens one file at a time. To clean up the whole library at once, use the Dolby Vision page.</p>
               </template>
             </div>
             <div class="help-section">
@@ -11248,7 +11248,7 @@
             File deleted (cleanup + manual delete)
           </label>
         </div>
-        <div class="form-hint">Each row gates a class of events. Pick exactly the ones you want this agent to receive; webhook rules with <code>NotifyOnFire=true</code> respect this list.</div>
+        <div class="form-hint">Pick the messages this notification gets. Webhook rules only send one when their <strong>Send a notification</strong> option is on.</div>
       </div>
 
       <!-- ===== Functions ===== -->

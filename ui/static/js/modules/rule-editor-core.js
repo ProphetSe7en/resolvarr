@@ -492,7 +492,7 @@ function appRuleEditorCore() {
     async deleteInstance(inst) {
       if (!await this.confirmDialog({
         title:       `Delete "${inst.name}"?`,
-        message:     'Removes the Sonarr/Radarr connection from resolvarr. Webhooks, rules, and schedules tied to this instance will lose their link.',
+        message:     'Removes the Sonarr/Radarr connection from resolvarr. Its webhook and the rules that use it lose their link.',
         confirmText: 'Delete',
         kind:        'danger',
       })) return;
@@ -666,8 +666,8 @@ function appRuleEditorCore() {
       const poolForType = this.instances.filter(i => i.type === wizardAppType);
       if (poolForType.length === 0) {
         this.showToast(
-          'Quick fix-all needs a ' + (wizardAppType === 'sonarr' ? 'Sonarr' : 'Radarr') +
-          ' instance — add one in Settings → Instances', 'error');
+          'Run once needs a ' + (wizardAppType === 'sonarr' ? 'Sonarr' : 'Radarr') +
+          ' instance. Add one under Radarr and Sonarr.', 'error');
         return;
       }
       // QFA carries its own state in localStorage (resolvarr-qfa-state-<arrtype>)
