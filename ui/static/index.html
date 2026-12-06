@@ -8754,6 +8754,21 @@
             </div>
           </div>
 
+          <!-- Sonarr only: how episode values become series tags. -->
+          <template x-if="ruleEditor.appType === 'sonarr'">
+            <div class="wz-group">
+              <div class="wz-agg" style="margin:0">
+                <span class="wz-agg-label">Tag a series when</span>
+                <select class="input" x-model="editingRule.audioTags.audio.sonarrAggregation" :disabled="!editingRule.audioTags.audio.enabled">
+                  <option value="all-occurring">any episode has it</option>
+                  <option value="strict">every episode has it</option>
+                  <option value="highest">only the most channels (codecs and Atmos as for any episode)</option>
+                </select>
+              </div>
+              <div class="wz-hint">Sonarr tags whole series, not episodes. With "any episode", a series with one 7.1 episode gets 7-1. With "every episode", it gets 7-1 only when all episodes are 7.1.</div>
+            </div>
+          </template>
+
           <div class="wz-group">
             <div class="form-group" style="margin:0">
               <label class="wz-check">
@@ -8910,6 +8925,18 @@
                     </div>
                   </div>
                 </div>
+
+                <!-- Sonarr only: how episode values become series tags. -->
+                <template x-if="ruleEditor.appType === 'sonarr'">
+                  <div class="wz-agg">
+                    <span class="wz-agg-label">Tag a series when</span>
+                    <select class="input" x-model="editingRule.videoTags[bucketKey].sonarrAggregation" :disabled="!editingRule.videoTags[bucketKey].enabled">
+                      <option value="all-occurring">any episode has it</option>
+                      <option value="strict">every episode has it</option>
+                      <option value="highest" x-text="bucketKey === 'resolution' ? 'only the highest resolution' : bucketKey === 'codec' ? 'only the best codec (10bit as for any episode)' : 'only the best HDR format'"></option>
+                    </select>
+                  </div>
+                </template>
               </div>
             </div>
           </template>

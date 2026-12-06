@@ -669,3 +669,32 @@ func TestAggregateAudioForSeries_SelectModeEmptyTagsNothing(t *testing.T) {
 		t.Errorf("SelectMode=select+empty AllowedValues emitted %v, want nil", got)
 	}
 }
+
+// TestAggregateBucket_HighestWithPrefixAndLabel: the ranking must see
+// through the bucket prefix and a renamed label, or "highest" quietly
+// keeps every tag.
+func TestAggregateBucket_HighestWithPrefixAndLabel(t *testing.T) {
+	b := BucketConfig{
+		Enabled:           true,
+		Prefix:            "res-",
+		SonarrAggregation: AggHighest,
+		Labels:            map[string]string{"2160p": "uhd"},
+	}
+	perEp := [][]string{{"res-1080p"}, {"res-uhd"}, {"res-720p"}}
+	got := aggregateBucket(perEp, b)
+	if len(got) != 1 || got[0] != "res-uhd" {
+		t.Errorf("got %v, want [res-uhd]", got)
+	}
+}
+
+func TestAggregateBucket_OtherStrategiesUnchanged(t *testing.T) {
+	perEp := [][]string{{"res-1080p", "res-hdr"}, {"res-2160p", "res-hdr"}}
+	b := BucketConfig{Prefix: "res-", SonarrAggregation: AggStrict}
+	if got := aggregateBucket(perEp, b); !reflect.DeepEqual(got, []string{"res-hdr"}) {
+		t.Errorf("strict: got %v", got)
+	}
+	b.SonarrAggregation = AggAllOccurring
+	if got := aggregateBucket(perEp, b); len(got) != 3 {
+		t.Errorf("all-occurring: got %v", got)
+	}
+}

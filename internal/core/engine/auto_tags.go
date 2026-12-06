@@ -118,6 +118,23 @@ func (b BucketConfig) label(value string) string {
 	return value
 }
 
+// canonical turns an emitted tag back into the engine value it came
+// from: the bucket prefix is removed and a renamed label is mapped back.
+// Used to rank tags for AggHighest, since tagRank knows only the
+// engine values.
+func (b BucketConfig) canonical(tag string) string {
+	v := tag
+	if b.Prefix != "" && strings.HasPrefix(v, b.Prefix) {
+		v = strings.TrimPrefix(v, b.Prefix)
+	}
+	for k, l := range b.Labels {
+		if l != "" && l == v {
+			return k
+		}
+	}
+	return v
+}
+
 // allowed returns true when value passes the bucket's per-value filter.
 // Two modes:
 //   - SelectMode != "select": back-compat. Empty/nil AllowedValues means
@@ -585,7 +602,7 @@ func AggregateAudioForSeries(eps []EpisodeInput, cfg AudioTagsConfig) []string {
 	for _, e := range eps {
 		perEp = append(perEp, AudioTagsForFile(e.Info, cfg))
 	}
-	return AggregateForSeries(perEp, cfg.Audio.SonarrAggregation)
+	return aggregateBucket(perEp, cfg.Audio)
 }
 
 // AggregateVideoForSeries emits series-level video tags. Each of the
@@ -612,7 +629,7 @@ func AggregateVideoForSeries(eps []EpisodeInput, cfg VideoTagsConfig) []string {
 		for _, e := range eps {
 			perEp = append(perEp, VideoTagsForFile(e.Info, e.QualityResolution, only))
 		}
-		out = append(out, AggregateForSeries(perEp, b.SonarrAggregation)...)
+		out = append(out, aggregateBucket(perEp, b)...)
 	}
 
 	bucketRun(cfg.Resolution, VideoTagsConfig{Resolution: cfg.Resolution})
@@ -687,6 +704,27 @@ func aggStrict(perEpisode [][]string) []string {
 // any tags the caller passed that aren't ranked. Pass single-bucket
 // data only — see comment on tagRank below.
 func aggHighest(perEpisode [][]string) []string {
+	return aggHighestBy(perEpisode, func(tag string) (int, bool) {
+		r, ok := tagRank[tag]
+		return r, ok
+	})
+}
+
+// aggregateBucket aggregates one bucket's per-episode tags. For
+// AggHighest it ranks each tag by its engine value, so a prefix or a
+// renamed label does not hide the ranking.
+func aggregateBucket(perEpisode [][]string, b BucketConfig) []string {
+	if b.SonarrAggregation == AggHighest {
+		return aggHighestBy(perEpisode, func(tag string) (int, bool) {
+			r, ok := tagRank[b.canonical(tag)]
+			return r, ok
+		})
+	}
+	return AggregateForSeries(perEpisode, b.SonarrAggregation)
+}
+
+// aggHighestBy is aggHighest with the ranking passed in.
+func aggHighestBy(perEpisode [][]string, rankOf func(string) (int, bool)) []string {
 	var bestTag string
 	bestRank := -1
 	unknownOrder := []string{}
@@ -694,7 +732,7 @@ func aggHighest(perEpisode [][]string) []string {
 
 	for _, ep := range perEpisode {
 		for _, tag := range ep {
-			rank, ok := tagRank[tag]
+			rank, ok := rankOf(tag)
 			if !ok {
 				if _, dup := unknownSeen[tag]; !dup {
 					unknownSeen[tag] = struct{}{}

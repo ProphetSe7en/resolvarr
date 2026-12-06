@@ -124,3 +124,6 @@ label.wz-inline-field, .form-group label.wz-inline-field { display: flex; align-
 .wz-se-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .wz-se-row .wz-check { min-width: 150px; }
 .wz-se-row .input { width: 200px; font-size: 13px; }
+.wz-agg { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--text-secondary); }
+.wz-agg-label { color: var(--text-body); }
+.wz-agg .input { width: auto; min-width: 220px; }
