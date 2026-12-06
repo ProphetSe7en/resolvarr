@@ -574,7 +574,7 @@ function appRuleEditorCore() {
       const wizardAppType = this.scanAppType || 'radarr';
       const poolForType = this.instances.filter(i => i.type === wizardAppType);
       if (poolForType.length === 0) {
-        this.showToast('No ' + (wizardAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instance configured — add one in Settings → Instances', 'error');
+        this.showToast('No ' + (wizardAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' added yet. Add one under Connections → Radarr & Sonarr.', 'error');
         return;
       }
       // Seed precedence: last-used remembered (per-Arr-type key so
@@ -667,7 +667,7 @@ function appRuleEditorCore() {
       if (poolForType.length === 0) {
         this.showToast(
           'Run once needs a ' + (wizardAppType === 'sonarr' ? 'Sonarr' : 'Radarr') +
-          ' instance. Add one under Radarr and Sonarr.', 'error');
+          ' instance. Add one under Connections → Radarr & Sonarr.', 'error');
         return;
       }
       // QFA carries its own state in localStorage (resolvarr-qfa-state-<arrtype>)

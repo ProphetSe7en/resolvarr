@@ -18,7 +18,7 @@ function appCleanupWizard() {
       const pool = (this.instances || []).filter(i => i.type === this.scanAppType);
       if (pool.length === 0) {
         const t = this.scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr';
-        this.showToast('Add a ' + t + ' instance in Settings → Instances first', 'error');
+        this.showToast('Add a ' + t + ' instance under Connections → Radarr & Sonarr first', 'error');
         return;
       }
       // Seed precedence: last-used remembered → current scanInstanceId

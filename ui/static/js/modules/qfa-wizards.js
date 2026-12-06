@@ -175,7 +175,7 @@ function appQfaWizards() {
       if (!seedInst) {
         this.showToast(
           'Need a ' + (wizardAppType === 'sonarr' ? 'Sonarr' : 'Radarr') +
-          ' instance — add one in Settings → Instances', 'error');
+          ' instance. Add one under Connections → Radarr & Sonarr.', 'error');
         return;
       }
       const inst = seedInst.id;

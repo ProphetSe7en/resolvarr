@@ -561,9 +561,23 @@ func TestMissingEpisodesTag_RaceOn409Create(t *testing.T) {
 		mu          sync.Mutex
 		tagExists   bool // toggled true on first successful CreateTag
 		createCount int32
+		detailCalls int32
 	)
+	// Both callers must read the tag list before either creates the
+	// tag, or the second simply finds it and never hits the 409 this
+	// test is about. The first two reads wait for each other.
+	bothRead := make(chan struct{})
 	mux := http.NewServeMux()
 	mux.HandleFunc("/api/v3/tag/detail", func(w http.ResponseWriter, r *http.Request) {
+		switch atomic.AddInt32(&detailCalls, 1) {
+		case 1:
+			select {
+			case <-bothRead:
+			case <-time.After(5 * time.Second):
+			}
+		case 2:
+			close(bothRead)
+		}
 		mu.Lock()
 		exists := tagExists
 		mu.Unlock()

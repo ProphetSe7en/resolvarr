@@ -95,7 +95,7 @@ function appFunctionInfo() {
     webhookFnDisabledReason(fn) {
       if (!fn) return '';
       if (fn.requiresQbit && (this.qbitInstances || []).length === 0) {
-        return 'Add a qBittorrent instance under Settings → qBit before enabling this function.';
+        return 'Add a qBittorrent under Connections → qBittorrent before you turn this on.';
       }
       return '';
     },

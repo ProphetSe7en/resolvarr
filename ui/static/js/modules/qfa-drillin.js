@@ -62,13 +62,19 @@ function appQfaDrillin() {
         recover: 'SCAN-RECOVER', audio: 'SCAN-AUDIO', video: 'SCAN-VIDEO',
         dvdetail: 'SCAN-DV', 'missing-episodes': 'SCAN-MISSINGEP',
         'tba-refresh': 'SCAN-TBA', 'plex-sync': 'SCAN-PLEXSYNC', history: 'SCAN-HISTORY',
+        'qbit-se': 'SCAN-QBITSE', reconcile: 'SCAN-STUCK', 'profile-by-tag': 'SCAN-PROFILE',
+        'release-type-overview': 'SCAN-RELTYPES', 'release-type-recover': 'SCAN-RELTYPES-RECOVER',
+      };
+      const settingsMap = {
+        instances: 'SET-ARR', qbit: 'SET-QBIT', plex: 'SET-PLEX', notifications: 'SET-NOTIFY',
+        security: 'SET-SECURITY', display: 'SET-DISPLAY', logging: 'SET-LOGGING', about: 'SET-ABOUT',
       };
       switch (this.currentPage) {
         case 'scan':     return scanMap[this.scanSection] || 'P-SCAN';
         case 'tags':     return 'P-TAGS';
         case 'lists':    return 'P-LISTS';
         case 'webhooks': return this.webhookSection === 'qbit' ? 'WH-QBIT' : 'WH-ACTIVITY';
-        case 'settings': return 'P-SETTINGS';
+        case 'settings': return settingsMap[this.section] || 'P-SETTINGS';
       }
       return this.currentPage || '';
     },

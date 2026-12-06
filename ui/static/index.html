@@ -66,7 +66,7 @@
         <button type="button" class="sidebar-app-btn"
                 :class="{ active: !isGlobalPage() && scanAppType === 'radarr' }"
                 :disabled="!scanAppTypeAvailable('radarr')"
-                :title="scanAppTypeAvailable('radarr') ? 'Work with Radarr' : 'No Radarr added yet: add one under Connections, Radarr & Sonarr'"
+                :title="scanAppTypeAvailable('radarr') ? 'Work with Radarr' : 'No Radarr added yet. Add one under Connections → Radarr & Sonarr.'"
                 @click="switchAppType('radarr')">
           <img class="sidebar-app-logo" src="/icons/radarrNew.png" alt="">
           <span x-show="!sidebarIsCollapsed()">Radarr</span>
@@ -75,7 +75,7 @@
         <button type="button" class="sidebar-app-btn"
                 :class="{ active: !isGlobalPage() && scanAppType === 'sonarr' }"
                 :disabled="!scanAppTypeAvailable('sonarr')"
-                :title="scanAppTypeAvailable('sonarr') ? 'Work with Sonarr' : 'No Sonarr added yet: add one under Connections, Radarr & Sonarr'"
+                :title="scanAppTypeAvailable('sonarr') ? 'Work with Sonarr' : 'No Sonarr added yet. Add one under Connections → Radarr & Sonarr.'"
                 @click="switchAppType('sonarr')">
           <img class="sidebar-app-logo" src="/icons/sonarr.png" alt="">
           <span x-show="!sidebarIsCollapsed()">Sonarr</span>
@@ -899,13 +899,13 @@
               class="apptype-pill"
               :class="{ 'is-active': scanAppType === 'radarr', 'is-disabled': !scanAppTypeAvailable('radarr') }"
               :disabled="!scanAppTypeAvailable('radarr')"
-              :title="scanAppTypeAvailable('radarr') ? 'Show Radarr scan tools' : 'No Radarr instance yet. Add one under Radarr and Sonarr.'"
+              :title="scanAppTypeAvailable('radarr') ? 'Show Radarr scan tools' : 'No Radarr instance yet. Add one under Connections → Radarr & Sonarr.'"
               @click="setScanAppType('radarr')">Radarr</button>
       <button type="button"
               class="apptype-pill"
               :class="{ 'is-active': scanAppType === 'sonarr', 'is-disabled': !scanAppTypeAvailable('sonarr') }"
               :disabled="!scanAppTypeAvailable('sonarr')"
-              :title="scanAppTypeAvailable('sonarr') ? 'Show Sonarr tools' : 'No Sonarr instance yet. Add one under Radarr and Sonarr.'"
+              :title="scanAppTypeAvailable('sonarr') ? 'Show Sonarr tools' : 'No Sonarr instance yet. Add one under Connections → Radarr & Sonarr.'"
               @click="setScanAppType('sonarr')">Sonarr</button>
     </div>
 
@@ -919,7 +919,7 @@
          still drive page-level visibility (which sub-tabs / configs
          render) since those are per-Arr-type, not per-instance. -->
     <template x-if="instances.length === 0">
-      <div style="font-size:13px;color:var(--accent-orange);padding:12px 16px;background:var(--bg-page);border:1px solid var(--accent-orange);border-radius:8px;margin-bottom:18px">No instances configured. Add one under <strong>Settings → Instances</strong>.</div>
+      <div style="font-size:13px;color:var(--accent-orange);padding:12px 16px;background:var(--bg-page);border:1px solid var(--accent-orange);border-radius:8px;margin-bottom:18px">No Radarr or Sonarr added yet. Add one under <strong>Connections → Radarr &amp; Sonarr</strong>.</div>
     </template>
     <template x-if="instances.length > 0 && (instances || []).filter(i => i.type === scanAppType).length === 0">
       <div style="font-size:13px;color:var(--accent-orange);padding:12px 16px;background:var(--bg-page);border:1px solid var(--accent-orange);border-radius:8px;margin-bottom:18px">
@@ -1417,7 +1417,7 @@
             <div class="pg-card-foot">
               <button class="btn btn-primary" @click="openRecoverWizard()"
                       :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || recoverLoading"
-                      :title="(instances || []).filter(i => i.type === scanAppType).length === 0 ? 'Add a Sonarr instance under Radarr and Sonarr first' : ''">
+                      :title="(instances || []).filter(i => i.type === scanAppType).length === 0 ? 'Add a Sonarr instance under Connections → Radarr & Sonarr first' : ''">
                 <span x-show="!recoverLoading">Recover missing groups</span>
                 <span x-show="recoverLoading">Working…</span>
               </button>
@@ -1613,9 +1613,9 @@
             </ul>
             <div class="pg-card-foot">
               <button class="btn btn-primary" @click="openTagRgWizard()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
-                      :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Radarr and Sonarr first' : ''">Tag quality releases</button>
+                      :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Connections → Radarr & Sonarr first' : ''">Tag quality releases</button>
               <button class="btn" @click="openDiscoverWizard()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
-                      :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Radarr and Sonarr first' : ''">
+                      :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Connections → Radarr & Sonarr first' : ''">
                 <span x-show="!scanLoading">Find new groups</span>
                 <span x-show="scanLoading">Working…</span>
               </button>
@@ -3401,7 +3401,7 @@
                 <button class="btn btn-primary btn-sm"
                         @click="openPlexLabelRuleModal()"
                         :disabled="plexLabelRuleAvailableInstances().length === 0"
-                        :title="plexLabelRuleAvailableInstances().length === 0 ? 'No ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' added yet. Add one under Connections first.' : ''">Set up and run</button>
+                        :title="plexLabelRuleAvailableInstances().length === 0 ? 'No ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' added yet. Add one under Connections → Radarr & Sonarr first.' : ''">Set up and run</button>
               </div>
             </div>
           </template>
@@ -4097,7 +4097,7 @@
             </div>
           </div>
           <template x-if="pbtAvailableInstances().length === 0">
-            <div class="pg-note" style="margin:0 0 12px">No <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> added yet. Add one under Connections.</div>
+            <div class="pg-note" style="margin:0 0 12px">No <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> added yet. Add one under Connections → Radarr &amp; Sonarr.</div>
           </template>
           <div class="pg-meta">
             <button class="help-toggle" :class="helpOpen.profileByTag && 'is-open'" @click="helpOpen.profileByTag = !helpOpen.profileByTag">
@@ -5225,7 +5225,7 @@
       </div>
       <template x-if="cleanupWizardInstancesForType().length === 0">
         <div style="padding:8px 12px;background:var(--accent-orange-bg);border:1px solid var(--accent-orange);border-radius:6px;font-size:12px;color:var(--accent-orange);margin-bottom:14px">
-          No <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instances configured. Add one under <strong>Settings → Instances</strong> first.
+          No <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> added yet. Add one under <strong>Connections → Radarr &amp; Sonarr</strong> first.
         </div>
       </template>
       <template x-if="cleanupWizardInstancesForType().length > 0">
@@ -5688,13 +5688,13 @@
                 class="apptype-pill"
                 :class="{ 'is-active': tagsAppType === 'radarr', 'is-disabled': !tagsAppTypeAvailable('radarr') }"
                 :disabled="!tagsAppTypeAvailable('radarr')"
-                :title="tagsAppTypeAvailable('radarr') ? 'Show Radarr tags' : 'No Radarr instance yet. Add one under Radarr and Sonarr.'"
+                :title="tagsAppTypeAvailable('radarr') ? 'Show Radarr tags' : 'No Radarr instance yet. Add one under Connections → Radarr & Sonarr.'"
                 @click="setTagsAppType('radarr')">Radarr</button>
         <button type="button"
                 class="apptype-pill"
                 :class="{ 'is-active': tagsAppType === 'sonarr', 'is-disabled': !tagsAppTypeAvailable('sonarr') }"
                 :disabled="!tagsAppTypeAvailable('sonarr')"
-                :title="tagsAppTypeAvailable('sonarr') ? 'Show Sonarr tags' : 'No Sonarr instance yet. Add one under Radarr and Sonarr.'"
+                :title="tagsAppTypeAvailable('sonarr') ? 'Show Sonarr tags' : 'No Sonarr instance yet. Add one under Connections → Radarr & Sonarr.'"
                 @click="setTagsAppType('sonarr')">Sonarr</button>
       </div>
       <label style="display:block;font-size:14px;color:var(--text-body);margin-bottom:6px;font-weight:500">Instance</label>
@@ -6243,13 +6243,13 @@
               class="apptype-pill"
               :class="{ 'is-active': webhookAppType === 'radarr', 'is-disabled': !webhookAppTypeAvailable('radarr') }"
               :disabled="!webhookAppTypeAvailable('radarr')"
-              :title="webhookAppTypeAvailable('radarr') ? 'Show Radarr webhook configurations' : 'No Radarr instance yet. Add one under Radarr and Sonarr.'"
+              :title="webhookAppTypeAvailable('radarr') ? 'Show Radarr webhook configurations' : 'No Radarr instance yet. Add one under Connections → Radarr & Sonarr.'"
               @click="setWebhookAppType('radarr')">Radarr</button>
       <button type="button"
               class="apptype-pill"
               :class="{ 'is-active': webhookAppType === 'sonarr', 'is-disabled': !webhookAppTypeAvailable('sonarr') }"
               :disabled="!webhookAppTypeAvailable('sonarr')"
-              :title="webhookAppTypeAvailable('sonarr') ? 'Show Sonarr webhook configurations' : 'No Sonarr instance yet. Add one under Radarr and Sonarr.'"
+              :title="webhookAppTypeAvailable('sonarr') ? 'Show Sonarr webhook configurations' : 'No Sonarr instance yet. Add one under Connections → Radarr & Sonarr.'"
               @click="setWebhookAppType('sonarr')">Sonarr</button>
     </div>
 
@@ -6512,7 +6512,7 @@
           <div class="settings-section-desc" style="margin-bottom:12px">Every torrent qBit reports to resolvarr on this instance (cross-seed, manual, and Sonarr/Radarr adds). Shows whether a season/episode tag was applied and why, or any error. Re-run a failed one after you fix the cause.</div>
 
           <template x-if="(qbitInstances || []).length === 0">
-            <div style="font-size:13px;color:var(--text-secondary);padding:12px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px">No qBit instances configured. Add one under <strong>Settings → qBittorrent</strong> first.</div>
+            <div style="font-size:13px;color:var(--text-secondary);padding:12px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px">No qBittorrent added yet. Add one under <strong>Connections → qBittorrent</strong> first.</div>
           </template>
 
           <template x-if="qbitActivityInstanceId && !qbitWebhookEventsLoading && (qbitWebhookEvents[qbitActivityInstanceId] || []).length === 0">

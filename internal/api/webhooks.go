@@ -488,7 +488,7 @@ func (s *Server) handleWebhookReceive(w http.ResponseWriter, r *http.Request) {
 			InstanceID: inst.ID,
 			ReceivedAt: time.Now().UTC(),
 			EventType:  "(unsigned)",
-			Title:      "Received without Authorization header — paste the Secret into Sonarr/Radarr's Webhook password field and turn on 'Require signature'",
+			Title:      "Received without a password. Paste the Secret into the Password field of the webhook in Sonarr or Radarr, then turn on Require signature.",
 			Raw:        json.RawMessage(`null`),
 		})
 	}
