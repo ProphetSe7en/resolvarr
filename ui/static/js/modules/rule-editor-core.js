@@ -222,11 +222,6 @@ function appRuleEditorCore() {
       return out;
     },
 
-    // Per-bucket summary helper used by the Audio / Video / DV
-    // sections of Review. Returns one of:
-    //   "Disabled"
-    //   "Enabled — bare values, all allowed"
-    //   "Enabled — prefix `audio-`, 4 of 12 values"
     // Plex label sync review helpers — render an inline Plex-sync
     // config as four readable lines for the Review step. cfg defaults
     // to the webhook field (editingRule.plexLabelSync); the schedule /
@@ -287,6 +282,8 @@ function appRuleEditorCore() {
       return 'Plex labels';
     },
 
+    // One line per Audio / Video / DV bucket on Review: "Off",
+    // "On, all values" or "On, 4 of 12 values, tags start with "audio-"".
     reviewBucketSummary(bucket, vocabSize, allLabel) {
       if (!bucket || !bucket.enabled) return 'Off';
       const av = bucket.allowedValues || [];

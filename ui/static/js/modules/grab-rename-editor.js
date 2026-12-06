@@ -333,7 +333,7 @@ function appGrabRenameEditor() {
     // forward walks the steps one by one and stops at the first one that
     // still needs something (the same check the Next button uses).
     ruleEditorGoToStep(idx) {
-      if (!this.ruleEditorCanGoToStep(idx)) return;
+      if (this.ruleEditor.busy || !this.ruleEditorCanGoToStep(idx)) return;
       if (idx < this.ruleEditor.step) {
         // Keep what was reached so the user can jump forward again.
         this._ruleEditorMarkReached();

@@ -8387,7 +8387,7 @@
             <template x-for="(s, idx) in ruleEditorVisibleSteps()" :key="s">
               <button type="button" class="wz-step"
                       :class="{ 'is-current': idx === ruleEditor.step, 'is-done': idx < ruleEditor.step, 'is-link': ruleEditorCanGoToStep(idx) }"
-                      :disabled="!ruleEditorCanGoToStep(idx)"
+                      :disabled="ruleEditor.busy || !ruleEditorCanGoToStep(idx)"
                       :title="ruleEditorCanGoToStep(idx) ? 'Go to this step' : ''"
                       @click="ruleEditorGoToStep(idx)">
                 <span class="wz-n" x-text="idx < ruleEditor.step ? '✓' : idx + 1"></span><span x-text="ruleEditorStepLabel(s)"></span>

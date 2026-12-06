@@ -35,7 +35,7 @@ function appModeAvailability() {
     // aggregation isn't meaningful.
     ruleCombinedSubstepCatalog: [
       { value: 'discover',        label: 'Discover new release groups',         appliesTo: ['radarr'] },
-      { value: 'recover',         label: 'Recover missing release-groups',      appliesTo: ['radarr', 'sonarr'] },
+      { value: 'recover',         label: 'Recover missing release groups',      appliesTo: ['radarr', 'sonarr'] },
       { value: 'tag',             label: 'Tag quality releases',                  appliesTo: ['radarr'] },
       { value: 'audiotags',       label: 'Tag Audio',                           appliesTo: ['radarr', 'sonarr'] },
       { value: 'videotags',       label: 'Tag Video',                           appliesTo: ['radarr', 'sonarr'] },
