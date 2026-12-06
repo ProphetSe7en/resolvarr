@@ -52,3 +52,4 @@
 
 /* Read-only value in a settings summary. */
 .pg-value { color: var(--text-body); }
+.pg-error { font-size: 13px; color: var(--accent-red); margin: 0 0 16px; }

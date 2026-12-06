@@ -1543,201 +1543,149 @@
         </div>
 
         <!-- ===== Release Groups (Active only — Discovered returns later with real data) ===== -->
-        <!-- Active groups list + Discover + Radarr Recover. Radarr-only
-             because release-group tagging needs the per-movieFile
-             walk Sonarr doesn't expose yet. Sonarr's "Tag Release
-             Groups" tab renders just the Sonarr Recover card (gated
-             above) — the Active list / Discover / Tag run blocks
-             stub-out on Sonarr. -->
+        <!-- Release groups page (Radarr). Tagging by release group needs
+             the per-file walk Sonarr does not offer yet, so Sonarr shows
+             only Recover above. -->
         <div x-show="scanSection === 'groups' && scanAppType !== 'sonarr'" x-cloak>
-
-          <!-- Section title + description first, help-toggle after.
-               Standardised order across the UI: header → desc → help → action.
-               Same heading + structure as the Sonarr branch above. -->
-          <div class="settings-section-title">Tag quality releases</div>
-          <div class="settings-section-desc">Tag movies that pass your quality bar — by release group, by filter, or both. Run Discover (find new release groups), Run Recover (fix missing release-group fields), or run the Tag quality releases wizard. Active groups below are the list each per-group tag run walks against.</div>
-
-          <button class="help-toggle" :class="helpOpen.groups && 'is-open'" @click="helpOpen.groups = !helpOpen.groups" style="margin-top:8px;margin-bottom:8px">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.groups ? 'Hide help' : 'How it works'"></span>
-          </button>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Release groups</div>
+              <p class="pg-desc">Tag each movie with the group that released it, for example <code>flux</code>. A group can also require that the file passes your quality and audio filters.</p>
+            </div>
+          </div>
+          <div class="pg-meta">
+            <button class="help-toggle" :class="helpOpen.groups && 'is-open'" @click="helpOpen.groups = !helpOpen.groups">
+              <span class="help-icon">i</span>
+              <span x-text="helpOpen.groups ? 'Hide help' : 'How it works'"></span>
+            </button>
+          </div>
           <div class="help-panel" x-show="helpOpen.groups" x-cloak>
             <div class="help-section">
               <h4>What is a release group?</h4>
-              <p>The team that encoded or captured a release — names like <strong>FLUX</strong>, <strong>FraMeSToR</strong>, <strong>BHDStudio</strong>, <strong>SiC</strong>, <strong>TheFarm</strong>. They appear at the end of a filename after a hyphen: <code>Movie.2024.WEB-DL-FLUX</code>.</p>
-              <p>Different groups have different reputations. Some only release premium quality (lossless audio, studio-master sources). Others mix premium and standard. Resolvarr lets you tag the ones you want to track.</p>
+              <p>The team that made a release, such as <strong>FLUX</strong>, <strong>FraMeSToR</strong> or <strong>TheFarm</strong>. The name sits at the end of the file name: <code>Movie.2024.WEB-DL-FLUX</code>. Some groups only release top quality, others mix.</p>
             </div>
-
             <div class="help-section">
-              <h4>The three actions on this page</h4>
+              <h4>Your groups</h4>
+              <p>Each group on your list gives its own tag. When you tag movies, every movie from a group that is on gets that tag. The mode decides when:</p>
               <ul>
-                <li><strong>Run Discover</strong> — walks your library and surfaces release groups that pass your <strong>Filters</strong> but aren't on the Active list yet. Result pops in a modal — review candidates, tick the ones you want, click <em>Add Selected</em>. Tick <em>Include configured</em> in the actions card for an audit-style view that also shows groups already on Active. <em>Radarr only today.</em></li>
-                <li><strong>Run Recover</strong> — finds movies whose release-group field is empty or <em>Unknown</em>, looks up the matching grab from history, and works out which group the file came from. Read-only — opens a result panel with would-fix / flagged / no-history / etc. buckets and per-row checkboxes; click <em>Apply selected fixes</em> to commit. Per-row Exclude lets you skip rows you can't fix in future scans.</li>
-                <li><strong>Tag quality releases</strong> — opens a short wizard that walks you through Use active vs Use Discover, filter (mandatory), and Preview vs Apply. Then tags every movie that qualifies. The wizard replaces the legacy stand-alone Tag library card.</li>
+                <li><span class="mode-chip mode-filtered">Filtered</span>: only when the file also passes your quality and audio filters. Use it for groups that mix top and standard quality.</li>
+                <li><span class="mode-chip mode-simple">Simple</span>: every release from the group. Use it for groups where everything is top quality, such as remux groups.</li>
+              </ul>
+              <p>Switch a group off to pause it without deleting it. Give each group its own tag name; two groups with the same tag make the tag come and go between runs.</p>
+            </div>
+            <div class="help-section">
+              <h4>What you can run here</h4>
+              <ul>
+                <li><strong>Tag quality releases</strong>: a short wizard where you pick where the groups come from, the filters, and preview or apply.</li>
+                <li><strong>Find new groups</strong>: lists groups in your library that pass your filters but are not on your list yet. Tick the ones you want, ignore the rest. Names that look like a message are flagged for you to check.</li>
+                <li><strong>Recover missing groups</strong>: finds movies with an empty or <em>Unknown</em> release group and looks up the group in the download history.</li>
+                <li><strong>Find unused tags</strong>: lists release-group tags no movie has, so you can delete them. Only tags from your list are checked, never other tags in Radarr.</li>
               </ul>
             </div>
-
             <div class="help-section">
-              <h4>Active groups list (below)</h4>
-              <p>Each row is a group you want to track. When the Tag run goes through your library, every movie released by an enabled group on this list gets the matching tag. The mode column controls when the tag is applied:</p>
+              <h4>Where the groups come from (in the wizard)</h4>
               <ul>
-                <li><span class="mode-chip mode-filtered">filtered</span> — only tag releases that also pass your <strong>Filters</strong> rules. Use this for groups that release both premium and standard quality.</li>
-                <li><span class="mode-chip mode-simple">simple</span> — tag every release from the group, no quality check. Use this for groups where everything they release is premium (e.g. remux groups).</li>
+                <li><strong>Your groups</strong>: one tag per group that is on.</li>
+                <li><strong>Discover</strong>: find new groups that pass your filters, add them, then tag.</li>
+                <li><strong>Filters only</strong>: ignore the group. Every movie that passes your filters gets one tag (<code>lossless-web</code> by default), so new good groups are covered without changing your list.</li>
               </ul>
             </div>
-
             <div class="help-section">
-              <h4>Why tag by release group?</h4>
-              <p>The tags themselves are just labels in Radarr. The value comes from what you do with them downstream:</p>
+              <h4>What the tags are good for</h4>
               <ul>
-                <li><strong>Quality Profile per tag</strong> — Radarr supports assigning a Quality Profile to a tag (<em>Settings → Profiles → edit profile → Tags</em>). Tagged movies use that profile, so you can apply stricter upgrade rules to "trusted source" releases (e.g. no upgrades attempted once a movie is tagged with a premium-encode group).</li>
-                <li><strong>Library filtering / sorting</strong> — Radarr's Movies tab can filter and sort by tag, so you can audit at a glance "which of my movies are FLUX-released" or "show me everything still untagged".</li>
-                <li><strong>Plex / Jellyfin collections</strong> — Kometa or DAPS read Radarr tags and build automatic collections from them.</li>
-                <li><strong>Tag-driven cleanup tools</strong> — third-party tools that read Radarr tags and act on movies based on them (collection assignment, scheduled deletion, etc.) can use these tags as their input. The remux-cleanup use case below is the canonical example.</li>
-              </ul>
-              <p>If you want a single downstream gate covering several groups (e.g. "any of FLUX, SiC, TheFarm passing my filter"), use the wizard's <strong>Use filter only</strong> mode (one tag for everything passing the filter) — or match all the per-group tags with an OR condition at your downstream tool. Don't put the same tag name on two Active groups: the engine treats each row independently and the tag will flap off on alternating runs.</p>
-            </div>
-
-            <div class="help-section">
-              <h4>Three "Source of release groups" modes (in the wizard)</h4>
-              <ul>
-                <li><strong>Use active groups</strong> — match against the Active list below. Each enabled group = one tag with that group's name. Best when you want per-group identity tags (e.g. "I have a FLUX release of this movie").</li>
-                <li><strong>Use Discover</strong> — find new groups passing the filter, add them to Active, then tag. Use this to bootstrap or expand the Active list before tagging.</li>
-                <li><strong>Use filter only</strong> — ignore release group entirely. Every movie passing your quality + audio filter gets one tag (default <code>lossless-web</code>). Best when you don't care which group made the file — only that it meets your bar. One tag, no per-group bookkeeping; new high-quality groups get tagged automatically without config changes.</li>
+                <li>A quality profile per tag in Radarr, for example stricter upgrade rules for groups you trust.</li>
+                <li>Filtering and sorting your movies by tag in Radarr.</li>
+                <li>Collections in Plex or Jellyfin through Kometa or DAPS, or cleanup tools that act on tags.</li>
               </ul>
             </div>
-
             <div class="help-section">
-              <h4>Use case — disk savings via two-instance setup</h4>
-              <p>The most common reason to enable <strong>Mirror tag decisions to secondary</strong> is reclaiming disk space when you keep both a WEB-DL instance (smaller, lossless audio) and a Remux instance (much larger, also lossless audio).</p>
-              <ol>
-                <li>Run Tag (or filter-only Tag) against your <strong>WEB-DL Radarr</strong>. Movies passing your quality + audio bar (typically MA/Play WEB-DL with TrueHD/DTS-HD MA/Atmos) get tagged.</li>
-                <li>With Mirror enabled, the same tag is applied to the matching movie in your <strong>Remux Radarr</strong> via TmdbID lookup.</li>
-                <li>In your remux instance the tag now means "I already have this in lossless WEB-DL form — the remux is redundant."</li>
-                <li>Use a tag-driven cleanup tool of your choice on the remux side that targets movies with this tag — typically by adding them to a cleanup collection or queueing them for deletion. The actual deletion stays in your hands; resolvarr just provides the flag.</li>
-              </ol>
-              <p>Typical savings: 100 overlapping titles × 30-50 GB (remux) − 10-20 GB (WEB-DL) = 3-6 TB freed without losing audio quality. Resolvarr's job ends at step 2 — your downstream cleanup tool handles step 3-4.</p>
-            </div>
-
-            <div class="help-section">
-              <h4>Preview vs Apply</h4>
-              <p>The Tag quality releases wizard's last step (Review) gives you the choice. <strong>Preview</strong> reads your library and shows exactly which movies would gain or lose tags — nothing is written. <strong>Apply</strong> commits. Run Preview first if you're not sure; the result panel has an <strong>Apply now</strong> button to promote the preview to apply without re-running the wizard.</p>
-            </div>
-
-            <div class="help-section">
-              <h4>Mirror decisions to a secondary instance</h4>
-              <p>Tick <strong>Mirror tag decisions to secondary</strong> on step 1 of the wizard. Resolvarr matches movies by TMDb ID and applies the same tag decisions to the secondary instance. Orphan cleanup runs automatically when sync is on — if a movie is removed from primary or stops qualifying, the matching tag on secondary is cleared in the same run. See "Use case — disk savings" above for the typical end-to-end flow.</p>
+              <h4>Two Radarr instances</h4>
+              <p>Tick <strong>Mirror to the other instance</strong> in the wizard and the same tags go to the matching movies there, matched by TMDb ID. Tags for movies that no longer qualify are removed there too.</p>
+              <p>A common use: tag your WEB-DL Radarr, mirror to your remux Radarr, and the tag on the remux side means "a lossless WEB-DL copy exists". A cleanup tool can then free the space; resolvarr only sets the tag.</p>
             </div>
           </div>
 
-          <!-- Status chip removed 2026-05-09 — duplicated info already
-               available in the page-level instance picker (active
-               instance) and the Active groups table below (count + per-row
-               secondary).  Keep an empty-state hint when no instance is
-               picked so the page isn't blank. -->
           <template x-if="!scanInstanceId">
-            <div style="padding:10px 16px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:16px;font-size:12px;color:var(--text-secondary)">
-              Pick a Radarr instance in the picker above to see tag counts and load Active groups for that instance.
-            </div>
+            <div class="pg-card pg-hint">Pick a Radarr instance to see tag counts.</div>
           </template>
 
-          <!-- ===== Tag quality releases actions =====
-               Three actions live here: Run Discover (find new groups),
-               Run Recover (fix missing release-group fields), and
-               Tag quality releases (open the mini-wizard that walks
-               filter + active list / use-discover + sync + cleanup).
-               The wizard replaces the legacy stand-alone Tag library
-               card — same backend (runLibraryScan) but now gated
-               through wizard-driven choices. -->
-          <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:16px 20px;margin-bottom:16px">
-            <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap">
-              <div style="flex:1;min-width:280px">
-                <div style="font-size:15px;font-weight:600;color:var(--text-primary)">Tag quality releases actions</div>
-                <div style="font-size:13px;color:var(--text-secondary);margin-top:6px;line-height:1.5">
-                  Three things you can do against your library here.
-                  <strong style="color:var(--text-body)">Run Discover</strong> surfaces release groups passing your <strong>Filters</strong> that aren't on the Active list yet — review candidates in a modal and add the ones you want.
-                  <strong style="color:var(--text-body)">Run Recover</strong> finds movies (or episode files for Sonarr) whose release-group field is empty or <em>Unknown</em> and writes the missing group back from grab history.
-                  <strong style="color:var(--text-body)">Tag quality releases</strong> opens a short wizard that walks you through the filter + active-list choices, then tags every movie that qualifies.
-                </div>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:8px;min-width:240px">
-                <div style="display:flex;gap:8px">
-                  <button class="btn btn-sm btn-primary" style="font-size:12px;padding:4px 12px;white-space:nowrap;flex:1" @click="openDiscoverWizard()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
-                          :title="scanAvailableInstances().length === 0 ? 'Add an instance in Settings → Instances first' : 'Walks you through filter + add-behavior choices, then runs Discover'">
-                    <span x-show="!scanLoading">Run Discover</span>
-                    <span x-show="scanLoading">…</span>
-                  </button>
-                  <button class="btn btn-sm btn-primary" style="font-size:12px;padding:4px 12px;white-space:nowrap;flex:1" @click="openRecoverWizard()"
-                          :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || recoverLoading">
-                    <span x-show="!recoverLoading">Run Recover</span>
-                    <span x-show="recoverLoading">…</span>
-                  </button>
-                </div>
-                <button class="btn btn-sm btn-primary" style="font-size:12px;padding:4px 12px;white-space:nowrap" @click="openTagRgWizard()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
-                        :title="scanAvailableInstances().length === 0 ? 'Add a ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instance in Settings → Instances first' : 'Walks you through Use active vs Use Discover, filter, and Preview vs Apply — pick the target instance inside the wizard'">
-                  Tag quality releases
-                </button>
-              </div>
+          <!-- Actions. One primary button; the three helpers sit beside it. -->
+          <div class="pg-card">
+            <ul class="pg-list">
+              <li><strong>Tag quality releases</strong> tags every movie from your groups, or every movie that passes your filters.</li>
+              <li><strong>Find new groups</strong> lists groups in your library that are not on your list yet.</li>
+              <li><strong>Recover missing groups</strong> fills in an empty release group from the download history.</li>
+              <li><strong>Find unused tags</strong> lists release-group tags no movie has any more.</li>
+            </ul>
+            <div class="pg-card-foot">
+              <button class="btn btn-primary" @click="openTagRgWizard()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
+                      :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Radarr and Sonarr first' : ''">Tag quality releases</button>
+              <button class="btn" @click="openDiscoverWizard()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
+                      :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Radarr and Sonarr first' : ''">
+                <span x-show="!scanLoading">Find new groups</span>
+                <span x-show="scanLoading">Working…</span>
+              </button>
+              <button class="btn" @click="openRecoverWizard()"
+                      :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || recoverLoading">
+                <span x-show="!recoverLoading">Recover missing groups</span>
+                <span x-show="recoverLoading">Working…</span>
+              </button>
+              <button class="btn" @click="openCleanupWizard()"
+                      :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || cleanupLoading">
+                <span x-show="!cleanupLoading">Find unused tags</span>
+                <span x-show="cleanupLoading">Checking…</span>
+              </button>
             </div>
           </div>
 
-          <!-- Recover error banner (when runRecoverCheck fails) -->
+          <!-- Errors from the runs started here, when no result window
+               is open to show them. -->
           <template x-if="recoverError">
-            <div style="margin-top:12px;padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;color:var(--accent-red);font-size:13px" x-text="recoverError"></div>
+            <div class="pg-error" x-text="recoverError"></div>
+          </template>
+          <div x-show="scanError && !scanResults.discover" x-cloak class="pg-error" x-text="scanError"></div>
+          <template x-if="cleanupError">
+            <div class="pg-error" x-text="cleanupError"></div>
           </template>
 
-          <!-- Recover result panel renders in the top-level Recover
-               detail modal once recoverResults is set. -->
-
-          <!-- ===== Active groups card (slim header — Add button only) =====
-               Run Discover button moved to the unified Library scan
-               actions card above. Active groups card now just has the
-               + Add manual-entry button next to the title. -->
-          <div style="margin-bottom:16px">
-            <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:8px">
-              <div style="flex:1;min-width:280px">
-                <div class="settings-section-title">Active groups</div>
-                <div class="settings-section-desc">
-                  Each row is a release group you want to track. When you run <strong>Tag quality releases</strong>, every movie released by one of these groups gets the matching tag. Use mode <strong>filtered</strong> for groups that mix premium + standard releases (only premium gets tagged — must pass the Quality + Audio filters). Use <strong>simple</strong> for groups where everything is premium (every release tagged regardless of filters).
-                </div>
-              </div>
-              <button class="btn btn-sm" style="font-size:12px;padding:6px 14px;white-space:nowrap" @click="openGroupModal()" title="Manually add a release group">+ Add</button>
+          <!-- Your groups -->
+          <div class="pg-head" style="margin-top:8px">
+            <div>
+              <div class="pg-title" style="font-size:15px">Your groups</div>
+              <p class="pg-desc"><strong>Filtered</strong> tags only files that pass your filters; <strong>Simple</strong> tags every release. Click the mode to switch it.</p>
+            </div>
+            <div class="pg-actions">
+              <button class="btn btn-sm" @click="openGroupModal()">Add group</button>
             </div>
           </div>
 
           <template x-if="groupsLoadError">
-            <div style="color:var(--accent-red);font-size:13px;padding:8px 0" x-text="'Failed to load groups: ' + groupsLoadError"></div>
+            <div class="pg-error" x-text="'Could not load the groups: ' + groupsLoadError"></div>
           </template>
 
           <template x-if="!groupsLoadError && groupsFilteredByInstanceType().length === 0">
-            <div style="color:var(--text-muted);font-size:13px;padding:12px 0">
-              <template x-if="groups.length === 0"><span>No release groups configured yet. Add your first one above.</span></template>
-              <template x-if="groups.length > 0"><span>No <span x-text="(activeInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr')"></span> groups yet. Use <strong>+ Add</strong> to create one, or pick a different instance above.</span></template>
+            <div class="pg-card pg-hint">
+              <template x-if="groups.length === 0"><span>No release groups yet. Add one, or use Find new groups.</span></template>
+              <template x-if="groups.length > 0"><span x-text="'No ' + (activeInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' groups yet. Add one, or use Find new groups.'"></span></template>
             </div>
           </template>
 
           <template x-if="!groupsLoadError && groupsFilteredByInstanceType().length > 0">
-            <!-- Column widths: enabled toggle | RG name | Match (search → tag) | Mode chip | Tags primary | Tags secondary | Actions
-                 Secondary column is conditionally rendered only when a same-type sibling instance exists. -->
+            <!-- Columns: on | group | match (search to tag) | mode | count | count in the second instance | actions -->
             <div class="data-table" :style="{
               '--rg-cols': secondaryInstanceForGroups()
-                ? '60px 1.4fr 1.6fr 90px 90px 90px 80px'
-                : '60px 1.6fr 1.8fr 90px 100px 80px'
+                ? '60px 1.4fr 1.6fr 90px 110px 110px 80px'
+                : '60px 1.6fr 1.8fr 90px 120px 80px'
             }">
               <div class="data-table-head" :style="{gridTemplateColumns: 'var(--rg-cols)'}">
-                <div title="Toggle this group on or off without deleting it">On</div>
-                <div>Release group</div>
-                <div>Match</div>
-                <div title="Filtered: must pass quality + audio filters · Simple: every release tagged">Mode</div>
-                <div :title="'Movies tagged in ' + (activeInstance() ? activeInstance().name : 'primary')">
-                  In primary
-                  <template x-if="activeInstance()"><span style="display:block;font-weight:400;color:var(--text-muted-secondary);text-transform:none;letter-spacing:0;font-size:10px" x-text="activeInstance().name"></span></template>
-                </div>
+                <div title="Switch a group off to pause it without deleting it">On</div>
+                <div>Group</div>
+                <div title="The name looked for in the release, and the tag it gives">Looks for, tags as</div>
+                <div title="Filtered: only files that pass your filters. Simple: every release.">Mode</div>
+                <div :title="'Movies with the tag in ' + (activeInstance() ? activeInstance().name : 'this instance')"
+                     x-text="activeInstance() ? activeInstance().name : 'Movies'"></div>
                 <template x-if="secondaryInstanceForGroups()">
-                  <div :title="'Movies tagged in ' + secondaryInstanceForGroups().name">
-                    In secondary
-                    <span style="display:block;font-weight:400;color:var(--text-muted-secondary);text-transform:none;letter-spacing:0;font-size:10px" x-text="secondaryInstanceForGroups().name"></span>
-                  </div>
+                  <div :title="'Movies with the tag in ' + secondaryInstanceForGroups().name" x-text="secondaryInstanceForGroups().name"></div>
                 </template>
                 <div></div>
               </div>
@@ -1747,16 +1695,16 @@
                   background: 'var(--bg-page)'
                 }">
                   <div>
-                    <label class="tg" :title="g.enabled ? 'Click to disable (group stays configured but all scans skip it)' : 'Click to enable'">
+                    <label class="tg" :title="g.enabled ? 'Switch off to pause this group; it stays on your list' : 'Switch on'">
                       <input type="checkbox" :checked="g.enabled" :disabled="groupTogglingId === g.id" @change="toggleGroupEnabled(g)">
                       <span class="slider"></span>
                     </label>
                   </div>
-                  <div>
+                  <div style="min-width:0;overflow-wrap:anywhere">
                     <div style="color:var(--text-primary);font-weight:500" x-text="g.display"></div>
                     <template x-if="!g.enabled"><span class="pill gray" style="margin-top:2px;display:inline-block">paused</span></template>
                   </div>
-                  <div style="font-size:12px;color:var(--text-secondary);line-height:1.6">
+                  <div style="font-size:12px;color:var(--text-secondary);line-height:1.6;min-width:0;overflow-wrap:anywhere">
                     <code class="cell-code" x-text="g.search"></code>
                     <span style="margin:0 4px">→</span>
                     <code class="cell-code" x-text="g.tag"></code>
@@ -1764,18 +1712,18 @@
                   <div>
                     <button class="mode-chip" :class="'mode-' + g.mode"
                             :disabled="groupTogglingId === g.id"
-                            :title="g.mode === 'filtered' ? 'Filtered — click to switch to Simple (tag every release from this group)' : 'Simple — click to switch to Filtered (require quality + audio filter pass)'"
+                            :title="g.mode === 'filtered' ? 'Filtered: only files that pass your filters. Click for Simple (every release).' : 'Simple: every release. Click for Filtered (only files that pass your filters).'"
                             @click="setGroupMode(g, g.mode === 'filtered' ? 'simple' : 'filtered')"
                             x-text="g.mode === 'filtered' ? 'Filtered' : 'Simple'"></button>
                   </div>
                   <div class="cell-num" :class="(groupTagCount(g, 'primary') === 0) && 'cell-num-zero'">
                     <template x-if="tagCountsLoading.primary"><span style="color:var(--text-muted-secondary)">…</span></template>
                     <template x-if="!tagCountsLoading.primary && !scanInstanceId">
-                      <span style="color:var(--text-muted-secondary)" title="Pick an instance above to see tag counts">—</span>
+                      <span style="color:var(--text-muted-secondary)" title="Pick an instance to see tag counts">-</span>
                     </template>
                     <template x-if="!tagCountsLoading.primary && scanInstanceId">
                       <template x-if="groupTagCount(g, 'primary') > 0">
-                        <button class="count-link" @click="openGroupItems(g, 'primary')" :title="'Show movies tagged with ' + g.tag + ' in ' + activeInstance().name" x-text="groupTagCount(g, 'primary')"></button>
+                        <button class="count-link" @click="openGroupItems(g, 'primary')" :title="'Show the movies tagged ' + g.tag + ' in ' + activeInstance().name" x-text="groupTagCount(g, 'primary')"></button>
                       </template>
                       <template x-if="groupTagCount(g, 'primary') === 0"><span>0</span></template>
                     </template>
@@ -1785,7 +1733,7 @@
                       <template x-if="tagCountsLoading.secondary"><span style="color:var(--text-muted-secondary)">…</span></template>
                       <template x-if="!tagCountsLoading.secondary">
                         <template x-if="groupTagCount(g, 'secondary') > 0">
-                          <button class="count-link" @click="openGroupItems(g, 'secondary')" :title="'Show movies tagged with ' + g.tag + ' in ' + secondaryInstanceForGroups().name" x-text="groupTagCount(g, 'secondary')"></button>
+                          <button class="count-link" @click="openGroupItems(g, 'secondary')" :title="'Show the movies tagged ' + g.tag + ' in ' + secondaryInstanceForGroups().name" x-text="groupTagCount(g, 'secondary')"></button>
                         </template>
                         <template x-if="groupTagCount(g, 'secondary') === 0"><span>0</span></template>
                       </template>
@@ -1803,54 +1751,6 @@
               </template>
             </div>
           </template>
-
-          <!-- Inline Discover error banner — only renders when a run
-               failed and there's no result modal to host it. -->
-          <div x-show="scanError && !scanResults.discover" x-cloak style="padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;color:var(--accent-red);font-size:13px;margin-top:16px" x-text="scanError"></div>
-
-          <!-- Discover candidate panel renders in the top-level Discover
-               detail modal once scanResults.discover is set. -->
-
-          <!-- ===== Cleanup unused tags =====
-               Moved here 2026-05-05 from the dropped Filters sub-tab.
-               Lives under Active groups because cleanup operates on
-               the Active list (only iterates labels from groups in
-               that list — never touches quality-profile / custom-
-               format / manually-created Radarr tags).
-               Safety invariant: only managed labels (Active list)
-               get checked for orphan-deletion. -->
-          <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--border-subtle)">
-            <div style="margin-bottom:12px">
-              <div class="settings-section-title">Cleanup unused tags</div>
-              <div class="settings-section-desc">Some of your release-group tags in Radarr may end up with 0 movies attached — usually because you removed a group from the Active list, tightened your filters, or every release got rejected. This finds those empty tags so you can delete them. Only touches tags from your Active groups list — quality-profile tags, custom-format tags, and anything you created manually in Radarr are never touched.</div>
-              <div style="font-size:12px;color:var(--text-secondary);margin-top:8px;padding:10px 12px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;line-height:1.5">
-                <strong style="color:var(--text-body)">Safety:</strong> only touches tags whose label appears in your Active groups list. Quality-profile tags, custom-format tags, and manually-created Radarr tags are never iterated — even when their usage count is 0.
-              </div>
-            </div>
-
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:14px 16px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:16px">
-              <div style="flex:1;font-size:12px;color:var(--text-secondary)">
-                <template x-if="!scanInstanceId">
-                  <span>Pick an instance in the picker above to enable the cleanup check.</span>
-                </template>
-                <template x-if="scanInstanceId">
-                  <span>Will check <strong x-text="activeInstance() && activeInstance().name"></strong> for managed tags with 0 movies.</span>
-                </template>
-              </div>
-              <button class="btn btn-primary" @click="openCleanupWizard()"
-                      :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || cleanupLoading"
-                      :title="(instances || []).filter(i => i.type === scanAppType).length === 0 ? 'Add an instance first' : 'Pick instance, then run a preview scan to find tags with 0 movies'"
-                      style="white-space:nowrap">
-                <span x-show="!cleanupLoading">Find unused tags</span>
-                <span x-show="cleanupLoading">Checking…</span>
-              </button>
-            </div>
-
-            <template x-if="cleanupError">
-              <div style="padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;color:var(--accent-red);font-size:13px;margin-bottom:16px" x-text="cleanupError"></div>
-            </template>
-            <!-- Cleanup results render in the top-level Cleanup detail modal once cleanupResults is set. -->
-          </div>
 
   <!-- ===== Discover results modal =====
        Opens when scanResults.discover is set (Run Discover, History,
@@ -4932,7 +4832,7 @@
   <div class="modal-overlay" x-show="discoverWizard.open" x-cloak @keydown.escape.window="if (discoverWizard.open) closeDiscoverWizard()">
     <div class="modal wz">
       <div class="wz-head">
-        <div class="wz-title">Run Discover</div>
+        <div class="wz-title">Find new groups</div>
         <div class="wz-steps">
           <template x-for="(s, idx) in discoverWizardVisibleSteps()" :key="s">
             <span class="wz-step" :class="{ 'is-current': idx === discoverWizard.step, 'is-done': idx < discoverWizard.step }">
@@ -8862,10 +8762,10 @@
               </label>
               <div class="wz-hint wz-indent"
                    x-text="ruleEditorIsWebhook()
-                     ? 'On Apply, only on the file that was just imported.'
+                     ? 'Removes the tags for values you untick, only on what was just imported.'
                      : (ruleHasSecondary() && (editingRule.options.audioTagsTarget || 'primary') === 'both'
-                       ? 'On Apply, on both instances. Off: those tags stay.'
-                       : 'On Apply. Off: those tags stay.')"></div>
+                       ? 'Apply removes the tags for values you untick, on both instances. Off: those tags stay.'
+                       : 'Apply removes the tags for values you untick. Off: those tags stay.')"></div>
               <template x-if="ruleEditorIsWebhook()">
                 <div style="margin-top:12px">
                   <label class="wz-check">
@@ -9022,10 +8922,10 @@
               </label>
               <div class="wz-hint wz-indent"
                    x-text="ruleEditorIsWebhook()
-                     ? 'On Apply, only on the file that was just imported.'
+                     ? 'Removes the tags for values you untick, only on what was just imported.'
                      : (ruleHasSecondary() && (editingRule.options.videoTagsTarget || 'primary') === 'both'
-                       ? 'On Apply, on both instances. Off: those tags stay.'
-                       : 'On Apply. Off: those tags stay.')"></div>
+                       ? 'Apply removes the tags for values you untick, on both instances. Off: those tags stay.'
+                       : 'Apply removes the tags for values you untick. Off: those tags stay.')"></div>
               <template x-if="ruleEditorIsWebhook()">
                 <div style="margin-top:12px">
                   <label class="wz-check">
@@ -9172,10 +9072,10 @@
               </label>
               <div class="wz-hint wz-indent"
                    x-text="ruleEditorIsWebhook()
-                     ? 'On Apply, only on the file that was just imported.'
+                     ? 'Removes the tags for values you untick, only on what was just imported.'
                      : (ruleHasSecondary() && (editingRule.options.dvDetailTarget || 'primary') === 'both'
-                       ? 'On Apply, on both instances. Off: those tags stay.'
-                       : 'On Apply. Off: those tags stay.')"></div>
+                       ? 'Apply removes the tags for values you untick, on both instances. Off: those tags stay.'
+                       : 'Apply removes the tags for values you untick. Off: those tags stay.')"></div>
               <template x-if="ruleEditorIsWebhook()">
                 <div style="margin-top:12px">
                   <label class="wz-check">
