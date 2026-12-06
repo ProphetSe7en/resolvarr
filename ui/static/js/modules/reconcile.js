@@ -208,7 +208,8 @@ function appReconcile() {
       const allRedundant = {};
       for (const it of (rows || [])) {
         if (!it.downloadId) continue;
-        const ok = it.status === 'redundant' && !it.autoMoveHold;
+        // Stuck on its name: fixing the name is the way out, not a move.
+        const ok = it.status === 'redundant' && !it.autoMoveHold && !it.nameMismatch;
         allRedundant[it.downloadId] = (allRedundant[it.downloadId] ?? true) && ok;
       }
       const sel = {};
@@ -220,11 +221,95 @@ function appReconcile() {
 
     reconcileRedundantRows() {
       if (!this.reconcileResults) return [];
-      return (this.reconcileResults.reconcile || []).filter(it => it.status === 'redundant' || it.status === 'recategorised');
+      return (this.reconcileResults.reconcile || []).filter(it => (it.status === 'redundant' && !it.nameMismatch) || it.status === 'recategorised');
     },
     reconcileNeedsAttentionRows() {
       if (!this.reconcileResults) return [];
-      return (this.reconcileResults.reconcile || []).filter(it => it.status === 'needs-attention' || it.status === 'failed');
+      return (this.reconcileResults.reconcile || []).filter(it => (it.status === 'needs-attention' && !it.nameMismatch) || it.status === 'failed');
+    },
+    // The summary counts, without rows listed under Name does not match.
+    reconcileNoLongerNeededCount() {
+      const t = (this.reconcileResults && this.reconcileResults.totals) || {};
+      const named = ((this.reconcileResults && this.reconcileResults.reconcile) || [])
+        .filter(it => it.nameMismatch && it.status === 'redundant').length;
+      return Math.max(0, (t.reconcileRedundant || 0) - named);
+    },
+    reconcileToCheckCount() {
+      const t = (this.reconcileResults && this.reconcileResults.totals) || {};
+      const named = ((this.reconcileResults && this.reconcileResults.reconcile) || [])
+        .filter(it => it.nameMismatch && it.status === 'needs-attention').length;
+      return Math.max(0, (t.reconcileNeedsAttention || 0) - named);
+    },
+    // ===== Name does not match =====
+    // Downloads Radarr/Sonarr grabbed for the right item but won't import,
+    // because the name's title is not one they know. One line per download.
+    reconcileNameRows() {
+      const rows = (this.reconcileResults && this.reconcileResults.reconcile) || [];
+      const seen = new Set();
+      return rows.filter(it => {
+        if (!it.nameMismatch || it.status === 'recategorised' || it.status === 'failed' || seen.has(it.downloadId)) return false;
+        seen.add(it.downloadId);
+        return true;
+      });
+    },
+    reconcileArrName() {
+      return (this.reconcileResults && this.reconcileResults.instance && this.reconcileResults.instance.type) === 'sonarr' ? 'Sonarr' : 'Radarr';
+    },
+    reconcileItemNoun() {
+      return this.reconcileArrName() === 'Sonarr' ? 'show' : 'movie';
+    },
+    reconcileNameFixed(it) { return !!(this.reconcileNameFixResult[it.downloadId] || {}).renamed; },
+    reconcileNameFixableRows() {
+      return this.reconcileNameRows().filter(it => it.suggestedName && !this.reconcileNameFixed(it));
+    },
+    reconcileNameNote(it) {
+      const arr = this.reconcileArrName(), noun = this.reconcileItemNoun();
+      switch (it.nameCheck) {
+        case 'found': return '';
+        case 'matches': return 'The name already matches. ' + arr + ' imports it at its next check.';
+        case 'arr-error': return 'Could not check the name with ' + arr + '. Find stuck downloads again to retry.';
+        case 'no-title': return 'The name has no year or episode to find the title by. Rename it by hand in qBittorrent.';
+        default: return 'No name found that ' + arr + ' ties to this ' + noun + '. Rename it by hand in qBittorrent, or add the title as an alias in ' + arr + '.';
+      }
+    },
+    async fixReconcileNames(rows) {
+      rows = (rows || []).filter(it => it.suggestedName && !this.reconcileNameFixed(it));
+      if (rows.length === 0 || !this.reconcileResults || this.reconcileNameFixing) return;
+      const arr = this.reconcileArrName();
+      const one = rows.length === 1;
+      if (!await this.confirmDialog({
+        title:       one ? 'Rename this download?' : 'Rename ' + rows.length + ' downloads?',
+        message:     (one ? rows[0].title + '\n\nbecomes\n\n' + rows[0].suggestedName + '\n\n' : '')
+                     + 'Only the name in qBittorrent changes, not the files. ' + arr + ' imports ' + (one ? 'it' : 'them') + ' at its next check of the queue, usually within a minute.',
+        confirmText: 'Rename',
+      })) return;
+      const instId = (this.reconcileResults.instance && this.reconcileResults.instance.id) || this.reconcileInstanceId;
+      this.reconcileNameFixing = true;
+      try {
+        const r = await this.apiFetch('/api/instances/' + encodeURIComponent(instId) + '/queue/fix-name', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ downloadIds: rows.map(it => it.downloadId) }),
+        });
+        if (!r.ok) {
+          const t = await r.text();
+          let msg = t; try { msg = JSON.parse(t).error || t; } catch {}
+          this.showToast('Rename failed: ' + (msg || ('HTTP ' + r.status)), 'error');
+          return;
+        }
+        const d = await r.json();
+        let ok = 0;
+        for (const res of (d.results || [])) {
+          this.reconcileNameFixResult[res.downloadId] = { renamed: !!res.renamed, to: res.to || '', error: res.error || '' };
+          if (res.renamed) ok++;
+        }
+        const failed = (d.results || []).length - ok;
+        this.showToast('Renamed ' + ok + ' download' + (ok === 1 ? '' : 's') + (failed ? ', ' + failed + ' not renamed' : ''), failed ? 'error' : 'success');
+      } catch (e) {
+        this.showToast('Rename failed: ' + (e.message || e), 'error');
+      } finally {
+        this.reconcileNameFixing = false;
+      }
     },
     // Releases the Arr parked in its queue instead of downloading.
     reconcileWaitingRows() {
@@ -325,6 +410,7 @@ function appReconcile() {
       this.reconcileWaitingSelected = {};
       this.reconcileWaitingResult = {};
       this.reconcileBlocklistResult = {};
+      this.reconcileNameFixResult = {};
       if (data.reconcilePreCategory) this.reconcilePreCategory = data.reconcilePreCategory;
       if (!this.reconcilePostCategory.trim() && data.reconcilePostCategory) this.reconcilePostCategory = data.reconcilePostCategory;
       // Default-select redundant downloads for the result panel's per-row Apply.

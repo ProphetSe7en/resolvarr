@@ -3503,13 +3503,16 @@
               <!-- Summary line -->
               <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">
                 <span x-text="(reconcileResults.totals.reconcileStuck || 0)"></span> stuck ·
-                <span class="v-num-keep" x-text="(reconcileResults.totals.reconcileRedundant || 0)"></span> no longer needed ·
-                <span class="v-num-add" x-text="(reconcileResults.totals.reconcileNeedsAttention || 0)"></span> to check
+                <span class="v-num-keep" x-text="reconcileNoLongerNeededCount()"></span> no longer needed ·
+                <span class="v-num-add" x-text="reconcileToCheckCount()"></span> to check
                 <template x-if="(reconcileResults.totals.reconcileRecategorised || 0) > 0">
                   <span style="color:var(--accent-green)"> · <span x-text="reconcileResults.totals.reconcileRecategorised"></span> moved</span>
                 </template>
                 <template x-if="reconcileLoopCount() > 0">
                   <span style="color:var(--accent-red)"> · <span x-text="reconcileLoopCount()"></span> looping</span>
+                </template>
+                <template x-if="reconcileNameRows().length > 0">
+                  <span style="color:var(--accent-orange)"> · <span x-text="reconcileNameRows().length"></span> name does not match</span>
                 </template>
                 <template x-if="reconcileWaitingRows().length > 0">
                   <span> · <span x-text="reconcileWaitingRows().length"></span> waiting in queue</span>
@@ -3518,6 +3521,49 @@
 
               <template x-if="(reconcileResults.reconcile || []).length === 0">
                 <div style="padding:20px;text-align:center;color:var(--text-secondary);font-size:13px;border:1px dashed var(--border-subtle);border-radius:8px">No stuck downloads in the queue.</div>
+              </template>
+
+              <!-- Name does not match: grabbed for the right item, but the
+                   name's title is not one the Arr knows, so it won't import. -->
+              <template x-if="reconcileNameRows().length > 0">
+                <div style="margin-bottom:18px">
+                  <div style="font-size:13px;font-weight:600;color:var(--text-body);margin-bottom:4px">Name does not match</div>
+                  <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;line-height:1.5"><span x-text="reconcileArrName()"></span> grabbed these for the right <span x-text="reconcileItemNoun()"></span>, but the name uses a title it does not know, so it won't import them on its own. Renaming the download in qBittorrent to a title <span x-text="reconcileArrName()"></span> has lets it import at its next check. Each new name is checked with <span x-text="reconcileArrName()"></span> first.</div>
+                  <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
+                    <template x-for="it in reconcileNameRows()" :key="'name-' + it.downloadId">
+                      <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bg-muted)">
+                        <div style="flex:1;min-width:0">
+                          <div style="font-size:13px;color:var(--text-body);word-break:break-word" x-text="it.title"></div>
+                          <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;line-height:1.65">
+                            <template x-if="it.nameReadAs">
+                              <div><span style="color:var(--text-muted-secondary)">Read as:</span> <span x-text="it.nameReadAs"></span></div>
+                            </template>
+                            <template x-if="it.suggestedName">
+                              <div style="word-break:break-word"><span style="color:var(--text-muted-secondary)">New name:</span> <code x-text="it.suggestedName"></code></div>
+                            </template>
+                            <template x-if="reconcileNameNote(it)">
+                              <div style="color:var(--accent-orange)" x-text="reconcileNameNote(it)"></div>
+                            </template>
+                          </div>
+                        </div>
+                        <template x-if="reconcileNameFixed(it)">
+                          <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">✓ renamed<span style="display:block;color:var(--text-muted-secondary)">imports at the next check</span></span>
+                        </template>
+                        <template x-if="(reconcileNameFixResult[it.downloadId] || {}).error">
+                          <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileNameFixResult[it.downloadId].error"></span>
+                        </template>
+                        <template x-if="it.suggestedName && !reconcileNameFixed(it)">
+                          <button class="btn btn-sm" @click="fixReconcileNames([it])" :disabled="reconcileNameFixing || !!(reconcileResults && reconcileResults._saved)">Fix name</button>
+                        </template>
+                      </div>
+                    </template>
+                  </div>
+                  <template x-if="reconcileNameFixableRows().length > 1">
+                    <button class="btn" style="margin-top:8px" @click="fixReconcileNames(reconcileNameFixableRows())" :disabled="reconcileNameFixing || !!(reconcileResults && reconcileResults._saved)">
+                      Fix all names (<span x-text="reconcileNameFixableRows().length"></span>)
+                    </button>
+                  </template>
+                </div>
               </template>
 
               <!-- Redundant (actionable) -->

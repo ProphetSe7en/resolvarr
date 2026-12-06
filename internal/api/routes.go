@@ -44,6 +44,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/instances/{id}/qbit-categories", s.handleReconcileQbitCategories)
 	mux.HandleFunc("POST /api/instances/{id}/queue/remove-waiting", s.handleRemoveWaitingQueueItems)
 	mux.HandleFunc("POST /api/instances/{id}/queue/blocklist", s.handleBlocklistStuckQueueItems)
+	mux.HandleFunc("POST /api/instances/{id}/queue/fix-name", s.handleFixStuckNames)
 	mux.HandleFunc("GET /api/instances/{id}/tag-items", s.handleTagItems)
 	mux.HandleFunc("GET /api/instances/{id}/items-with-tags", s.handleItemsWithTags)
 	mux.HandleFunc("DELETE /api/instances/{id}/tags/{tagId}", s.handleDeleteTag)

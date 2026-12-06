@@ -193,3 +193,115 @@ func TestGrabRenameTitleMismatchTrigger(t *testing.T) {
 		}
 	}
 }
+
+// fakeStuckSonarr is a Sonarr whose queue holds one download stuck on
+// its name (an unknown row, matched by ID), one unknown row stuck for
+// another reason, and nothing else. Its grab history ties H1 to the show.
+func fakeStuckSonarr(t *testing.T) *httptest.Server {
+	t.Helper()
+	f := &fakeTitleArr{series: true, items: map[int]arr.ItemTitles{792: {Title: "24-stjerners julekalender (NO)", Year: 2022}}}
+	mux := http.NewServeMux()
+	mux.Handle("/api/v3/parse", f.handler())
+	mux.Handle("/api/v3/series/{id}", f.handler())
+	mux.HandleFunc("/api/v3/queue", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("includeUnknownSeriesItems") != "true" {
+			_ = json.NewEncoder(w).Encode(map[string]any{"records": []any{}})
+			return
+		}
+		blocked := "Found matching series via grab history, but release was matched to series by ID. Automatic import is not possible. See the FAQ for details."
+		_ = json.NewEncoder(w).Encode(map[string]any{"records": []map[string]any{
+			{"id": 1, "downloadId": "H1", "title": "24.Stjerners.Julekalender.S04E06.NORWEGiAN.1080p.NRK.WEB-DL.H.264-NORViNE",
+				"status": "completed", "trackedDownloadState": "importBlocked", "protocol": "torrent",
+				"statusMessages": []map[string]any{{"title": "24.Stjerners.Julekalender.S04E06.NORWEGiAN.1080p.NRK.WEB-DL.H.264-NORViNE", "messages": []string{blocked}}}},
+			{"id": 2, "downloadId": "H2", "title": "Unknown.Thing.S01E01.1080p-GRP",
+				"status": "completed", "trackedDownloadState": "importBlocked", "protocol": "torrent",
+				"statusMessages": []map[string]any{{"title": "Unknown.Thing", "messages": []string{"Unknown Series"}}}},
+		}})
+	})
+	mux.HandleFunc("/api/v3/history", func(w http.ResponseWriter, r *http.Request) {
+		recs := []map[string]any{}
+		if r.URL.Query().Get("downloadId") == "H1" {
+			recs = append(recs, map[string]any{"eventType": "grabbed", "downloadId": "H1", "seriesId": 792, "episodeId": 38708})
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"records": recs})
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+// Stuck downloads finds the download Sonarr lists as unknown, ties it to
+// the show from the grab history and suggests a name Sonarr confirms; a
+// row stuck for another reason stays out. Fix name renames the torrent.
+func TestStuckDownloads_NameDoesNotMatch(t *testing.T) {
+	arrSrv := fakeStuckSonarr(t)
+	q := newGrQbit(t)
+	q.names["H1"] = "24.Stjerners.Julekalender.S04E06.NORWEGiAN.1080p.NRK.WEB-DL.H.264-NORViNE"
+	store := core.NewConfigStore(t.TempDir())
+	if err := store.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Update(func(c *core.Config) {
+		c.Instances = []core.Instance{{ID: "s1", Name: "Sonarr", Type: "sonarr", URL: arrSrv.URL, APIKey: "k"}}
+		c.QbitInstances = []core.QbitInstance{{ID: "q1", Name: "qBit", URL: q.srv.URL}}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{App: &core.App{Config: store, HTTPClient: http.DefaultClient}}
+	cfg := store.Get()
+	resp, apiErr := s.runReconcile(context.Background(), cfg, &cfg.Instances[0], "sonarr", scanRunRequest{Mode: "preview"})
+	if apiErr != nil {
+		t.Fatal(apiErr.Message)
+	}
+	if len(resp.Reconcile) != 1 {
+		t.Fatalf("rows = %+v, want only the name-blocked one", resp.Reconcile)
+	}
+	row := resp.Reconcile[0]
+	want := "24.stjerners.julekalender.NO.S04E06.NORWEGiAN.1080p.NRK.WEB-DL.H.264-NORViNE"
+	if !row.NameMismatch || row.SeriesID != 792 || row.EpisodeID != 38708 || row.SuggestedName != want {
+		t.Fatalf("row = %+v", row)
+	}
+	if resp.Totals.ReconcileNameMismatch != 1 {
+		t.Errorf("totals = %+v", resp.Totals)
+	}
+	if len(q.renames) != 0 {
+		t.Fatalf("preview renamed something: %v", q.renames)
+	}
+
+	body, _ := json.Marshal(fixStuckNamesRequest{DownloadIDs: []string{"H1", "H2"}})
+	req := httptest.NewRequest("POST", "/api/instances/s1/queue/fix-name", strings.NewReader(string(body)))
+	req.SetPathValue("id", "s1")
+	rr := httptest.NewRecorder()
+	s.handleFixStuckNames(rr, req)
+	var out struct{ Results []fixStuckNameResult }
+	_ = json.NewDecoder(rr.Body).Decode(&out)
+	if len(out.Results) != 2 || !out.Results[0].Renamed || out.Results[0].To != want || out.Results[1].Renamed || out.Results[1].Error == "" {
+		t.Fatalf("results = %+v", out.Results)
+	}
+	if q.renames["H1"] != want || len(q.renames) != 1 {
+		t.Errorf("qBit renames = %v", q.renames)
+	}
+}
+
+// A download stuck on its name is never moved by the automatic paths.
+func TestStuckDownloads_NameMismatchIsHeldFromAutoMove(t *testing.T) {
+	arrSrv := fakeStuckSonarr(t)
+	store := core.NewConfigStore(t.TempDir())
+	if err := store.Load(); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.Update(func(c *core.Config) {
+		c.Instances = []core.Instance{{ID: "s1", Name: "Sonarr", Type: "sonarr", URL: arrSrv.URL, APIKey: "k"}}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{App: &core.App{Config: store, HTTPClient: http.DefaultClient}}
+	cfg := store.Get()
+	resp, apiErr := s.runReconcile(context.Background(), cfg, &cfg.Instances[0], "sonarr", scanRunRequest{Mode: "preview"})
+	if apiErr != nil {
+		t.Fatal(apiErr.Message)
+	}
+	if len(resp.Reconcile) != 1 || !strings.Contains(resp.Reconcile[0].AutoMoveHold, "name does not match") {
+		t.Fatalf("rows = %+v", resp.Reconcile)
+	}
+}

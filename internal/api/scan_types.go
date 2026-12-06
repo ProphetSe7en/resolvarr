@@ -355,6 +355,7 @@ type scanTotals struct {
 	ReconcileRedundant      int `json:"reconcileRedundant,omitempty"`      // superseded — eligible to recategorise
 	ReconcileNeedsAttention int `json:"reconcileNeedsAttention,omitempty"` // not imported, or the stuck one is better
 	ReconcileLoops          int `json:"reconcileLoops,omitempty"`          // stuck items grabbed 2+ times without importing
+	ReconcileNameMismatch   int `json:"reconcileNameMismatch,omitempty"`   // stuck because the name's title is not one the Arr knows
 	ReconcileWaitingOverdue int `json:"reconcileWaitingOverdue,omitempty"` // parked releases past the rule's limit
 	ReconcileWaitingRemoved int `json:"reconcileWaitingRemoved,omitempty"` // of those, removed from the queue (apply)
 	ReconcileWaitingFailed  int `json:"reconcileWaitingFailed,omitempty"`  // of those, removal failed
@@ -542,6 +543,14 @@ type scanReconcileItem struct {
 	// AutoMoveHold: why the automatic paths (and the page's pre-ticking)
 	// leave this download alone. Empty = it would be moved automatically.
 	AutoMoveHold string `json:"autoMoveHold,omitempty"`
+	// NameMismatch: the Arr refuses the import because the name's title
+	// is not one it knows for the item (matched by ID). NameReadAs is
+	// the title the Arr reads from the name; SuggestedName a name the
+	// Arr confirmed points to the same item ("" when none was found).
+	NameMismatch  bool   `json:"nameMismatch,omitempty"`
+	NameReadAs    string `json:"nameReadAs,omitempty"`
+	SuggestedName string `json:"suggestedName,omitempty"`
+	NameCheck     string `json:"nameCheck,omitempty"` // titleFix outcome
 }
 
 // scanReconcileTarget is the API form of core.StuckReconcileTarget.

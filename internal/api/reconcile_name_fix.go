@@ -1,0 +1,273 @@
+package api
+
+// reconcile_name_fix.go: Stuck downloads that Radarr or Sonarr will not
+// import because the torrent name uses a title the Arr does not know for
+// the item ("matched ... by ID"). The scan lists them with a suggested
+// name; Fix name renames the torrent in qBittorrent so the Arr imports it
+// at its next queue check.
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"time"
+
+	"resolvarr/internal/arr"
+	"resolvarr/internal/qbit"
+)
+
+// reconcileIsUnknownRow reports whether the Arr lists a queue row
+// without a movie or series (only returned with includeUnknown*Items).
+func reconcileIsUnknownRow(q arr.QueueItem, appType string) bool {
+	if appType == "sonarr" {
+		return q.SeriesID == 0
+	}
+	return q.MovieID == 0
+}
+
+type historyByDownload interface {
+	ListHistoryByDownloadID(ctx context.Context, downloadID string) ([]arr.HistoryRecord, error)
+}
+
+// reconcileExpandUnknown ties stuck rows the Arr lists as unknown, but
+// refuses because they were matched by ID, back to the item they were
+// grabbed for, from the grab history. A Sonarr row gets one copy per
+// grabbed episode, like the Arr's own rows for a known pack. Every
+// other unknown stuck row is dropped, as the plain queue never listed
+// it.
+func reconcileExpandUnknown(ctx context.Context, client historyByDownload, appType string, queue []arr.QueueItem) []arr.QueueItem {
+	out := make([]arr.QueueItem, 0, len(queue))
+	for _, q := range queue {
+		// Parked releases are listed on their own and keep their rows.
+		if !reconcileIsUnknownRow(q, appType) || q.IsWaitingInQueue() {
+			out = append(out, q)
+			continue
+		}
+		if !reconcileIsStuckRow(q) || !q.MatchedByID() || strings.TrimSpace(q.DownloadID) == "" {
+			continue
+		}
+		hist, err := client.ListHistoryByDownloadID(ctx, strings.TrimSpace(q.DownloadID))
+		if err != nil {
+			continue
+		}
+		seen := map[[2]int]bool{}
+		for _, h := range hist {
+			if !strings.EqualFold(h.EventType, "grabbed") {
+				continue
+			}
+			c := q
+			if appType == "sonarr" {
+				if h.SeriesID == 0 {
+					continue
+				}
+				c.SeriesID, c.EpisodeID = h.SeriesID, h.EpisodeID
+			} else {
+				if h.MovieID == 0 {
+					continue
+				}
+				c.MovieID = h.MovieID
+			}
+			key := [2]int{c.SeriesID + c.MovieID, c.EpisodeID}
+			if seen[key] {
+				continue
+			}
+			seen[key] = true
+			out = append(out, c)
+			if appType != "sonarr" {
+				break
+			}
+		}
+	}
+	return out
+}
+
+// reconcileItemID is the movie or series a queue row belongs to.
+func reconcileItemID(q arr.QueueItem, appType string) int {
+	if appType == "sonarr" {
+		return q.SeriesID
+	}
+	return q.MovieID
+}
+
+type fixStuckNamesRequest struct {
+	DownloadIDs []string `json:"downloadIds"`
+}
+
+type fixStuckNameResult struct {
+	DownloadID string `json:"downloadId"`
+	From       string `json:"from,omitempty"`
+	To         string `json:"to,omitempty"`
+	Renamed    bool   `json:"renamed"`
+	QbitName   string `json:"qbitName,omitempty"` // download client
+	Error      string `json:"error,omitempty"`
+}
+
+// handleFixStuckNames renames stuck downloads the Arr matched by ID
+// (POST /api/instances/{id}/queue/fix-name). It re-reads the queue, works
+// out the name again and checks it with the Arr's parser, so a stale page
+// can never rename anything the Arr would not import. The torrent is
+// renamed in whichever qBittorrent holds it; nothing else changes.
+func (s *Server) handleFixStuckNames(w http.ResponseWriter, r *http.Request) {
+	inst := s.instanceByID(w, r.PathValue("id"))
+	if inst == nil {
+		return
+	}
+	appType := strings.ToLower(inst.Type)
+	r.Body = http.MaxBytesReader(w, r.Body, 16384)
+	var req fixStuckNamesRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, 400, "invalid request body")
+		return
+	}
+	if len(req.DownloadIDs) == 0 {
+		writeError(w, 400, "downloadIds is required")
+		return
+	}
+	if len(req.DownloadIDs) > maxWaitingRemove {
+		writeError(w, 400, "too many downloadIds in one request")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 120*time.Second)
+	defer cancel()
+	client := s.arrClientFor(inst)
+	queue, err := client.ListQueueWithUnknown(ctx)
+	if err != nil {
+		writeError(w, 502, "arr list queue: "+err.Error())
+		return
+	}
+	queue = reconcileExpandUnknown(ctx, client, appType, queue)
+	rowByID := map[string]arr.QueueItem{}
+	for _, q := range queue {
+		key := strings.ToLower(strings.TrimSpace(q.DownloadID))
+		if key == "" || !reconcileIsStuckRow(q) || !q.MatchedByID() {
+			continue
+		}
+		if _, dup := rowByID[key]; !dup {
+			rowByID[key] = q
+		}
+	}
+
+	qbits := newQbitFinder(s)
+	results := make([]fixStuckNameResult, 0, len(req.DownloadIDs))
+	seen := map[string]bool{}
+	for _, raw := range req.DownloadIDs {
+		id := strings.TrimSpace(raw)
+		key := strings.ToLower(id)
+		if key == "" || seen[key] {
+			continue
+		}
+		seen[key] = true
+		res := fixStuckNameResult{DownloadID: id}
+		q, ok := rowByID[key]
+		if !ok {
+			res.Error = "no longer stuck on its name in the queue"
+			results = append(results, res)
+			continue
+		}
+		qc, torrent, ferr := qbits.find(ctx, id)
+		if ferr != nil {
+			res.Error = ferr.Error()
+			results = append(results, res)
+			continue
+		}
+		res.From, res.QbitName = torrent.Name, qc.name
+		fix := suggestMatchingName(ctx, client, appType, reconcileItemID(q, appType), torrent.Name)
+		switch fix.Outcome {
+		case titleFixFound:
+		case titleFixMatches:
+			res.Error = "the name already matches; " + arrDisplayName(appType) + " imports it at its next check"
+			results = append(results, res)
+			continue
+		case titleFixArrError:
+			res.Error = "could not check the name with " + arrDisplayName(appType) + ": " + fix.Err
+			results = append(results, res)
+			continue
+		default:
+			res.Error = "no name found that " + arrDisplayName(appType) + " ties to the same " + arrItemNoun(appType)
+			results = append(results, res)
+			continue
+		}
+		if rerr := qc.client.RenameTorrent(ctx, id, fix.Suggested); rerr != nil {
+			res.Error = "rename failed: " + rerr.Error()
+			results = append(results, res)
+			continue
+		}
+		res.To, res.Renamed = fix.Suggested, true
+		results = append(results, res)
+	}
+	writeJSON(w, map[string]any{"results": results})
+}
+
+func arrItemNoun(appType string) string {
+	if appType == "sonarr" {
+		return "show"
+	}
+	return "movie"
+}
+
+// qbitFinder finds the qBittorrent instance holding a torrent, across
+// every configured instance.
+type qbitFinder struct {
+	s       *Server
+	clients []reconcileClient
+	inited  bool
+	initErr []string
+}
+
+func newQbitFinder(s *Server) *qbitFinder { return &qbitFinder{s: s} }
+
+func (f *qbitFinder) find(ctx context.Context, hash string) (reconcileClient, qbit.Torrent, error) {
+	if !f.inited {
+		f.inited = true
+		for _, qi := range f.s.App.Config.Get().QbitInstances {
+			c, err := qbit.New(qbit.Config{URL: qi.URL, Username: qi.Username, Password: qi.Password, TrustedCerts: qi.TrustedCerts})
+			if err != nil {
+				f.initErr = append(f.initErr, qi.Name)
+				continue
+			}
+			f.clients = append(f.clients, reconcileClient{name: qi.Name, client: c})
+		}
+	}
+	// A client that could not be set up might hold the torrent too, so
+	// never rename on a partial view.
+	if len(f.initErr) > 0 {
+		return reconcileClient{}, qbit.Torrent{}, fmt.Errorf("could not connect to download client %s", strings.Join(f.initErr, ", "))
+	}
+	var found []reconcileClient
+	var torrent qbit.Torrent
+	var probeErr error
+	for _, c := range f.clients {
+		t, ok, err := c.client.GetTorrent(ctx, hash)
+		if err != nil {
+			if probeErr == nil {
+				probeErr = fmt.Errorf("could not check download client %s: %w", c.name, err)
+			}
+			continue
+		}
+		if ok {
+			if len(found) == 0 {
+				torrent = t
+			}
+			found = append(found, c)
+		}
+	}
+	switch {
+	case len(found) > 1:
+		names := make([]string, 0, len(found))
+		for _, c := range found {
+			names = append(names, c.name)
+		}
+		return reconcileClient{}, qbit.Torrent{}, fmt.Errorf("the same torrent is in several download clients (%s); rename it by hand", strings.Join(names, ", "))
+	case len(found) == 1 && probeErr == nil:
+		return found[0], torrent, nil
+	case probeErr != nil:
+		return reconcileClient{}, qbit.Torrent{}, probeErr
+	case len(f.clients) == 0:
+		return reconcileClient{}, qbit.Torrent{}, fmt.Errorf("no qBittorrent client is set up")
+	default:
+		return reconcileClient{}, qbit.Torrent{}, fmt.Errorf("not found in any qBittorrent client")
+	}
+}

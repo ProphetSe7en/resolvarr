@@ -49,7 +49,8 @@ func (s *Server) handleRemoveWaitingQueueItems(w http.ResponseWriter, r *http.Re
 	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
 	defer cancel()
 	client := s.arrClientFor(inst)
-	queue, err := client.ListQueue(ctx)
+	// With the unknown rows, as the Stuck downloads scan lists them.
+	queue, err := client.ListQueueWithUnknown(ctx)
 	if err != nil {
 		writeError(w, 502, "arr list queue: "+err.Error())
 		return

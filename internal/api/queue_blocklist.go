@@ -75,7 +75,9 @@ func (s *Server) handleBlocklistStuckQueueItems(w http.ResponseWriter, r *http.R
 	ctx, cancel := context.WithTimeout(r.Context(), 120*time.Second)
 	defer cancel()
 	client := s.arrClientFor(inst)
-	queue, err := client.ListQueue(ctx)
+	// With the unknown rows, so a download stuck on its name (listed by
+	// Stuck downloads) can be blocklisted too.
+	queue, err := client.ListQueueWithUnknown(ctx)
 	if err != nil {
 		writeError(w, 502, "arr list queue: "+err.Error())
 		return

@@ -715,6 +715,10 @@ type HistoryRecord struct {
 	// flow to filter series-level history down to events that belong to
 	// the file being patched.
 	EpisodeID    int       `json:"episodeId,omitempty"`
+	// SeriesID / MovieID: the item the event belongs to. Used to tie a
+	// queue row the Arr lists as unknown back to what it was grabbed for.
+	SeriesID int `json:"seriesId,omitempty"`
+	MovieID  int `json:"movieId,omitempty"`
 	// Data is decoded once with both casings of releaseGroup since Radarr's
 	// API has been seen returning either `releaseGroup` or `ReleaseGroup`
 	// depending on event source. We coalesce in ReleaseGroup() below.
@@ -1045,7 +1049,8 @@ type QueueItem struct {
 	EpisodeID            int    `json:"episodeId,omitempty"`
 	MovieID              int    `json:"movieId,omitempty"`
 	StatusMessages       []struct {
-		Title string `json:"title"`
+		Title    string   `json:"title"`
+		Messages []string `json:"messages,omitempty"`
 	} `json:"statusMessages,omitempty"`
 	// Protocol is "torrent" or "usenet".
 	Protocol string `json:"protocol,omitempty"`
@@ -1053,6 +1058,22 @@ type QueueItem struct {
 	// release it is when the Arr parked it.
 	Added   string `json:"added,omitempty"`
 	Indexer string `json:"indexer,omitempty"`
+}
+
+// MatchedByID reports whether the Arr refuses the import because the
+// release name's title is not one it knows for the item: it found the
+// movie or series through the grab, by ID ("Found matching series via
+// grab history, but release was matched to series by ID").
+func (q QueueItem) MatchedByID() bool {
+	for _, m := range q.StatusMessages {
+		for _, t := range append([]string{m.Title}, m.Messages...) {
+			l := strings.ToLower(t)
+			if strings.Contains(l, "matched to") && strings.Contains(l, "by id") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // IsWaitingInQueue reports whether a queue row is a release the Arr is

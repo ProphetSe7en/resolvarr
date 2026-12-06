@@ -67,10 +67,16 @@ func (s *Server) handleReconcileQbitCategories(w http.ResponseWriter, r *http.Re
 func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.Instance, appType string, req scanRunRequest) (*scanResponse, *apiError) {
 	client := s.arrClientFor(inst)
 
-	queue, err := client.ListQueue(ctx)
+	// With the unknown rows: a download whose name uses a title the Arr
+	// does not know is one of them in Sonarr. They are tied back to their
+	// item from the grab history, or dropped.
+	queue, err := client.ListQueueWithUnknown(ctx)
 	if err != nil {
 		return nil, newAPIError(502, "arr list queue: "+err.Error())
 	}
+	queueMayBeTruncated := len(queue) >= arr.QueuePageSize
+	queue = reconcileExpandUnknown(ctx, client, appType, queue)
+	nameFix := map[string]titleFixResult{} // downloadId -> name check
 
 	resp := &scanResponse{
 		Mode:   req.Mode,
@@ -169,6 +175,21 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 		}
 		if len(q.StatusMessages) > 0 {
 			row.StatusMessage = q.StatusMessages[0].Title
+		}
+		// Refused because the name's title is not one the Arr knows:
+		// look for a name it confirms (one check per download).
+		if q.MatchedByID() {
+			row.NameMismatch = true
+			fix, done := nameFix[row.DownloadID]
+			if !done {
+				fix = suggestMatchingName(ctx, client, appType, reconcileItemID(q, appType), q.Title)
+				nameFix[row.DownloadID] = fix
+			}
+			row.NameCheck, row.NameReadAs = fix.Outcome, fix.ParsedTitle
+			if fix.Outcome == titleFixFound {
+				row.SuggestedName = fix.Suggested
+			}
+			resp.Totals.ReconcileNameMismatch++
 		}
 
 		var targets []engine.StuckTarget
@@ -340,11 +361,14 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 	// An explicit selection is the user's call and always applies.
 	// The reason is sent on every row (AutoMoveHold) so the page pre-ticks
 	// exactly what the automatic paths would move, from this one rule.
-	queueMayBeTruncated := len(queue) >= arr.QueuePageSize
 	noAutoMove := map[string]string{} // downloadId -> first reason found
 	for i := range rows {
 		reason := ""
 		switch {
+		// Stuck on its name: fixing the name is the way out, and a pack
+		// tied back from history may not list every episode.
+		case rows[i].NameMismatch:
+			reason = "its name does not match; fix the name instead"
 		case verdicts[i] != engine.StuckRedundant:
 			reason = "another episode in this download is still needed"
 		case !rows[i].ImportScoreKnown:

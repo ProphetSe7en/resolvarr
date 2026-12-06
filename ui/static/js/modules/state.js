@@ -445,6 +445,8 @@ function appState() {
     reconcileWaitingRemoving: false,
     // Loop Guard: Blocklist confirm modal + per-queue-row results.
     reconcileBlocklist: { open: false, queueIds: [], rows: [], move: 'cleanup', otherCategory: '', busy: false },
+    reconcileNameFixResult: {},    // { [downloadId]: {renamed, to, error} }
+    reconcileNameFixing: false,
     reconcileBlocklistResult: {},  // { [queueId]: {blocklisted, moved, movedTo, sameDownload, error} }
     _reconcileSeq: 0,              // newest reconcile request; older answers are dropped
     reconcileApplySelected: {},    // { [downloadId]: true } — which redundant rows to recategorise
