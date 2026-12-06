@@ -8732,7 +8732,7 @@
                     <span x-text="' (' + bucketLabelCount(editingRule.audioTags.audio) + ' changed)'"></span>
                   </template>
                 </button>
-                <template x-if="bucketHasLabelCollision(editingRule.audioTags.audio, audioFullVocab())">
+                <template x-if="bucketHasLabelCollision(editingRule.audioTags.audio)">
                   <span class="wz-warn-inline" style="font-size:12px;margin-left:8px">Two values have the same name</span>
                 </template>
                 <div x-show="open" x-cloak style="margin-top:10px">
@@ -8906,7 +8906,7 @@
                       <span x-text="' (' + bucketLabelCount(editingRule.videoTags[bucketKey]) + ' changed)'"></span>
                     </template>
                   </button>
-                  <template x-if="bucketHasLabelCollision(editingRule.videoTags[bucketKey], videoVocab[bucketKey])">
+                  <template x-if="bucketHasLabelCollision(editingRule.videoTags[bucketKey])">
                     <span class="wz-warn-inline" style="font-size:12px;margin-left:8px">Two values have the same name</span>
                   </template>
                   <div x-show="open" x-cloak style="margin-top:8px">
@@ -9069,7 +9069,7 @@
                     <span x-text="' (' + bucketLabelCount(editingRule.dvDetail) + ' changed)'"></span>
                   </template>
                 </button>
-                <template x-if="bucketHasLabelCollision(editingRule.dvDetail, dvDetailVocab || [])">
+                <template x-if="bucketHasLabelCollision(editingRule.dvDetail)">
                   <span class="wz-warn-inline" style="font-size:12px;margin-left:8px">Two values have the same name</span>
                 </template>
                 <div x-show="open" x-cloak style="margin-top:8px">

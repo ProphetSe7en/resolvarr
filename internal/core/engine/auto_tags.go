@@ -127,6 +127,11 @@ func (b BucketConfig) canonical(tag string) string {
 	if b.Prefix != "" && strings.HasPrefix(v, b.Prefix) {
 		v = strings.TrimPrefix(v, b.Prefix)
 	}
+	// A value that keeps its default name is itself, even when another
+	// value was renamed onto it to fold the two into one tag.
+	if _, ranked := tagRank[v]; ranked && b.Labels[v] == "" {
+		return v
+	}
 	for k, l := range b.Labels {
 		if l != "" && l == v {
 			return k

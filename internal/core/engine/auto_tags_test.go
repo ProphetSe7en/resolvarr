@@ -698,3 +698,17 @@ func TestAggregateBucket_OtherStrategiesUnchanged(t *testing.T) {
 		t.Errorf("all-occurring: got %v", got)
 	}
 }
+
+// TestAggregateBucket_HighestWithFoldedLabel: 1440p renamed onto 2160p.
+// The shared tag ranks as 2160p, so it still beats 1080p and is kept
+// alone.
+func TestAggregateBucket_HighestWithFoldedLabel(t *testing.T) {
+	b := BucketConfig{SonarrAggregation: AggHighest, Labels: map[string]string{"1440p": "2160p"}}
+	got := aggregateBucket([][]string{{"1080p"}, {"2160p"}, {"2160p"}}, b)
+	if len(got) != 1 || got[0] != "2160p" {
+		t.Errorf("got %v, want [2160p]", got)
+	}
+	if c := b.canonical("2160p"); c != "2160p" {
+		t.Errorf("canonical(2160p) = %q, want 2160p", c)
+	}
+}

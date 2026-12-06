@@ -57,19 +57,16 @@ function appAudioVideoTags() {
     // Returns true when any label in the bucket collides with another
     // (two keys → same override value). Used to flag the customise-
     // labels section header so users see the error before save.
-    // True when two values end up with the same tag name. With the
-    // bucket's values passed in, a new name that equals another value's
-    // default name counts too.
-    bucketHasLabelCollision(bucket, vocab) {
+    // True when two renamed values get the same new name. Renaming a
+    // value to another value's default name is allowed: it folds both
+    // into one tag on purpose.
+    bucketHasLabelCollision(bucket) {
       if (!bucket || !bucket.labels) return false;
       const seen = {};
       for (const [k, v] of Object.entries(bucket.labels)) {
         if (!v) continue;
         if (seen[v]) return true;
         seen[v] = k;
-      }
-      for (const v of (vocab || [])) {
-        if (seen[v] && seen[v] !== v && !bucket.labels[v]) return true;
       }
       return false;
     },
@@ -103,7 +100,7 @@ function appAudioVideoTags() {
           }
         }
         if (this.bucketHasLabelCollision(b)) {
-          return 'Two label overrides on the ' + step + ' step map to the same value — pick distinct labels';
+          return 'Two renamed tags on the ' + step + ' step have the same name. Give each its own name.';
         }
       }
       return '';

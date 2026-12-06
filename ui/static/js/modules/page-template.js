@@ -276,7 +276,7 @@ function appPageTemplateModule() {
         if (!b) continue;
         if (!this.autoTagPrefixRule.test(b.prefix || '')) return 'A tag prefix can only use a-z, 0-9 and -.';
         if (vocab.some(v => !this.bucketLabelValid(b, v))) return 'A renamed tag can only use a-z, 0-9 and -.';
-        if (this.bucketHasLabelCollision(b, vocab)) return 'Two renamed tags end up with the same name.';
+        if (this.bucketHasLabelCollision(b)) return 'Two renamed tags end up with the same name.';
       }
       return '';
     },
