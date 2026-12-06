@@ -8739,252 +8739,186 @@
       <!-- ===== Release Groups ===== -->
       <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'rg'">
         <div>
-          <button class="help-toggle" :class="helpOpen.ruleRG && 'is-open'" @click="helpOpen.ruleRG = !helpOpen.ruleRG" style="margin-bottom:12px">
+          <button class="help-toggle" :class="helpOpen.ruleRG && 'is-open'" @click="helpOpen.ruleRG = !helpOpen.ruleRG">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleRG ? 'Hide help' : 'How it works'"></span>
           </button>
           <div class="help-panel" x-show="helpOpen.ruleRG" x-cloak>
             <div class="help-section">
-              <h4>Pick which release groups apply to this rule</h4>
-              <p>Each rule carries its own subset of release groups — different rules can run different sets even though the per-group config (search string, tag label, mode) is global. Globally-disabled groups are still listable here; the rule will skip them at run-time.</p>
+              <h4>What this step does</h4>
+              <p>Picks the release groups this rule uses. Each group's search text, tag and Simple or Filtered setting live on the Release groups page. Here you only choose which of them this rule uses, so two rules can use different groups.</p>
             </div>
             <template x-if="ruleAffectsTag()">
               <div class="help-section">
-                <h4>Source of release groups (Tag phase)</h4>
-                <p>Three modes for how the Tag phase decides what to tag:</p>
+                <h4>Where the groups come from</h4>
                 <ul>
-                  <li><strong>Use active groups</strong> — match against the per-rule subset below. Each enabled group writes its own per-group tag.</li>
-                  <li><strong>Use Discover</strong> — find new groups passing the filter, add them, then tag.</li>
-                  <li><strong>Use filter only</strong> — ignore release group entirely. Every movie passing the filter gets one tag (default <code>lossless-web</code>). Use this when you want one downstream gate covering everything that meets your bar — no per-group bookkeeping.</li>
+                  <li><strong>My release groups:</strong> each ticked group that is on gets its own tag.</li>
+                  <li><strong>Discover first:</strong> Discover runs first and can add new groups. Then your ticked groups are tagged, plus new groups Discover switches on.</li>
+                  <li><strong>One tag for everything:</strong> the release group is not looked at. Every movie that passes your filters gets the same tag, for example <code>lossless-web</code>.</li>
                 </ul>
               </div>
             </template>
             <template x-if="ruleAffectsTag() && !ruleEditorIsWebhook()">
               <div class="help-section">
-                <h4>Delete release-group tags that no longer match any movie</h4>
-                <p>Optional cleanup pass at the tail of a Tag run. Walks the managed tag list and drops any release-group tag that's no longer on a single movie (typical case: you removed a group from this rule, or a group got renamed). <strong>Off by default — destructive</strong>; only managed tags (those tied to your Release Groups list) are touched. Manual / Custom-Format / Quality-Profile tags are never affected.</p>
+                <h4>Remove tags no movie has</h4>
+                <p>After tagging, deletes release-group tags from Radarr that no movie has any more. This happens when you drop a group or change its tag. Only tags from your Release groups list are touched. Off unless you tick it.</p>
               </div>
             </template>
             <template x-if="ruleAffectsDiscover()">
               <div class="help-section">
-                <h4>Discover-add behaviour</h4>
-                <p>When Discover finds a release group passing your filters, it can either:</p>
-                <ul>
-                  <li><strong>Add to config — leave disabled:</strong> safe default. New groups land in your Release Groups list with Enabled off so you review before tagging.</li>
-                  <li><strong>Add to config and enable:</strong> automation-friendly. New groups go straight into use. The Tag phase later in the SAME run will tag movies belonging to them.</li>
-                </ul>
-                <p>Existing groups (already in your config) are never touched. Auto-added groups default to <em>filtered</em> mode — they respect your Filters settings.</p>
+                <h4>New groups from Discover</h4>
+                <p>New groups are added to your Release groups list as Filtered, so your filters apply to them. Groups already on the list are not changed.</p>
               </div>
             </template>
           </div>
 
-          <!-- Source of release groups — only relevant when this rule
-               actually runs the Tag phase. Two-or-three radios match
-               the standalone Tag wizard's Step 1, with the "Use
-               Discover" radio hidden when this rule doesn't include
-               the Discover phase (toggled on Basics). Filter-only
-               swaps the per-group picker below for a single tag-
-               input. -->
+          <!-- Where the Tag phase gets its groups. "discover" runs the
+               same tag path as "active"; Discover is a phase before it.
+               "filter-only" swaps the group list for one tag name. -->
           <template x-if="ruleAffectsTag()">
             <div class="wz-group">
-              <div class="wz-sec-title">Source of release groups (Tag phase)</div>
-              <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-primary)">
-                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                  <input type="radio" name="rule-tag-source"
-                         :checked="!editingRule.options.tagSource || editingRule.options.tagSource === 'active'"
-                         @change="editingRule.options.tagSource = 'active'"
-                         style="accent-color:var(--accent-blue);margin-top:3px">
-                  <span>
-                    <strong>Use active groups</strong>
-                    <span style="color:var(--text-secondary)">— match the per-rule subset below. Each enabled group writes its own tag.</span>
-                  </span>
-                </label>
-                <!-- Use Discover only meaningful when the rule actually
-                     runs the Discover phase. Hidden otherwise — the
-                     standalone Discover-add radios further down are
-                     gated the same way. -->
-                <template x-if="ruleAffectsDiscover()">
-                  <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
+              <div class="wz-sec-title">Where the groups come from</div>
+              <div class="form-group" style="margin:0">
+                <div class="wz-radios">
+                  <label class="wz-radio">
                     <input type="radio" name="rule-tag-source"
-                           :checked="editingRule.options.tagSource === 'discover'"
-                           @change="editingRule.options.tagSource = 'discover'"
-                           style="accent-color:var(--accent-blue);margin-top:3px">
-                    <span>
-                      <strong>Use Discover</strong>
-                      <span style="color:var(--text-secondary)">— find new groups passing the filter, add them to the Active list, then tag.</span>
-                    </span>
+                           :checked="!editingRule.options.tagSource || editingRule.options.tagSource === 'active'"
+                           @change="editingRule.options.tagSource = 'active'">
+                    <span><span class="wz-radio-label">My release groups</span>
+                      <span class="wz-hint">Each ticked group below gets its own tag.</span></span>
                   </label>
-                </template>
-                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                  <input type="radio" name="rule-tag-source"
-                         :checked="editingRule.options.tagSource === 'filter-only'"
-                         @change="editingRule.options.tagSource = 'filter-only'"
-                         style="accent-color:var(--accent-blue);margin-top:3px">
-                  <span>
-                    <strong>Use filter only</strong>
-                    <span style="color:var(--text-secondary)">— tag every movie passing the quality + audio filter (release group ignored). One tag for everything that meets your bar — no per-group bookkeeping.</span>
-                  </span>
-                </label>
+                  <template x-if="ruleAffectsDiscover()">
+                    <label class="wz-radio">
+                      <input type="radio" name="rule-tag-source"
+                             :checked="editingRule.options.tagSource === 'discover'"
+                             @change="editingRule.options.tagSource = 'discover'">
+                      <span><span class="wz-radio-label">Discover first</span>
+                        <span class="wz-hint">Discover can add new groups. Then your ticked groups are tagged, plus new groups Discover switches on.</span></span>
+                    </label>
+                  </template>
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-tag-source"
+                           :checked="editingRule.options.tagSource === 'filter-only'"
+                           @change="editingRule.options.tagSource = 'filter-only'">
+                    <span><span class="wz-radio-label">One tag for everything</span>
+                      <span class="wz-hint">The release group is not looked at. Every movie that passes your filters gets the same tag.</span></span>
+                  </label>
+                </div>
               </div>
 
-              <!-- Failguard: source==='active' AND no active groups
-                   exist AND Discover isn't part of the rule. Suggest
-                   switching to filter-only as the only sensible
-                   remaining option. Same UX as the standalone Tag
-                   wizard's failguard (orange banner + one-click
-                   switch button). The Basics-step Next-button gate
-                   blocks advance in this state, but the inline
-                   prompt makes the resolution actionable in-place. -->
+              <!-- No groups for this instance and no Discover: tagging
+                   would do nothing. Offer the two ways out in place. -->
               <template x-if="(!editingRule.options.tagSource || editingRule.options.tagSource === 'active') && !ruleAffectsDiscover() && groupsForRule().length === 0">
-                <div style="margin-top:10px;padding:10px 14px;background:var(--accent-orange-bg);border:1px solid var(--accent-orange);border-radius:6px;font-size:13px;color:var(--text-body);line-height:1.5">
-                  <div style="color:var(--accent-orange);font-weight:600;margin-bottom:4px">⚠ No active release groups configured</div>
-                  This instance has no active groups yet, and Discover isn't part of this rule. The Tag pass would be a no-op. Pick one:
-                  <ul style="margin:6px 0 0 0;padding-left:20px">
-                    <li><strong>Use filter only</strong> — tag every movie passing the quality + audio filter (release group ignored).</li>
-                    <li><strong>Add Discover to this rule</strong> — Discover seeds the Active list at runtime, then the Tag pass tags whatever it added.</li>
-                    <li>Or close the wizard and add some groups under <strong>Library scan → Release Groups</strong> first.</li>
-                  </ul>
+                <div class="wz-warn" style="margin-top:14px">
+                  <div>There are no release groups for this instance yet, and Discover is not part of this rule, so nothing would be tagged. Use one tag for everything, add Discover, or add groups on the Release groups page first.</div>
                   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-                    <button class="btn btn-sm btn-primary" @click="editingRule.options.tagSource = 'filter-only'">Switch to Use filter only</button>
+                    <button class="btn btn-sm" @click="editingRule.options.tagSource = 'filter-only'">Use one tag for everything</button>
                     <button class="btn btn-sm" @click="enableDiscoverFromTagSourceBanner()">Add Discover to this rule</button>
                   </div>
                 </div>
               </template>
 
-              <!-- Auto-correct: rule was previously saved with
-                   tagSource='discover' but Discover got removed from
-                   the chain in this edit. Show a slim inline note +
-                   reset to 'active' (legacy default). The note dims
-                   itself once the user has acknowledged by changing
-                   the radio — there's no dismiss-X needed. -->
+              <!-- Saved with "discover" but Discover was unticked on Basics. -->
               <template x-if="editingRule.options.tagSource === 'discover' && !ruleAffectsDiscover()">
-                <div style="margin-top:10px;padding:8px 12px;background:var(--alpha-blue-soft);border:1px solid var(--alpha-blue-border-strong);border-radius:6px;font-size:12px;color:var(--accent-sky);line-height:1.5">
-                  Discover isn't part of this rule (toggled off on Basics). Pick a different source above — defaulting to <strong>Use active groups</strong>.
-                  <div style="margin-top:6px">
-                    <button class="btn btn-sm" @click="editingRule.options.tagSource = ''">Reset to Use active groups</button>
+                <div class="wz-note" style="margin-top:14px">
+                  Discover is no longer part of this rule, so pick another option above.
+                  <div style="margin-top:8px">
+                    <button class="btn btn-sm" @click="editingRule.options.tagSource = ''">Use my release groups</button>
                   </div>
                 </div>
               </template>
 
-              <!-- Filter-only sub-options: tag-name input + collision warning. -->
+              <!-- One tag for everything: the tag name. -->
               <template x-if="editingRule.options.tagSource === 'filter-only'">
-                <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--bg-muted)">
-                  <label class="label" style="font-size:12px">Tag to apply</label>
+                <div class="form-group" style="margin:14px 0 0">
+                  <label class="label">Tag name</label>
                   <input type="text" class="input" x-model="editingRule.options.filterOnlyTag"
-                         placeholder="lossless-web"
-                         style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;max-width:320px">
-                  <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.5">
-                    Default <code>lossless-web</code> reflects the out-of-the-box filter (MA/Play WEB-DL + lossless audio). Lowercase letters, digits, dashes, or underscores.
-                  </div>
+                         placeholder="lossless-web" style="max-width:320px">
+                  <div class="wz-hint">Lowercase letters, digits, dashes or underscores. <code>lossless-web</code> fits the default filters: an MA or Play web source with lossless audio.</div>
                   <template x-if="ruleEditorFilterOnlyCollides()">
-                    <div style="margin-top:10px;padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;font-size:13px;color:var(--text-body);line-height:1.5">
-                      <div style="color:var(--accent-red);font-weight:600;margin-bottom:4px">⚠ Tag name conflict</div>
-                      <span x-text="'The tag &quot;' + editingRule.options.filterOnlyTag + '&quot; is already used by an Active group rule. Pick a different name, or remove the conflicting group.'"></span>
-                    </div>
+                    <div class="wz-warn" style="margin-top:10px"
+                         x-text="'A release group already uses the tag ' + editingRule.options.filterOnlyTag + '. Pick another name.'"></div>
                   </template>
                 </div>
               </template>
             </div>
           </template>
 
-          <!-- Cleanup unused tags — Tag-pass tail action. Lives on the
-               Release Groups step because it's tied to the RG list:
-               a tag is "unused" when no movie in the library matches
-               any of the rule's release groups under that label.
-               No-op for filter-only (single rule, single tag, no
-               orphan candidates) — toggle hides in that mode.
-               Hidden on WEBHOOK rules: this is a library-wide action
-               (it DELETEs the tag label from the Arr — DELETE /api/v3/tag/{id}
-               via DeleteTag — when 0 movies use it library-wide). A webhook
-               fires per single Connect event and can't safely decide a
-               label is unused across the whole library. Per-item tag
-               removal on requalification (+ secondary mirror) is the
-               separate Tag-RG / Sync functions, which work per-event. -->
+          <!-- Library-wide cleanup after tagging. Not on webhook rules:
+               a webhook sees one file and can't tell that a tag is
+               unused across the whole library. -->
           <template x-if="ruleAffectsTag() && editingRule.options.tagSource !== 'filter-only' && !ruleEditorIsWebhook()">
             <div class="wz-group">
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary);line-height:1.45">
-                <input type="checkbox" x-model="editingRule.options.cleanupUnusedTags" style="accent-color:var(--accent-blue);margin-top:3px">
-                <span>
-                  <strong>Delete release-group tags that no longer match any movie</strong>
-                  <span style="color:var(--text-secondary)"> — <span style="color:var(--accent-red);font-weight:600">destructive</span>. Only managed labels (those tied to your Release Groups list) get touched. See <em>How it works</em> above.</span>
-                </span>
-              </label>
+              <div class="form-group" style="margin:0">
+                <label class="wz-check">
+                  <input type="checkbox" x-model="editingRule.options.cleanupUnusedTags">
+                  <span>Remove release-group tags no movie has</span>
+                </label>
+                <div class="wz-hint wz-indent">After tagging, deletes tags from your Release groups list that no movie has any more. Other tags are never touched.</div>
+              </div>
             </div>
           </template>
 
-          <!-- Discover-add behaviour — visible only when this rule
-               actually runs Discover (chosen on Basics step's
-               combined-mode list, or the standalone discover mode).
-               Two radios — disabled-add or enabled-add. Whether
-               Discover runs at all is decided on Basics; this just
-               decides what happens to the candidates it finds. -->
+          <!-- What Discover does with a new group it finds. -->
           <template x-if="ruleAffectsDiscover()">
             <div class="wz-group">
-              <div class="wz-sec-title">When Discover finds a new release group</div>
-              <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:var(--text-primary)">
-                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                  <input type="radio" name="rule-discover-add-mode"
-                         :checked="editingRule.options.discoverWriteBack && !editingRule.options.autoActivateDiscovered"
-                         @change="editingRule.options.discoverWriteBack = true; editingRule.options.autoActivateDiscovered = false"
-                         style="accent-color:var(--accent-blue);margin-top:3px">
-                  <span>
-                    <strong>Add to config — leave disabled</strong>
-                    <span style="color:var(--text-secondary)">— new groups land in the Active list with Enabled off. The tag pass skips them until you review and turn them on.</span>
-                  </span>
-                </label>
-                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                  <input type="radio" name="rule-discover-add-mode"
-                         :checked="editingRule.options.discoverWriteBack && editingRule.options.autoActivateDiscovered"
-                         @change="editingRule.options.discoverWriteBack = true; editingRule.options.autoActivateDiscovered = true"
-                         style="accent-color:var(--accent-blue);margin-top:3px">
-                  <span>
-                    <strong>Add to config and enable</strong>
-                    <span style="color:var(--text-secondary)">— new groups land active. <strong>The Tag phase later in this same chain tags them right away</strong>; future runs of this rule keep using them. Most automation-friendly; less safe if you don't fully trust your filters yet.</span>
-                  </span>
-                </label>
+              <div class="wz-sec-title">When Discover finds a new group</div>
+              <div class="form-group" style="margin:0">
+                <div class="wz-radios">
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-discover-add-mode"
+                           :checked="editingRule.options.discoverWriteBack && !editingRule.options.autoActivateDiscovered"
+                           @change="editingRule.options.discoverWriteBack = true; editingRule.options.autoActivateDiscovered = false">
+                    <span><span class="wz-radio-label">Add it switched off</span>
+                      <span class="wz-hint">You look at it and turn it on yourself. Until then nothing is tagged with it.</span></span>
+                  </label>
+                  <label class="wz-radio">
+                    <input type="radio" name="rule-discover-add-mode"
+                           :checked="editingRule.options.discoverWriteBack && editingRule.options.autoActivateDiscovered"
+                           @change="editingRule.options.discoverWriteBack = true; editingRule.options.autoActivateDiscovered = true">
+                    <span><span class="wz-radio-label">Add it switched on</span>
+                      <span class="wz-hint">It is tagged later in this same run, and in every run after. Use this when you trust your filters.</span></span>
+                  </label>
+                </div>
+                <div class="wz-hint">New groups are added as Filtered. Groups already on your list are not changed.</div>
               </div>
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:10px;line-height:1.5">Auto-add only writes when this run actually finds new groups passing your filters. Existing groups (already in your config) are never touched. Auto-added groups default to <em>filtered</em> mode — they respect your Filters settings. Edit them under Library scan → Release Groups if you want a different setup.</div>
             </div>
           </template>
 
-          <!-- Per-group picker — hidden when source = filter-only
-               (single tag, no group-list bookkeeping). The radio
-               above is the single source-of-truth; everything below
-               only renders when the rule actually walks the active
-               list (sources: empty / "active" / "discover"). -->
+          <!-- Group picker. Hidden for "one tag for everything". -->
           <template x-if="!ruleAffectsTag() || editingRule.options.tagSource !== 'filter-only'">
-            <div>
-              <div class="wz-intro">
-                Pick which release-groups this rule operates on. The list is filtered to the rule's instance type. Per-group config (search string, tag label, display name) is managed globally under <strong>Library scan → Release Groups</strong> — this picker just selects which groups apply to <em>this rule</em>. Filtered / simple behaviour is set in the previous step.
-              </div>
+            <div class="wz-group">
+              <div class="wz-sec-title">Release groups for this rule</div>
 
               <template x-if="groupsForRule().length === 0">
-                <div style="padding:14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;color:var(--text-secondary);font-size:13px;text-align:center">
-                  No release-groups configured for this instance type yet. Add some under <strong>Library scan → Release Groups</strong> first.
-                </div>
+                <div class="wz-hint">No release groups for this instance yet. Add them on the Release groups page.</div>
               </template>
 
               <template x-if="groupsForRule().length > 0">
                 <div>
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-                    <div style="font-size:12px;color:var(--text-secondary)">
-                      <span x-text="(editingRule.releaseGroupIds || []).length"></span> of <span x-text="groupsForRule().length"></span> selected
-                    </div>
+                  <div class="wz-pick-head">
+                    <span class="wz-hint" style="margin:0" x-text="(editingRule.releaseGroupIds || []).length + ' of ' + groupsForRule().length + ' picked'"></span>
                     <button type="button" class="btn btn-sm" @click="ruleEditorRGToggleAll()">
-                      <span x-text="ruleEditorRGAllVisible() ? 'Deselect all' : 'Select all'"></span>
+                      <span x-text="ruleEditorRGAllVisible() ? 'Untick all' : 'Tick all'"></span>
                     </button>
                   </div>
-                  <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;max-height:340px;overflow-y:auto">
+                  <div class="wz-pick-list">
                     <template x-for="g in groupsForRule()" :key="g.id">
-                      <label style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--bg-muted);cursor:pointer;font-size:13px;color:var(--text-primary)">
-                        <input type="checkbox" :checked="ruleEditorRGChecked(g.id)" @change="ruleEditorRGToggle(g.id)" style="accent-color:var(--accent-blue)">
-                        <span style="font-weight:500;min-width:120px" x-text="g.display || g.tag || g.search"></span>
-                        <code style="font-size:11px;color:var(--accent-sky);font-family:ui-monospace,monospace" x-text="g.tag"></code>
-                        <span x-show="!g.enabled" style="font-size:11px;color:var(--accent-orange);margin-left:auto">disabled globally</span>
-                      </label>
+                      <div class="wz-pick-row" :class="!g.enabled && 'is-off'">
+                        <label class="wz-pick-label">
+                          <input type="checkbox" :checked="ruleEditorRGChecked(g.id)" @change="ruleEditorRGToggle(g.id)">
+                          <span class="wz-pick-name" :title="g.display || g.tag || g.search" x-text="g.display || g.tag || g.search"></span>
+                          <span class="wz-pick-tag" x-show="g.tag && g.tag.toLowerCase() !== (g.display || g.tag).toLowerCase()" x-text="'tag ' + g.tag"></span>
+                        </label>
+                        <template x-if="!g.enabled">
+                          <span class="wz-pick-off">Off ·
+                            <button type="button" class="wz-link" :disabled="!!groupTogglingId"
+                                    @click="ruleEditorRGTurnOn(g)">Turn on</button></span>
+                        </template>
+                      </div>
                     </template>
                   </div>
-                  <div style="font-size:11px;color:var(--text-secondary);margin-top:6px">Globally-disabled groups are still selectable here — the rule will skip them at runtime.</div>
+                  <div class="wz-hint">Groups that are off are skipped, even when ticked. Turn on switches the group on everywhere, the same as on the Release groups page, and ticks it here.</div>
                 </div>
               </template>
             </div>
@@ -10838,16 +10772,16 @@
               <dl class="wz-dl">
                 <dt>Tags by</dt>
                 <dd x-text="(editingRule.options.tagSource || 'active') === 'filter-only'
-                  ? 'Filters only: every movie that passes gets the tag ' + (editingRule.options.filterOnlyTag || 'lossless-web')
+                  ? 'One tag for everything: every movie that passes the filters gets ' + (editingRule.options.filterOnlyTag || 'lossless-web')
                   : (editingRule.options.tagSource === 'discover' && ruleAffectsDiscover()
-                    ? 'Groups Discover finds in this run'
-                    : 'Release groups on your Active list')"></dd>
-                <template x-if="(editingRule.options.tagSource || 'active') === 'active'">
+                    ? 'Discover first, then my release groups'
+                    : 'My release groups')"></dd>
+                <template x-if="(editingRule.options.tagSource || 'active') !== 'filter-only'">
                   <dt>Release groups</dt>
                 </template>
-                <template x-if="(editingRule.options.tagSource || 'active') === 'active'">
-                  <dd :class="(editingRule.releaseGroupIds || []).length === 0 && 'wz-warn-inline'"
-                      x-text="(editingRule.releaseGroupIds || []).length === 0 ? 'None picked, so nothing is tagged' : (editingRule.releaseGroupIds || []).length + ' picked'"></dd>
+                <template x-if="(editingRule.options.tagSource || 'active') !== 'filter-only'">
+                  <dd :class="(editingRule.releaseGroupIds || []).length === 0 && tagPhaseNeedsGroups() && 'wz-warn-inline'"
+                      x-text="(editingRule.releaseGroupIds || []).length > 0 ? (editingRule.releaseGroupIds || []).length + ' picked' : (tagPhaseNeedsGroups() ? 'None picked. Pick at least one before you save.' : 'All groups that are on, plus new ones Discover switches on')"></dd>
                 </template>
                 <dt>Filters</dt>
                 <dd x-text="reviewActiveFilters().length === 0 ? 'None: every matched group passes' : reviewActiveFilters().join(', ')"></dd>

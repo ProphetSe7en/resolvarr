@@ -137,6 +137,15 @@ function appScheduleCronSave() {
       else arr.push(id);
       this.editingRule.releaseGroupIds = arr;
     },
+    // "Turn on" next to a group that is off: switches the group on for
+    // every rule and scan (same call as the Release groups page), then
+    // ticks it for this rule.
+    async ruleEditorRGTurnOn(g) {
+      if (!g || g.enabled || this.groupTogglingId) return;
+      await this.toggleGroupEnabled(g);
+      const now = (this.groups || []).find(x => x.id === g.id);
+      if (now && now.enabled && this.editingRule && !this.ruleEditorRGChecked(g.id)) this.ruleEditorRGToggle(g.id);
+    },
     ruleEditorRGAllVisible() {
       const visible = this.groupsForRule();
       return visible.length > 0 && visible.every(g => (this.editingRule.releaseGroupIds || []).includes(g.id));
@@ -196,7 +205,7 @@ function appScheduleCronSave() {
           return;
         }
         if (this.tagPhaseNeedsGroups() && (!r.releaseGroupIds || r.releaseGroupIds.length === 0)) {
-          this.ruleEditor.error = 'Pick at least one Release Group, or enable Discover with "Add to config + enable" so it seeds them at runtime';
+          this.ruleEditor.error = 'Pick at least one release group, or let Discover add new groups switched on.';
           return;
         }
         if (this.ruleAffectsReconcile()) {
@@ -221,7 +230,7 @@ function appScheduleCronSave() {
       // the schedule fires with zero output. Bypassed for Discover →
       // auto-activate chains (see tagPhaseNeedsGroups).
       if (this.tagPhaseNeedsGroups() && (!r.releaseGroupIds || r.releaseGroupIds.length === 0)) {
-        this.ruleEditor.error = 'Pick at least one Release Group for this rule, or enable Discover with "Add to config + enable" so it seeds them at runtime';
+        this.ruleEditor.error = 'Pick at least one release group, or let Discover add new groups switched on.';
         return;
       }
       const labelErr = this.ruleEditorLabelError();

@@ -164,17 +164,17 @@ function appGrabRenameEditor() {
         if (o.tagSource === 'filter-only') {
           const t = (o.filterOnlyTag || '').trim();
           if (!t) {
-            return 'Enter a tag name for filter-only mode before continuing.';
+            return 'Enter a tag name before continuing.';
           }
           if (this.ruleEditorFilterOnlyCollides()) {
-            return 'Tag name collides with an existing Active group rule. Pick a different name to continue.';
+            return 'A release group already uses this tag. Pick another name to continue.';
           }
         } else if (!this.ruleAffectsDiscover() && this.groupsFilteredByInstanceType().length === 0) {
           // Use active groups picked (explicitly or by default) but
           // there are no groups for this instance type and Discover
           // isn't in the chain — Tag pass would be a no-op. Banner
           // above shows the same options as actionable buttons.
-          return 'No active release groups yet — Switch to Use filter only above, Add Discover to this rule, or close the wizard and add some via + Add on the Active groups list.';
+          return 'There are no release groups for this instance yet. Use one tag for everything, or add Discover to this rule.';
         }
       }
       if (step === 'filters' && this.ruleAffectsTag()) {

@@ -50,7 +50,7 @@
 .wz-check input { accent-color: var(--accent-blue); }
 .wz-hint { display: block; font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-top: 6px; }
 .wz-text { font-size: 13px; color: var(--text-body); line-height: 1.5; }
-.wz-indent { margin-left: 26px; }
+.wz-indent { margin-left: 23px; }
 div.wz-indent { margin-top: 6px; }
 .wz-radios { display: flex; flex-direction: column; gap: 10px; }
 .wz-radio, .form-group label.wz-radio { display: flex; margin-bottom: 0; color: var(--text-body); align-items: flex-start; gap: 8px; cursor: pointer; font-size: 13px; }
@@ -70,3 +70,18 @@ div.wz-indent { margin-top: 6px; }
 .wz-note p { margin: 0; line-height: 1.5; }
 .wz-warn { margin: 8px 0 0; font-size: 13px; color: var(--accent-orange); }
 .wz-warn-inline { color: var(--accent-orange); }
+
+/* Release group picker in the rule wizard. */
+.wz-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.wz-pick-list { max-height: 340px; overflow-y: auto; border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle); }
+.wz-pick-row { display: flex; align-items: center; gap: 10px; padding: 7px 2px; font-size: 13px; }
+.wz-pick-row + .wz-pick-row { border-top: 1px solid var(--bg-muted); }
+.form-group label.wz-pick-label, label.wz-pick-label { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; cursor: pointer; margin: 0; font-size: 13px; color: var(--text-primary); font-weight: 400; }
+.wz-pick-name { font-weight: 500; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wz-pick-tag { color: var(--text-muted-secondary); font-size: 12px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wz-pick-label input { flex-shrink: 0; }
+.wz-pick-row.is-off .wz-pick-name { color: var(--text-secondary); }
+.wz-pick-off { font-size: 12px; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0; }
+.wz-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-sky); cursor: pointer; }
+.wz-link:hover:not(:disabled) { text-decoration: underline; }
+.wz-link:disabled { opacity: 0.5; cursor: default; }
