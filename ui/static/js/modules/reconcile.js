@@ -130,7 +130,7 @@ function appReconcile() {
         this.reconcileShowResult(data, id);
         if (mode === 'apply') {
           const n = (this.reconcileResults.totals && this.reconcileResults.totals.reconcileRecategorised) || 0;
-          this.showToast('Recategorised ' + n + ' download' + (n === 1 ? '' : 's'), 'success');
+          this.showToast('Moved ' + n + ' download' + (n === 1 ? '' : 's') + ' to the new category', 'success');
         }
         this.reconcileWizard.open = false;
       } catch (e) {
@@ -427,9 +427,9 @@ function appReconcile() {
     async applyReconcile() {
       if (!this.reconcileResults) return;
       const terr = this.reconcileTargetsError();
-      if (terr) { this.showToast(terr + ' — set it in Run reconcile', 'error'); return; }
+      if (terr) { this.showToast(terr + '. Set it in Find stuck downloads.', 'error'); return; }
       const ids = Object.keys(this.reconcileApplySelected).filter(k => !!this.reconcileApplySelected[k]);
-      if (ids.length === 0) { this.showToast('Select at least one redundant download', 'error'); return; }
+      if (ids.length === 0) { this.showToast('Tick at least one download to move', 'error'); return; }
       this.reconcileApplying = true;
       this.reconcileError = '';
       const seq = ++this._reconcileSeq;
@@ -451,7 +451,7 @@ function appReconcile() {
           const body = await resp.text();
           let msg = body; try { msg = JSON.parse(body).error || body; } catch {}
           this.reconcileError = msg || ('HTTP ' + resp.status);
-          this.showToast('Reconcile apply failed: ' + this.reconcileError, 'error');
+          this.showToast('Moving the downloads failed: ' + this.reconcileError, 'error');
           return;
         }
         const data = await resp.json();
@@ -459,7 +459,7 @@ function appReconcile() {
         // The move happened either way; only show its result if no newer
         // run has replaced the panel meanwhile.
         if (seq !== this._reconcileSeq) {
-          this.showToast('Recategorised ' + n + ' download' + (n === 1 ? '' : 's'), 'success');
+          this.showToast('Moved ' + n + ' download' + (n === 1 ? '' : 's') + ' to the new category', 'success');
           return;
         }
         this.reconcileResults = data;
@@ -467,7 +467,7 @@ function appReconcile() {
         for (const k of Object.keys(this.reconcileBlocklistResult)) {
           if (!this.reconcileBlocklistResult[k].blocklisted) delete this.reconcileBlocklistResult[k];
         }
-        this.showToast('Recategorised ' + n + ' download' + (n === 1 ? '' : 's'), 'success');
+        this.showToast('Moved ' + n + ' download' + (n === 1 ? '' : 's') + ' to the new category', 'success');
         this.reconcileApplySelected = this.reconcileDefaultSelection(this.reconcileResults.reconcile);
       } catch (e) {
         this.reconcileError = e.message || 'Reconcile apply failed';
@@ -488,7 +488,7 @@ function appReconcile() {
       // and write apply mutations against the snapshot's selection set.
       // Refuse at the function boundary too.
       if (this.isHistoricalForAction('recover')) {
-        this.showToast('Run a fresh Recover before applying — current panel is a snapshot.', 'error');
+        this.showToast('This is a saved result. Run Recover again before you fix.', 'error');
         return;
       }
       // Drop any selected id whose row is now excluded — excluding after
@@ -532,7 +532,7 @@ function appReconcile() {
           this.recoverError = msg || ('HTTP ' + resp.status);
           // Toast too — the inline error banner is hidden behind the
           // modal overlay; without a toast the user sees nothing happen.
-          this.showToast('Recover apply failed: ' + this.recoverError, 'error');
+          this.showToast('Fix failed: ' + this.recoverError, 'error');
           return;
         }
         // Replace the result wholesale — apply-mode response includes the
@@ -569,7 +569,7 @@ function appReconcile() {
         else this.recoverFilter = 'all';
       } catch (e) {
         this.recoverError = e.message || 'Recover apply failed';
-        this.showToast('Recover apply failed: ' + this.recoverError, 'error');
+        this.showToast('Fix failed: ' + this.recoverError, 'error');
       } finally {
         this.recoverApplying = false;
       }

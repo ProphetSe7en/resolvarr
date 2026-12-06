@@ -132,7 +132,7 @@ function appMissingEpisodes() {
       const series = ((this.missingEpisodesPreview && this.missingEpisodesPreview.series) || []);
       const seriesIDs = series.map(s => s.seriesID);
       if (seriesIDs.length === 0) {
-        this.showToast('Run a scan first — no series to tag', 'error');
+        this.showToast('Find missing episodes first. There are no series to tag yet.', 'error');
         return;
       }
       const tagName = (this.missingEpisodesConfig.tagName || 'missing-episodes').trim();

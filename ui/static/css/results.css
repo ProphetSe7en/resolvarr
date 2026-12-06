@@ -44,3 +44,6 @@
 .rs-sub { padding: 0 0 8px 20px; }
 .rs-subrow { border-top: 1px solid var(--bg-muted); }
 .rs-ok { color: var(--accent-sky); }
+/* A result summary on a page instead of in a window: not sticky. */
+.rs-summary-page { position: static; background: none; }
+.rs-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }

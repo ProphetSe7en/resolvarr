@@ -57,13 +57,19 @@ function appAudioVideoTags() {
     // Returns true when any label in the bucket collides with another
     // (two keys → same override value). Used to flag the customise-
     // labels section header so users see the error before save.
-    bucketHasLabelCollision(bucket) {
+    // True when two values end up with the same tag name. With the
+    // bucket's values passed in, a new name that equals another value's
+    // default name counts too.
+    bucketHasLabelCollision(bucket, vocab) {
       if (!bucket || !bucket.labels) return false;
       const seen = {};
       for (const [k, v] of Object.entries(bucket.labels)) {
         if (!v) continue;
         if (seen[v]) return true;
         seen[v] = k;
+      }
+      for (const v of (vocab || [])) {
+        if (seen[v] && seen[v] !== v && !bucket.labels[v]) return true;
       }
       return false;
     },

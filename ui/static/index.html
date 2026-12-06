@@ -1372,17 +1372,18 @@
              Tag quality releases context, so this block won't accidentally
              render Sonarr-flavoured copy on a Radarr instance. -->
         <div x-show="(scanSection === 'recover' || scanSection === 'groups') && scanAppType === 'sonarr'" x-cloak>
-          <!-- Section title + description first, help-toggle after.
-               Standardised order across the UI: header → desc → help → action.
-               Same heading + structure as the Radarr branch so users moving
-               between Arr types see consistent layout. -->
-          <div class="settings-section-title">Recover release groups</div>
-          <div class="settings-section-desc">Walks Sonarr's grab history per series, finds episode files with empty <code>releaseGroup</code>, and writes the recovered group back. <span style="color:var(--text-muted-secondary)">Tag quality releases (Discover + tag) for Sonarr is <span style="color:var(--accent-orange)">coming with M-Sonarr Phase 2</span> — Sonarr's per-episode-file model needs different aggregation than Radarr's per-movie walk. Until then this Tag Library tab offers Recover only on Sonarr.</span></div>
-
-          <button class="help-toggle" :class="helpOpen.sonarrRecover && 'is-open'" @click="helpOpen.sonarrRecover = !helpOpen.sonarrRecover" style="margin-top:8px;margin-bottom:8px">
-            <span class="help-icon">i</span>
-            <span x-text="helpOpen.sonarrRecover ? 'Hide help' : 'How it works'"></span>
-          </button>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">Release groups</div>
+              <p class="pg-desc">Fill in an empty release group on episode files from Sonarr's download history. Tagging by release group is Radarr only for now.</p>
+            </div>
+          </div>
+          <div class="pg-meta">
+            <button class="help-toggle" :class="helpOpen.sonarrRecover && 'is-open'" @click="helpOpen.sonarrRecover = !helpOpen.sonarrRecover">
+              <span class="help-icon">i</span>
+              <span x-text="helpOpen.sonarrRecover ? 'Hide help' : 'How it works'"></span>
+            </button>
+          </div>
           <div class="help-panel" x-show="helpOpen.sonarrRecover" x-cloak>
             <div class="help-section">
               <h4>What Recover does</h4>
@@ -1408,32 +1409,25 @@
             </div>
           </div>
 
-          <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:16px 20px;margin-bottom:12px">
-            <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap">
-              <div style="flex:1;min-width:280px">
-                <div style="font-size:15px;font-weight:600;color:var(--text-primary)">Recover missing release groups</div>
-                <div style="font-size:13px;color:var(--text-secondary);margin-top:6px;line-height:1.5">
-                  Walks every episode file in Sonarr whose release-group field is empty or <em>Unknown</em>, looks up the matching grab in Sonarr's history, and works out which release group the file came from.
-                  <br><br>
-                  <strong style="color:var(--text-body)">Run Recover only reads.</strong> It opens a result that shows what can be fixed and why. Untick any row you want to leave out, and click <strong>Fix</strong> to write the rest. Only Fix changes anything in Sonarr.
-                </div>
-              </div>
+          <div class="pg-card">
+            <ul class="pg-list">
+              <li>Finds episode files whose release group is empty or <em>Unknown</em>, and looks up the group in the download history.</li>
+              <li>It only reads. The result shows what can be fixed; untick what you want to leave out and click <strong>Fix</strong> to write the rest.</li>
+            </ul>
+            <div class="pg-card-foot">
               <button class="btn btn-primary" @click="openRecoverWizard()"
                       :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || recoverLoading"
-                      :title="(instances || []).filter(i => i.type === scanAppType).length === 0 ? 'Add an instance first' : 'Open the Recover wizard — pick instance, preview/apply, review then run'"
-                      style="white-space:nowrap;flex-shrink:0">
-                <span x-show="!recoverLoading">Run Recover</span>
-                <span x-show="recoverLoading">Running…</span>
+                      :title="(instances || []).filter(i => i.type === scanAppType).length === 0 ? 'Add a Sonarr instance under Radarr and Sonarr first' : ''">
+                <span x-show="!recoverLoading">Recover missing groups</span>
+                <span x-show="recoverLoading">Working…</span>
               </button>
             </div>
           </div>
 
           <template x-if="recoverError">
-            <div style="margin-top:12px;padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;color:var(--accent-red);font-size:13px" x-text="recoverError"></div>
+            <div class="pg-error" x-text="recoverError"></div>
           </template>
-          <!-- Recover result panel rendered inside the top-level Recover
-               detail modal. Click "Run Recover" → recoverResults set →
-               modal pops up with the partial inside. -->
+          <!-- The Recover result opens in the shared Recover window. -->
         </div>
 
         <!-- ===== Tag library sub-tab =====
@@ -1772,7 +1766,7 @@
             <div class="rs-summary">
               <div style="flex:1;min-width:0">
                 <template x-if="historicalRunInfo && historicalRunInfo.kind === 'discover'">
-                  <div class="rs-muted" style="margin-bottom:4px" title="A saved result. Run Discover again for current data." x-text="historicalRunLabel()"></div>
+                  <div class="rs-muted" style="margin-bottom:4px" title="A saved result. Run Find new groups again for current data." x-text="historicalRunLabel()"></div>
                 </template>
                 <div class="rs-summary-text">
                   <strong x-text="scanResults.discover.instance && scanResults.discover.instance.name"></strong>
@@ -1792,7 +1786,7 @@
                 <button class="btn btn-primary"
                         @click="addSelectedDiscovered()"
                         :disabled="discoveredSelectedCount() === 0 || scanDiscoverAdding || isHistoricalForAction('discover')"
-                        :title="isHistoricalForAction('discover') ? 'Run Discover again before you add. This is a saved result, not live data.' : 'Adds the ticked names to your release group list (not to ' + (discoverAppType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ')'">
+                        :title="isHistoricalForAction('discover') ? 'Run Find new groups again before you add. This is a saved result, not live data.' : 'Adds the ticked names to your release group list (not to ' + (discoverAppType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ')'">
                   <span x-show="!scanDiscoverAdding" x-text="'Add ' + discoveredSelectedCount() + ' ticked'"></span>
                   <span x-show="scanDiscoverAdding">Adding…</span>
                 </button>
@@ -1867,7 +1861,7 @@
                           <button type="button" class="wz-link wz-link-sm"
                                   @click.stop="addOneDiscovered(d.search)"
                                   :disabled="scanDiscoverAdding || isHistoricalForAction('discover')"
-                                  :title="isHistoricalForAction('discover') ? 'Run Discover again before you add. This is a saved result, not live data.' : ('Add ' + d.search + ' to your release group list')">Add</button>
+                                  :title="isHistoricalForAction('discover') ? 'Run Find new groups again before you add. This is a saved result, not live data.' : ('Add ' + d.search + ' to your release group list')">Add</button>
                         </span>
                       </template>
                     </div>
@@ -3089,31 +3083,31 @@
               <h4>What does this scan?</h4>
               <p>Every monitored series in Sonarr. For each season we count:</p>
               <ul>
-                <li><strong>Aired episodes</strong> — episodes whose air date is more than 24 hours in the past. The 24-hour buffer gives indexers time to register the latest releases.</li>
-                <li><strong>Have file</strong> — of those aired episodes, how many already exist on disk.</li>
+                <li><strong>Aired episodes</strong>: episodes that aired more than 24 hours ago. The wait gives indexers time to get the release.</li>
+                <li><strong>On disk</strong>: how many of those episodes you already have.</li>
               </ul>
               <p>A season is flagged when:</p>
               <ol>
-                <li>All its monitored episodes have aired (= season is finished, no more episodes coming).</li>
-                <li>At least <strong>70%</strong> (configurable) of monitored aired episodes are on disk — so brand-new series with nothing imported yet don't get flagged.</li>
-                <li>There's at least one missing episode.</li>
+                <li>All its monitored episodes have aired, so the season is finished.</li>
+                <li>At least <strong>70%</strong> (you can change this) of them are on disk, so a series you have not started yet is not flagged.</li>
+                <li>At least one episode is missing.</li>
               </ol>
-              <p>For currently-airing series (status = continuing), the latest season is only flagged once it's also fully aired — we don't pester you about a season that's still releasing weekly.</p>
+              <p>For a series that is still airing, the newest season is only flagged once it has finished, not while new episodes come out each week.</p>
             </div>
             <div class="help-section">
               <h4>What can I do with the results?</h4>
               <ul>
-                <li><strong>Search in Sonarr</strong> (per row or bulk) — triggers Sonarr's normal episode search via indexers. Sonarr handles the queue and throttling.</li>
-                <li><strong>Tag the series</strong> (optional) — applies a single tag (default <code>missing-episodes</code>) to every series with gaps. The tag is auto-cleaned on the next scan when the series becomes complete. Useful for filtering in Sonarr's UI or downstream tools like Kometa collections or custom dashboards.</li>
+                <li><strong>Search in Sonarr</strong>, one episode or all ticked ones: Sonarr runs its normal search on your indexers.</li>
+                <li><strong>Tag the series</strong> (optional): gives every series with gaps one tag, <code>missing-episodes</code> by default. The tag comes off at the next tagging when the series is complete. Handy for a filter in Sonarr, or for tools such as Kometa.</li>
               </ul>
             </div>
             <div class="help-section">
               <h4>Why 70%?</h4>
-              <p>If you've added a series but haven't downloaded any episodes yet, you don't want a "missing episodes" flag — you want the scanner to leave it alone until you've at least started filling out the season. The threshold lets you tune that: 70% catches genuine gaps in mostly-complete seasons but skips the "I haven't started this one yet" case.</p>
+              <p>A series you just added, with nothing downloaded yet, should not be flagged. 70% finds real gaps in seasons that are mostly complete and leaves seasons you have not started alone.</p>
             </div>
             <div class="help-section">
               <h4>Why 24 hours after airing?</h4>
-              <p>Indexers don't always have a release the moment an episode airs — there's usually a window of minutes to hours before a torrent appears. The 24-hour buffer prevents flagging an episode as missing just because it aired earlier today.</p>
+              <p>A release often shows up minutes or hours after an episode airs. The wait keeps an episode that aired earlier today from being flagged as missing.</p>
             </div>
             <div class="help-section">
               <h4>What about specials (season 0)?</h4>
@@ -3153,7 +3147,7 @@
               <button class="btn btn-primary btn-sm"
                       @click="runMissingEpisodesScan()"
                       :disabled="missingEpisodesLoading || !scanInstanceId || (!missingEpisodesConfig.includeContinuing && !missingEpisodesConfig.includeEnded)"
-                      :title="(!missingEpisodesConfig.includeContinuing && !missingEpisodesConfig.includeEnded) ? 'Enable Continuing or Ended series filter first' : 'Preview only — no changes are made to Sonarr until you click Search or Tag in the result panel'">
+                      :title="(!missingEpisodesConfig.includeContinuing && !missingEpisodesConfig.includeEnded) ? 'Enable Continuing or Ended series filter first' : 'Only reads. Nothing changes in Sonarr until you click Search or Tag in the result panel'">
                 <span x-show="!missingEpisodesLoading">Find missing episodes</span>
                 <span x-show="missingEpisodesLoading">Scanning…</span>
               </button>
@@ -3164,23 +3158,26 @@
           <!-- Results -->
           <template x-if="missingEpisodesPreview">
             <div>
-              <!-- Summary chips -->
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-                <span class="pill blue" style="font-size:12px">Scanned: <strong x-text="missingEpisodesPreview.seriesScanned"></strong> series</span>
-                <span class="pill amber" style="font-size:12px" x-show="missingEpisodesPreview.seriesWithGaps > 0"><strong x-text="missingEpisodesPreview.seriesWithGaps"></strong> with gaps</span>
-                <span class="pill red" style="font-size:12px" x-show="missingEpisodesPreview.totalMissingEpisodes > 0"><strong x-text="missingEpisodesPreview.totalMissingEpisodes"></strong> missing episodes</span>
-                <span class="pill green" style="font-size:12px" x-show="missingEpisodesPreview.seriesWithGaps === 0 && missingEpisodesPreview.seriesScanned > 0">All scanned series are complete</span>
+              <!-- Summary and actions -->
+              <div class="rs-summary rs-summary-page">
+                <div class="rs-summary-text">
+                  <span x-text="(missingEpisodesPreview.seriesScanned || 0) + ' series checked'"></span>
+                  <template x-if="(missingEpisodesPreview.seriesWithGaps || 0) > 0">
+                    <span><span class="rs-dot">·</span> <strong x-text="missingEpisodesPreview.seriesWithGaps"></strong> <span x-text="missingEpisodesPreview.seriesWithGaps === 1 ? 'has gaps' : 'have gaps'"></span>, <strong x-text="missingEpisodesPreview.totalMissingEpisodes || 0"></strong> <span x-text="(missingEpisodesPreview.totalMissingEpisodes || 0) === 1 ? 'episode missing' : 'episodes missing'"></span></span>
+                  </template>
+                  <span class="rs-ok" x-show="(missingEpisodesPreview.seriesWithGaps || 0) === 0 && (missingEpisodesPreview.seriesScanned || 0) > 0"><span class="rs-dot">·</span> every finished season is complete</span>
+                </div>
               </div>
-
-              <!-- Bulk actions -->
-              <div x-show="missingEpisodesPreview.seriesWithGaps > 0" style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
-                <button class="btn btn-sm" @click="missingEpisodesSelectAll()" :disabled="missingEpisodesApplying">Select all</button>
-                <button class="btn btn-sm" @click="missingEpisodesSelectNone()" :disabled="missingEpisodesApplying">Select none</button>
-                <button class="btn btn-sm btn-primary" @click="missingEpisodesSearchSelected()" :disabled="missingEpisodesApplying || missingEpisodesSelectedCount() === 0">
-                  Search <span x-text="missingEpisodesSelectedCount()"></span> episodes in Sonarr
-                </button>
+              <div x-show="missingEpisodesPreview.seriesWithGaps > 0" class="rs-actions">
+                <span class="rs-muted">Tick:</span>
+                <button class="wz-link wz-link-sm" @click="missingEpisodesSelectAll()" :disabled="missingEpisodesApplying">all</button>
+                <button class="wz-link wz-link-sm" @click="missingEpisodesSelectNone()" :disabled="missingEpisodesApplying">none</button>
+                <div style="flex:1"></div>
                 <button class="btn btn-sm" @click="missingEpisodesTagSeries()" :disabled="missingEpisodesApplying || missingEpisodesPreview.seriesWithGaps === 0">
                   Tag series with <code x-text="missingEpisodesConfig.tagName"></code>
+                </button>
+                <button class="btn btn-sm btn-primary" @click="missingEpisodesSearchSelected()" :disabled="missingEpisodesApplying || missingEpisodesSelectedCount() === 0">
+                  Search <span x-text="missingEpisodesSelectedCount()"></span> <span x-text="missingEpisodesSelectedCount() === 1 ? 'episode' : 'episodes'"></span> in Sonarr
                 </button>
               </div>
 
@@ -3220,10 +3217,10 @@
 
               <template x-if="missingEpisodesPreview.errors && missingEpisodesPreview.errors.length > 0">
                 <div style="margin-top:10px;padding:10px 14px;background:var(--accent-amber-bg);border:1px solid var(--accent-amber);border-radius:6px;font-size:12px;color:var(--accent-amber)">
-                  <strong>Some series couldn't be scanned</strong> — Sonarr returned an error fetching episodes for the following:
+                  <strong>Some series could not be checked.</strong> Sonarr returned an error for:
                   <ul style="margin:6px 0 0 16px">
                     <template x-for="e in missingEpisodesPreview.errors" :key="e.seriesId">
-                      <li><span x-text="e.seriesTitle"></span> — <span x-text="e.error"></span></li>
+                      <li><span x-text="e.seriesTitle"></span>: <span x-text="e.error"></span></li>
                     </template>
                   </ul>
                 </div>
@@ -3281,7 +3278,7 @@
               <button class="btn btn-primary btn-sm"
                       @click="runTbaRefreshScan()"
                       :disabled="tbaRefreshLoading || !scanInstanceId || (!tbaRefreshConfig.includeContinuing && !tbaRefreshConfig.includeEnded)"
-                      :title="(!tbaRefreshConfig.includeContinuing && !tbaRefreshConfig.includeEnded) ? 'Enable Continuing or Ended series filter first' : 'Preview only — nothing is renamed until you click Rename selected below'">
+                      :title="(!tbaRefreshConfig.includeContinuing && !tbaRefreshConfig.includeEnded) ? 'Enable Continuing or Ended series filter first' : 'Only reads. Nothing is renamed until you click Rename selected below'">
                 <span x-show="!tbaRefreshLoading">Find TBA files</span>
                 <span x-show="tbaRefreshLoading">Scanning…</span>
               </button>
@@ -3292,16 +3289,21 @@
           <!-- Results -->
           <template x-if="tbaRefreshPreview">
             <div>
-              <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-                <span class="pill blue" style="font-size:12px">Scanned: <strong x-text="tbaRefreshPreview.seriesScanned"></strong> series</span>
-                <span class="pill amber" style="font-size:12px" x-show="tbaRefreshPreview.seriesWithTba > 0"><strong x-text="tbaRefreshPreview.seriesWithTba"></strong> with TBA files</span>
-                <span class="pill red" style="font-size:12px" x-show="tbaRefreshPreview.totalFiles > 0"><strong x-text="tbaRefreshPreview.totalFiles"></strong> files to rename</span>
-                <span class="pill green" style="font-size:12px" x-show="tbaRefreshPreview.totalFiles === 0 && tbaRefreshPreview.seriesScanned > 0">No TBA files found — nothing to rename</span>
+              <div class="rs-summary rs-summary-page">
+                <div class="rs-summary-text">
+                  <span x-text="(tbaRefreshPreview.seriesScanned || 0) + ' series checked'"></span>
+                  <template x-if="(tbaRefreshPreview.totalFiles || 0) > 0">
+                    <span><span class="rs-dot">·</span> <strong x-text="tbaRefreshPreview.totalFiles"></strong> <span x-text="tbaRefreshPreview.totalFiles === 1 ? 'file' : 'files'"></span> to rename in <strong x-text="tbaRefreshPreview.seriesWithTba || 0"></strong> <span x-text="'series'"></span></span>
+                  </template>
+                  <span class="rs-ok" x-show="(tbaRefreshPreview.totalFiles || 0) === 0 && (tbaRefreshPreview.seriesScanned || 0) > 0"><span class="rs-dot">·</span> no TBA files, nothing to rename</span>
+                </div>
               </div>
 
-              <div x-show="tbaRefreshPreview.totalFiles > 0" style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center">
-                <button class="btn btn-sm" @click="tbaRefreshSelectAll()" :disabled="tbaRefreshApplying">Select all</button>
-                <button class="btn btn-sm" @click="tbaRefreshSelectNone()" :disabled="tbaRefreshApplying">Select none</button>
+              <div x-show="tbaRefreshPreview.totalFiles > 0" class="rs-actions">
+                <span class="rs-muted">Tick:</span>
+                <button class="wz-link wz-link-sm" @click="tbaRefreshSelectAll()" :disabled="tbaRefreshApplying">all</button>
+                <button class="wz-link wz-link-sm" @click="tbaRefreshSelectNone()" :disabled="tbaRefreshApplying">none</button>
+                <div style="flex:1"></div>
                 <button class="btn btn-sm btn-primary" @click="applyTbaRefresh()" :disabled="tbaRefreshApplying || tbaRefreshSelectedCount() === 0">
                   Rename <span x-text="tbaRefreshSelectedCount()"></span> selected in Sonarr
                 </button>
@@ -3340,7 +3342,7 @@
                   <strong>Some series couldn't be scanned:</strong>
                   <ul style="margin:6px 0 0 16px">
                     <template x-for="e in tbaRefreshPreview.errors" :key="e.seriesId">
-                      <li><span x-text="e.seriesTitle"></span> — <span x-text="e.error"></span></li>
+                      <li><span x-text="e.seriesTitle"></span>: <span x-text="e.error"></span></li>
                     </template>
                   </ul>
                 </div>
@@ -3429,7 +3431,7 @@
                   <span>qBittorrent:</span>
                   <select class="input" x-model="qbitSeRunForm.qbitInstanceId"
                         x-effect="if (scanSection === 'qbit-se' && scanAppType === 'sonarr' && !qbitSeRunForm.qbitInstanceId) { const d = defaultQbitForArr(scanInstanceId); if (d) $nextTick(() => { qbitSeRunForm.qbitInstanceId = d; $el.value = d }) }">
-                  <option value="">— pick an instance —</option>
+                  <option value="">Pick an instance</option>
                   <template x-for="q in qbitInstances" :key="q.id">
                     <option :value="q.id" x-text="q.name"></option>
                   </template>
@@ -3498,10 +3500,10 @@
               <!-- Summary line -->
               <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">
                 <span x-text="(reconcileResults.totals.reconcileStuck || 0)"></span> stuck ·
-                <span class="v-num-keep" x-text="(reconcileResults.totals.reconcileRedundant || 0)"></span> redundant ·
-                <span class="v-num-add" x-text="(reconcileResults.totals.reconcileNeedsAttention || 0)"></span> need attention
+                <span class="v-num-keep" x-text="(reconcileResults.totals.reconcileRedundant || 0)"></span> no longer needed ·
+                <span class="v-num-add" x-text="(reconcileResults.totals.reconcileNeedsAttention || 0)"></span> to check
                 <template x-if="(reconcileResults.totals.reconcileRecategorised || 0) > 0">
-                  <span style="color:var(--accent-green)"> · <span x-text="reconcileResults.totals.reconcileRecategorised"></span> recategorised</span>
+                  <span style="color:var(--accent-green)"> · <span x-text="reconcileResults.totals.reconcileRecategorised"></span> moved</span>
                 </template>
                 <template x-if="reconcileLoopCount() > 0">
                   <span style="color:var(--accent-red)"> · <span x-text="reconcileLoopCount()"></span> looping</span>
@@ -3512,13 +3514,13 @@
               </div>
 
               <template x-if="(reconcileResults.reconcile || []).length === 0">
-                <div style="padding:20px;text-align:center;color:var(--text-secondary);font-size:13px;border:1px dashed var(--border-subtle);border-radius:8px">No stuck downloads in the queue. Nothing to reconcile.</div>
+                <div style="padding:20px;text-align:center;color:var(--text-secondary);font-size:13px;border:1px dashed var(--border-subtle);border-radius:8px">No stuck downloads in the queue.</div>
               </template>
 
               <!-- Redundant (actionable) -->
               <template x-if="reconcileRedundantRows().length > 0">
                 <div style="margin-bottom:18px">
-                  <div style="font-size:13px;font-weight:600;color:var(--text-body);margin-bottom:8px">Redundant — already replaced by an equal or better file</div>
+                  <div style="font-size:13px;font-weight:600;color:var(--text-body);margin-bottom:8px">No longer needed: already replaced by an equal or better file</div>
                   <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
                     <template x-for="it in reconcileRedundantRows()" :key="it.downloadId + '-' + (it.episodeId || it.movieId || '')">
                       <div :style="'display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bg-muted)'">
@@ -3576,7 +3578,7 @@
                    release. -->
               <template x-if="reconcileNeedsAttentionRows().length > 0">
                 <div style="margin-bottom:18px">
-                  <div style="font-size:13px;font-weight:600;color:var(--text-body);margin-bottom:4px">Needs attention — not imported, or the queued one scores higher than what's on disk</div>
+                  <div style="font-size:13px;font-weight:600;color:var(--text-body);margin-bottom:4px">To check: not imported yet, or the download scores higher than the file you have</div>
                   <div style="font-size:11px;color:var(--accent-orange);margin-bottom:8px">Moving one of these discards a better (or the only) release. Only tick it if you've decided that download will never import.</div>
                   <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
                     <template x-for="it in reconcileNeedsAttentionRows()" :key="it.downloadId + '-' + (it.episodeId || it.movieId || '')">
@@ -3636,7 +3638,7 @@
                     <button class="btn btn-primary" @click="applyReconcile()" :disabled="reconcileApplying || reconcileSelectedCount() === 0 || !!reconcileTargetsError()">
                       <span x-show="!reconcileApplying">
                         Move <span x-text="reconcileSelectedCount()"></span> selected
-                        <template x-if="(reconcileTargetsPayload() || []).length <= 1"><span> to <code x-text="reconcilePostCategory || '(set a category in Run)'"></code></span></template>
+                        <template x-if="(reconcileTargetsPayload() || []).length <= 1"><span> to <code x-text="reconcilePostCategory || '(set a category first)'"></code></span></template>
                         <template x-if="(reconcileTargetsPayload() || []).length > 1"><span> across <span x-text="reconcileTargetsPayload().length"></span> download clients</span></template>
                       </span>
                       <span x-show="reconcileApplying">Applying…</span>
@@ -3649,9 +3651,9 @@
                   </div>
                   <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:6px">
                     <template x-if="reconcilePreCategory"><span>Stuck downloads sit in category <code x-text="reconcilePreCategory"></code>. </span></template>
-                    Moves the ticked downloads to their new qBittorrent category — your own cleanup on that category does the rest. Never deletes. Change the instance / download clients / targets in <strong>Run reconcile</strong>.
+                    Moves the ticked downloads to the new qBittorrent category, and your own cleanup on that category does the rest. Nothing is deleted. To change the instance, clients or categories, click <strong>Find stuck downloads</strong> again.
                     <template x-if="(reconcileTargetsPayload() || []).length > 1">
-                      <span style="display:block;margin-top:3px">Each download is matched to the client that actually holds it:
+                      <span style="display:block;margin-top:3px">Each download is moved in the client that holds it:
                         <template x-for="(t, i) in reconcileTargetsPayload()" :key="t.qbitInstanceId">
                           <span><template x-if="i > 0"><span> &middot; </span></template><span x-text="qbitInstanceName(t.qbitInstanceId) || t.qbitInstanceId"></span> &rarr; <code x-text="t.postCategory"></code></span>
                         </template>
@@ -4140,7 +4142,7 @@
             <template x-if="scanHistoryForCurrentApp().length > 0">
               <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;background:var(--bg-page)">
                 <template x-for="(row, idx) in scanHistoryFiltered()" :key="row.file || (row.scheduleId + '-' + row.timestamp)">
-                  <div :style="idx % 2 === 0 ? 'background:var(--bg-page)' : 'background:var(--bg-card)'"
+                  <div :style="{ background: idx % 2 === 0 ? 'var(--bg-page)' : 'var(--bg-card)' }"
                        style="padding:10px 14px;border-bottom:1px solid var(--bg-muted);display:flex;align-items:center;gap:12px;flex-wrap:wrap;cursor:pointer"
                        @click="openScanHistory(row)">
                     <span style="font-size:11px;padding:2px 8px;border-radius:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.4px;background:var(--alpha-blue);color:var(--accent-sky);min-width:90px;text-align:center"
@@ -4281,11 +4283,11 @@
               <div style="display:flex;flex-direction:column;gap:6px">
                 <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px">
                   <input type="radio" value="preview" x-model="profileByTagWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Preview</strong> <span style="color:var(--text-secondary)">— show which items would move, change nothing.</span></span>
+                  <span><strong>Preview</strong><span style="color:var(--text-secondary)">: show what would move, change nothing.</span></span>
                 </label>
                 <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px">
                   <input type="radio" value="apply" x-model="profileByTagWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Apply</strong> <span style="color:var(--text-secondary)">— write the profile changes after the scan.</span></span>
+                  <span><strong>Apply</strong><span style="color:var(--text-secondary)">: change the profiles after the check.</span></span>
                 </label>
               </div>
             </div>
@@ -4302,11 +4304,10 @@
               <div style="background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:14px;margin-bottom:10px">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
                   <span style="font-size:12px;font-weight:600;color:var(--text-secondary)" x-text="'Rule ' + (ri + 1)"></span>
-                  <button class="btn btn-sm btn-danger" @click="pbtRemoveRule(ri)" title="Remove this rule">Remove</button>
+                  <button class="wz-link wz-link-sm" @click="pbtRemoveRule(ri)" title="Remove this rule">Remove rule</button>
                 </div>
-                <label class="label">When the item has these tags
-                  <span style="font-weight:400;color:var(--text-secondary)">· use <strong>is/NOT</strong> to require or exclude a tag<span x-show="rule.conditions.length > 1">, and AND/OR to mix (AND binds first)</span></span>
-                </label>
+                <label class="label" style="font-size:13px">When it has these tags</label>
+                <div class="wz-hint" style="margin:0 0 8px">Click <strong>is</strong> to switch to <strong>NOT</strong> (must not have the tag)<span x-show="rule.conditions.length > 1">, and AND or OR to switch between them. AND is checked before OR</span>.</div>
                 <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px">
                   <template x-for="(c, ci) in rule.conditions" :key="ci">
                     <div style="display:flex;gap:8px;align-items:center">
@@ -4315,7 +4316,7 @@
                         <button type="button" @click="pbtToggleJoin(ri, ci)"
                           :style="c.join === 'or' ? { background:'var(--bg-muted)', color:'var(--accent-blue)', border:'1px solid var(--accent-blue)' } : { background:'var(--bg-card)', color:'var(--text-secondary)', border:'1px solid var(--border-subtle)' }"
                           style="width:46px;border-radius:4px;font-size:11px;font-weight:600;padding:3px 0;cursor:pointer"
-                          :title="c.join === 'or' ? 'OR — click to switch to AND' : 'AND — click to switch to OR'"
+                          :title="c.join === 'or' ? 'OR. Click to switch to AND' : 'AND. Click to switch to OR'"
                           x-text="c.join === 'or' ? 'OR' : 'AND'"></button>
                       </template>
                       <button type="button" @click="pbtToggleNot(ri, ci)"
@@ -4324,7 +4325,7 @@
                         :title="c.not ? 'NOT: the item must not have this tag (click to clear)' : 'Click to require the item does not have this tag'"
                         x-text="c.not ? 'NOT' : 'is'"></button>
                       <select class="input" style="flex:1" @change="c.value = $event.target.value">
-                        <option value="" :selected="!c.value">— choose tag —</option>
+                        <option value="" :selected="!c.value">Choose a tag</option>
                         <template x-for="t in profileByTagWizard.tags" :key="t.id">
                           <option :value="String(t.id)" :selected="String(t.id) === c.value" x-text="t.label + ' (' + (t.usageCount || 0) + ')'"></option>
                         </template>
@@ -4333,11 +4334,11 @@
                     </div>
                   </template>
                 </div>
-                <button class="btn btn-sm" @click="pbtAddCondition(ri)">+ Add tag (AND/OR/NOT)</button>
+                <button class="btn btn-sm" @click="pbtAddCondition(ri)">+ Add tag</button>
                 <div class="form-group" style="margin-top:12px;margin-bottom:0">
-                  <label class="label">Move matching items to profile</label>
+                  <label class="label">Move them to this profile</label>
                   <select class="input" style="max-width:320px" @change="rule.profileId = parseInt($event.target.value, 10) || 0">
-                    <option value="0" :selected="!rule.profileId">— choose profile —</option>
+                    <option value="0" :selected="!rule.profileId">Choose a profile</option>
                     <template x-for="pf in profileByTagWizard.profiles" :key="pf.id">
                       <option :value="pf.id" :selected="pf.id === rule.profileId" x-text="pf.name"></option>
                     </template>
@@ -4387,32 +4388,32 @@
     <div class="modal" style="width:1000px;max-width:95vw;max-height:88vh;display:flex;flex-direction:column;padding:0">
       <template x-if="profileByTagResult">
         <div style="display:flex;flex-direction:column;min-height:0">
-          <!-- Totals card / header -->
-          <div style="flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;border-bottom:1px solid var(--border-subtle)">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px">
-              <span style="font-size:10px;padding:2px 10px;border-radius:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px" :class="profileByTagResult.runMode === 'apply' ? 'chip-mode-apply' : 'chip-mode-preview'" x-text="profileByTagResult.runMode === 'apply' ? 'Applied' : 'Preview'"></span>
-              <span style="font-size:14px;font-weight:600;color:var(--text-primary)">Profile switcher</span>
-              <span style="color:var(--text-muted-secondary)">·</span>
-              <span><span style="color:var(--text-secondary)">Scanned</span> <strong x-text="profileByTagResult.itemsTotal || 0"></strong></span>
-              <span style="color:var(--text-muted-secondary)">·</span>
-              <span style="color:var(--accent-green)"><span x-text="profileByTagResult.runMode === 'apply' ? 'Moved' : 'To move'"></span> <strong x-text="pbtResultMovesCount()"></strong></span>
+          <!-- Header -->
+          <div class="rs-head" style="justify-content:space-between">
+            <div class="rs-summary-text">
+              <span class="rs-mode" :class="profileByTagResult.runMode === 'apply' && 'is-apply'" x-text="profileByTagResult.runMode === 'apply' ? 'Applied' : 'Preview'"></span>
+              <strong>Profile switcher</strong>
+              <span class="rs-dot">·</span>
+              <span x-text="(profileByTagResult.itemsTotal || 0) + ' checked'"></span>
+              <span class="rs-dot">·</span>
+              <span><strong x-text="pbtResultMovesCount()"></strong> <span x-text="profileByTagResult.runMode === 'apply' ? 'moved' : 'to move'"></span></span>
               <template x-if="pbtResultConflictsCount() > 0">
-                <span><span style="color:var(--text-muted-secondary)">·</span> <span style="color:var(--accent-orange)">Conflicts <strong x-text="pbtResultConflictsCount()"></strong></span></span>
+                <span><span class="rs-dot">·</span> <strong x-text="pbtResultConflictsCount()"></strong> skipped, rules disagree</span>
               </template>
             </div>
-            <button class="icon-btn" @click="pbtDismissResult()" title="Close — does not undo anything">✕</button>
+            <button class="icon-btn" @click="pbtDismissResult()" title="Close. Nothing is undone">✕</button>
           </div>
 
           <!-- Body -->
           <div style="flex:1 1 auto;overflow-y:auto;padding:14px 18px">
             <template x-if="profileByTagResult.status === 'error'">
-              <div style="margin-bottom:12px;padding:10px 14px;border:1px solid var(--accent-red);border-radius:8px;background:var(--bg-card);font-size:13px;color:var(--text-body)" x-text="'Apply error: ' + (profileByTagResult.error || '')"></div>
+              <div style="margin-bottom:12px;padding:10px 14px;border:1px solid var(--accent-red);border-radius:8px;background:var(--bg-card);font-size:13px;color:var(--text-body)" x-text="'Something went wrong while changing profiles: ' + (profileByTagResult.error || '')"></div>
             </template>
 
             <!-- Apply bar (preview with pending moves) -->
             <template x-if="profileByTagResult.runMode !== 'apply' && pbtResultMovesCount() > 0">
               <div style="margin-bottom:12px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;display:flex;align-items:center;gap:16px">
-                <div style="flex:1;font-size:13px;color:var(--text-secondary)">Preview — nothing has been written yet.</div>
+                <div style="flex:1;font-size:13px;color:var(--text-secondary)">Nothing has changed yet. Apply moves the items below to their new profile.</div>
                 <button class="btn btn-primary" @click="pbtRun('apply')" :disabled="profileByTagWizard.busy" x-text="profileByTagWizard.busy ? 'Applying…' : ('Apply ' + pbtResultMovesCount() + ' change' + (pbtResultMovesCount() === 1 ? '' : 's'))"></button>
               </div>
             </template>
@@ -4428,7 +4429,7 @@
                   <span class="filter-symbol" style="color:var(--accent-green)">→</span><span x-text="profileByTagResult.runMode === 'apply' ? 'Moved' : 'Moves'"></span><span class="filter-count" x-text="'(' + pbtResultMovesCount() + ')'"></span>
                 </button>
                 <button class="filter-pill" :class="{ 'is-active': pbtResultFilter === 'conflicts' }" @click="pbtResultFilter = 'conflicts'">
-                  <span class="filter-symbol" style="color:var(--accent-orange)">∅</span><span>Conflicts</span><span class="filter-count" x-text="'(' + pbtResultConflictsCount() + ')'"></span>
+                  <span class="filter-symbol" style="color:var(--accent-orange)">∅</span><span>Skipped</span><span class="filter-count" x-text="'(' + pbtResultConflictsCount() + ')'"></span>
                 </button>
               </div>
             </div>
@@ -4437,11 +4438,11 @@
             <template x-if="(pbtResultFilter === 'all' || pbtResultFilter === 'moves') && pbtResultMovesCount() > 0">
               <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;margin-bottom:12px">
                 <template x-for="(m, idx) in profileByTagResult.moves" :key="m.itemId">
-                  <div :style="idx % 2 === 0 ? 'background:var(--bg-page)' : 'background:var(--bg-card)'" style="padding:9px 14px;border-bottom:1px solid var(--bg-muted)">
+                  <div :style="{ background: idx % 2 === 0 ? 'var(--bg-page)' : 'var(--bg-card)' }" style="padding:9px 14px;border-bottom:1px solid var(--bg-muted)">
                     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                       <span style="font-weight:600;font-size:14px;color:var(--text-primary)" x-text="m.title + (m.year ? ' (' + m.year + ')' : '')"></span>
                       <span style="font-size:12px;color:var(--text-secondary)"><code x-text="m.fromProfile"></code> <span style="color:var(--text-muted-secondary)">→</span> <code class="v-add" x-text="m.toProfile"></code></span>
-                      <span style="font-size:11px;color:var(--text-muted)">matched: <span x-text="m.matchedRule"></span></span>
+                      <span style="font-size:11px;color:var(--text-muted)">by rule: <span x-text="m.matchedRule"></span></span>
                       <div style="flex:1"></div>
                       <template x-if="m.applied"><span class="v-add" style="font-size:11px;font-weight:600">Applied</span></template>
                     </div>
@@ -4453,12 +4454,12 @@
             <!-- Conflicts -->
             <template x-if="(pbtResultFilter === 'all' || pbtResultFilter === 'conflicts') && pbtResultConflictsCount() > 0">
               <div style="margin-bottom:12px">
-                <div style="font-size:12px;font-weight:600;color:var(--accent-orange);margin-bottom:6px">Conflicts — skipped because rules disagree on the profile</div>
+                <div style="font-size:12px;font-weight:600;color:var(--accent-orange);margin-bottom:6px">Skipped: more than one rule matches, with different profiles</div>
                 <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
                   <template x-for="(c, idx) in profileByTagResult.conflicts" :key="c.itemId">
-                    <div :style="idx % 2 === 0 ? 'background:var(--bg-page)' : 'background:var(--bg-card)'" style="padding:9px 14px;border-bottom:1px solid var(--bg-muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                    <div :style="{ background: idx % 2 === 0 ? 'var(--bg-page)' : 'var(--bg-card)' }" style="padding:9px 14px;border-bottom:1px solid var(--bg-muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
                       <span style="font-weight:600;font-size:14px;color:var(--text-primary)" x-text="c.title + (c.year ? ' (' + c.year + ')' : '')"></span>
-                      <span style="font-size:12px;color:var(--text-secondary)" x-text="'candidate profiles: ' + (c.candidates || []).join(', ')"></span>
+                      <span style="font-size:12px;color:var(--text-secondary)" x-text="'Profiles: ' + (c.candidates || []).join(', ')"></span>
                     </div>
                   </template>
                 </div>
@@ -4467,7 +4468,7 @@
 
             <!-- Nothing matched -->
             <template x-if="pbtResultMovesCount() === 0 && pbtResultConflictsCount() === 0">
-              <div style="font-size:13px;color:var(--text-secondary);padding:6px 2px">No items needed a change — nothing matched your rules, or matching items are already on the target profile.</div>
+              <div style="font-size:13px;color:var(--text-secondary);padding:6px 2px">Nothing to move. No item matched your rules, or the ones that did already have that profile.</div>
             </template>
           </div>
         </div>
@@ -5075,13 +5076,13 @@
   <!-- ============ RECONCILE STUCK DOWNLOADS — config modal ============ -->
   <div class="modal-overlay" x-show="reconcileWizard.open" x-cloak @keydown.escape.window="if (reconcileWizard.open) closeReconcileWizard()">
     <div class="modal" style="width:520px">
-      <div class="modal-title">Run reconcile</div>
+      <div class="modal-title">Find stuck downloads</div>
       <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px">
-        Reads the queue for downloads that finished but never imported, and works out which are redundant (the episode or movie already has an equal-or-better file). <strong>Preview</strong> shows the list so you can tick which redundant ones to move. <strong>Apply</strong> moves every redundant download at once.
+        Looks in the queue for downloads that finished but never imported, and checks which are no longer needed because the movie or episode already has an equal or better file. <strong>Preview</strong> lists them so you pick which to move. <strong>Apply</strong> moves every one that is no longer needed.
       </div>
 
       <div class="form-group">
-        <label class="label">Instance</label>
+        <label class="label" x-text="scanAppType === 'sonarr' ? 'Sonarr instance' : 'Radarr instance'"></label>
         <select class="input" x-model="reconcileWizard.instanceId" @change="reconcileOnInstanceChange()">
           <template x-for="inst in scanAvailableInstances()" :key="inst.id">
             <option :value="inst.id" x-text="inst.name"></option>
@@ -5090,25 +5091,25 @@
       </div>
 
       <div class="form-group">
-        <label class="label">qBittorrent instance</label>
+        <label class="label">Download client</label>
         <select class="input" x-model="reconcileQbitInstanceId"
                 @change="reconcilePostCategory = ''">
-          <option value="">— pick —</option>
+          <option value="">Pick a client</option>
           <template x-for="qi in (qbitInstances || [])" :key="qi.id">
             <option :value="qi.id" x-text="qi.name"></option>
           </template>
         </select>
         <template x-if="(qbitInstances || []).length === 0">
-          <div style="font-size:11px;color:var(--accent-orange);margin-top:4px">No qBittorrent instances configured (Settings → qBittorrent). You can still Preview; Apply needs one.</div>
+          <div style="font-size:11px;color:var(--accent-orange);margin-top:4px">No qBittorrent client is set up yet (under qBittorrent). Preview still works; Apply needs one.</div>
         </template>
       </div>
 
       <div class="form-group">
-        <label class="label">Move redundant downloads to category</label>
+        <label class="label">Move them to this category</label>
         <input type="text" class="input" x-model="reconcilePostCategory" placeholder="e.g. tv-hd">
         <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:4px">
           <template x-if="reconcilePreCategory"><span>Stuck downloads sit in <code x-text="reconcilePreCategory"></code>. </span></template>
-          Must match a category that exists in qBittorrent. Pre-filled from this instance's qBittorrent post-import category; override if you want.
+          The category must exist in qBittorrent. Filled in from the client's settings; change it if you want.
         </div>
       </div>
 
@@ -5120,7 +5121,7 @@
             <template x-for="(t, idx) in reconcileExtraTargets" :key="idx">
               <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
                 <select class="input" @change="t.qbitInstanceId = $event.target.value; t.postCategory = ''" style="max-width:190px;flex:0 0 auto">
-                  <option value="" :selected="!t.qbitInstanceId">&mdash; pick &mdash;</option>
+                  <option value="" :selected="!t.qbitInstanceId">Pick a client</option>
                   <template x-for="qi in (qbitInstances || [])" :key="qi.id">
                     <option :value="qi.id" :selected="qi.id === t.qbitInstanceId" x-text="qi.name"></option>
                   </template>
@@ -5136,7 +5137,7 @@
       <template x-if="reconcileCanAddExtraTarget()">
         <div style="margin:-6px 0 14px">
           <button class="btn btn-sm" @click="reconcileAddExtraTarget()" style="font-size:11px">+ Add another download client</button>
-          <span style="font-size:11px;color:var(--text-muted-secondary);margin-left:8px">Sweeps every client at once; each stuck download is matched to the client that actually holds it.</span>
+          <span style="font-size:11px;color:var(--text-muted-secondary);margin-left:8px">Checks every client at once; each download is moved in the client that holds it.</span>
         </div>
       </template>
 
@@ -5145,11 +5146,11 @@
         <div style="display:flex;gap:18px">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text-body)">
             <input type="radio" name="reconcile-mode" value="preview" x-model="reconcileWizard.mode" style="accent-color:var(--accent-blue)">
-            <span>Preview <span style="color:var(--text-secondary)">— list + pick which to move</span></span>
+            <span>Preview<span style="color:var(--text-secondary)">: list them, you pick</span></span>
           </label>
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text-body)">
             <input type="radio" name="reconcile-mode" value="apply" x-model="reconcileWizard.mode" style="accent-color:var(--accent-green)">
-            <span>Apply <span style="color:var(--text-secondary)">— move all redundant now</span></span>
+            <span>Apply<span style="color:var(--text-secondary)">: move all of them now</span></span>
           </label>
         </div>
       </div>
@@ -5162,7 +5163,7 @@
         <div style="flex:1"></div>
         <button class="btn" @click="closeReconcileWizard()" :disabled="reconcileWizard.busy">Cancel</button>
         <button class="btn btn-primary" @click="runReconcileWizard()" :disabled="reconcileWizard.busy || !reconcileWizard.instanceId || (reconcileWizard.mode === 'apply' && !!reconcileTargetsError())">
-          <span x-show="!reconcileWizard.busy" x-text="reconcileWizard.mode === 'apply' ? 'Run + move redundant' : 'Run preview'"></span>
+          <span x-show="!reconcileWizard.busy" x-text="reconcileWizard.mode === 'apply' ? 'Find and move' : 'Preview'"></span>
           <span x-show="reconcileWizard.busy">Running…</span>
         </button>
       </div>
@@ -5668,7 +5669,7 @@
             <option value="" x-text="'— no ' + tagsAppType + ' instance configured —'"></option>
           </template>
           <template x-if="tagsAvailableInstances().length > 0">
-            <option value="">— pick an instance —</option>
+            <option value="">Pick an instance</option>
           </template>
           <template x-for="inst in tagsAvailableInstances()" :key="inst.id">
             <option :value="inst.id" x-text="inst.name"></option>
@@ -6239,7 +6240,7 @@
             <div style="display:flex;gap:8px;align-items:center">
               <select class="input" x-model="webhookActivityInstanceId" @change="loadWebhookEvents(webhookActivityInstanceId)" style="font-size:12px;height:30px;max-width:240px"
                       x-init="$nextTick(() => { if (webhookActivityInstanceId) $el.value = webhookActivityInstanceId })">
-                <option value="">— pick an instance —</option>
+                <option value="">Pick an instance</option>
                 <!-- Filtered to the page-level webhookAppType pill so
                      a user on the Radarr pill doesn't see Sonarr
                      instances mixed in. Same scoping the Setup tab's
@@ -8731,7 +8732,7 @@
                     <span x-text="' (' + bucketLabelCount(editingRule.audioTags.audio) + ' changed)'"></span>
                   </template>
                 </button>
-                <template x-if="bucketHasLabelCollision(editingRule.audioTags.audio)">
+                <template x-if="bucketHasLabelCollision(editingRule.audioTags.audio, audioFullVocab())">
                   <span class="wz-warn-inline" style="font-size:12px;margin-left:8px">Two values have the same name</span>
                 </template>
                 <div x-show="open" x-cloak style="margin-top:10px">
@@ -8905,7 +8906,7 @@
                       <span x-text="' (' + bucketLabelCount(editingRule.videoTags[bucketKey]) + ' changed)'"></span>
                     </template>
                   </button>
-                  <template x-if="bucketHasLabelCollision(editingRule.videoTags[bucketKey])">
+                  <template x-if="bucketHasLabelCollision(editingRule.videoTags[bucketKey], videoVocab[bucketKey])">
                     <span class="wz-warn-inline" style="font-size:12px;margin-left:8px">Two values have the same name</span>
                   </template>
                   <div x-show="open" x-cloak style="margin-top:8px">
@@ -9068,7 +9069,7 @@
                     <span x-text="' (' + bucketLabelCount(editingRule.dvDetail) + ' changed)'"></span>
                   </template>
                 </button>
-                <template x-if="bucketHasLabelCollision(editingRule.dvDetail)">
+                <template x-if="bucketHasLabelCollision(editingRule.dvDetail, dvDetailVocab || [])">
                   <span class="wz-warn-inline" style="font-size:12px;margin-left:8px">Two values have the same name</span>
                 </template>
                 <div x-show="open" x-cloak style="margin-top:8px">

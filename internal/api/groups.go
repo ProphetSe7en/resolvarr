@@ -334,6 +334,15 @@ func validateLabelsMap(name string, labels map[string]string, knownValues map[st
 		}
 		seen[v] = k
 	}
+	// A new name may not be the default name of another value that
+	// keeps its default: both would give the same tag.
+	for v, k := range seen {
+		if knownValues[v] && v != k {
+			if _, renamed := labels[v]; !renamed {
+				return fmt.Errorf("%s labels: %q is renamed to %q, which %q already uses; pick another name", name, k, v, v)
+			}
+		}
+	}
 	return nil
 }
 
