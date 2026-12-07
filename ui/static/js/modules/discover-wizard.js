@@ -351,7 +351,8 @@ function appDiscoverWizard() {
       if (!this.scanResults.discover || !this.scanResults.discover.discovered) return;
       const next = {};
       // A name that looks like a message is not ticked; mark it first.
-      for (const d of this.scanResults.discover.discovered) if (!d.looksLikeMessage) next[d.search] = true;
+      // Groups already on the list or added by a rule have nothing to add.
+      for (const d of this.scanResults.discover.discovered) if (!d.looksLikeMessage && !d.known && !d.added) next[d.search] = true;
       this.scanDiscoverSelected = next;
     },
     deselectAllDiscovered() {

@@ -201,7 +201,13 @@ function appDvDetailDrillin() {
         }
         case 'discover': {
           const list = p.response.discovered || [];
-          return `${list.length} new ${list.length === 1 ? 'group' : 'groups'} found`;
+          const known = list.filter(d => d.known).length;
+          const fresh = list.length - known;
+          const added = list.filter(d => d.added).length;
+          const parts = [`${fresh} new ${fresh === 1 ? 'group' : 'groups'} found`];
+          if (added) parts.push(`${added} added`);
+          if (known) parts.push(`${known} already on your list`);
+          return parts.join(' · ');
         }
         case 'recover':
           return `${t.recoverWouldFix || 0} would fix · ${t.recoverFixed || 0} fixed · ${t.recoverFlagged || 0} flagged · ${t.recoverNoHistory || 0} no history`;

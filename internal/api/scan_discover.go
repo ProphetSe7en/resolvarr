@@ -277,6 +277,21 @@ func (s *Server) applyDiscoverWriteBack(discovered []scanDiscoveredGroup, instTy
 	if err != nil {
 		return nil, err
 	}
+	// Mark the added groups in the result (discovered shares its backing
+	// array with the response), so a saved run shows what was added.
+	addedState := make(map[string]string, len(added))
+	for _, a := range added {
+		state := "off"
+		if a.Enabled {
+			state = "on"
+		}
+		addedState[strings.ToLower(a.Search)] = state
+	}
+	for i := range discovered {
+		if st, ok := addedState[strings.ToLower(strings.TrimSpace(discovered[i].Search))]; ok {
+			discovered[i].Added = st
+		}
+	}
 	return added, nil
 }
 

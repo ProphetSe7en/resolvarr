@@ -1751,6 +1751,58 @@
        a rule's phase row). Esc, Close and click-outside call
        dismissDiscoverResults, which clears the state. -->
   </div>
+  <!-- ============ SAVED RULE RUN (History) ============
+       A rule run with several steps, opened from History → Runs. Each
+       step opens its own result window on top; closing that window comes
+       back here. Placed before the result windows so they stack above. -->
+  <div class="modal-overlay" x-show="historyRun" x-cloak @click.self="closeHistoryRun()"
+       @keydown.escape.window="if (historyRun && !anyResultModalOpen()) closeHistoryRun()">
+    <div class="modal" style="max-width:720px;width:calc(100vw - 40px)" role="dialog" aria-modal="true" aria-label="Saved rule run">
+      <template x-if="historyRun">
+        <div>
+          <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:6px">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:16px;font-weight:600;color:var(--text-primary)" x-text="historyRun.scheduleName || 'Rule run'"></div>
+              <div class="rs-muted" style="margin-top:2px">
+                <span x-text="formatDate(historyRun.startedAt)"></span>
+                <template x-if="historyRun.instanceName"><span x-text="' · ' + historyRun.instanceName"></span></template>
+                <template x-if="historyRun.durationMs"><span x-text="' · took ' + Math.max(1, Math.round(historyRun.durationMs / 1000)) + ' s'"></span></template>
+              </div>
+            </div>
+            <template x-if="historyRun.mode">
+              <span class="pill" :class="historyRun.mode === 'apply' ? 'green' : 'amber'" style="text-transform:uppercase;font-size:10px" x-text="historyRun.mode"></span>
+            </template>
+            <span class="pill" :class="historyRun.ok ? 'green' : (historyRun.partial ? 'amber' : 'red')" style="text-transform:uppercase;font-size:10px"
+                  x-text="historyRun.ok ? 'ok' : (historyRun.partial ? 'partial' : (historyRun.cancelled ? 'cancelled' : 'error'))"></span>
+            <button class="btn btn-sm" @click="closeHistoryRun()">Close</button>
+          </div>
+          <div class="rs-muted" style="margin:0 0 12px">A saved result. Click a step to see what it found and did.</div>
+          <template x-if="historyRun.phases && historyRun.phases.length > 0">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <template x-for="(p, idx) in historyRun.phases" :key="idx">
+                <button type="button" class="qfa-phase-row" @click="openHistoryRunPhase(p)" title="See what this step found and did">
+                  <span class="pill blue" style="min-width:80px;text-align:center" x-text="actionLabel(p.phase)"></span>
+                  <template x-if="p.instanceLabel === 'secondary'">
+                    <span style="font-size:11px;color:var(--accent-sky);background:var(--alpha-blue);padding:2px 8px;border-radius:8px" x-text="(p.response && p.response.instance && p.response.instance.name) || 'second instance'"></span>
+                  </template>
+                  <span style="color:var(--text-body);flex:1;text-align:left" x-text="quickFixPhaseSummary(p)"></span>
+                  <span style="font-size:11px;color:var(--text-secondary)">Details ›</span>
+                </button>
+              </template>
+            </div>
+          </template>
+          <template x-if="!historyRun.phases || historyRun.phases.length === 0">
+            <div style="padding:10px 14px;background:var(--bg-card);border:1px solid var(--bg-muted);border-radius:6px;font-size:13px;color:var(--text-secondary)"
+                 x-text="historyRun.summary || 'This run saved no result to show.'"></div>
+          </template>
+          <template x-if="historyRun.error">
+            <div style="margin-top:8px;color:var(--accent-red);font-size:12px;padding:6px 10px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px" x-text="'Error: ' + historyRun.error"></div>
+          </template>
+        </div>
+      </template>
+    </div>
+  </div>
+
   <div class="modal-overlay" x-show="scanResults.discover" x-cloak @click.self="dismissDiscoverResults()" @keydown.escape.window="if (scanResults.discover) dismissDiscoverResults()">
     <div class="modal" style="width:1280px;max-width:96vw;height:min(820px, 92vh);display:flex;flex-direction:column;padding:0"
          x-effect="if (scanResults.discover) loadDiscoverNames(discoverAppType())">
@@ -1774,6 +1826,12 @@
                   <span x-text="(scanResults.discover.totals.items || 0) + (discoverAppType() === 'sonarr' ? ' series checked' : ' movies checked')"></span>
                   <span class="rs-dot">·</span>
                   <span :class="discoverNewCount() > 0 ? 'v-add' : 'rs-muted'" x-text="discoverNewCount() + (discoverNewCount() === 1 ? ' new group' : ' new groups')"></span>
+                  <template x-if="discoverAddedCount() > 0">
+                    <span class="rs-muted" x-text="'· ' + discoverAddedCount() + ' added by the rule'"></span>
+                  </template>
+                  <template x-if="discoverKnownCount() > 0">
+                    <span class="rs-muted" x-text="'· ' + discoverKnownCount() + ' already on your list'"></span>
+                  </template>
                   <template x-if="discoverMessageCount() > 0">
                     <span class="wz-warn-inline" x-text="'· ' + discoverMessageCount() + ' to check'"></span>
                   </template>
@@ -1782,7 +1840,7 @@
                   </template>
                 </div>
               </div>
-              <template x-if="discoverNewCount() > 0">
+              <template x-if="discoverAddableCount() > 0 && !isHistoricalForAction('discover')">
                 <button class="btn btn-primary"
                         @click="addSelectedDiscovered()"
                         :disabled="discoveredSelectedCount() === 0 || scanDiscoverAdding || isHistoricalForAction('discover')"
@@ -1802,6 +1860,13 @@
                 <span>new groups</span>
                 <span class="filter-count" x-text="discoverNewCount()"></span>
               </button>
+              <template x-if="discoverKnownCount() > 0">
+                <button class="filter-pill" :class="{ 'is-active': discoverFilter === 'known' }" @click="discoverFilter = 'known'"
+                        title="Groups already on your Release groups list. Listed because the rule shows every group as an overview.">
+                  <span>on your list</span>
+                  <span class="filter-count" x-text="discoverKnownCount()"></span>
+                </button>
+              </template>
               <button class="filter-pill" :class="{ 'is-active': discoverFilter === 'message' }" @click="discoverFilter = 'message'"
                       :disabled="discoverMessageCount() === 0"
                       title="Long names that may be a message, not a group. Mark each one so the next run gets it right.">
@@ -1814,7 +1879,7 @@
                 <span>ignored</span>
                 <span class="filter-count" x-text="(discoverNames.ignored || []).length"></span>
               </button>
-              <template x-if="discoverFilter === 'new' && discoverNewCount() > 0">
+              <template x-if="discoverFilter === 'new' && discoverAddableCount() > 0 && !isHistoricalForAction('discover')">
                 <span style="margin-left:auto;display:inline-flex;gap:12px;align-items:center">
                   <button type="button" class="wz-link wz-link-sm" @click="selectAllDiscovered()">Tick all</button>
                   <button type="button" class="wz-link wz-link-sm" @click="deselectAllDiscovered()" :disabled="discoveredSelectedCount() === 0">Untick all</button>
@@ -1832,8 +1897,11 @@
                 <template x-for="(d, idx) in discoverRows()" :key="d.search">
                   <div class="rs-row">
                     <div class="rs-row-head" style="align-items:center">
-                      <template x-if="!d.looksLikeMessage">
+                      <template x-if="!d.looksLikeMessage && !d.known && !d.added && !isHistoricalForAction('discover')">
                         <input type="checkbox" :checked="!!scanDiscoverSelected[d.search]" @change.stop="toggleDiscoverSelected(d.search)" :aria-label="'Tick ' + d.search">
+                      </template>
+                      <template x-if="d.known || d.added || isHistoricalForAction('discover')">
+                        <span style="display:inline-block;width:13px" aria-hidden="true"></span>
                       </template>
                       <div class="rs-click" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap" @click="toggleDiscoverExpanded(d.search)">
                         <span class="rs-caret" x-text="scanDiscoverExpanded[d.search] ? '▾' : '▸'"></span>
@@ -1854,11 +1922,19 @@
                                   title="Clear the flag. It is treated like any other new group, now and in later runs.">It's a group</button>
                         </span>
                       </template>
-                      <template x-if="!d.looksLikeMessage">
+                      <template x-if="d.added">
+                        <span class="pill" :class="d.added === 'on' ? 'green' : 'gray'"
+                              :title="d.added === 'on' ? 'The rule added this group to your list and switched it on.' : 'The rule added this group to your list, switched off. Switch it on under Release groups.'"
+                              x-text="d.added === 'on' ? 'Added, on' : 'Added, off'"></span>
+                      </template>
+                      <template x-if="d.known && !d.added">
+                        <span class="pill gray" title="Already on your Release groups list.">On your list</span>
+                      </template>
+                      <template x-if="!d.looksLikeMessage && !d.known && !d.added">
                         <span style="display:inline-flex;gap:12px">
                           <button type="button" class="wz-link wz-link-sm" @click.stop="setDiscoverName(d.search, 'ignored')" :disabled="discoverNamesBusy"
                                   title="Not a group you want. Discover leaves it out from now on.">Ignore</button>
-                          <button type="button" class="wz-link wz-link-sm"
+                          <button type="button" class="wz-link wz-link-sm" x-show="!isHistoricalForAction('discover')"
                                   @click.stop="addOneDiscovered(d.search)"
                                   :disabled="scanDiscoverAdding || isHistoricalForAction('discover')"
                                   :title="isHistoricalForAction('discover') ? 'Run Find new groups again before you add. This is a saved result, not live data.' : ('Add ' + d.search + ' to your release group list')">Add</button>
@@ -4195,7 +4271,7 @@
               <!-- Fixed columns so every row lines up: when, what, started by,
                    instance, mode, result, items. A rule run shows the rule's
                    name as "what"; a run you started shows what it did. -->
-              <div class="data-table hist-runs">
+              <div class="data-table hist-runs" :style="historyRunLoading ? { opacity: 0.6, cursor: 'progress' } : {}" :aria-busy="historyRunLoading ? 'true' : 'false'">
                 <div class="data-table-head">
                   <div>When</div>
                   <div>What</div>

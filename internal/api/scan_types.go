@@ -604,6 +604,10 @@ type scanDiscoveredGroup struct {
 	// Known marks a group already on the Release groups list. Only set
 	// when the run includes known groups (IncludeKnown).
 	Known bool `json:"known,omitempty"`
+	// Added records what a rule run did with the group: "on" (added and
+	// switched on) or "off" (added switched off). Empty when nothing was
+	// added, so a saved result shows what actually happened.
+	Added string `json:"added,omitempty"`
 }
 
 // scanDiscoveredSample is one movie that triggered discovery for a group.

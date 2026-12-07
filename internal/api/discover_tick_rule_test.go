@@ -243,6 +243,20 @@ func TestDiscoverRule_IncludeKnownOverview(t *testing.T) {
 	if n := res.Discover.Totals.Discovered; n != 2 {
 		t.Fatalf("first run listed %d, want 2 (FLUX and NEWGRP)", n)
 	}
+	// The saved result records what the run added: NEWGRP switched off
+	// (auto-activate is off), FLUX nothing since it was already there.
+	for _, d := range res.Discover.Discovered {
+		switch d.Search {
+		case "NEWGRP":
+			if d.Added != "off" {
+				t.Errorf("NEWGRP added = %q, want off", d.Added)
+			}
+		case "FLUX":
+			if d.Added != "" || !d.Known {
+				t.Errorf("FLUX added = %q known = %v, want nothing added and known", d.Added, d.Known)
+			}
+		}
+	}
 	detail := buildCombinedDiscoverDetail(sum)
 	if !strings.Contains(detail, "NEWGRP") || !strings.Contains(detail, "FLUX") {
 		t.Fatalf("detail misses a group:\n%s", detail)

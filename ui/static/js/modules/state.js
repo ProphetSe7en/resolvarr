@@ -869,6 +869,9 @@ function appState() {
     // history modal on the Run mode tab and are excluded from this list.
     scanHistory: [],
     scanHistoryLoading: false,
+    // A saved rule run with several steps, open on top of History.
+    historyRun: null,
+    historyRunLoading: false,
     scanHistoryFilter: 'all',
     scanHistoryTypes: [
       { action: 'tag',       label: 'Tag quality releases' },

@@ -10,11 +10,14 @@ function appDiscoverNames() {
   return {
     discoverNames: { appType: '', ignored: [], confirmed: [] },
     discoverNamesBusy: false,
-    discoverFilter: 'new',   // 'new' | 'message' | 'ignored'
+    discoverFilter: 'new',   // 'new' | 'known' | 'message' | 'ignored'
 
     // Called from the result window's x-effect when a result opens.
     async loadDiscoverNames(appType) {
-      if (!appType) return;
+      if (!appType) {
+        if (this.discoverFilter === 'known') this.discoverFilter = 'new';
+        return;
+      }
       // A verdict saved while this load is in flight wins: drop the
       // older answer instead of overwriting the newer lists.
       const token = (this._discoverNamesToken = (this._discoverNamesToken || 0) + 1);
@@ -30,9 +33,10 @@ function appDiscoverNames() {
       this.discoverNames = data;
       // Open on the list that has rows.
       const rows = (this.scanResults.discover && this.scanResults.discover.discovered) || [];
-      const fresh = rows.filter(d => !d.looksLikeMessage).length;
-      const flagged = rows.length - fresh;
-      this.discoverFilter = (fresh === 0 && flagged > 0) ? 'message' : 'new';
+      const fresh = rows.filter(d => !d.looksLikeMessage && !d.known).length;
+      const flagged = rows.filter(d => d.looksLikeMessage).length;
+      const known = rows.filter(d => d.known).length;
+      this.discoverFilter = fresh > 0 ? 'new' : (flagged > 0 ? 'message' : (known > 0 ? 'known' : 'new'));
     },
 
     discoverAppType() {
@@ -45,9 +49,29 @@ function appDiscoverNames() {
       return rows.filter(d => d.looksLikeMessage).length;
     },
 
+    // New groups: not flagged as a message and not already on the list.
     discoverNewCount() {
       const rows = (this.scanResults.discover && this.scanResults.discover.discovered) || [];
-      return rows.filter(d => !d.looksLikeMessage).length;
+      return rows.filter(d => !d.looksLikeMessage && !d.known).length;
+    },
+
+    // Groups already on the Release groups list, listed when the run
+    // asked for an overview ("Also list groups you already have").
+    discoverKnownCount() {
+      const rows = (this.scanResults.discover && this.scanResults.discover.discovered) || [];
+      return rows.filter(d => d.known).length;
+    },
+
+    // Groups a rule run added. A saved result shows them as added.
+    discoverAddedCount() {
+      const rows = (this.scanResults.discover && this.scanResults.discover.discovered) || [];
+      return rows.filter(d => d.added).length;
+    },
+
+    // New groups that can still be ticked and added.
+    discoverAddableCount() {
+      const rows = (this.scanResults.discover && this.scanResults.discover.discovered) || [];
+      return rows.filter(d => !d.looksLikeMessage && !d.known && !d.added).length;
     },
 
     // Rows for the 'new' and 'message' filters; 'ignored' renders from
@@ -55,7 +79,8 @@ function appDiscoverNames() {
     discoverRows() {
       const rows = (this.scanResults.discover && this.scanResults.discover.discovered) || [];
       if (this.discoverFilter === 'message') return rows.filter(d => d.looksLikeMessage);
-      return rows.filter(d => !d.looksLikeMessage);
+      if (this.discoverFilter === 'known') return rows.filter(d => d.known);
+      return rows.filter(d => !d.looksLikeMessage && !d.known);
     },
 
     // setDiscoverName stores one verdict and updates the open result:

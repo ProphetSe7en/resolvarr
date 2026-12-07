@@ -70,7 +70,7 @@ function appScanHistory() {
       if (!h) return '';
       const when = this.formatDate(h.startedAt);
       if (h.source === 'schedule' && h.scheduleName) {
-        return 'Replay of "' + h.scheduleName + '" from ' + when;
+        return 'Saved result of "' + h.scheduleName + '" from ' + when + (h.kind === 'discover' ? '. To add groups, run it again.' : '');
       }
       const label = this.scanHistoryActionLabel(h.kind || '') || h.kind || 'scan';
       return 'Saved ' + label + ' scan from ' + when;
@@ -122,13 +122,8 @@ function appScanHistory() {
         const sched = (this.schedules || []).find(s => s.id === row.scheduleId)
           || { id: row.scheduleId, mode: row.action, instanceId: row.instanceId, name: row.scheduleName, plexSync: null };
         const run = ((sched.history || []).find(h => h.startedAt === row.timestamp))
-          || { startedAt: row.timestamp, resultPath: 'schedule-run' };
-        // The schedule result renders in the Run-mode "Run result" panel
-        // (multi-phase, lives under scanSection 'run'), not as a top-level
-        // modal like the adhoc rows. Switch to that section so the result
-        // is actually visible instead of populating a hidden panel.
-        await this.viewScheduleRunDetails(sched, run);
-        if (!this.historyResultError) this.scanSection = 'run';
+          || { startedAt: row.timestamp, resultPath: 'schedule-run', status: row.status, summary: row.summary };
+        await this.openHistoryRuleRun(sched, run, row);
         return;
       }
       try {
@@ -211,6 +206,71 @@ function appScanHistory() {
       } catch (e) {
         this.showToast('Could not open scan: ' + e.message, 'error');
       }
+    },
+
+    // A rule run opens on top of History, without leaving the page. One
+    // step opens its result straight away; a run with several steps
+    // first lists them. Either way the result is marked as saved, so
+    // buttons that would write stay off.
+    async openHistoryRuleRun(sched, run, row) {
+      if (this.historyRunLoading) return; // a second click while loading
+      this.historyRunLoading = true;
+      let data = null;
+      try {
+        const r = await this.apiFetch('/api/schedules/' + encodeURIComponent(sched.id) + '/runs/' + encodeURIComponent(run.startedAt) + '/result');
+        if (r.ok) data = await r.json();
+        else if (r.status !== 404) throw new Error('HTTP ' + r.status);
+      } catch (e) {
+        this.showToast('Could not open the run: ' + e.message, 'error');
+        return;
+      } finally {
+        this.historyRunLoading = false;
+      }
+      const res = this.buildActivityResult(sched, run, data);
+      res.mode = row.mode || '';
+      res.instanceName = row.instance || '';
+      if (!res.summary && row.summary) res.summary = row.summary;
+      if (res.phases.length === 1 && !res.error) {
+        this.historyRun = null;
+        this.openHistoryRunPhase(res.phases[0], res);
+        return;
+      }
+      this.historyRun = res;
+    },
+
+    // Opens one step of a saved rule run in its own result window.
+    openHistoryRunPhase(p, res) {
+      const run = res || this.historyRun;
+      // Stuck downloads marks a saved result itself, turning its buttons off.
+      if (p.phase === 'reconcile' && p.response && run) {
+        p.response._saved = 'Saved result of "' + (run.scheduleName || 'rule') + '" from ' + this.formatDate(run.startedAt);
+      }
+      const section = this.scanSection;
+      this.viewPhaseDetails(p);
+      // Set after viewPhaseDetails, which closes other results and
+      // their saved-result state first.
+      this.historicalRunInfo = {
+        kind: p.phase,
+        source: 'schedule',
+        scheduleName: run && run.scheduleName,
+        startedAt: run && run.startedAt,
+      };
+      // Some steps (Stuck downloads, Missing episodes, TBA titles) show
+      // their result on their own page instead of a window: close the run
+      // list so the page is visible, and keep the address in step.
+      if (this.scanSection !== section) {
+        this.historyRun = null;
+        this.pushNav();
+      }
+    },
+
+    closeHistoryRun() { this.historyRun = null; },
+
+    // True while one of the result windows is open, so Escape closes that
+    // window and leaves the run list underneath.
+    anyResultModalOpen() {
+      return !!(this.scanResults.discover || this.scanResults.tag || this.qfaDetail || this.recoverResults || this.cleanupResults
+        || (this.plexLabelRunModal && this.plexLabelRunModal.open));
     },
 
     // Called when the user clicks into the Scan tab. Seeds scanInstanceId to
