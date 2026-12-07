@@ -1767,11 +1767,58 @@
        A rule run with several steps, opened from History → Runs. Each
        step opens its own result window on top; closing that window comes
        back here. Placed before the result windows so they stack above. -->
+  <!-- Library overview: Add card, ready-made cards or make your own -->
+  <div class="modal-overlay" x-show="ovPickerOpen" x-cloak @click.self="ovPickerOpen = false" @keydown.escape.window="ovPickerOpen = false">
+    <div class="modal ov-picker" role="dialog" aria-modal="true" aria-label="Add card">
+      <div class="modal-title">Add card</div>
+      <p class="pg-hint" style="margin:-6px 0 12px">Pick a ready-made card, or make your own from what the file is and your tags.</p>
+      <div class="ov-preset-list">
+        <template x-for="p in ovPresetList()" :key="p.id">
+          <div class="ov-preset" :style="{ '--ov-c': p.kind === 'bars' ? 'var(--app-color)' : ovColorVar(p.color) }">
+            <i class="ov-preset-dot"></i>
+            <div class="ov-preset-text">
+              <div class="ov-preset-name" x-text="p.title"></div>
+              <div class="ov-preset-desc" x-text="p.desc"></div>
+            </div>
+            <span class="ov-preset-on" x-show="p.onPage">On the page</span>
+            <button class="btn btn-sm" x-show="!p.onPage" @click="ovAddPreset(p)">Add</button>
+          </div>
+        </template>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" @click="ovPickerOpen = false">Close</button>
+        <button class="btn btn-primary" @click="ovMakeOwn()">Make your own</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Library overview: add or change a card -->
   <div class="modal-overlay" x-show="ovEditorOpen" x-cloak @keydown.escape.window="ovEditorOpen = false">
     <div class="modal ov-editor" role="dialog" aria-modal="true" aria-label="Card">
         <div>
           <div class="modal-title" x-text="ovEditor.index == null ? 'Add card' : 'Change card'"></div>
+          <div class="ov-ed-section">
+            <div class="ov-ed-head"><span class="ov-ed-title">Card type</span></div>
+            <div class="ov-seg">
+              <button :class="ovEditor.card.kind !== 'bars' && 'is-on'" @click="ovEditorSetKind('pct')">Percentage</button>
+              <button :class="ovEditor.card.kind === 'bars' && 'is-on'" @click="ovEditorSetKind('bars')">Breakdown bars</button>
+            </div>
+          </div>
+
+          <div class="ov-ed-section" x-show="ovEditor.card.kind === 'bars'">
+            <div class="ov-ed-head">
+              <span class="ov-ed-title">Bars to show</span>
+              <span class="ov-ed-sub" x-text="'How the ' + (ovIsSonarr() ? 'episodes' : 'movies') + ' on disk split up'"></span>
+            </div>
+            <div class="ov-picks">
+              <template x-for="b in ovBarKeys()" :key="b.key">
+                <button class="ov-pick" :class="(ovEditor.card.bars || []).includes(b.key) && 'is-on'" :aria-pressed="(ovEditor.card.bars || []).includes(b.key)" :style="{ '--pick-c': 'var(--app-color)' }"
+                        @click="ovToggle(ovEditor.card.bars, b.key)"><i></i><span x-text="b.label"></span></button>
+              </template>
+            </div>
+          </div>
+
+          <div x-show="ovEditor.card.kind !== 'bars'">
           <div class="ov-ed-section">
             <div class="ov-ed-head">
               <span class="ov-ed-title">What the file is</span>
@@ -1825,9 +1872,11 @@
             </div>
           </div>
 
+          </div>
+
           <div class="pg-fields ov-ed-fields">
-            <label>Compared with</label>
-            <select class="input" x-model="ovEditor.card.base">
+            <label x-show="ovEditor.card.kind !== 'bars'">Compared with</label>
+            <select class="input" x-show="ovEditor.card.kind !== 'bars'" x-model="ovEditor.card.base">
               <template x-for="b in ovBaseList()" :key="b.key">
                 <option :value="b.key" x-text="b.label" :selected="b.key === ovEditor.card.base"></option>
               </template>
@@ -1836,14 +1885,14 @@
             <label>Name</label>
             <input type="text" class="input" x-model="ovEditor.card.name" :placeholder="ovEditorName()">
 
-            <label>Colour</label>
-            <div class="ov-swatches">
+            <label x-show="ovEditor.card.kind !== 'bars'">Colour</label>
+            <div class="ov-swatches" x-show="ovEditor.card.kind !== 'bars'">
               <template x-for="c in ovColorList()" :key="c">
                 <button class="ov-swatch" :class="ovEditor.card.color === c && 'is-on'" :style="{ background: ovColorVar(c) }" @click="ovEditor.card.color = c" :title="c"></button>
               </template>
             </div>
           </div>
-          <div class="ov-editor-preview" x-show="ovEditorValid()" :style="{ '--ov-c': ovColorVar(ovEditor.card.color) }">
+          <div class="ov-editor-preview" x-show="ovEditor.card.kind !== 'bars' && ovEditorValid()" :style="{ '--ov-c': ovColorVar(ovEditor.card.color) }">
             <strong x-text="ovPctText(ovStats(ovEditor.card).pct) + '%'"></strong>
             <span><span x-text="ovOfText(ovEditor.card)"></span><span class="ov-ed-rule" x-text="ovRuleText(ovEditor.card)"></span></span>
           </div>
@@ -4366,7 +4415,15 @@
               <template x-if="ovInstances().length === 1">
                 <strong x-text="ovInstances()[0].name"></strong>
               </template>
-              <template x-if="ovInstances().length > 1">
+              <template x-if="ovInstanceButtons()">
+                <div class="ov-seg ov-inst" role="group" aria-label="Instance">
+                  <template x-for="inst in ovInstances()" :key="inst.id">
+                    <button :class="ovInstanceId() === inst.id && 'is-on'" :aria-pressed="ovInstanceId() === inst.id" @click="ovSetInstance(inst.id)" x-text="inst.name"></button>
+                  </template>
+                  <button :class="ovInstanceId() === '' && 'is-on'" :aria-pressed="ovInstanceId() === ''" @click="ovSetInstance('')" x-text="ovAllLabel()"></button>
+                </div>
+              </template>
+              <template x-if="ovInstances().length > 4">
                 <select class="input" @change="ovSetInstance($event.target.value)">
                   <option value="" :selected="ovInstanceId() === ''" x-text="'All ' + (ovIsSonarr() ? 'Sonarr' : 'Radarr') + ' instances'"></option>
                   <template x-for="inst in ovInstances()" :key="inst.id">
@@ -4411,9 +4468,9 @@
 
           <div class="ov-grid">
             <template x-for="(card, i) in ovCards()" :key="card.id">
-              <div class="ov-card" :class="[ovEditing ? 'is-editing' : 'is-clickable', ovDragIndex === i && 'is-dragging', ovDropIndex === i && ovDragIndex !== i && 'is-drop']" :style="{ '--ov-c': ovColorVar(card.color) }"
+              <div class="ov-card" :class="[ovEditing ? 'is-editing' : (ovIsBars(card) ? '' : 'is-clickable'), ovIsBars(card) && 'ov-card-wide', ovDragIndex === i && 'is-dragging', ovDropIndex === i && ovDragIndex !== i && 'is-drop']" :style="{ '--ov-c': ovColorVar(card.color) }"
                    :draggable="ovEditing ? 'true' : 'false'" @dragstart="ovEditing && ovDragStart(i, $event)" @dragover.prevent="ovDragOver(i)" @drop.prevent="ovDrop(i)" @dragend="ovDragEnd()"
-                   @click="ovOpenList(card)" :role="ovEditing ? null : 'button'" :tabindex="ovEditing ? -1 : 0" @keydown.enter="ovOpenList(card)">
+                   @click="ovOpenList(card)" :role="(ovEditing || ovIsBars(card)) ? null : 'button'" :tabindex="ovIsBars(card) ? null : (ovEditing ? -1 : 0)" @keydown.enter="ovOpenList(card)">
                 <div class="ov-card-grip" x-show="ovEditing" title="Drag to move">⠿</div>
                 <div class="ov-card-tools" x-show="ovEditing">
                   <button class="ov-tool" @click.stop="ovMove(i, -1)" :disabled="i === 0" title="Move left">‹</button>
@@ -4421,6 +4478,8 @@
                   <button class="ov-tool" @click.stop="ovOpenEditor(i)" title="Change">Edit</button>
                   <button class="ov-tool ov-tool-x" @click.stop="ovRemove(i)" title="Remove">✕</button>
                 </div>
+                <template x-if="!ovIsBars(card)">
+                <div>
                 <div class="ov-card-top">
                   <svg class="ov-ring" viewBox="0 0 72 72" aria-hidden="true">
                     <circle cx="36" cy="36" r="30" class="ov-ring-bg"/>
@@ -4443,9 +4502,31 @@
                     <div class="ov-card-note" x-show="ovDetail(card).note" x-text="ovDetail(card).note"></div>
                   </div>
                 </template>
+                </div>
+                </template>
+                <template x-if="ovIsBars(card)">
+                  <div class="ov-bars">
+                    <div class="pg-card-title" x-text="ovBarsTitle(card)"></div>
+                    <template x-for="b in ovBreakdowns(card)" :key="b.key">
+                      <div class="ov-bar-row">
+                        <div class="ov-bar-title" x-text="b.title"></div>
+                        <div class="ov-bar">
+                          <template x-for="p in b.parts" :key="p.key">
+                            <div class="ov-bar-seg" :style="{ width: p.pct + '%', background: 'var(' + p.color + ')' }" :title="p.label + ': ' + ovFmt(p.n) + ' (' + ovPctText(p.pct) + '%)'"></div>
+                          </template>
+                        </div>
+                        <div class="ov-legend">
+                          <template x-for="p in b.parts" :key="p.key">
+                            <span class="ov-legend-item"><i :style="{ background: 'var(' + p.color + ')' }"></i><span x-text="p.label"></span> <strong x-text="ovPctText(p.pct) + '%'"></strong></span>
+                          </template>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </template>
               </div>
             </template>
-            <button class="ov-card ov-add" x-show="ovEditing" @click="ovOpenEditor(null)">
+            <button class="ov-card ov-add" x-show="ovEditing" @click="ovPickerOpen = true">
               <span class="ov-add-plus">+</span>
               <span>Add card</span>
             </button>
@@ -4453,25 +4534,6 @@
           <div class="ov-edit-foot" x-show="ovEditing">
             <span class="pg-hint">Drag a card to move it, or use the arrows.</span>
             <button class="btn btn-sm" @click="ovReset()">Back to the standard cards</button>
-          </div>
-
-          <div class="pg-card ov-bars">
-            <div class="pg-card-title" x-text="ovIsSonarr() ? 'Episodes on disk' : 'Movies on disk'"></div>
-            <template x-for="b in ovBreakdowns()" :key="b.title">
-              <div class="ov-bar-row">
-                <div class="ov-bar-title" x-text="b.title"></div>
-                <div class="ov-bar">
-                  <template x-for="p in b.parts" :key="p.key">
-                    <div class="ov-bar-seg" :style="{ width: p.pct + '%', background: 'var(' + p.color + ')' }" :title="p.label + ': ' + ovFmt(p.n) + ' (' + ovPctText(p.pct) + '%)'"></div>
-                  </template>
-                </div>
-                <div class="ov-legend">
-                  <template x-for="p in b.parts" :key="p.key">
-                    <span class="ov-legend-item"><i :style="{ background: 'var(' + p.color + ')' }"></i><span x-text="p.label"></span> <strong x-text="ovPctText(p.pct) + '%'"></strong></span>
-                  </template>
-                </div>
-              </div>
-            </template>
           </div>
 
           <p class="pg-note ov-note" x-show="ovDedupNote()" x-text="ovDedupNote()"></p>

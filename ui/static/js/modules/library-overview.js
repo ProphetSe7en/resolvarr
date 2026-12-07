@@ -103,21 +103,46 @@ function appLibraryOverview() {
   };
   const COLORS = ['purple', 'teal', 'app', 'green', 'orange', 'pink', 'sky'];
 
-  const DEFAULT_CARDS = [
-    { id: 'c1', name: 'Dolby Vision',   kind: 'prop', props: ['dv'],       tags: [], base: 'uhd',  color: 'purple', detail: 'dvprofile' },
-    { id: 'c2', name: 'Lossless audio', kind: 'prop', props: ['lossless'], tags: [], base: 'disk', color: 'teal',   detail: 'audio' },
-    { id: 'c3', name: 'lossless-web',   kind: 'tag',  props: [], tags: ['lossless-web'], base: 'disk', color: 'app', detail: '' },
-    { id: 'c4', name: 'Atmos',          kind: 'prop', props: ['atmos'],    tags: [], base: 'disk', color: 'sky',    detail: '' },
-    { id: 'c5', name: 'DV and lossless', kind: 'prop', props: ['dv', 'lossless'], tags: [], base: 'uhd', color: 'pink', detail: '' },
-    { id: 'c6', name: 'Remux',          kind: 'prop', props: ['remux'],    tags: [], base: 'disk', color: 'green',  detail: '' },
+  // Ready-made cards. Those marked def make up the page a new user
+  // gets; every one can be added again from Add card after removing it.
+  const PRESETS = [
+    { id: 'c1', def: true, name: 'Dolby Vision', props: ['dv'], base: 'uhd', color: 'purple', detail: 'dvprofile',
+      desc: 'Share of 4K titles in Dolby Vision, with the profiles the Dolby Vision check found.' },
+    { id: 'c2', def: true, name: 'Lossless audio', props: ['lossless'], base: 'disk', color: 'teal', detail: 'audio',
+      desc: 'TrueHD, DTS:X, DTS-HD MA, FLAC or PCM, split by codec.' },
+    { id: 'c4', def: true, name: 'Atmos', props: ['atmos'], base: 'disk', color: 'sky', detail: '',
+      desc: 'Files with an Atmos track.' },
+    { id: 'c5', def: true, name: 'DV and lossless', props: ['dv', 'lossless'], base: 'uhd', color: 'pink', detail: '',
+      desc: '4K titles that have both Dolby Vision and lossless audio.' },
+    { id: 'c6', def: true, name: 'Remux', props: ['remux'], base: 'disk', color: 'green', detail: '',
+      desc: 'Untouched copies of the disc.' },
+    { id: 'p-4k', def: true, name: '4K', props: ['uhd'], base: 'disk', color: 'app', detail: '',
+      desc: 'Files in 4K.' },
+    { id: 'c7', def: true, name: '', kind: 'bars', bars: ['audio', 'video', 'resolution', 'source'],
+      desc: 'Bars that show how the files on disk split up by audio, video, resolution and source.' },
+    { id: 'p-hdr', name: 'HDR', props: ['hdr'], base: 'uhd', color: 'orange', detail: '',
+      desc: 'Share of 4K titles with any kind of HDR, Dolby Vision included.' },
+    { id: 'p-hdr10plus', name: 'HDR10+', props: ['hdr10plus'], base: 'uhd', color: 'teal', detail: '',
+      desc: 'Share of 4K titles in HDR10+.' },
+    { id: 'p-web', name: 'WEB', props: ['web'], base: 'disk', color: 'orange', detail: '',
+      desc: 'Files from streaming services.' },
   ];
+  const DEFAULT_CARDS = PRESETS.filter(p => p.def);
 
   const STORE = 'resolvarr-overview-cards-';
 
   // A card counts titles that have all (or any) of its picks, and none of
   // its left-out picks. Older saved cards lack the newer fields.
+  // A "bars" card shows the breakdown bars instead of a percentage.
+  const BAR_KEYS = [
+    { key: 'audio', label: 'Audio' }, { key: 'video', label: 'Video' },
+    { key: 'resolution', label: 'Resolution' }, { key: 'source', label: 'Source' },
+  ];
   function normCard(c) {
-    return { match: 'all', notProps: [], notTags: [], props: [], tags: [], ...c };
+    const out = { match: 'all', notProps: [], notTags: [], props: [], tags: [], ...c };
+    delete out.def; delete out.desc;
+    if (out.kind === 'bars' && !Array.isArray(out.bars)) out.bars = BAR_KEYS.map(b => b.key);
+    return out;
   }
 
   return {
@@ -127,6 +152,7 @@ function appLibraryOverview() {
     // so nothing in the hidden markup reads a null.
     ovEditorOpen: false,
     ovEditor: { index: null, advanced: false, card: normCard({ id: '', name: '', base: 'disk', color: 'purple', detail: '' }) },
+    ovPickerOpen: false,
     ovListOpen: false,
     ovList: { card: normCard({ id: '', name: '', base: 'all', color: 'app', detail: '' }), rows: [], query: '' },
     ovData: {},          // instance id -> { rows, fetchedAt, failed } from the server
@@ -247,7 +273,18 @@ function appLibraryOverview() {
       if (!this.ovCardsByApp[app]) {
         let saved = null;
         try { saved = JSON.parse(localStorage.getItem(STORE + app) || 'null'); } catch (e) { saved = null; }
-        this.ovCardsByApp[app] = (Array.isArray(saved) ? saved : DEFAULT_CARDS).map(normCard);
+        let cards = (Array.isArray(saved) ? saved : DEFAULT_CARDS).map(normCard);
+        // The bars used to sit below the cards on their own. Cards saved
+        // before they became a card get them once, at the end.
+        try {
+          const flag = 'resolvarr-overview-bars-' + app;
+          if (Array.isArray(saved) && !localStorage.getItem(flag) && !cards.some(c => c.kind === 'bars')) {
+            cards.push(normCard(DEFAULT_CARDS.find(c => c.kind === 'bars')));
+            localStorage.setItem(STORE + app, JSON.stringify(cards));
+          }
+          localStorage.setItem(flag, '1');
+        } catch (e) { /* no storage: the cards still show */ }
+        this.ovCardsByApp[app] = cards;
       }
       return this.ovCardsByApp[app];
     },
@@ -274,7 +311,20 @@ function appLibraryOverview() {
     ovPctShown(card) {
       return this.ovStats(card).den ? this.ovPctText(this.ovStats(card).pct) : '–';
     },
+    ovIsBars(card) { return card.kind === 'bars'; },
+    ovBarsTitle(card) {
+      if (card.name) return card.name;
+      return this.ovIsSonarr() ? 'Episodes on disk' : 'Movies on disk';
+    },
+    ovBarKeys() { return BAR_KEYS; },
+    // Instance picker: buttons for two to four instances, a list beyond.
+    ovInstanceButtons() {
+      const n = this.ovInstances().length;
+      return n >= 2 && n <= 4;
+    },
+    ovAllLabel() { return this.ovInstances().length === 2 ? 'Both' : 'All'; },
     ovMatch(it, card) {
+      if (card.kind === 'bars') return false;
       const tests = [
         ...(card.props || []).map(p => PROPS[p] ? PROPS[p].test(it) : false),
         ...(card.tags || []).map(t => it.tags.includes(t)),
@@ -410,7 +460,11 @@ function appLibraryOverview() {
     },
 
     // Stacked bars at the bottom: how the files on disk split up.
-    ovBreakdowns() {
+    ovBreakdowns(card) {
+      const want = card && Array.isArray(card.bars) ? card.bars : BAR_KEYS.map(b => b.key);
+      return this.ovAllBreakdowns().filter(b => want.includes(b.key));
+    },
+    ovAllBreakdowns() {
       const lib = this.ovLib().filter(it => it.onDisk);
       const w = it => (this.ovIsSonarr() ? it.episodes : 1);
       // Each value keeps its colour whatever else is in the library.
@@ -423,15 +477,15 @@ function appLibraryOverview() {
       const audioGroup = a => (LOSSLESS.includes(a) || a === 'EAC3' || a === 'AC3' || a === 'AAC') ? a : (a.startsWith('DTS') ? 'DTS' : 'Other');
       const resGroup = r => r >= 2160 ? 2160 : r >= 1440 ? 1440 : r >= 1080 ? 1080 : r >= 720 ? 720 : r > 0 ? 480 : 0;
       return [
-        { title: 'Audio', parts: split(it => audioGroup(it.audio),
+        { key: 'audio', title: 'Audio', parts: split(it => audioGroup(it.audio),
             ['TrueHD', 'DTS:X', 'DTS-HD MA', 'FLAC', 'PCM', 'EAC3', 'DTS', 'AC3', 'AAC', 'Other'], { DTS: 'DTS (lossy)' },
             { 'TrueHD': '--accent-teal', 'DTS:X': '--accent-purple', 'DTS-HD MA': '--accent-mint', 'FLAC': '--accent-sky', 'PCM': '--accent-blue',
               'EAC3': '--accent-orange-bright', 'DTS': '--accent-orange', 'AC3': '--accent-pink', 'AAC': '--accent-red-soft' }) },
-        { title: 'Video', parts: split(it => it.dv ? 'DV' : it.range, ['DV', 'HDR10Plus', 'HDR10', 'PQ', 'SDR'], { DV: 'Dolby Vision', HDR10Plus: 'HDR10+', PQ: 'Other HDR' },
+        { key: 'video', title: 'Video', parts: split(it => it.dv ? 'DV' : it.range, ['DV', 'HDR10Plus', 'HDR10', 'PQ', 'SDR'], { DV: 'Dolby Vision', HDR10Plus: 'HDR10+', PQ: 'Other HDR' },
             { DV: '--accent-purple', HDR10Plus: '--accent-teal', HDR10: '--accent-sky', PQ: '--accent-pink', SDR: '--accent-orange-bright' }) },
-        { title: 'Resolution', parts: split(it => resGroup(it.res), [2160, 1440, 1080, 720, 480, 0], { 2160: '4K', 1440: '1440p', 1080: '1080p', 720: '720p', 480: 'SD', 0: 'Unknown' },
+        { key: 'resolution', title: 'Resolution', parts: split(it => resGroup(it.res), [2160, 1440, 1080, 720, 480, 0], { 2160: '4K', 1440: '1440p', 1080: '1080p', 720: '720p', 480: 'SD', 0: 'Unknown' },
             { 2160: '--radarr-color', 1440: '--accent-mint', 1080: '--accent-sky', 720: '--accent-teal', 480: '--accent-pink' }) },
-        { title: 'Source', parts: split(it => it.source, ['Remux', 'Bluray', 'WEB', 'TV', 'DVD', 'Other'], {},
+        { key: 'source', title: 'Source', parts: split(it => it.source, ['Remux', 'Bluray', 'WEB', 'TV', 'DVD', 'Other'], {},
             { Remux: '--accent-green', Bluray: '--accent-sky', WEB: '--accent-orange-bright', TV: '--accent-pink', DVD: '--accent-purple' }) },
       ];
     },
@@ -496,20 +550,69 @@ function appLibraryOverview() {
       list.push(v);
       if (other) { const o = other.indexOf(v); if (o >= 0) other.splice(o, 1); }
     },
+    // Add card: ready-made cards first, or make your own.
+    ovPresetList() {
+      const cards = this.ovCards();
+      return PRESETS.map(p => ({
+        ...p,
+        title: p.kind === 'bars' ? this.ovBarsTitle({}) : p.name,
+        onPage: cards.some(c => c.id === p.id),
+      }));
+    },
+    ovAddPreset(p) {
+      if (this.ovCards().some(c => c.id === p.id)) return;
+      this.ovCards().push(normCard(JSON.parse(JSON.stringify(PRESETS.find(x => x.id === p.id)))));
+      this.ovSave();
+    },
+    ovMakeOwn() {
+      this.ovPickerOpen = false;
+      this.ovOpenEditor(null);
+    },
+    ovEditorSetKind(kind) {
+      const c = this.ovEditor.card;
+      if (kind === 'bars') {
+        // A name made from the picks means nothing for bars: let it
+        // follow the app (Movies or Episodes on disk).
+        if (c.kind !== 'bars' && (!c.name.trim() || c.name.trim() === this.ovRuleText(c))) c.name = '';
+        c.kind = 'bars';
+        if (!Array.isArray(c.bars) || !c.bars.length) c.bars = BAR_KEYS.map(b => b.key);
+      } else {
+        c.kind = 'pct';
+        c.base = c.base || 'disk';
+        c.color = c.color || 'purple';
+      }
+    },
     ovEditorName() {
       const c = this.ovEditor.card;
       if (c.name.trim()) return c.name.trim();
+      if (c.kind === 'bars') return this.ovBarsTitle({});
       return this.ovRuleText(c) || 'New card';
     },
     ovEditorValid() {
-      return this.ovPickCount(this.ovEditor.card) > 0;
+      const c = this.ovEditor.card;
+      if (c.kind === 'bars') return (c.bars || []).length > 0;
+      return this.ovPickCount(c) > 0;
     },
     ovEditorSave() {
       if (!this.ovEditorValid()) return;
       const c = this.ovEditor.card;
-      c.name = this.ovEditorName();
-      delete c.kind;
+      if (c.kind === 'bars') {
+        // An empty name follows the app: Movies or Episodes on disk.
+        c.name = c.name.trim();
+        c.props = []; c.tags = []; c.notProps = []; c.notTags = [];
+      } else {
+        c.name = this.ovEditorName();
+        delete c.kind;
+        delete c.bars;
+      }
       if (!this.ovEditor.advanced) { c.notProps = []; c.notTags = []; }
+      // A ready-made card changed into something else is no longer that
+      // card: give it its own id, so Add card offers the original again.
+      const preset = PRESETS.find(p => p.id === c.id);
+      if (preset) {
+        const what = x => { const n = normCard(x); return JSON.stringify([n.kind === 'bars', n.props, n.tags, n.notProps, n.notTags, n.match, n.base, n.bars]); };
+        if (what(c) !== what(preset)) c.id = 'c' + Date.now();
+      }
       const cards = this.ovCards();
       if (this.ovEditor.index == null) cards.push(c); else cards.splice(this.ovEditor.index, 1, c);
       this.ovSave();
@@ -518,7 +621,7 @@ function appLibraryOverview() {
 
     // The titles behind a card.
     ovOpenList(card) {
-      if (this.ovEditing) return;
+      if (this.ovEditing || card.kind === 'bars') return;
       const base = BASES[card.base] || BASES.all;
       const rows = this.ovLib().filter(it => base.test(it) && this.ovMatch(it, card));
       this.ovList = { card, rows, query: '' };

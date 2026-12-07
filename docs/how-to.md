@@ -20,18 +20,21 @@ To see your library at a glance, and to find the titles behind a number. Click a
 
 - Overview sits at the top of the menu. It only reads from Radarr and Sonarr; it never changes anything there.
 - Files are judged by the same rules the Audio and Video tags use, so the numbers match what tagging would do.
-- With more than one Radarr or Sonarr, pick one instance or all of them. With all Radarr instances, a movie in more than one counts once, as its best file. A series in more than one Sonarr counts in each.
+- The page comes set up with ready-made cards: Dolby Vision, Lossless audio, Atmos, DV and lossless, Remux, 4K, and bars for the movies or episodes on disk. Keep them, change them, remove them, or replace them with your own.
+- With more than one Radarr or Sonarr, pick one instance or all of them with the buttons at the top. With all Radarr instances, a movie in more than one counts once, as its best file. A series in more than one Sonarr counts in each.
 - The Dolby Vision profile (7 FEL, 7 MEL, 8) is known only for files a Dolby Vision check has read.
 - The numbers are kept for 30 minutes. **Refresh** reads the library again. A big Sonarr library takes a while, because every series is read for its episode files.
 
 **How do I pick the cards?**
 
 1. Click **Customize**.
-2. Drag a card to move it, or use the arrows. **Edit** changes a card, ✕ removes it, **Add card** makes a new one.
-3. In a card, pick what the file is (Dolby Vision, Lossless audio, 4K and so on), tags, or both.
-4. With more than one pick, choose whether a title needs **All of them** or **Any of them**.
-5. Under **Leave out titles**, pick what should not be counted.
-6. Choose what the card is compared with: the whole library, files on disk, or 4K only.
+2. Drag a card to move it, or use the arrows. **Edit** changes a card, ✕ removes it.
+3. **Add card** lists the ready-made cards, also the ones you removed. **Make your own** opens the card editor.
+4. A card is a **Percentage** or **Breakdown bars**. For bars, pick which to show: audio, video, resolution, source.
+5. For a percentage, pick what the file is (Dolby Vision, Lossless audio, 4K and so on), tags, or both.
+6. With more than one pick, choose whether a title needs **All of them** or **Any of them**.
+7. Under **Leave out titles**, pick what should not be counted.
+8. Choose what the card is compared with: the whole library, files on disk, or 4K only.
 
 The cards are saved in your browser, one set for Radarr and one for Sonarr.
 
