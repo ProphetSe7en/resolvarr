@@ -82,6 +82,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	// DV detail cache management. Stats powers the cache panel on the
 	// DV detail tab; Clear is the user-fired "wipe + force re-extract"
 	// action.
+	mux.HandleFunc("GET /api/overview/{id}", s.handleOverview)
 	mux.HandleFunc("GET /api/dv-cache/stats", s.handleDvCacheStats)
 	mux.HandleFunc("DELETE /api/dv-cache", s.handleDvCacheClear)
 	// DV-detail scan progress + cancel — single in-flight scan per

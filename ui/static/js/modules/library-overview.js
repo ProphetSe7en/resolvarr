@@ -1,0 +1,539 @@
+// resolvarr UI: library overview
+//
+// A page that shows what the library holds: how many titles are Dolby
+// Vision, have lossless audio, carry a given tag, and so on. The user
+// picks the cards. The server (GET /api/overview/<instance>) lists
+// every movie, or every series split into groups of alike episode
+// files, with what each file is; all counting happens here.
+//
+// Composed into the Alpine root via { ...appLibraryOverview() } in app().
+function appLibraryOverview() {
+  const AUDIO_LABELS = {
+    'truehd': 'TrueHD', 'dts-x': 'DTS:X', 'dts-hd-ma': 'DTS-HD MA', 'flac': 'FLAC', 'pcm': 'PCM',
+    'eac3': 'EAC3', 'dts-hd-hra': 'DTS-HD HRA', 'dts-es': 'DTS-ES', 'dts': 'DTS', 'ac3': 'AC3',
+    'aac': 'AAC', 'opus': 'Opus',
+  };
+  const LOSSLESS = ['TrueHD', 'DTS:X', 'DTS-HD MA', 'FLAC', 'PCM'];
+  // Better first: decides which file speaks for a movie that is in more
+  // than one Radarr instance.
+  const AUDIO_RANK = ['TrueHD', 'DTS:X', 'DTS-HD MA', 'FLAC', 'PCM', 'EAC3', 'DTS-HD HRA', 'DTS-ES', 'DTS', 'AC3', 'AAC', 'Opus', 'Unknown'];
+  const RANGE_RANK = ['HDR10Plus', 'HDR10', 'PQ', 'SDR', ''];
+  const SOURCE_RANK = ['Remux', 'Bluray', 'WEB', 'TV', 'DVD', 'Other', ''];
+  const SOURCE_LABELS = { remux: 'Remux', bluray: 'Bluray', web: 'WEB', tv: 'TV', dvd: 'DVD', other: 'Other' };
+  const RANGE_LABELS = { sdr: 'SDR', pq: 'PQ', hdr10: 'HDR10', hdr10plus: 'HDR10Plus' };
+
+  // One server row in the shape the page counts with.
+  function toItem(r, instId, idx) {
+    const onDisk = r.n > 0;
+    const audio = onDisk ? (AUDIO_LABELS[r.audio] || 'Unknown') : '';
+    return {
+      id: instId + ':' + r.item + ':' + idx,
+      series: instId + ':' + r.item,
+      key: r.key || (instId + ':' + r.item),
+      title: r.title + (r.year ? ' (' + r.year + ')' : ''),
+      tags: r.tags || [],
+      onDisk,
+      episodes: r.n,
+      sizeGb: (r.size || 0) / 1e9,
+      res: onDisk ? (r.res || 0) : 0,
+      range: onDisk ? (RANGE_LABELS[r.range] || 'SDR') : '',
+      dv: !!r.dv,
+      dvProfile: r.dvProfile || '',
+      dvChecked: !!r.dvChecked,
+      audio,
+      lossless: LOSSLESS.includes(audio),
+      atmos: !!r.atmos,
+      channels: (r.channels || '').replace('-', '.'),
+      source: onDisk ? (SOURCE_LABELS[r.source] || 'Other') : '',
+    };
+  }
+  const better = (rank, a, b) => (rank.indexOf(a) <= rank.indexOf(b) ? a : b);
+
+  // A movie in more than one Radarr instance counts once, as its best
+  // file: highest resolution, then Dolby Vision, then the best audio,
+  // then the best source. That file speaks for the movie; the tags of
+  // all copies and their total size are kept.
+  function fileScore(it) {
+    if (!it.onDisk) return [-1];
+    return [it.res, it.dv ? 1 : 0, -AUDIO_RANK.indexOf(it.audio), -SOURCE_RANK.indexOf(it.source)];
+  }
+  function beats(a, b) {
+    const x = fileScore(a), y = fileScore(b);
+    for (let i = 0; i < Math.max(x.length, y.length); i++) {
+      if ((x[i] ?? -99) !== (y[i] ?? -99)) return (x[i] ?? -99) > (y[i] ?? -99);
+    }
+    return false;
+  }
+  function mergeByKey(items) {
+    const by = new Map();
+    for (const it of items) {
+      const m = by.get(it.key);
+      if (!m) { by.set(it.key, { ...it, tags: [...it.tags] }); continue; }
+      const tags = [...m.tags];
+      it.tags.forEach(t => { if (!tags.includes(t)) tags.push(t); });
+      const size = m.sizeGb + it.sizeGb;
+      const win = beats(it, m) ? { ...it } : m;
+      win.tags = tags; win.sizeGb = size;
+      by.set(it.key, win);
+    }
+    return [...by.values()];
+  }
+
+  // Memo for the rows in view and for card counts. Keys include a data
+  // version, so a new read from the server starts over.
+  let libMemo = { key: '', rows: [] };
+  const statMemo = new Map();
+
+  // What a card can count. Each property has a test on one item.
+  const PROPS = {
+    dv:        { label: 'Dolby Vision',   color: '--accent-purple',        test: it => it.dv },
+    hdr10plus: { label: 'HDR10+',         color: '--accent-teal',          test: it => it.range === 'HDR10Plus' },
+    hdr:       { label: 'Any HDR',        color: '--accent-sky',           test: it => it.onDisk && (it.dv || it.range !== 'SDR') },
+    lossless:  { label: 'Lossless audio', color: '--accent-mint',          test: it => it.lossless },
+    atmos:     { label: 'Atmos',          color: '--accent-blue',          test: it => it.atmos },
+    uhd:       { label: '4K',             color: '--radarr-color',         test: it => it.res === 2160 },
+    remux:     { label: 'Remux',          color: '--accent-green',         test: it => it.source === 'Remux' },
+    web:       { label: 'WEB',            color: '--accent-orange-bright', test: it => it.source === 'WEB' },
+  };
+  const TAG_COLOR = '--accent-pink';
+  const BASES = {
+    all:  { label: 'whole library',   test: () => true },
+    disk: { label: 'files on disk',   test: it => it.onDisk },
+    uhd:  { label: '4K only',         test: it => it.res === 2160 },
+  };
+  const COLORS = ['purple', 'teal', 'app', 'green', 'orange', 'pink', 'sky'];
+
+  const DEFAULT_CARDS = [
+    { id: 'c1', name: 'Dolby Vision',   kind: 'prop', props: ['dv'],       tags: [], base: 'uhd',  color: 'purple', detail: 'dvprofile' },
+    { id: 'c2', name: 'Lossless audio', kind: 'prop', props: ['lossless'], tags: [], base: 'disk', color: 'teal',   detail: 'audio' },
+    { id: 'c3', name: 'lossless-web',   kind: 'tag',  props: [], tags: ['lossless-web'], base: 'disk', color: 'app', detail: '' },
+    { id: 'c4', name: 'Atmos',          kind: 'prop', props: ['atmos'],    tags: [], base: 'disk', color: 'sky',    detail: '' },
+    { id: 'c5', name: 'DV and lossless', kind: 'prop', props: ['dv', 'lossless'], tags: [], base: 'uhd', color: 'pink', detail: '' },
+    { id: 'c6', name: 'Remux',          kind: 'prop', props: ['remux'],    tags: [], base: 'disk', color: 'green',  detail: '' },
+  ];
+
+  const STORE = 'resolvarr-overview-cards-';
+
+  // A card counts titles that have all (or any) of its picks, and none of
+  // its left-out picks. Older saved cards lack the newer fields.
+  function normCard(c) {
+    return { match: 'all', notProps: [], notTags: [], props: [], tags: [], ...c };
+  }
+
+  return {
+    ovEditing: false,
+    ovCardsByApp: {},
+    // The editor and the title list keep their last object while closed,
+    // so nothing in the hidden markup reads a null.
+    ovEditorOpen: false,
+    ovEditor: { index: null, advanced: false, card: normCard({ id: '', name: '', base: 'disk', color: 'purple', detail: '' }) },
+    ovListOpen: false,
+    ovList: { card: normCard({ id: '', name: '', base: 'all', color: 'app', detail: '' }), rows: [], query: '' },
+    ovData: {},          // instance id -> { rows, fetchedAt, failed } from the server
+    ovLoading: {},       // instance id -> true while reading
+    ovErrors: {},        // instance id -> message
+    ovDataVersion: 0,
+    ovNow: Date.now(),
+    ovInstanceByApp: {},   // app -> instance id, '' for all instances of that type
+    ovDragIndex: null,
+    ovDropIndex: null,
+
+    ovEnabledFlag: localStorage.getItem('resolvarr-overview-enabled') !== '0',
+    ovIntroSeen: localStorage.getItem('resolvarr-overview-intro') === '1',
+
+    ovEnabled() { return this.ovEnabledFlag; },
+    ovSetEnabled(on) {
+      this.ovEnabledFlag = !!on;
+      localStorage.setItem('resolvarr-overview-enabled', on ? '1' : '0');
+      if (!on && this.scanSection === 'overview') {
+        this.scanSection = 'run';
+        localStorage.setItem('resolvarr-scan-section', 'run');
+      }
+    },
+    ovDismissIntro() {
+      this.ovIntroSeen = true;
+      localStorage.setItem('resolvarr-overview-intro', '1');
+    },
+    // First visit after the update: open on Overview once, with the
+    // notice that says how to turn it off. A link in the address bar wins.
+    // Also runs after the saved page is restored: a saved Overview with
+    // the page turned off opens Rules instead of a blank page.
+    ovFirstLanding() {
+      if (this.scanSection === 'overview' && !this.ovEnabled()) this.scanSection = 'run';
+      if (!this.ovEnabled() || this.ovIntroSeen || location.hash) return;
+      if (localStorage.getItem('resolvarr-overview-landed') === '1') return;
+      localStorage.setItem('resolvarr-overview-landed', '1');
+      this.currentPage = 'scan';
+      this.scanSection = 'overview';
+    },
+
+    ovApp() { return this.scanAppType === 'sonarr' ? 'sonarr' : 'radarr'; },
+    ovInstances() { return (this.instances || []).filter(i => i.type === this.ovApp()); },
+    ovInstanceId() {
+      const app = this.ovApp();
+      if (this.ovInstanceByApp[app] === undefined) this.ovInstanceByApp[app] = localStorage.getItem('resolvarr-overview-instance-' + app) || '';
+      const id = this.ovInstanceByApp[app];
+      return id && this.ovInstances().some(i => i.id === id) ? id : '';
+    },
+    ovSetInstance(id) {
+      this.ovInstanceByApp[this.ovApp()] = id;
+      localStorage.setItem('resolvarr-overview-instance-' + this.ovApp(), id);
+    },
+    ovScopeText() {
+      const list = this.ovInstances();
+      const id = this.ovInstanceId();
+      if (id) return (list.find(i => i.id === id) || {}).name || '';
+      return list.length > 1 ? 'all ' + list.length + ' instances' : (list[0] ? list[0].name : '');
+    },
+    ovScopeInstances() {
+      const id = this.ovInstanceId();
+      return this.ovInstances().filter(i => !id || i.id === id);
+    },
+    ovLib() {
+      const insts = this.ovScopeInstances();
+      const key = this.ovApp() + '|' + insts.map(i => i.id).join(',') + '|' + this.ovDataVersion;
+      if (libMemo.key === key) return libMemo.rows;
+      let rows = [];
+      insts.forEach(inst => {
+        const d = this.ovData[inst.id];
+        if (d) d.rows.forEach((r, idx) => rows.push(toItem(r, inst.id, idx)));
+      });
+      if (!this.ovIsSonarr() && insts.length > 1) rows = mergeByKey(rows);
+      libMemo = { key, rows };
+      statMemo.clear();
+      return rows;
+    },
+    // Read every instance in view that has no data yet (or all of them,
+    // on Refresh). Runs when the page shows and when the instance changes.
+    ovEnsureLoaded(force) {
+      if (this.currentPage !== 'scan' || this.scanSection !== 'overview') return;
+      this.ovScopeInstances().forEach(inst => {
+        if (this.ovLoading[inst.id]) return;
+        if (!force && (this.ovData[inst.id] || this.ovErrors[inst.id])) return;
+        this.ovLoading = { ...this.ovLoading, [inst.id]: true };
+        const errs = { ...this.ovErrors }; delete errs[inst.id]; this.ovErrors = errs;
+        fetch('/api/overview/' + encodeURIComponent(inst.id) + (force ? '?refresh=1' : ''))
+          .then(async r => {
+            if (!r.ok) throw new Error((await r.text()).trim() || ('HTTP ' + r.status));
+            return r.json();
+          })
+          .then(d => {
+            this.ovData = { ...this.ovData, [inst.id]: { rows: d.rows || [], fetchedAt: d.fetchedAt, failed: d.failed || 0 } };
+            this.ovDataVersion++;
+          })
+          .catch(e => {
+            let msg = String(e.message || e);
+            try { msg = JSON.parse(msg).error || msg; } catch (x) { /* plain text */ }
+            this.ovErrors = { ...this.ovErrors, [inst.id]: msg };
+          })
+          .finally(() => {
+            const l = { ...this.ovLoading }; delete l[inst.id]; this.ovLoading = l;
+          });
+      });
+    },
+    ovIsLoading() { return this.ovScopeInstances().some(i => this.ovLoading[i.id]); },
+    ovHasData() { return this.ovScopeInstances().some(i => this.ovData[i.id]); },
+    ovErrorList() {
+      return this.ovScopeInstances().filter(i => this.ovErrors[i.id]).map(i => ({ id: i.id, name: i.name, msg: this.ovErrors[i.id] }));
+    },
+    ovFailedText() {
+      const n = this.ovScopeInstances().reduce((a, i) => a + ((this.ovData[i.id] || {}).failed || 0), 0);
+      return n ? 'The files of ' + n + ' series could not be read, so they are left out. Refresh to try again.' : '';
+    },
+    ovIsSonarr() { return this.ovApp() === 'sonarr'; },
+
+    ovCards() {
+      const app = this.ovApp();
+      if (!this.ovCardsByApp[app]) {
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem(STORE + app) || 'null'); } catch (e) { saved = null; }
+        this.ovCardsByApp[app] = (Array.isArray(saved) ? saved : DEFAULT_CARDS).map(normCard);
+      }
+      return this.ovCardsByApp[app];
+    },
+    ovSave() {
+      localStorage.setItem(STORE + this.ovApp(), JSON.stringify(this.ovCards()));
+    },
+    ovReset() {
+      this.ovCardsByApp[this.ovApp()] = DEFAULT_CARDS.map(normCard);
+      this.ovSave();
+    },
+
+    // On Sonarr a card about the file counts episodes; a card of tags
+    // alone counts series, since tags sit on the series.
+    ovCountsFiles(card) {
+      return (card.props || []).length + (card.notProps || []).length > 0;
+    },
+    ovWeight(it, card) {
+      return this.ovIsSonarr() && this.ovCountsFiles(card) ? it.episodes : 1;
+    },
+    ovUnit(card, n) {
+      if (this.ovIsSonarr()) return this.ovCountsFiles(card) ? (n === 1 ? 'episode' : 'episodes') : 'series';
+      return n === 1 ? 'movie' : 'movies';
+    },
+    ovPctShown(card) {
+      return this.ovStats(card).den ? this.ovPctText(this.ovStats(card).pct) : '–';
+    },
+    ovMatch(it, card) {
+      const tests = [
+        ...(card.props || []).map(p => PROPS[p] ? PROPS[p].test(it) : false),
+        ...(card.tags || []).map(t => it.tags.includes(t)),
+      ];
+      if (!tests.length) return false;
+      const hit = card.match === 'any' ? tests.some(Boolean) : tests.every(Boolean);
+      if (!hit) return false;
+      if ((card.notProps || []).some(p => PROPS[p] && PROPS[p].test(it))) return false;
+      if ((card.notTags || []).some(t => it.tags.includes(t))) return false;
+      return true;
+    },
+    ovPickCount(card) { return (card.props || []).length + (card.tags || []).length; },
+    ovStats(card) {
+      const lib = this.ovLib();
+      const mkey = libMemo.key + '|' + JSON.stringify([card.props, card.tags, card.notProps, card.notTags, card.match, card.base]);
+      if (statMemo.has(mkey)) return statMemo.get(mkey);
+      if (statMemo.size > 500) statMemo.clear();
+      const base = BASES[card.base] || BASES.all;
+      let num = 0, den = 0;
+      if (this.ovIsSonarr() && !this.ovCountsFiles(card)) {
+        // Tags sit on the series: count each series once.
+        const all = new Set(), hit = new Set();
+        for (const it of lib) {
+          if (!base.test(it)) continue;
+          all.add(it.series);
+          if (this.ovMatch(it, card)) hit.add(it.series);
+        }
+        num = hit.size; den = all.size;
+      } else {
+        for (const it of lib) {
+          if (!base.test(it)) continue;
+          const w = this.ovWeight(it, card);
+          den += w;
+          if (this.ovMatch(it, card)) num += w;
+        }
+      }
+      const out = { num, den, pct: den ? (num / den) * 100 : 0 };
+      statMemo.set(mkey, out);
+      return out;
+    },
+    ovPctText(pct) {
+      if (pct > 0 && pct < 1) return '<1';
+      return pct >= 10 ? Math.round(pct) : (Math.round(pct * 10) / 10);
+    },
+    ovOfText(card) {
+      const s = this.ovStats(card);
+      const base = card.base === 'uhd' ? '4K ' : '';
+      if (!s.den) return 'No ' + base + this.ovUnit(card, 0) + (card.base === 'disk' ? ' on disk' : '');
+      return this.ovFmt(s.num) + ' of ' + this.ovFmt(s.den) + ' ' + base + this.ovUnit(card, s.den);
+    },
+    // Plain sentence for what a card counts, e.g.
+    // "Dolby Vision or Lossless audio, not tag kids".
+    ovRuleText(card) {
+      const picks = [
+        ...(card.props || []).map(p => PROPS[p] ? PROPS[p].label : p),
+        ...(card.tags || []).map(t => 'tag ' + t),
+      ];
+      const nots = [
+        ...(card.notProps || []).map(p => PROPS[p] ? PROPS[p].label : p),
+        ...(card.notTags || []).map(t => 'tag ' + t),
+      ];
+      let s = picks.join(card.match === 'any' ? ' or ' : ' and ');
+      if (nots.length) s += ', not ' + nots.join(' or ');
+      return s;
+    },
+    ovWhatText(card) {
+      return this.ovRuleText(card) + ' · ' + (BASES[card.base] || BASES.all).label;
+    },
+    // Small breakdown under some cards.
+    ovDetail(card) {
+      // On Sonarr the chips count episodes; next to a series count they
+      // would not add up, so a card of tags alone shows none.
+      if (this.ovIsSonarr() && !this.ovCountsFiles(card)) return null;
+      const lib = this.ovLib().filter(it => (BASES[card.base] || BASES.all).test(it) && this.ovMatch(it, card));
+      if (card.detail === 'dvprofile') {
+        const checked = lib.filter(it => it.dvChecked);
+        const by = {};
+        checked.forEach(it => { by[it.dvProfile] = (by[it.dvProfile] || 0) + this.ovWeight(it, card); });
+        const parts = ['7 FEL', '7 MEL', '8', '5'].filter(k => by[k]).map(k => ({ label: 'P' + k, n: by[k] }));
+        const checkedN = checked.reduce((a, it) => a + this.ovWeight(it, card), 0);
+        const total = lib.reduce((a, it) => a + this.ovWeight(it, card), 0);
+        if (!total) return null;
+        if (!checkedN) return { parts, note: 'Run the Dolby Vision check to see which profiles these are.' };
+        return { parts, note: 'Profile known for ' + this.ovFmt(checkedN) + ' of ' + this.ovFmt(total) + ', from Dolby Vision checks' };
+      }
+      if (card.detail === 'audio') {
+        const by = {};
+        lib.forEach(it => { by[it.audio] = (by[it.audio] || 0) + this.ovWeight(it, card); });
+        const parts = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ label: k, n }));
+        return parts.length ? { parts, note: '' } : null;
+      }
+      return null;
+    },
+    ovRing(card) {
+      const pct = Math.max(0, Math.min(100, this.ovStats(card).pct));
+      const c = 2 * Math.PI * 30;
+      return { dash: (pct / 100) * c + ' ' + c, empty: pct === 0 };
+    },
+    ovColorVar(color) {
+      const map = { purple: '--accent-purple', teal: '--accent-teal', app: '--app-color', green: '--accent-green', orange: '--accent-orange-bright', pink: '--accent-pink', sky: '--accent-sky' };
+      return 'var(' + (map[color] || '--app-color') + ')';
+    },
+    ovFmt(n) { return Math.round(n).toLocaleString(); },
+
+    // Numbers along the top.
+    ovHero() {
+      const lib = this.ovLib();
+      const disk = lib.filter(it => it.onDisk);
+      const tb = disk.reduce((a, it) => a + it.sizeGb, 0) / 1000;
+      const size = tb >= 1 ? tb.toFixed(1) + ' TB' : Math.round(tb * 1000) + ' GB';
+      if (this.ovIsSonarr()) {
+        const eps = disk.reduce((a, it) => a + it.episodes, 0);
+        const uhd = disk.filter(it => it.res === 2160).reduce((a, it) => a + it.episodes, 0);
+        return [
+          { n: this.ovFmt(new Set(lib.map(it => it.series)).size), label: 'series in ' + this.ovScopeText() },
+          { n: this.ovFmt(eps), label: 'episodes on disk' },
+          { n: size, label: 'on disk' },
+          { n: this.ovFmt(uhd), label: 'episodes in 4K' },
+        ];
+      }
+      return [
+        { n: this.ovFmt(lib.length), label: 'movies in ' + this.ovScopeText() },
+        { n: this.ovFmt(disk.length), label: 'on disk' },
+        { n: size, label: 'in size' },
+        { n: this.ovFmt(disk.filter(it => it.res === 2160).length), label: 'in 4K' },
+      ];
+    },
+    ovDedupNote() {
+      if (this.ovScopeInstances().length < 2) return '';
+      return this.ovIsSonarr()
+        ? 'A series in more than one instance is counted in each.'
+        : 'A movie in more than one instance counts once, as its best file.';
+    },
+
+    // Stacked bars at the bottom: how the files on disk split up.
+    ovBreakdowns() {
+      const lib = this.ovLib().filter(it => it.onDisk);
+      const w = it => (this.ovIsSonarr() ? it.episodes : 1);
+      // Each value keeps its colour whatever else is in the library.
+      const split = (key, order, labels, colors) => {
+        const by = {};
+        let total = 0;
+        lib.forEach(it => { const k = key(it); by[k] = (by[k] || 0) + w(it); total += w(it); });
+        return order.filter(k => by[k]).map(k => ({ key: String(k), label: labels[k] || String(k), n: by[k], pct: by[k] / total * 100, color: colors[k] || '--text-muted-secondary' }));
+      };
+      const audioGroup = a => (LOSSLESS.includes(a) || a === 'EAC3' || a === 'AC3' || a === 'AAC') ? a : (a.startsWith('DTS') ? 'DTS' : 'Other');
+      const resGroup = r => r >= 2160 ? 2160 : r >= 1440 ? 1440 : r >= 1080 ? 1080 : r >= 720 ? 720 : r > 0 ? 480 : 0;
+      return [
+        { title: 'Audio', parts: split(it => audioGroup(it.audio),
+            ['TrueHD', 'DTS:X', 'DTS-HD MA', 'FLAC', 'PCM', 'EAC3', 'DTS', 'AC3', 'AAC', 'Other'], { DTS: 'DTS (lossy)' },
+            { 'TrueHD': '--accent-teal', 'DTS:X': '--accent-purple', 'DTS-HD MA': '--accent-mint', 'FLAC': '--accent-sky', 'PCM': '--accent-blue',
+              'EAC3': '--accent-orange-bright', 'DTS': '--accent-orange', 'AC3': '--accent-pink', 'AAC': '--accent-red-soft' }) },
+        { title: 'Video', parts: split(it => it.dv ? 'DV' : it.range, ['DV', 'HDR10Plus', 'HDR10', 'PQ', 'SDR'], { DV: 'Dolby Vision', HDR10Plus: 'HDR10+', PQ: 'Other HDR' },
+            { DV: '--accent-purple', HDR10Plus: '--accent-teal', HDR10: '--accent-sky', PQ: '--accent-pink', SDR: '--accent-orange-bright' }) },
+        { title: 'Resolution', parts: split(it => resGroup(it.res), [2160, 1440, 1080, 720, 480, 0], { 2160: '4K', 1440: '1440p', 1080: '1080p', 720: '720p', 480: 'SD', 0: 'Unknown' },
+            { 2160: '--radarr-color', 1440: '--accent-mint', 1080: '--accent-sky', 720: '--accent-teal', 480: '--accent-pink' }) },
+        { title: 'Source', parts: split(it => it.source, ['Remux', 'Bluray', 'WEB', 'TV', 'DVD', 'Other'], {},
+            { Remux: '--accent-green', Bluray: '--accent-sky', WEB: '--accent-orange-bright', TV: '--accent-pink', DVD: '--accent-purple' }) },
+      ];
+    },
+
+    ovUpdatedText() {
+      if (this.ovIsLoading()) return 'Reading…';
+      const times = this.ovScopeInstances().map(i => (this.ovData[i.id] || {}).fetchedAt).filter(Boolean).map(t => Date.parse(t));
+      if (!times.length) return '';
+      const m = Math.round((this.ovNow - Math.min(...times)) / 60000);
+      return m < 1 ? 'Updated just now' : 'Updated ' + m + ' min ago';
+    },
+    ovRefresh() { this.ovEnsureLoaded(true); },
+    // Keeps "Updated N min ago" moving while the page is open.
+    ovStartClock() {
+      if (window.__ovClock) return;
+      window.__ovClock = setInterval(() => { this.ovNow = Date.now(); }, 30000);
+    },
+
+    // Customize: move, remove, add, change.
+    ovMove(i, d) {
+      const cards = this.ovCards();
+      const j = i + d;
+      if (j < 0 || j >= cards.length) return;
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+      this.ovSave();
+    },
+    ovRemove(i) { this.ovCards().splice(i, 1); this.ovSave(); },
+    ovDragStart(i, ev) {
+      this.ovDragIndex = i;
+      try { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', String(i)); } catch (e) { /* ignore */ }
+    },
+    ovDragOver(i) { if (this.ovDragIndex !== null) this.ovDropIndex = i; },
+    ovDrop(i) {
+      const from = this.ovDragIndex;
+      this.ovDragIndex = null; this.ovDropIndex = null;
+      if (from === null || from === i) return;
+      const cards = this.ovCards();
+      const [c] = cards.splice(from, 1);
+      cards.splice(i, 0, c);
+      this.ovSave();
+    },
+    ovDragEnd() { this.ovDragIndex = null; this.ovDropIndex = null; },
+    ovAllTags() {
+      const set = new Set();
+      this.ovLib().forEach(it => it.tags.forEach(t => set.add(t)));
+      return [...set].sort();
+    },
+    ovPropList() { return Object.entries(PROPS).map(([k, v]) => ({ key: k, label: v.label, color: 'var(' + v.color + ')' })); },
+    ovTagColor() { return 'var(' + TAG_COLOR + ')'; },
+    ovBaseList() { return Object.entries(BASES).map(([k, v]) => ({ key: k, label: v.label })); },
+    ovColorList() { return COLORS; },
+    ovOpenEditor(i) {
+      const src = i == null ? normCard({ id: 'c' + Date.now(), name: '', base: 'disk', color: 'purple', detail: '' }) : normCard(this.ovCards()[i]);
+      const card = JSON.parse(JSON.stringify(src));
+      this.ovEditor = { index: i, card, advanced: card.notProps.length + card.notTags.length > 0 };
+      this.ovEditorOpen = true;
+    },
+    // Picking a value on one side (count / leave out) takes it off the other.
+    ovToggle(list, v, other) {
+      const k = list.indexOf(v);
+      if (k >= 0) { list.splice(k, 1); return; }
+      list.push(v);
+      if (other) { const o = other.indexOf(v); if (o >= 0) other.splice(o, 1); }
+    },
+    ovEditorName() {
+      const c = this.ovEditor.card;
+      if (c.name.trim()) return c.name.trim();
+      return this.ovRuleText(c) || 'New card';
+    },
+    ovEditorValid() {
+      return this.ovPickCount(this.ovEditor.card) > 0;
+    },
+    ovEditorSave() {
+      if (!this.ovEditorValid()) return;
+      const c = this.ovEditor.card;
+      c.name = this.ovEditorName();
+      delete c.kind;
+      if (!this.ovEditor.advanced) { c.notProps = []; c.notTags = []; }
+      const cards = this.ovCards();
+      if (this.ovEditor.index == null) cards.push(c); else cards.splice(this.ovEditor.index, 1, c);
+      this.ovSave();
+      this.ovEditorOpen = false;
+    },
+
+    // The titles behind a card.
+    ovOpenList(card) {
+      if (this.ovEditing) return;
+      const base = BASES[card.base] || BASES.all;
+      const rows = this.ovLib().filter(it => base.test(it) && this.ovMatch(it, card));
+      this.ovList = { card, rows, query: '' };
+      this.ovListOpen = true;
+    },
+    ovListRows() {
+      const q = this.ovList.query.trim().toLowerCase();
+      const rows = q ? this.ovList.rows.filter(it => it.title.toLowerCase().includes(q)) : this.ovList.rows;
+      return rows.slice(0, 300);
+    },
+    ovRangeLabel(it) {
+      if (!it.onDisk) return '';
+      if (it.dv) return 'DV' + (it.dvProfile ? ' P' + it.dvProfile : '');
+      return it.range === 'HDR10Plus' ? 'HDR10+' : it.range;
+    },
+    ovResLabel(it) { return !it.onDisk ? 'Missing' : it.res >= 2160 ? '4K' : it.res ? it.res + 'p' : '?'; },
+  };
+}

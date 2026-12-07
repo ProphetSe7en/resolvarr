@@ -130,6 +130,7 @@ function appDvScan() {
       // Profile by tag works the same on both Arr types (quality profile +
       // tags exist on movie and series alike).
       if (section === 'profile-by-tag') return true;
+      if (section === 'overview') return this.ovEnabled();
       if (this.scanAppType === 'sonarr') {
         // Sonarr's "Tag quality releases" tab carries the Recover action
         // + stubbed Tag/Discover for naming consistency with Radarr.

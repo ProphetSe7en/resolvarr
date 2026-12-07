@@ -14,6 +14,7 @@
 function appSidebarNavModule() {
   const I = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const ICONS = {
+    overview: I('<path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M11 16V8"/><path d="M15 16v-6"/><path d="M19 16V5"/>'),
     groups:   I('<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
     audio:    I('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>'),
     video:    I('<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/>'),
@@ -49,6 +50,9 @@ function appSidebarNavModule() {
     { label: 'qBit events',    kind: 'webhooks', to: 'qbit' },
   ];
   const NAV = [
+    { group: 'Library', items: [
+      { id: 'overview',  label: 'Overview',            kind: 'scan', to: 'overview' },
+    ]},
     { group: 'Tagging', items: [
       { id: 'groups',    label: 'Release groups',      kind: 'scan', to: 'groups' },
       { id: 'audio',     label: 'Audio',               kind: 'scan', to: 'audio' },
@@ -103,7 +107,7 @@ function appSidebarNavModule() {
     // are left out; a group left empty is dropped.
     navGroups() {
       const t = this.scanAppType;
-      return NAV.map(g => ({ ...g, items: g.items.filter(it => !it.only || it.only === t) }))
+      return NAV.map(g => ({ ...g, items: g.items.filter(it => (!it.only || it.only === t) && (it.id !== 'overview' || this.ovEnabled())) }))
         .filter(g => g.items.length);
     },
 

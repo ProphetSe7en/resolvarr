@@ -380,3 +380,31 @@ func (c *Cache) PruneStaleByLiveSet(liveKeys map[string]bool) int {
 func LiveKey(movieFileID int, size, mtime int64) string {
 	return cacheKey(movieFileID, size, mtime)
 }
+
+// DetailsByFile returns the cached detail for every file the cache
+// knows, keyed by FileKey(movieFileID, size). Unlike Get it ignores
+// mtime and the dovi_tool version: it answers "what did the last DV
+// check find for this file", which is what a read-only overview needs.
+// When a file has several entries (the file was touched, or dovi_tool
+// was upgraded), the newest one wins.
+func (c *Cache) DetailsByFile() map[string]Entry {
+	out := map[string]Entry{}
+	if c == nil {
+		return out
+	}
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	for _, e := range c.data {
+		k := FileKey(e.MovieFileID, e.Size)
+		if old, ok := out[k]; ok && old.CachedAt.After(e.CachedAt) {
+			continue
+		}
+		out[k] = e
+	}
+	return out
+}
+
+// FileKey is the lookup key DetailsByFile uses: file ID and size.
+func FileKey(movieFileID int, size int64) string {
+	return fmt.Sprintf("%d:%d", movieFileID, size)
+}

@@ -21,7 +21,7 @@ function appHashRouting() {
     // Every section a link or a saved "last visited" value may name.
     validScanSections: ['run', 'groups', 'recover', 'audio', 'video', 'dvdetail',
       'missing-episodes', 'tba-refresh', 'plex-sync', 'qbit-se', 'reconcile',
-      'release-type-overview', 'release-type-recover', 'profile-by-tag', 'history'],
+      'release-type-overview', 'release-type-recover', 'profile-by-tag', 'history', 'overview'],
     validSettingsSections: ['instances', 'qbit', 'plex', 'notifications', 'security', 'display', 'logging', 'about'],
 
     buildNavHash() {
@@ -87,6 +87,11 @@ function appHashRouting() {
           if (parts[1] === 'radarr' || parts[1] === 'sonarr') this.scanAppType = parts[1];
           if (parts[2] && validScanSections.includes(parts[2])) {
             this.scanSection = (parts[2] === 'recover' || parts[2] === 'tag') ? 'groups' : parts[2];
+          }
+          // Overview turned off in Settings: an old link opens Rules.
+          if (this.scanSection === 'overview' && !this.ovEnabled()) {
+            this.scanSection = 'run';
+            try { history.replaceState(history.state, '', '#scan/' + this.scanAppType + '/run'); } catch (e) { /* ignore */ }
           }
           if (this.scanSection === 'groups' && parts[3] && validGroupsSections.includes(parts[3])) {
             this.groupsSection = parts[3];

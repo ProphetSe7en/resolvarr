@@ -20,6 +20,7 @@ function app() {
     ...appConnectionsModule(),
     ...appPageTemplateModule(),
     ...appRulesPageModule(),
+    ...appLibraryOverview(),
     ...appState(),
     ...appConfigSnapshots(),
     ...appRuleEditorPlex(),
@@ -167,6 +168,7 @@ function app() {
       } else if (this.validScanSections.includes(savedScanSection)) {
         this.scanSection = savedScanSection;
       }
+      this.ovFirstLanding();
       const savedGroupsSection = localStorage.getItem('resolvarr-groups-section');
       // 'filters' was briefly persisted as a groups-sidebar item before
       // the 2026-05-05 fold. Same forward-migration target as above —
