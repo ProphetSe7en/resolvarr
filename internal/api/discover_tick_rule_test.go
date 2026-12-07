@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -270,5 +271,42 @@ func TestDiscoverRule_IncludeKnownOverview(t *testing.T) {
 	}
 	if got := groups(); got != before+1 {
 		t.Fatalf("second run changed the group count to %d", got)
+	}
+}
+
+// A preview run with known groups listed does not tag with groups the
+// rule would not use in apply: only new groups join the Tag phase.
+func TestDiscoverRule_IncludeKnownPreviewInjectsOnlyNew(t *testing.T) {
+	lib := []arr.Item{
+		{ID: 1, Title: "Off", TmdbID: 101, MovieFile: &arr.MovieFile{ID: 11, RelativePath: "off.2020.1080p.webdl.h264-OFFGRP.mkv", SceneName: "off.2020.1080p.webdl.h264-OFFGRP", ReleaseGroup: "OFFGRP"}},
+		{ID: 2, Title: "Fresh", TmdbID: 102, MovieFile: &arr.MovieFile{ID: 12, RelativePath: "fresh.2021.1080p.webdl.h264-NEWGRP.mkv", SceneName: "fresh.2021.1080p.webdl.h264-NEWGRP", ReleaseGroup: "NEWGRP"}},
+	}
+	cr := newChainServer(t, chainScenario{Inst: "r1", Mode: core.JobModeCombined, Modes: []core.JobMode{core.JobModeDiscover, core.JobModeTag}, Run: "preview", Movies: lib})
+	cr.job.Options.DiscoverWriteBack = true
+	cr.job.Options.DiscoverIncludeKnown = true
+	cr.job.ReleaseGroupIDs = []string{"g1"}
+	if err := cr.store.Update(func(c *core.Config) {
+		c.ReleaseGroups = append(c.ReleaseGroups, core.ReleaseGroup{ID: "gOff", Search: "OFFGRP", Tag: "offgrp", Display: "OFFGRP", Mode: "simple", Type: "radarr", Enabled: false})
+		c.Schedules = append(c.Schedules, cr.job)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	sum, err := newSchedulerRunner(cr.s).RunSchedule(context.Background(), cr.store.Get().Schedules[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, _ := sum.Result.(combinedScheduleResult)
+	if res.Discover == nil || res.Discover.Totals.Discovered != 2 {
+		t.Fatalf("discover result: %+v", res.Discover)
+	}
+	if res.Tag == nil {
+		t.Fatal("no tag result")
+	}
+	b, _ := json.Marshal(res.Tag)
+	if strings.Contains(string(b), `"groupTag":"offgrp"`) {
+		t.Fatalf("preview tag phase used the switched-off known group OFFGRP: %s", b)
+	}
+	if !strings.Contains(string(b), `"groupTag":"newgrp"`) {
+		t.Fatalf("preview tag phase did not use the new group: %s", b)
 	}
 }

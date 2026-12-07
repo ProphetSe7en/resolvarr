@@ -252,6 +252,9 @@ func (r *schedulerRunner) runDiscoverSchedule(ctx context.Context, cfg core.Conf
 		return core.RunSummary{}, apiErr
 	}
 	summary := fmt.Sprintf("%d new release-group candidate%s", resp.Totals.Discovered, plural(resp.Totals.Discovered))
+	if known := discoverKnownCount(resp); known > 0 {
+		summary = fmt.Sprintf("%d release group%s pass the filters, %d of them new", resp.Totals.Discovered, plural(resp.Totals.Discovered), resp.Totals.Discovered-known)
+	}
 	// Preview-mode schedules are read-only — skip write-back even when
 	// the rule has it enabled. Apply is the default for schedules so
 	// the common case isn't affected; this matches the QFA chain gate.

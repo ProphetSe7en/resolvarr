@@ -188,8 +188,9 @@ func chainDiscover(st *chainState) error {
 		for i, d := range resp.Discovered {
 			tag := strings.ToLower(d.Search)
 			// A flagged name would not be added in apply mode, so the
-			// preview leaves it out too.
-			if tag == "" || seen[tag] || d.LooksLikeMessage {
+			// preview leaves it out too. A known group (listed by "Also
+			// list groups you already have") is never added either.
+			if tag == "" || seen[tag] || d.LooksLikeMessage || d.Known {
 				continue
 			}
 			seen[tag] = true
