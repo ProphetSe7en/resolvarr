@@ -196,7 +196,7 @@ If qBittorrent runs through a VPN container, its "run on add" notification often
 
 1. Add `--network-alias resolvarr.internal` to resolvarr's **Extra Parameters** and restart it.
 2. Set the qBittorrent webhook address to `http://resolvarr.internal:6075` (or resolvarr's Docker IP).
-3. Use the **Test** button on the qBit webhook page to confirm it works.
+3. Use the **Test** button in the qBittorrent webhook setup (**Connections → qBittorrent**) to confirm it works. Torrents it reports show under **History → qBit events**.
 
 Everything stays on your Docker network, so no extra ports need to be opened. See [`docs/how-to.md`](docs/how-to.md) for more.
 

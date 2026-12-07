@@ -329,7 +329,7 @@
                     </label>
                     <label class="conn-check">
                       <input type="checkbox" :checked="webhookConfigs[inst.id].loggingEnabled" @change="toggleWebhookLogging(inst.id, $event.target.checked)">
-                      <span>Keep a log of events <span class="conn-muted">(shown under Webhooks → Recent activity)</span></span>
+                      <span>Keep a log of events <span class="conn-muted">(shown under History → Webhook events)</span></span>
                     </label>
 
                     <div class="conn-details-foot">
@@ -4136,7 +4136,7 @@
           <div class="pg-head">
             <div>
               <div class="pg-title">History</div>
-              <p class="pg-desc">Every run you started by hand, and every scheduled rule run, is saved here. Click a row to open its result again without running anything.</p>
+              <p class="pg-desc">Runs you started by hand and runs of your rules. Click a row to open its saved result without running anything again.</p>
             </div>
             <div class="pg-actions">
               <button class="btn btn-sm" @click="loadScanHistory()" :disabled="scanHistoryLoading" title="Load the list again">
@@ -4145,6 +4145,11 @@
               </button>
             </div>
           </div>
+          <nav class="pg-tabs" aria-label="History">
+            <template x-for="t in historyTabs()" :key="t.to">
+              <a class="pg-tab" :class="navSubIsActive(t) && 'is-active'" :href="navHrefFor(t)" @click="navClick($event, t)" x-text="t.label"></a>
+            </template>
+          </nav>
           <div class="pg-meta">
             <button class="help-toggle" :class="helpOpen.history && 'is-open'" @click="helpOpen.history = !helpOpen.history">
               <span class="help-icon">i</span>
@@ -4154,7 +4159,7 @@
           <div class="help-panel" x-show="helpOpen.history" x-cloak>
             <div class="help-section">
               <h4>What is saved</h4>
-              <p>Each run you start from a page, a preview or an apply, is saved with its full result. Rule runs are listed too, marked <strong>Scheduled</strong> with the rule name.</p>
+              <p>Each run you start from a page, a preview or an apply, is saved with its full result. Runs of your rules are listed too, with the rule's name and <strong>Rule</strong> in the By column.</p>
               <p>Opening a saved result shows it as it was. To change anything, run it again: buttons that would write are turned off on a saved result.</p>
             </div>
             <div class="help-section">
@@ -4187,34 +4192,49 @@
               <div style="padding:18px;text-align:center;color:var(--text-secondary);font-size:13px;border:1px dashed var(--border-subtle);border-radius:6px">Nothing saved yet. Runs you start show up here.</div>
             </template>
             <template x-if="scanHistoryForCurrentApp().length > 0">
-              <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;background:var(--bg-page)">
-                <template x-for="(row, idx) in scanHistoryFiltered()" :key="row.file || (row.scheduleId + '-' + row.timestamp)">
-                  <div :style="{ background: idx % 2 === 0 ? 'var(--bg-page)' : 'var(--bg-card)' }"
-                       style="padding:10px 14px;border-bottom:1px solid var(--bg-muted);display:flex;align-items:center;gap:12px;flex-wrap:wrap;cursor:pointer"
-                       @click="openScanHistory(row)">
-                    <span style="font-size:11px;padding:2px 8px;border-radius:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.4px;background:var(--alpha-blue);color:var(--accent-sky);min-width:90px;text-align:center"
-                          x-text="scanHistoryActionLabel(row.action)"></span>
-                    <span style="font-size:13px;color:var(--text-body)" x-text="formatDate(row.timestamp)"></span>
-                    <template x-if="row.source === 'schedule'">
-                      <span style="font-size:10px;padding:2px 7px;border-radius:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.4px;background:var(--bg-muted);color:var(--text-secondary)" title="Ran from a saved schedule, not a manual scan">Scheduled</span>
-                    </template>
-                    <template x-if="row.source === 'schedule' && row.scheduleName">
-                      <span style="font-size:12px;color:var(--text-secondary)" x-text="row.scheduleName"></span>
-                    </template>
-                    <template x-if="row.instance">
-                      <span style="font-size:12px;color:var(--text-secondary)">on <strong style="color:var(--text-body)" x-text="row.instance"></strong></span>
-                    </template>
-                    <template x-if="row.mode">
-                      <span class="pill" :class="row.mode === 'apply' ? 'green' : 'amber'" style="text-transform:uppercase;font-size:10px" x-text="row.mode"></span>
-                    </template>
-                    <template x-if="row.source === 'schedule' && row.status">
-                      <span class="pill" :class="row.status === 'ok' ? 'green' : (row.status === 'partial' ? 'amber' : 'red')" style="text-transform:uppercase;font-size:10px" x-text="row.status"></span>
-                    </template>
-                    <div style="flex:1"></div>
-                    <template x-if="row.itemCount">
-                      <span style="font-size:12px;color:var(--text-muted-secondary)"><strong x-text="row.itemCount"></strong> <span x-text="row.itemCount === 1 ? 'item' : 'items'"></span></span>
-                    </template>
-                    <span style="font-size:12px;color:var(--accent-sky)">Open</span>
+              <!-- Fixed columns so every row lines up: when, what, started by,
+                   instance, mode, result, items. A rule run shows the rule's
+                   name as "what"; a run you started shows what it did. -->
+              <div class="data-table hist-runs">
+                <div class="data-table-head">
+                  <div>When</div>
+                  <div>What</div>
+                  <div class="hist-col-started" title="Started by: a rule, or you">By</div>
+                  <div>Instance</div>
+                  <div>Mode</div>
+                  <div title="Rule runs only: OK, partly done, or failed">Result</div>
+                  <div class="hist-col-items cell-right">Items</div>
+                  <div></div>
+                </div>
+                <template x-for="row in scanHistoryFiltered()" :key="row.file || (row.scheduleId + '-' + row.timestamp)">
+                  <div class="data-table-row" role="button" tabindex="0" title="Open the saved result"
+                       @click="openScanHistory(row)" @keydown.enter="openScanHistory(row)" @keydown.space.prevent="openScanHistory(row)">
+                    <div class="cell-num cell-when" style="font-size:12.5px" :title="formatDate(row.timestamp)" x-text="formatDate(row.timestamp)"></div>
+                    <div class="cell-trunc">
+                      <template x-if="row.source === 'schedule' && row.scheduleName">
+                        <span>
+                          <span style="color:var(--text-primary);font-weight:500" x-text="row.scheduleName"></span>
+                          <span class="cell-muted" x-show="row.action && row.action !== 'combined'" x-text="' · ' + scanHistoryActionLabel(row.action)"></span>
+                        </span>
+                      </template>
+                      <template x-if="!(row.source === 'schedule' && row.scheduleName)">
+                        <span style="color:var(--text-primary);font-weight:500" x-text="scanHistoryActionLabel(row.action)"></span>
+                      </template>
+                    </div>
+                    <div class="hist-col-started cell-muted" x-text="row.source === 'schedule' ? 'Rule' : 'You'"></div>
+                    <div class="cell-trunc cell-muted" :title="row.instance || ''" x-text="row.instance || ''"></div>
+                    <div>
+                      <template x-if="row.mode">
+                        <span class="pill" :class="row.mode === 'apply' ? 'green' : 'amber'" style="text-transform:uppercase;font-size:10px" x-text="row.mode"></span>
+                      </template>
+                    </div>
+                    <div>
+                      <template x-if="row.source === 'schedule' && row.status">
+                        <span class="pill" :class="row.status === 'ok' ? 'green' : (row.status === 'partial' ? 'amber' : 'red')" style="text-transform:uppercase;font-size:10px" x-text="row.status"></span>
+                      </template>
+                    </div>
+                    <div class="hist-col-items cell-num cell-right" x-text="row.itemCount ? row.itemCount.toLocaleString() : ''"></div>
+                    <div class="cell-muted" style="text-align:right">›</div>
                   </div>
                 </template>
               </div>
@@ -6270,13 +6290,25 @@
 
       <!-- Content panel -->
       <div class="settings-content">
+        <div class="pg-head">
+          <div>
+            <div class="pg-title">History</div>
+            <p class="pg-desc" x-show="webhookSection !== 'qbit'">What Radarr and Sonarr sent to resolvarr, and what your webhook rules did with each event. Click a row to see the details.</p>
+            <p class="pg-desc" x-show="webhookSection === 'qbit'">Every torrent qBittorrent reported to resolvarr: cross-seed, added by hand, or from Radarr and Sonarr. Shows whether a Season/Episode tag was set and why, or the error. Run a failed one again after you fix the cause.</p>
+          </div>
+        </div>
+        <nav class="pg-tabs" aria-label="History">
+          <template x-for="t in historyTabs()" :key="t.to">
+            <a class="pg-tab" :class="navSubIsActive(t) && 'is-active'" :href="navHrefFor(t)" @click="navClick($event, t)" x-text="t.label"></a>
+          </template>
+        </nav>
+
 
         <!-- ===== Recent activity ===== -->
         <div x-show="webhookSection === 'activity'" x-cloak>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap">
             <div>
-              <div class="settings-section-title">Recent activity</div>
-              <div class="settings-section-desc">Last 100 received events per instance. Persists to <code style="background:var(--bg-page);padding:1px 5px;border-radius:3px">/config/webhook-events.json</code> across container restarts. Click a card to expand and see the full decoded JSON.</div>
+              <div class="settings-section-desc" style="margin:0">The last 100 events per instance are kept, also after a restart. Events only show here when <strong>Keep a log of events</strong> is on for the instance, under Connections. Blocked events and missing-password reminders show even with it off, at most once every 5 minutes.</div>
             </div>
             <div style="display:flex;gap:8px;align-items:center">
               <select class="input" x-model="webhookActivityInstanceId" @change="loadWebhookEvents(webhookActivityInstanceId)" style="font-size:12px;height:30px;max-width:240px"
@@ -6358,8 +6390,8 @@
           </template>
           <template x-if="webhookActivityInstanceId && (webhookEvents[webhookActivityInstanceId] || []).length === 0 && !webhookEventsLoading">
             <div style="background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:8px;padding:24px;text-align:center;color:var(--text-muted-secondary);font-size:13px">
-              No events received yet for this instance.<br>
-              <span style="display:inline-block;margin-top:6px">Configure the webhook URL in <strong>Sonarr/Radarr → Settings → Connect</strong> and fire a Test event to verify the wiring.</span>
+              No events logged yet for this instance.<br>
+              <span style="display:inline-block;margin-top:6px">Check that <strong>Keep a log of events</strong> is on for the instance under Connections, then send a Test event from <strong>Sonarr/Radarr → Settings → Connect</strong>.</span>
             </div>
           </template>
           <template x-if="webhookEventsLoading">
@@ -6500,7 +6532,6 @@
              error, with Run again on failures. -->
         <div x-show="webhookSection === 'qbit'" x-cloak>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-            <div class="settings-section-title" style="margin:0">qBit webhook activity</div>
             <div style="flex:1"></div>
             <select class="input" x-model="qbitActivityInstanceId" @change="loadQbitWebhookEvents(qbitActivityInstanceId)" style="font-size:12px;height:30px;max-width:240px">
               <template x-for="qi in (qbitInstances || [])" :key="qi.id">
@@ -6509,7 +6540,6 @@
             </select>
             <button class="btn btn-sm" @click="loadQbitWebhookEvents(qbitActivityInstanceId)" :disabled="!qbitActivityInstanceId" title="Refresh">↻</button>
           </div>
-          <div class="settings-section-desc" style="margin-bottom:12px">Every torrent qBit reports to resolvarr on this instance (cross-seed, manual, and Sonarr/Radarr adds). Shows whether a season/episode tag was applied and why, or any error. Re-run a failed one after you fix the cause.</div>
 
           <template x-if="(qbitInstances || []).length === 0">
             <div style="font-size:13px;color:var(--text-secondary);padding:12px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px">No qBittorrent added yet. Add one under <strong>Connections → qBittorrent</strong> first.</div>
@@ -6517,7 +6547,7 @@
 
           <template x-if="qbitActivityInstanceId && !qbitWebhookEventsLoading && (qbitWebhookEvents[qbitActivityInstanceId] || []).length === 0">
             <div style="font-size:13px;color:var(--text-secondary);padding:12px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px">
-              Nothing received yet for this instance. If torrents are being added but nothing shows here, the qBit webhook may not be set up (Settings → qBittorrent → Set up webhook) or qBit's "run on torrent added" command points somewhere other than resolvarr.
+              Nothing received yet for this instance. If torrents are being added but nothing shows here, the qBit webhook may not be set up (Connections → qBittorrent → Set up webhook) or qBit's "run on torrent added" command points somewhere other than resolvarr.
             </div>
           </template>
 
@@ -7432,7 +7462,7 @@
         <template x-if="webhookWizardVisibleSteps()[webhookWizard.step] === 'Choices'">
           <div>
             <div class="wz-intro">
-              Pick the <span x-text="webhookWizard.appType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instance to configure. The next step shows the URL to paste into Sonarr/Radarr's Connect setup. After that, use <strong>+ Add rule</strong> on the instance card to pick which functions fire on each received event.
+              Pick the <span x-text="webhookWizard.appType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instance to configure. The next step shows the URL to paste into Sonarr/Radarr's Connect setup. After that, add webhook rules under <strong>Automation → Rules</strong> to pick which functions fire on each received event.
             </div>
 
             <!-- Instance picker — filtered to the page-level
@@ -7460,7 +7490,7 @@
                  thing: generate the URL. -->
             <div style="font-size:12px;color:var(--accent-sky);line-height:1.5;padding:8px 12px;background:var(--alpha-blue-soft);border:1px solid var(--alpha-blue-border-strong);border-radius:6px">
               <strong>What about the functions?</strong>
-              Configure webhook only sets up the URL. After saving, click <strong>+ Add rule</strong> on the instance card to pick functions (Tag quality releases, Tag Audio / Video / DV, Recover, qBit Grab Rename, etc.). Each rule fires automatically when matching Connect events arrive — multiple rules per instance with different functions are fine. The logging toggle on the instance card lets you mirror every event into Recent activity for debugging.
+              Configure webhook only sets up the URL. After saving, add webhook rules under <strong>Automation → Rules</strong> to pick functions (Tag quality releases, Tag Audio / Video / DV, Recover, qBit Grab Rename, and so on). Each rule fires on its own when matching events arrive, and one instance can have several rules. Turn on <strong>Keep a log of events</strong> on the instance card to see every event under History → Webhook events.
             </div>
           </div>
         </template>
@@ -7541,7 +7571,7 @@
                 <li>Set <strong>Username</strong> to <code style="background:var(--bg-muted);padding:1px 5px;border-radius:3px">resolvarr</code> (any non-empty value works).</li>
                 <li>Set <strong>Password</strong> to the Secret shown above (paste from the Copy button).</li>
                 <li>Click <strong>Save</strong>.</li>
-                <li>Click the <strong>Test</strong> button on the Connect entry — within ~1 second you should see the Test event arrive in the Recent activity panel back in resolvarr.</li>
+                <li>Click the <strong>Test</strong> button on the Connect entry. With <strong>Keep a log of events</strong> on, the Test event shows under History → Webhook events within a second or so.</li>
                 <li>Come back here and turn on <strong>Require signature</strong> above.</li>
               </ol>
               <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:10px;line-height:1.5">
@@ -10668,7 +10698,7 @@
                       <span>Require signature (strict mode)</span>
                     </label>
                     <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;margin-left:24px;line-height:1.5">
-                      With it on, events without the matching Secret are rejected. Turn this on AFTER you've pasted both URL + Secret into Sonarr/Radarr and verified a Test event arrives — until then leave it off so unsigned test events still get through (a soft warning is logged in Recent activity).
+                      With it on, events without the matching Secret are rejected. Turn this on AFTER you've pasted both URL + Secret into Sonarr/Radarr and verified a Test event arrives. Until then leave it off, so unsigned test events still get through (a reminder is logged under History → Webhook events).
                     </div>
                   </div>
 

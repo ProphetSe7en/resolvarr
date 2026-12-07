@@ -27,7 +27,6 @@ function appSidebarNavModule() {
     profile:  I('<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>'),
     stuck:    I('<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22"/><path d="M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2"/>'),
     rules:    I('<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>'),
-    webhooks: I('<path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/>'),
     history:  I('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>'),
     arr:      I('<rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01"/><path d="M6 17h.01"/>'),
     qbit:     I('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>'),
@@ -39,11 +38,16 @@ function appSidebarNavModule() {
   // One entry per sidebar row. kind says which page state it drives:
   //   scan     → Library page, scanSection = to
   //   tags     → Tag inventory
-  //   webhooks → Webhooks page, webhookSection = to
+  //   webhooks → the event tabs of History (Webhooks page), webhookSection = to
   //   settings → Settings page, section = to
   // only: shown for that app type alone. global: not tied to Radarr or
   // Sonarr, so it shows in neutral colours. sub: rows shown under the item.
   const R = 'radarr', S = 'sonarr';
+  const HISTORY_TABS = [
+    { label: 'Runs',           kind: 'scan',     to: 'history' },
+    { label: 'Webhook events', kind: 'webhooks', to: 'activity' },
+    { label: 'qBit events',    kind: 'webhooks', to: 'qbit' },
+  ];
   const NAV = [
     { group: 'Tagging', items: [
       { id: 'groups',    label: 'Release groups',      kind: 'scan', to: 'groups' },
@@ -66,16 +70,13 @@ function appSidebarNavModule() {
     ]},
     { group: 'Automation', items: [
       { id: 'rules',     label: 'Rules',               kind: 'scan', to: 'run' },
-      { id: 'history',   label: 'History',             kind: 'scan', to: 'history' },
+      // History holds everything that has happened: runs, and the events
+      // Radarr, Sonarr and qBittorrent sent in. The two event tabs are
+      // the Webhooks page (webhookSection), so their links stay the same.
+      { id: 'history',   label: 'History',             kind: 'scan', to: 'history', sub: HISTORY_TABS },
     ]},
-    // Webhooks sits under Connections: what arrives from Radarr, Sonarr
-    // and qBittorrent. The rules that react to it are on Rules.
     { group: 'Connections', global: true, items: [
       { id: 'arr',       label: 'Radarr & Sonarr',     kind: 'settings', to: 'instances' },
-      { id: 'webhooks',  label: 'Webhooks',            kind: 'webhooks', to: 'activity', sub: [
-        { label: 'Recent activity', kind: 'webhooks', to: 'activity' },
-        { label: 'qBit events',     kind: 'webhooks', to: 'qbit' },
-      ]},
       { id: 'qbit',      label: 'qBittorrent',         kind: 'settings', to: 'qbit' },
       { id: 'plex',      label: 'Plex',                kind: 'settings', to: 'plex' },
     ]},
@@ -278,11 +279,13 @@ function appSidebarNavModule() {
     // An item is active when it or one of its sub-rows is the page in view.
     navIsActive(item) {
       if (item.sub) return item.sub.some(s => this._navMatches(s));
-      if (item.kind === 'webhooks') return this.currentPage === 'webhooks';
       return this._navMatches(item);
     },
 
     navSubIsActive(sub) { return this._navMatches(sub); },
+
+    // The tabs above the History page: the same three as its sub-rows.
+    historyTabs() { return HISTORY_TABS; },
 
     navHrefFor(t) {
       if (t.kind === 'scan') return this.navHref('scan', { scanSection: t.to });

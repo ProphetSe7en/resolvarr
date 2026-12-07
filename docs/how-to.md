@@ -199,11 +199,11 @@ Everything stays on your Docker network, so nothing extra needs to be opened up.
 
 **How to set it up:**
 
-1. On the Webhooks page, open an instance and click **Set up webhook** to get its URL.
+1. Under **Connections → Radarr & Sonarr**, click **Set up webhook** on the instance to get the URL.
 2. In Sonarr/Radarr → Settings → Connect, add a Webhook connection and paste that URL.
-3. Add one or more **rules** on the instance (the + Add rule button) to pick which functions fire (tag, grab rename, recover, season/episode tag, and so on).
+3. Add one or more webhook rules under **Automation → Rules** to pick which functions fire (tag, grab rename, recover, season/episode tag, and so on).
 
-The **Recent activity** tab shows the Connect events as they arrive, with what each rule did. The separate **qBit webhook** tab shows torrents qBittorrent reported directly (cross-seed and manual adds).
+Turn on **Keep a log of events** on the instance to see each event under **History → Webhook events**, with what each rule did. **History → qBit events** shows torrents qBittorrent reported directly (cross-seed and manual adds).
 
 ### Clearing stuck downloads automatically
 
