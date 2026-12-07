@@ -634,7 +634,7 @@
 
         <!-- ============ Security ============
              Auth-mode + auth-required + trusted networks/proxies + session
-             TTL — standard Radarr/Sonarr-parity pattern. Plus API key
+             TTL, the same pattern as Radarr and Sonarr. Plus API key
              view/regenerate and password change. All endpoints already
              exist on the backend (PUT /api/config/auth, /api/auth/*);
              this card is the missing UI surface. -->
@@ -648,9 +648,9 @@
               <select class="input" style="max-width:260px" x-model="securityForm.authentication" @change="securityFormDirty = true">
                 <option value="forms">Forms (login page)</option>
                 <option value="basic">Basic (browser popup)</option>
-                <option value="none">None (disabled — unsafe)</option>
+                <option value="none">None (no login, unsafe)</option>
               </select>
-              <div class="form-hint">How users log in. <strong>Forms</strong> for most users. <strong>Basic</strong> behind a reverse proxy that handles login. <strong>None</strong> disables auth entirely — only safe behind another auth layer or on a machine not reachable from other devices.</div>
+              <div class="form-hint">How users log in. <strong>Forms</strong> for most users. <strong>Basic</strong> behind a reverse proxy that handles login. <strong>None</strong> turns the login off. Only safe behind another login, or on a machine other devices can't reach.</div>
             </div>
           </div>
 
@@ -726,7 +726,7 @@
                 <button class="btn btn-sm" @click="securityApiKeyVisible = !securityApiKeyVisible" x-text="securityApiKeyVisible ? 'Hide' : 'Show'"></button>
                 <button class="btn btn-sm" @click="copySecurityApiKey()" x-text="securityApiKeyCopied ? 'Copied!' : 'Copy'"></button>
               </div>
-              <div class="form-hint">Send as <code>X-Api-Key: &lt;key&gt;</code>. The query parameter form (<code>?apikey=</code>) also works but leaks to logs and browser history — prefer the header.</div>
+              <div class="form-hint">Send as <code>X-Api-Key: &lt;key&gt;</code>. The query parameter form (<code>?apikey=</code>) also works, but it ends up in logs and browser history, so use the header.</div>
               <div style="margin-top:8px" x-show="!securityRegenConfirm">
                 <button class="btn btn-sm btn-danger" @click="securityRegenConfirm = true">Regenerate API Key</button>
               </div>
@@ -11157,11 +11157,10 @@
       <!-- Name -->
       <div class="form-group">
         <label class="form-label">Name</label>
-        <input class="input" x-model="agentModal.name" placeholder="e.g. Discord — sync alerts" autocomplete="off">
-        <div class="form-hint">Shown in the agents list. Any text. Keep it short.</div>
+        <input class="input" x-model="agentModal.name" placeholder="e.g. Discord alerts" autocomplete="off">
       </div>
 
-      <!-- Type — locked when editing existing (changing type would orphan creds) -->
+      <!-- Type: locked when editing, since changing it would orphan the credentials -->
       <div class="form-group">
         <label class="form-label">Type</label>
         <select class="input" x-model="agentModal.type" :disabled="!!agentModal.id" @change="onAgentTypeChange()">
@@ -11172,7 +11171,7 @@
           <option value="apprise">Apprise</option>
         </select>
         <template x-if="agentModal.id">
-          <div class="form-hint">Type can't be changed after creation. Delete and re-add to switch providers.</div>
+          <div class="form-hint">The type can't be changed. To use another service, add a new notification.</div>
         </template>
       </div>
 
@@ -11182,7 +11181,7 @@
           <div class="form-group">
             <label class="form-label">Webhook URL</label>
             <input class="input" type="text" x-model="agentModal.config.discordWebhook" @input="agentModal.testPassed = false" placeholder="https://discord.com/api/webhooks/..." autocomplete="off">
-            <div class="form-hint">Discord channel webhook. Settings → Integrations → Webhooks → Copy webhook URL.</div>
+            <div class="form-hint">In Discord, open the channel settings, then Integrations → Webhooks → Copy Webhook URL.</div>
           </div>
         </div>
       </template>
@@ -11197,7 +11196,7 @@
           <div class="form-group">
             <label class="form-label">Application token</label>
             <input class="input" type="text" x-model="agentModal.config.gotifyToken" @input="agentModal.testPassed = false" placeholder="A-..." autocomplete="off">
-            <div class="form-hint">Apps page → Create application → copy token.</div>
+            <div class="form-hint">In Gotify, open Apps, create an application and copy its token.</div>
           </div>
           <div class="form-group">
             <label class="form-label">Priority levels (which severities to send)</label>
@@ -11220,8 +11219,8 @@
           </div>
           <div class="form-group">
             <label class="form-label">Topic</label>
-            <input class="input" type="text" x-model="agentModal.config.ntfyTopic" @input="agentModal.testPassed = false" placeholder="my-tagarr-alerts" autocomplete="off">
-            <div class="form-hint">Use a hard-to-guess topic on public ntfy.sh — anyone subscribed sees the messages.</div>
+            <input class="input" type="text" x-model="agentModal.config.ntfyTopic" @input="agentModal.testPassed = false" placeholder="my-resolvarr-alerts" autocomplete="off">
+            <div class="form-hint">On the public ntfy.sh, pick a topic that is hard to guess. Anyone who subscribes to it sees the messages.</div>
           </div>
           <div class="form-group">
             <label class="form-label">Bearer token <span style="font-weight:400;color:var(--text-secondary)">(optional)</span></label>
@@ -11244,12 +11243,12 @@
           <div class="form-group">
             <label class="form-label">User key</label>
             <input class="input" type="text" x-model="agentModal.config.pushoverUserKey" @input="agentModal.testPassed = false" placeholder="u..." autocomplete="off">
-            <div class="form-hint">Top of pushover.net dashboard — a 30-char key.</div>
+            <div class="form-hint">Shown at the top of your pushover.net dashboard.</div>
           </div>
           <div class="form-group">
             <label class="form-label">App token</label>
             <input class="input" type="text" x-model="agentModal.config.pushoverAppToken" @input="agentModal.testPassed = false" placeholder="a..." autocomplete="off">
-            <div class="form-hint">Created at pushover.net → Your Applications → Create.</div>
+            <div class="form-hint">Create one on pushover.net under Your Applications.</div>
           </div>
         </div>
       </template>
@@ -11281,45 +11280,42 @@
 
       <!-- ===== Events ===== -->
       <div class="form-group">
-        <label class="form-label">Notify on which kinds of events</label>
+        <label class="form-label">Send a message when</label>
         <div style="display:flex;flex-direction:column;gap:6px;font-size:13px">
           <label style="display:flex;align-items:center;gap:8px">
             <input type="checkbox" x-model="agentModal.events.onScheduleSuccess">
-            Scheduled run finished without error
+            A scheduled rule finishes
           </label>
           <label style="display:flex;align-items:center;gap:8px">
             <input type="checkbox" x-model="agentModal.events.onScheduleFailure">
-            Scheduled run errored
+            A scheduled rule fails
           </label>
           <label style="display:flex;align-items:center;gap:8px">
             <input type="checkbox" x-model="agentModal.events.onImport">
-            File import from Sonarr/Radarr (Download events)
+            Radarr or Sonarr imports a file
           </label>
           <label style="display:flex;align-items:center;gap:8px">
             <input type="checkbox" x-model="agentModal.events.onGrab">
-            Indexer grab (release sent to download client)
+            Radarr or Sonarr grabs a release
           </label>
           <label style="display:flex;align-items:center;gap:8px">
             <input type="checkbox" x-model="agentModal.events.onFileDelete">
-            File deleted (cleanup + manual delete)
+            A file is deleted
           </label>
         </div>
-        <div class="form-hint">Pick the messages this notification gets. Webhook rules only send one when their <strong>Send a notification</strong> option is on.</div>
+        <div class="form-hint">Webhook rules only send a message when their <strong>Send a notification</strong> option is on.</div>
       </div>
 
       <!-- ===== Functions ===== -->
       <div class="form-group" x-data="{ open: false }">
         <label class="form-label" style="display:flex;align-items:center;justify-content:space-between">
-          <span>Which actions show in the embed</span>
+          <span>Only some actions <span style="font-weight:400">(optional)</span></span>
           <button type="button" @click="open = !open" :title="open ? 'Collapse' : 'Expand'" style="font-size:11px;color:var(--text-muted);background:none;border:none;padding:0;cursor:pointer">
             <span x-show="!open">▸ Show options</span>
             <span x-show="open">▾ Hide options</span>
           </button>
         </label>
-        <div class="form-hint" style="margin-bottom:8px">
-          Leave all unchecked (default) to get every action this agent's event-class fires.
-          Tick specific ones to filter — e.g. one Discord channel for tag changes, another for torrent renames.
-        </div>
+        <div class="form-hint" style="margin-top:0;margin-bottom:8px">Leave all off to get every action. Tick some to send only those, for example tag changes to one channel and renames to another.</div>
         <div x-show="open" x-transition style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 14px;font-size:13px;padding-top:4px">
           <template x-for="fn in agentFunctionOptions" :key="fn.id">
             <label style="display:flex;align-items:center;gap:8px">
@@ -11334,9 +11330,9 @@
       <div class="form-group">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
           <input type="checkbox" x-model="agentModal.enabled">
-          <span>Enabled</span>
+          <span>On</span>
         </label>
-        <div class="form-hint">Disable an agent without deleting it — credentials stay, notifications skip it.</div>
+        <div class="form-hint">Turn off to pause this notification. Its settings are kept.</div>
       </div>
 
       <!-- Test result feedback -->

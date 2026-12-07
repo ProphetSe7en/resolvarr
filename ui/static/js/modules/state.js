@@ -716,22 +716,22 @@ function appState() {
     },
     // Display catalog for the agent-edit Functions section. IDs match
     // the WebhookFunction constants in internal/core/webhook_rules.go
-    // (`tagReleaseGroups`, `tagAudio`, etc.) — the backend validator
+    // (`tagReleaseGroups`, `tagAudio`, etc.); the backend validator
     // rejects anything else. Labels are plain-language; order matches
     // the user-scan path on a Download event (Tag-Q-R headline →
     // Auto-tags → auxiliary actions → qBit-side).
     agentFunctionOptions: [
-      { id: 'tagReleaseGroups', label: 'Tag release groups (quality tag)' },
-      { id: 'tagAudio',         label: 'Auto-tag: audio (mediaInfo)' },
-      { id: 'tagVideo',         label: 'Auto-tag: video (resolution/codec/HDR)' },
-      { id: 'tagDvDetail',      label: 'Auto-tag: Dolby Vision detail' },
+      { id: 'tagReleaseGroups', label: 'Release group tags' },
+      { id: 'tagAudio',         label: 'Audio tags' },
+      { id: 'tagVideo',         label: 'Video tags' },
+      { id: 'tagDvDetail',      label: 'Dolby Vision tags' },
       { id: 'discover',         label: 'Discover new release groups' },
-      { id: 'recover',          label: 'Recover missing release group' },
-      { id: 'syncToSecondary',  label: 'Mirror to secondary instance' },
-      { id: 'fileDeleteClean',  label: 'Strip managed tags on file delete' },
-      { id: 'grabRename',       label: 'Rename torrent in qBittorrent' },
-      { id: 'qbitSeTag',        label: 'Tag Episode/Season in qBittorrent (Sonarr)' },
-      { id: 'qbitCategoryFix',  label: 'Fix qBittorrent category after import' },
+      { id: 'recover',          label: 'Recover a missing release group' },
+      { id: 'syncToSecondary',  label: 'Copy tags to a second instance' },
+      { id: 'fileDeleteClean',  label: 'Remove tags when a file is deleted' },
+      { id: 'grabRename',       label: 'Grab rename in qBittorrent' },
+      { id: 'qbitSeTag',        label: 'qBit Season/Episode tags (Sonarr)' },
+      { id: 'qbitCategoryFix',  label: 'Fix the qBittorrent category after import' },
       { id: 'stuckReconcile',   label: 'Clear stuck downloads after import' },
     ],
     deleteAgentTarget: null,

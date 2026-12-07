@@ -53,6 +53,7 @@
 .form-group { margin-bottom: 12px; }
 .form-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 4px; }
 .form-group .input { width: 100%; }
+.form-hint { font-size: 12px; color: var(--text-secondary); line-height: 1.5; margin-top: 6px; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 
 /* Toast — top-center stack, multiple toasts queue + fade with their own
