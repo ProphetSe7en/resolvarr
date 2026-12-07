@@ -58,7 +58,7 @@ function appQfaDrillin() {
     // with the doc when adding/renaming sub-tabs.
     currentSectionId() {
       const scanMap = {
-        run: 'SCAN-RUN', groups: 'SCAN-GROUPS', filters: 'SCAN-FILTERS',
+        overview: 'SCAN-OVERVIEW', run: 'SCAN-RUN', groups: 'SCAN-GROUPS', filters: 'SCAN-FILTERS',
         recover: 'SCAN-RECOVER', audio: 'SCAN-AUDIO', video: 'SCAN-VIDEO',
         dvdetail: 'SCAN-DV', 'missing-episodes': 'SCAN-MISSINGEP',
         'tba-refresh': 'SCAN-TBA', 'plex-sync': 'SCAN-PLEXSYNC', history: 'SCAN-HISTORY',
