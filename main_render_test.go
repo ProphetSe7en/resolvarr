@@ -30,6 +30,7 @@ func TestRenderIndex(t *testing.T) {
 		"dismissRecoverResults", // partials/recover-result-panel.html
 		"dismissTagResults",     // partials/tag-result-panel.html
 		"cleanupResults",        // partials/cleanup-result-panel.html
+		"webhookFnResultIcon",   // partials/rule-fn-row.html
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("rendered output missing partial token %q", want)

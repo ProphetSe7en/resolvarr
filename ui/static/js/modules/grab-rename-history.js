@@ -65,15 +65,15 @@ function appGrabRenameHistory() {
         const reasonMap = {
           'no-hyphen': 'filename has no hyphen at all, so there is no "-RG" suffix to read',
           'empty': 'filename ends with a hyphen and nothing after it',
-          'multi-token': 'filename does not end with a single release-group tag like "-TOLS" (text after the last hyphen had spaces or dots, so it looked like part of the title — not a group)',
+          'multi-token': 'filename does not end with a single release-group tag like "-TOLS" (text after the last hyphen had spaces or dots, so it looked like part of the title, not a group)',
           'codec': 'text after the last hyphen looked like a codec (h264 / h265), not a release-group',
-          'split-fragment': 'text after the last hyphen looked like part of a hyphenated token (DL from WEB-DL, HD from DTS-HD) — not a real release-group',
+          'split-fragment': 'text after the last hyphen looked like part of a hyphenated token (DL from WEB-DL, HD from DTS-HD), not a real release-group',
           'resolution': 'text after the last hyphen looked like a resolution (1080p / 2160p), not a release-group',
         };
-        return 'Release group missing — ' + (reasonMap[m[1]] || m[1]);
+        return 'Release group missing: ' + (reasonMap[m[1]] || m[1]);
       }
       m = t.match(/^missing-release-group \(parsed="(.*)" expected="(.*)"\)$/);
-      if (m) return 'Release group mismatch — filename has "' + m[1] + '", grab said "' + m[2] + '"';
+      if (m) return 'Release group mismatch: the file name has "' + m[1] + '", the grab said "' + m[2] + '"';
       m = t.match(/^movie-version: (.+)$/);
       if (m) return 'Edition / version tokens missing: ' + m[1].split('/').join(', ');
       m = t.match(/^source: (.+)$/);

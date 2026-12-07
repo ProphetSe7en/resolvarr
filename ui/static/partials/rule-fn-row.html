@@ -1,0 +1,73 @@
+<!-- One function's result in a webhook rule run, from
+     parseRuleRunSummary: icon, function name, and what it did. Grab Rename
+     gets a before/after view. Used by the rule's history and by
+     History, Webhook events. Needs `fr` in scope. -->
+<div style="display:grid;grid-template-columns:18px 150px 1fr;gap:10px;align-items:start;font-size:12px;line-height:1.5">
+  <span
+        :style="'font-size:12px;font-weight:600;text-align:center;line-height:1.5;' + ('color:' + webhookFnResultColors(fr.status).fg)"
+        x-text="webhookFnResultIcon(fr.status)"></span>
+  <span style="color:var(--text-body);font-weight:500" x-text="webhookFnDisplayName(fr.fn)"></span>
+  <!-- Result column: Grab Rename gets a structured
+       layout (compact chip + plain-language triggers
+       + token-level from→to diff). Everything else
+       uses the generic chip + detail line. The
+       precomputation lives in parseRuleRunSummary so
+       we don't run regex on every reactivity tick. -->
+  <template x-if="fr.grabRename">
+    <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
+      <!-- Compact chip + first trigger inline (one
+           trigger is the common case; multi-trigger
+           wraps below) -->
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline">
+        <span style="font-size:11px;font-weight:500;padding:1px 8px;border-radius:8px;letter-spacing:0.2px;white-space:nowrap;background:var(--alpha-green);color:var(--accent-green)">renamed</span>
+        <template x-if="fr.grabRename.triggers.length === 1">
+          <span style="color:var(--text-secondary);word-break:break-word" x-text="fr.grabRename.triggers[0]"></span>
+        </template>
+      </div>
+      <!-- Multi-trigger list (only when >1, to keep
+           single-trigger case visually compact) -->
+      <template x-if="fr.grabRename.triggers.length > 1">
+        <ul style="margin:0;padding-left:18px;color:var(--text-secondary)">
+          <template x-for="(tr, trIdx) in fr.grabRename.triggers" :key="trIdx">
+            <li style="word-break:break-word" x-text="tr"></li>
+          </template>
+        </ul>
+      </template>
+      <!-- Token-level from→to diff. Tokens unique
+           to `from` are red + strike-through (what
+           the rename removed), tokens unique to
+           `to` are green + bold (what it added).
+           Common tokens stay neutral so the user
+           can scan exactly what changed. -->
+      <div style="display:grid;grid-template-columns:36px 1fr;gap:4px 8px;font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:11px;line-height:1.5">
+        <span style="color:var(--text-muted-secondary);font-family:inherit">From:</span>
+        <!-- Flex+gap is the robust way to space
+             tokens; margin-right on inline spans
+             renders inconsistently when adjacent
+             spans have no whitespace text node
+             between them. -->
+        <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:baseline">
+          <template x-for="(tok, tokIdx) in fr.grabRename.diff.from" :key="'f' + tokIdx">
+            <span :style="tok.removed ? 'background:var(--alpha-red);color:var(--accent-red);text-decoration:line-through;padding:0 4px;border-radius:3px' : 'color:var(--text-secondary)'" x-text="tok.text"></span>
+          </template>
+        </div>
+        <span style="color:var(--text-muted-secondary);font-family:inherit">To:</span>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:baseline">
+          <template x-for="(tok, tokIdx) in fr.grabRename.diff.to" :key="'t' + tokIdx">
+            <span :style="tok.added ? 'background:var(--alpha-green);color:var(--accent-green);font-weight:600;padding:0 4px;border-radius:3px' : 'color:var(--text-secondary)'" x-text="tok.text"></span>
+          </template>
+        </div>
+      </div>
+    </div>
+  </template>
+  <template x-if="!fr.grabRename">
+    <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;min-width:0">
+      <span
+            :style="'font-size:11px;font-weight:500;padding:1px 8px;border-radius:8px;letter-spacing:0.2px;white-space:nowrap;' + ('background:' + webhookFnResultColors(fr.status).bg + ';color:' + webhookFnResultColors(fr.status).fg)"
+            x-text="fr.result || '(no result)'"></span>
+      <template x-if="fr.detail">
+        <span style="color:var(--text-muted-secondary);word-break:break-word;min-width:0" x-text="fr.detail"></span>
+      </template>
+    </div>
+  </template>
+</div>

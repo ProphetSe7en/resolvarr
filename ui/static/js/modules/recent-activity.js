@@ -124,6 +124,27 @@ function appRecentActivity() {
       }));
     },
 
+    // eventHasDetails is true when the event carries anything for the
+    // "about the event" block, so an empty block is not drawn.
+    eventHasDetails(ev) {
+      return !!(this.eventQualitySummary(ev) || this.eventIndexerLine(ev) || this.eventSceneName(ev) || this.eventFilePath(ev));
+    },
+
+    // eventEmptyOutcomeText explains an event that no rule acted on.
+    eventEmptyOutcomeText(ev) {
+      if (ev.eventType === '(unsigned)' || ev.eventType === '(rejected)') return this.eventEmptyOutcomeLabel(ev);
+      return 'No webhook rule matched this event, so nothing was done.';
+    },
+
+    // eventOutcomeState is the label and pill colour for one rule's
+    // result on an event: what the user wants to know first.
+    eventOutcomeState(o) {
+      if (o.status === 'error') return { label: 'Failed', cls: 'red' };
+      if (o.status === 'partial') return { label: 'Partly failed', cls: 'amber' };
+      if (o.changed) return { label: 'Changed', cls: 'green' };
+      return { label: 'No change', cls: 'gray' };
+    },
+
     // eventEmptyOutcomeLabel is the Outcome-column text for an event with
     // no rule outcomes. The "(unsigned)" and "(rejected)" rows are notices
     // resolvarr writes itself, not Sonarr/Radarr events, so "no rule

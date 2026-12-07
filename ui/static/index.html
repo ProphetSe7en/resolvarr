@@ -6480,7 +6480,7 @@
                raw JSON. -->
           <template x-if="webhookActivityInstanceId && webhookEventsFiltered().length > 0 && !webhookEventsLoading">
             <div style="display:flex;flex-direction:column;gap:4px">
-              <div style="display:grid;grid-template-columns:130px 130px 1fr 200px 28px;gap:12px;align-items:center;padding:6px 14px;font-size:10px;text-transform:uppercase;letter-spacing:0.4px;color:var(--text-muted-secondary)">
+              <div style="display:grid;grid-template-columns:150px 120px 1fr 200px 28px;gap:12px;align-items:center;padding:6px 14px;font-size:10px;text-transform:uppercase;letter-spacing:0.4px;color:var(--text-muted-secondary)">
                 <div>Time</div>
                 <div>Type</div>
                 <div>Item</div>
@@ -6489,7 +6489,7 @@
               </div>
               <template x-for="ev in webhookEventsFiltered()" :key="ev.id">
                 <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
-                  <div style="display:grid;grid-template-columns:130px 130px 1fr 200px 28px;gap:12px;align-items:center;padding:10px 14px;cursor:pointer" @click="toggleWebhookEventExpanded(ev.id)">
+                  <div style="display:grid;grid-template-columns:150px 120px 1fr 200px 28px;gap:12px;align-items:center;padding:10px 14px;cursor:pointer" @click="toggleWebhookEventExpanded(ev.id)">
                     <!-- Col 1: time -->
                     <span style="font-size:11px;color:var(--text-muted-secondary);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" x-text="formatDate(ev.receivedAt)"></span>
                     <!-- Col 2: event-type with icon -->
@@ -6500,7 +6500,7 @@
                         <template x-if="ev.replay">
                           <span style="font-size:10px;color:var(--accent-sky);background:var(--alpha-blue);padding:1px 6px;border-radius:8px;margin-right:6px;font-weight:500">re-run</span>
                         </template>
-                        <span x-text="ev.title || '(no title)'"></span>
+                        <span :title="(ev.title || '') + (ev.subtitle ? ' ' + ev.subtitle : '')" x-text="ev.title || '(no title)'"></span>
                         <template x-if="ev.subtitle">
                           <span style="color:var(--text-secondary);font-weight:400;margin-left:6px" x-text="ev.subtitle"></span>
                         </template>
@@ -6526,54 +6526,62 @@
                   </div>
                   <template x-if="webhookEventExpanded[ev.id]">
                     <div style="background:var(--bg-page);border-top:1px solid var(--border-subtle);padding:12px 14px;display:flex;flex-direction:column;gap:10px">
-                      <!-- Detail rows -->
-                      <div style="display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:12px">
-                        <template x-if="ev.title">
-                          <template x-for="x in [1]"><div style="color:var(--text-muted-secondary)">Title:</div></template>
-                        </template>
-                        <template x-if="ev.title">
-                          <div style="color:var(--text-primary)" x-text="ev.title + (ev.subtitle ? ' — ' + ev.subtitle : '')"></div>
-                        </template>
+                      <!-- What happened: one block per rule that ran, with a
+                           row per function (shared with the rule's history). -->
+                      <template x-if="(ev.outcomes || []).length > 0">
+                        <div style="display:flex;flex-direction:column;gap:10px">
+                          <template x-for="o in ev.outcomes" :key="o.ruleId + ':' + o.startedAt">
+                            <div style="border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-card);padding:10px 12px">
+                              <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                                <span style="font-size:13px;font-weight:600;color:var(--text-primary);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" x-text="o.ruleName || '(unnamed rule)'"></span>
+                                <span class="pill" :class="eventOutcomeState(o).cls" style="font-size:10px;text-transform:uppercase" x-text="eventOutcomeState(o).label"></span>
+                              </div>
+                              <template x-if="parseRuleRunSummary(o.summary).length > 0">
+                                <div style="display:flex;flex-direction:column;gap:4px">
+                                  <template x-for="(fr, frIdx) in parseRuleRunSummary(o.summary)" :key="frIdx + ':' + fr.fn">
+                                    {{template "rule-fn-row.html" .}}
+                                  </template>
+                                </div>
+                              </template>
+                              <template x-if="parseRuleRunSummary(o.summary).length === 0">
+                                <div style="font-size:12px;color:var(--text-secondary);word-break:break-word" x-text="o.summary || 'No details saved.'"></div>
+                              </template>
+                            </div>
+                          </template>
+                        </div>
+                      </template>
+                      <template x-if="(ev.outcomes || []).length === 0">
+                        <div style="font-size:12px;color:var(--text-secondary)" x-text="eventEmptyOutcomeText(ev)"></div>
+                      </template>
+                      <!-- About the event: quality, source, release name, file. -->
+                      <div style="border-top:1px solid var(--border-subtle);padding-top:10px" x-show="eventHasDetails(ev)">
+                      <div style="display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:12px">
                         <template x-if="eventQualitySummary(ev)">
-                          <div style="color:var(--text-muted-secondary)">Quality:</div>
+                          <div style="color:var(--text-muted-secondary)">Quality</div>
                         </template>
                         <template x-if="eventQualitySummary(ev)">
                           <div style="color:var(--text-primary)" x-text="eventQualitySummary(ev)"></div>
                         </template>
                         <template x-if="eventIndexerLine(ev)">
-                          <div style="color:var(--text-muted-secondary)">Source:</div>
+                          <div style="color:var(--text-muted-secondary)">Source</div>
                         </template>
                         <template x-if="eventIndexerLine(ev)">
                           <div style="color:var(--text-primary)" x-text="eventIndexerLine(ev)"></div>
                         </template>
                         <template x-if="eventSceneName(ev)">
-                          <div style="color:var(--text-muted-secondary)">Scene name:</div>
+                          <div style="color:var(--text-muted-secondary)">Release name</div>
                         </template>
                         <template x-if="eventSceneName(ev)">
                           <div style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:11px;color:var(--text-body);word-break:break-all" x-text="eventSceneName(ev)"></div>
                         </template>
                         <template x-if="eventFilePath(ev)">
-                          <div style="color:var(--text-muted-secondary)">File path:</div>
+                          <div style="color:var(--text-muted-secondary)">File</div>
                         </template>
                         <template x-if="eventFilePath(ev)">
                           <div style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:11px;color:var(--text-body);word-break:break-all" x-text="eventFilePath(ev)"></div>
                         </template>
                       </div>
-                      <!-- Per-rule outcome details -->
-                      <template x-if="(ev.outcomes || []).length > 0">
-                        <div style="border-top:1px solid var(--border-subtle);padding-top:10px;display:flex;flex-direction:column;gap:6px">
-                          <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.4px;color:var(--text-muted-secondary)">Rule outcomes</div>
-                          <template x-for="c in eventOutcomeChips(ev)" :key="c.ruleId">
-                            <div style="font-size:12px;display:flex;align-items:flex-start;gap:8px;padding:4px 0">
-                              <span :style="'font-weight:600;font-size:14px;flex-shrink:0;width:14px;' + ('color:' + c.color)" x-text="c.symbol"></span>
-                              <div style="flex:1;min-width:0">
-                                <div style="color:var(--text-primary);font-weight:500" x-text="c.ruleName"></div>
-                                <div style="color:var(--text-secondary);font-size:11px;font-family:'SF Mono','Cascadia Mono',Consolas,monospace;word-break:break-word;margin-top:2px" x-text="c.summary"></div>
-                              </div>
-                            </div>
-                          </template>
-                        </div>
-                      </template>
+                      </div>
                       <!-- Run again, only for events where a rule errored
                            or partially failed. Idempotent functions make
                            re-running a clean event pointless, so it's hidden
@@ -10910,75 +10918,7 @@
                       <template x-if="parseRuleRunSummary(run.summary).length > 0">
                         <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;padding-top:8px;border-top:1px solid var(--border-subtle)">
                           <template x-for="(fr, frIdx) in parseRuleRunSummary(run.summary)" :key="frIdx + ':' + fr.fn">
-                            <div style="display:grid;grid-template-columns:18px 150px 1fr;gap:10px;align-items:start;font-size:12px;line-height:1.5">
-                              <span
-                                    :style="'font-size:12px;font-weight:600;text-align:center;line-height:1.5;' + ('color:' + webhookFnResultColors(fr.status).fg)"
-                                    x-text="webhookFnResultIcon(fr.status)"></span>
-                              <span style="color:var(--text-body);font-weight:500" x-text="webhookFnDisplayName(fr.fn)"></span>
-                              <!-- Result column — Grab Rename gets a structured
-                                   layout (compact chip + plain-language triggers
-                                   + token-level from→to diff). Everything else
-                                   uses the generic chip + detail line. The
-                                   precomputation lives in parseRuleRunSummary so
-                                   we don't run regex on every reactivity tick. -->
-                              <template x-if="fr.grabRename">
-                                <div style="display:flex;flex-direction:column;gap:6px;min-width:0">
-                                  <!-- Compact chip + first trigger inline (one
-                                       trigger is the common case; multi-trigger
-                                       wraps below) -->
-                                  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:baseline">
-                                    <span style="font-size:11px;font-weight:500;padding:1px 8px;border-radius:8px;letter-spacing:0.2px;white-space:nowrap;background:var(--alpha-green);color:var(--accent-green)">renamed</span>
-                                    <template x-if="fr.grabRename.triggers.length === 1">
-                                      <span style="color:var(--text-secondary);word-break:break-word" x-text="fr.grabRename.triggers[0]"></span>
-                                    </template>
-                                  </div>
-                                  <!-- Multi-trigger list (only when >1, to keep
-                                       single-trigger case visually compact) -->
-                                  <template x-if="fr.grabRename.triggers.length > 1">
-                                    <ul style="margin:0;padding-left:18px;color:var(--text-secondary)">
-                                      <template x-for="(tr, trIdx) in fr.grabRename.triggers" :key="trIdx">
-                                        <li style="word-break:break-word" x-text="tr"></li>
-                                      </template>
-                                    </ul>
-                                  </template>
-                                  <!-- Token-level from→to diff. Tokens unique
-                                       to `from` are red + strike-through (what
-                                       the rename removed), tokens unique to
-                                       `to` are green + bold (what it added).
-                                       Common tokens stay neutral so the user
-                                       can scan exactly what changed. -->
-                                  <div style="display:grid;grid-template-columns:36px 1fr;gap:4px 8px;font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:11px;line-height:1.5">
-                                    <span style="color:var(--text-muted-secondary);font-family:inherit">From:</span>
-                                    <!-- Flex+gap is the robust way to space
-                                         tokens — margin-right on inline spans
-                                         renders inconsistently when adjacent
-                                         spans have no whitespace text node
-                                         between them. -->
-                                    <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:baseline">
-                                      <template x-for="(tok, tokIdx) in fr.grabRename.diff.from" :key="'f' + tokIdx">
-                                        <span :style="tok.removed ? 'background:var(--alpha-red);color:var(--accent-red);text-decoration:line-through;padding:0 4px;border-radius:3px' : 'color:var(--text-secondary)'" x-text="tok.text"></span>
-                                      </template>
-                                    </div>
-                                    <span style="color:var(--text-muted-secondary);font-family:inherit">To:</span>
-                                    <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:baseline">
-                                      <template x-for="(tok, tokIdx) in fr.grabRename.diff.to" :key="'t' + tokIdx">
-                                        <span :style="tok.added ? 'background:var(--alpha-green);color:var(--accent-green);font-weight:600;padding:0 4px;border-radius:3px' : 'color:var(--text-secondary)'" x-text="tok.text"></span>
-                                      </template>
-                                    </div>
-                                  </div>
-                                </div>
-                              </template>
-                              <template x-if="!fr.grabRename">
-                                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;min-width:0">
-                                  <span
-                                        :style="'font-size:11px;font-weight:500;padding:1px 8px;border-radius:8px;letter-spacing:0.2px;white-space:nowrap;' + ('background:' + webhookFnResultColors(fr.status).bg + ';color:' + webhookFnResultColors(fr.status).fg)"
-                                        x-text="fr.result || '(no result)'"></span>
-                                  <template x-if="fr.detail">
-                                    <span style="color:var(--text-muted-secondary);word-break:break-word;min-width:0" x-text="fr.detail"></span>
-                                  </template>
-                                </div>
-                              </template>
-                            </div>
+                            {{template "rule-fn-row.html" .}}
                           </template>
                         </div>
                       </template>
