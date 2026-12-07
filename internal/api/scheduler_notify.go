@@ -287,13 +287,18 @@ func formatTaggedUntagged(resp *scanResponse, secondary bool) string {
 // discoverModeField builds the single field for a discover-only schedule.
 func discoverModeField(summary core.RunSummary) agents.PayloadField {
 	resp, _ := summary.Result.(*scanResponse)
-	count := 0
+	count, known := 0, 0
 	if resp != nil {
 		count = resp.Totals.Discovered
+		known = discoverKnownCount(resp)
+	}
+	value := fmt.Sprintf("%d new release-group candidate%s found", count, plural(count))
+	if known > 0 {
+		value = fmt.Sprintf("%d release group%s pass the filters, %d of them new", count, plural(count), count-known)
 	}
 	return agents.PayloadField{
 		Name:   "Discover",
-		Value:  fmt.Sprintf("%d new release-group candidate%s found", count, plural(count)),
+		Value:  value,
 		Inline: false,
 	}
 }
@@ -1070,10 +1075,17 @@ func formatDiscoverDetailFromResponse(resp *scanResponse, dryRun bool) string {
 		movieTotal += d.Count
 	}
 	var b strings.Builder
+	// A run that includes known groups is an overview; the new ones are
+	// marked so they still stand out.
+	overview := discoverKnownCount(resp) > 0
 	fmt.Fprintf(&b, "**Discovered: %d group%s | %d movie%s**\n```\n", groupCount, plural(groupCount), movieTotal, plural(movieTotal))
 	for _, d := range resp.Discovered {
 		// Left-pad group name to 20 chars for column alignment.
-		fmt.Fprintf(&b, "%-20s %d movie%s\n", d.Search, d.Count, plural(d.Count))
+		mark := ""
+		if overview && !d.Known {
+			mark = "   new"
+		}
+		fmt.Fprintf(&b, "%-20s %d movie%s%s\n", d.Search, d.Count, plural(d.Count), mark)
 	}
 	if dryRun {
 		b.WriteString("\nDry-run: not written to config\n")
@@ -1109,4 +1121,17 @@ func truncateField(s string) string {
 		return s
 	}
 	return s[:maxField-1] + "…"
+}
+
+// discoverKnownCount counts the groups in a Discover result that are
+// already on the Release groups list (only set when known groups are
+// included).
+func discoverKnownCount(resp *scanResponse) int {
+	n := 0
+	for _, d := range resp.Discovered {
+		if d.Known {
+			n++
+		}
+	}
+	return n
 }

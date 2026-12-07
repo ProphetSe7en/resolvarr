@@ -8526,6 +8526,15 @@
                 </div>
                 <div class="wz-hint">New groups are added as Filtered. Groups already on your list are not changed. Names you ignore in Discover are skipped, and so are names over 20 characters that may be a message until you mark them in a Discover preview.</div>
               </div>
+              <template x-if="!ruleEditorIsWebhook()">
+                <div class="form-group" style="margin:12px 0 0">
+                  <label class="wz-check">
+                    <input type="checkbox" x-model="editingRule.options.discoverIncludeKnown">
+                    <span>Also list groups you already have</span>
+                  </label>
+                  <div class="wz-hint wz-indent">The run and its notification list every group that passes the filters, with the number of movies, as an overview. New groups are marked. Only new groups are added.</div>
+                </div>
+              </template>
             </div>
           </template>
 
@@ -10294,6 +10303,12 @@
                 <dd x-text="editingRule.options.autoActivateDiscovered
                   ? ((editingRule.options.combinedModes || []).includes('tag') ? 'Added and switched on, and tagged in this run' : 'Added and switched on')
                   : 'Added but switched off, until you turn them on'"></dd>
+                <template x-if="!ruleEditorIsWebhook()">
+                  <dt>Listed</dt>
+                </template>
+                <template x-if="!ruleEditorIsWebhook()">
+                  <dd x-text="editingRule.options.discoverIncludeKnown ? 'Every group that passes the filters' : 'Only new groups'"></dd>
+                </template>
                 <dt>Second instance</dt>
                 <dd x-text="editingRule.options.discoverScanSecondary ? 'Looked through too' : 'Not looked through'"></dd>
               </dl>
@@ -11330,7 +11345,7 @@
       <div class="form-group">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
           <input type="checkbox" x-model="agentModal.enabled">
-          <span>On</span>
+          <span>Enabled</span>
         </label>
         <div class="form-hint">Turn off to pause this notification. Its settings are kept.</div>
       </div>

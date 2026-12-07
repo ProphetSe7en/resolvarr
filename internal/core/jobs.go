@@ -170,6 +170,10 @@ type JobOptions struct {
 	// Discover-mode
 	DiscoverWriteBack     bool `json:"discoverWriteBack,omitempty"`     // true = write commented entries, false = clean-report only
 	DiscoverScanSecondary bool `json:"discoverScanSecondary,omitempty"` // also walk secondary instance's library
+	// DiscoverIncludeKnown lists every group that passes the filters,
+	// also those already on the list, so the run and its notification
+	// give an overview. Only groups not on the list are ever added.
+	DiscoverIncludeKnown bool `json:"discoverIncludeKnown,omitempty"`
 
 	// Recover-mode
 	RecoverIncludeSecondary bool `json:"recoverIncludeSecondary,omitempty"` // include Radarr/Sonarr secondary (based on Mode's instance Type)

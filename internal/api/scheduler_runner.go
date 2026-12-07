@@ -244,7 +244,7 @@ func (r *schedulerRunner) runDiscoverSchedule(ctx context.Context, cfg core.Conf
 		InstanceID:   job.InstanceID,
 		Mode:         "preview",
 		Action:       "discover",
-		IncludeKnown: false,
+		IncludeKnown: job.Options.DiscoverIncludeKnown,
 	}
 	resp, apiErr := r.server.runDiscover(ctx, cfg, inst, appType, filterCfg, req)
 	r.server.auditScan("schedule:"+job.ID, "discover", inst, req, resp, errMsgOf(apiErr))

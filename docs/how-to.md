@@ -225,7 +225,7 @@ Everything left alone shows on the Stuck downloads page. **Nothing is ever delet
 
 **When it runs:** in the background about a minute after the import (adjustable). Imports of the same item arriving meanwhile share one check, which waits for the last of them. A download still downloading at that point is picked up by the next import, a manual run, or a `reconcile` schedule.
 
-**Notifications:** you are told when something moved or failed; quiet otherwise. This needs **Notify on fire** on the rule, and an enabled agent under **Settings -> Notifications** with **File import from Sonarr/Radarr** ticked and this action included under **Which actions show in the embed** (an empty list means all actions).
+**Notifications:** you are told when something moved or failed; quiet otherwise. This needs **Send a notification when this rule changes something** on the rule, and a notification under **Settings -> Notifications** that is on, with **Radarr or Sonarr imports a file** ticked. If that notification uses **Only some actions**, tick this action there too.
 
 ### Fixing torrents named with the wrong year
 

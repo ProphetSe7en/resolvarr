@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"resolvarr/internal/arr"
@@ -171,4 +172,103 @@ func fullList(n int) []string {
 		out[i] = fmt.Sprintf("g%d", i)
 	}
 	return out
+}
+
+// A group Discover added switched off, and so not ticked in the rule, is
+// known from then on: the next run of the same rule does not report it
+// as new again.
+func TestDiscoverRule_DoesNotRediscoverAddedGroup(t *testing.T) {
+	lib := []arr.Item{
+		{ID: 1, Title: "Known", TmdbID: 101, MovieFile: &arr.MovieFile{ID: 11, RelativePath: "known.2020.1080p.bluray.x264-flux.mkv", SceneName: "known.2020.1080p.bluray.x264-flux", ReleaseGroup: "FLUX"}},
+		{ID: 2, Title: "Fresh", TmdbID: 102, MovieFile: &arr.MovieFile{ID: 12, RelativePath: "fresh.2021.1080p.webdl.h264-NEWGRP.mkv", SceneName: "fresh.2021.1080p.webdl.h264-NEWGRP", ReleaseGroup: "NEWGRP"}},
+	}
+	cr := newChainServer(t, chainScenario{Inst: "r1", Mode: core.JobModeCombined, Modes: []core.JobMode{core.JobModeDiscover}, Run: "apply", Movies: lib})
+	cr.job.Options.DiscoverWriteBack = true
+	cr.job.ReleaseGroupIDs = []string{"g1"}
+	if err := cr.store.Update(func(c *core.Config) { c.Schedules = append(c.Schedules, cr.job) }); err != nil {
+		t.Fatal(err)
+	}
+	found := func(run int) int {
+		t.Helper()
+		sum, err := newSchedulerRunner(cr.s).RunSchedule(context.Background(), cr.store.Get().Schedules[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, ok := sum.Result.(combinedScheduleResult)
+		if !ok || res.Discover == nil {
+			t.Fatalf("run %d: no discover result in %T", run, sum.Result)
+		}
+		return res.Discover.Totals.Discovered
+	}
+	if n := found(1); n != 1 {
+		t.Fatalf("first run discovered %d, want 1", n)
+	}
+	if n := found(2); n != 0 {
+		t.Fatalf("second run discovered %d again, want 0", n)
+	}
+}
+
+// With "Also list groups you already have", every run lists all groups
+// that pass the filters as an overview, marks the new ones, and still
+// adds only the new ones, once.
+func TestDiscoverRule_IncludeKnownOverview(t *testing.T) {
+	lib := []arr.Item{
+		{ID: 1, Title: "Known", TmdbID: 101, MovieFile: &arr.MovieFile{ID: 11, RelativePath: "known.2020.1080p.webdl.h264-FLUX.mkv", SceneName: "known.2020.1080p.webdl.h264-FLUX", ReleaseGroup: "FLUX"}},
+		{ID: 2, Title: "Fresh", TmdbID: 102, MovieFile: &arr.MovieFile{ID: 12, RelativePath: "fresh.2021.1080p.webdl.h264-NEWGRP.mkv", SceneName: "fresh.2021.1080p.webdl.h264-NEWGRP", ReleaseGroup: "NEWGRP"}},
+	}
+	cr := newChainServer(t, chainScenario{Inst: "r1", Mode: core.JobModeCombined, Modes: []core.JobMode{core.JobModeDiscover}, Run: "apply", Movies: lib})
+	cr.job.Options.DiscoverWriteBack = true
+	cr.job.Options.DiscoverIncludeKnown = true
+	cr.job.ReleaseGroupIDs = []string{"g1"}
+	if err := cr.store.Update(func(c *core.Config) { c.Schedules = append(c.Schedules, cr.job) }); err != nil {
+		t.Fatal(err)
+	}
+	run := func() (core.RunSummary, combinedScheduleResult) {
+		t.Helper()
+		sum, err := newSchedulerRunner(cr.s).RunSchedule(context.Background(), cr.store.Get().Schedules[0])
+		if err != nil {
+			t.Fatal(err)
+		}
+		res, _ := sum.Result.(combinedScheduleResult)
+		if res.Discover == nil {
+			t.Fatal("no discover result")
+		}
+		return sum, res
+	}
+	groups := func() int { return len(cr.store.Get().ReleaseGroups) }
+	before := groups()
+
+	sum, res := run()
+	if n := res.Discover.Totals.Discovered; n != 2 {
+		t.Fatalf("first run listed %d, want 2 (FLUX and NEWGRP)", n)
+	}
+	detail := buildCombinedDiscoverDetail(sum)
+	if !strings.Contains(detail, "NEWGRP") || !strings.Contains(detail, "FLUX") {
+		t.Fatalf("detail misses a group:\n%s", detail)
+	}
+	for _, line := range strings.Split(detail, "\n") {
+		if strings.HasPrefix(line, "FLUX") && strings.HasSuffix(line, "new") {
+			t.Errorf("known FLUX marked new: %q", line)
+		}
+		if strings.HasPrefix(line, "NEWGRP") && !strings.HasSuffix(line, "new") {
+			t.Errorf("NEWGRP not marked new: %q", line)
+		}
+	}
+	if f := discoverModeField(core.RunSummary{Result: res.Discover}); !strings.Contains(f.Value, "1 of them new") {
+		t.Errorf("field = %q", f.Value)
+	}
+	if got := groups(); got != before+1 {
+		t.Fatalf("groups %d -> %d, want one added", before, got)
+	}
+
+	sum, res = run()
+	if n := res.Discover.Totals.Discovered; n != 2 {
+		t.Fatalf("second run listed %d, want the same 2", n)
+	}
+	if d := buildCombinedDiscoverDetail(sum); strings.Contains(d, "new") {
+		t.Errorf("second run still marks a group new:\n%s", d)
+	}
+	if got := groups(); got != before+1 {
+		t.Fatalf("second run changed the group count to %d", got)
+	}
 }

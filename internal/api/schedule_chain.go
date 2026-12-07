@@ -131,7 +131,7 @@ func chainDiscover(st *chainState) error {
 		InstanceID:   st.job.InstanceID,
 		Mode:         "preview",
 		Action:       "discover",
-		IncludeKnown: false,
+		IncludeKnown: st.job.Options.DiscoverIncludeKnown,
 	}
 	resp, apiErr := st.r.server.runDiscover(st.ctx, st.cfg, st.inst, st.appType, st.filterCfg, discoverReq)
 	st.r.server.auditScan("schedule:"+st.job.ID, "discover", st.inst, discoverReq, resp, errMsgOf(apiErr))

@@ -38,15 +38,21 @@ func (s *Server) runDiscover(ctx context.Context, cfg core.Config, inst *core.In
 	// the UI equivalent of "commented out in bash config" and should still
 	// suppress re-discovery (the user already knows about it). IncludeKnown
 	// mode ignores this set entirely (clean-slate report).
+	// A scheduled rule hands in a config cut down to the groups ticked in
+	// the rule, so the full list is read too: a group that is on the
+	// Release groups page but not ticked in this rule is still known.
 	knownSet := make(map[string]bool, len(cfg.ReleaseGroups))
-	for _, g := range cfg.ReleaseGroups {
-		if g.Type != appType {
-			continue
+	addKnown := func(groups []core.ReleaseGroup) {
+		for _, g := range groups {
+			if g.Type != appType || g.Search == "" {
+				continue
+			}
+			knownSet[strings.ToLower(g.Search)] = true
 		}
-		if g.Search == "" {
-			continue
-		}
-		knownSet[strings.ToLower(g.Search)] = true
+	}
+	addKnown(cfg.ReleaseGroups)
+	if s.App != nil && s.App.Config != nil {
+		addKnown(s.App.Config.Get().ReleaseGroups)
 	}
 
 	// Names the user ignored are left out entirely; long names they
@@ -130,6 +136,7 @@ func (s *Server) runDiscover(ctx context.Context, cfg core.Config, inst *core.In
 			continue
 		}
 		discovered[rgLower] = &scanDiscoveredGroup{
+			Known:            knownSet[rgLower],
 			LooksLikeMessage: !knownSet[rgLower] && names.NeedsCheck(rg), // a group already on the list is not flagged
 			Search:           rg,
 			Count:            1,

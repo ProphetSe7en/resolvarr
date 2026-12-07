@@ -601,6 +601,9 @@ type scanDiscoveredGroup struct {
 	// (core.DiscoverNames.NeedsCheck). Flagged names are never added
 	// automatically; the user marks them as a message or a group.
 	LooksLikeMessage bool `json:"looksLikeMessage,omitempty"`
+	// Known marks a group already on the Release groups list. Only set
+	// when the run includes known groups (IncludeKnown).
+	Known bool `json:"known,omitempty"`
 }
 
 // scanDiscoveredSample is one movie that triggered discovery for a group.
