@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"os"
+	"path/filepath"
 	"regexp"
 	"unicode/utf8"
 
@@ -96,6 +98,12 @@ func validateOverviewCards(cards []core.OverviewCard) error {
 		if c.Color != "" && !overviewKeyRe.MatchString(c.Color) {
 			return fmt.Errorf("%s: color is not valid", where)
 		}
+		if c.Logo != "" && !overviewLogoIDRe.MatchString(c.Logo) {
+			return fmt.Errorf("%s: logo is not valid", where)
+		}
+		if !oneOf(c.LogoPlace, "", "side") || !oneOf(c.LogoBg, "", "keep") || !oneOf(c.LogoColors, "", "asis") || !oneOf(c.LogoTone, "", "dark", "light") {
+			return fmt.Errorf("%s: logo settings are not valid", where)
+		}
 		for _, b := range c.Bars {
 			if !oneOf(b, "audio", "video", "resolution", "source") {
 				return fmt.Errorf("%s: bars: %q is not a bar", where, b)
@@ -144,6 +152,15 @@ func (s *Server) handleSetOverviewCards(w http.ResponseWriter, r *http.Request) 
 		writeError(w, 400, err.Error())
 		return
 	}
+	for _, card := range cards {
+		if card.Logo == "" {
+			continue
+		}
+		if _, err := os.Stat(filepath.Join(s.overviewLogoDir(), card.Logo+".png")); err != nil {
+			writeError(w, 400, "the logo on card \""+card.Name+"\" is gone; upload it again")
+			return
+		}
+	}
 	if err := s.App.Config.Update(func(c *core.Config) {
 		if c.Overview.Cards == nil {
 			c.Overview.Cards = map[string][]core.OverviewCard{}
@@ -153,6 +170,7 @@ func (s *Server) handleSetOverviewCards(w http.ResponseWriter, r *http.Request) 
 		writeError(w, 500, err.Error())
 		return
 	}
+	s.pruneOverviewLogos()
 	writeJSON(w, map[string]string{"status": "ok"})
 }
 

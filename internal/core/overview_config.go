@@ -24,6 +24,16 @@ type OverviewCard struct {
 	Color    string   `json:"color,omitempty"`
 	Detail   string   `json:"detail,omitempty"`
 	Bars     []string `json:"bars,omitempty"`
+
+	// An optional logo the user uploaded, shown on the card. Logo is the
+	// file id; the rest say how it is shown.
+	Logo       string `json:"logo,omitempty"`
+	LogoPlace  string `json:"logoPlace,omitempty"`  // "" (large, on top) or "side"
+	LogoBg     string `json:"logoBg,omitempty"`     // "" (background removed) or "keep"
+	LogoColors string `json:"logoColors,omitempty"` // "" (follow the theme) or "asis"
+	LogoTone   string `json:"logoTone,omitempty"`   // "dark" or "light", found at upload
+	LogoHasBg  bool   `json:"logoHasBg,omitempty"`  // the upload had a solid background
+	HideName   bool   `json:"hideName,omitempty"`
 }
 
 func cloneOverview(o OverviewConfig) OverviewConfig {

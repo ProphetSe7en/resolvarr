@@ -119,3 +119,20 @@
 .ov-preset-on { font-size: 12px; color: var(--text-muted-secondary); white-space: nowrap; }
 .ov-tag-search { max-width: 260px; margin-bottom: 10px; }
 .ov-tag-sum { margin-left: 6px; }
+
+/* Logos on cards */
+.ov-card.has-logo { background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--ov-c) 14%, transparent), transparent 62%), var(--bg-card); border-color: color-mix(in srgb, var(--ov-c) 35%, var(--border-subtle)); }
+.ov-logo-top { display: flex; justify-content: center; margin: 2px 0 14px; }
+.ov-logo-top img { display: block; max-height: 60px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 2px 10px color-mix(in srgb, var(--ov-c) 35%, transparent)); }
+.ov-logo-side { display: block; max-height: 40px; max-width: 200px; object-fit: contain; object-position: left center; margin-bottom: 6px; }
+.ov-logo.is-kept { border-radius: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, .3); }
+[data-theme="dark"] .ov-logo.tone-dark, [data-theme="light"] .ov-logo.tone-light { filter: invert(1) hue-rotate(180deg); }
+[data-theme="dark"] .ov-logo-top img.tone-dark, [data-theme="light"] .ov-logo-top img.tone-light { filter: invert(1) hue-rotate(180deg) drop-shadow(0 2px 10px color-mix(in srgb, var(--ov-c) 35%, transparent)); }
+.ov-logo-ed { display: flex; flex-direction: column; gap: 8px; }
+.ov-logo-ed-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ov-logo-ed-on { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.ov-logo-sample { display: flex; justify-content: center; width: 100%; padding: 14px; border-radius: 8px; background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--ov-c) 14%, transparent), transparent 62%), var(--bg-card); border: 1px solid var(--border-subtle); }
+.ov-logo-sample img { max-height: 48px; max-width: 100%; object-fit: contain; }
+.ov-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-body); cursor: pointer; }
+.ov-logo-err { font-size: 12.5px; color: var(--accent-red, #f85149); }
+.ov-logo-label { align-self: start; padding-top: 6px; }

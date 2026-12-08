@@ -1898,6 +1898,42 @@
                 <button class="ov-swatch" :class="ovEditor.card.color === c && 'is-on'" :style="{ background: ovColorVar(c) }" @click="ovEditor.card.color = c" :title="c"></button>
               </template>
             </div>
+
+            <label class="ov-logo-label" x-show="ovEditor.card.kind !== 'bars'">Logo</label>
+            <div class="ov-logo-ed" x-show="ovEditor.card.kind !== 'bars'">
+              <input type="file" x-ref="ovLogoFile" accept="image/png,image/jpeg" hidden @change="ovUploadLogo($event)">
+              <template x-if="!ovEditor.card.logo">
+                <div class="ov-logo-ed-row">
+                  <button class="btn btn-sm" :disabled="ovLogoBusy" @click="$refs.ovLogoFile.click()" x-text="ovLogoBusy ? 'Reading the image' : 'Upload a logo'"></button>
+                  <span class="ov-ed-sub">Optional. A PNG or JPEG of your own, up to 2 MB. resolvarr comes with no logos.</span>
+                </div>
+              </template>
+              <template x-if="ovEditor.card.logo">
+                <div class="ov-logo-ed-on">
+                  <div class="ov-logo-sample" :style="{ '--ov-c': ovColorVar(ovEditor.card.color) }">
+                    <img :src="ovLogoUrl(ovEditor.card)" :class="ovLogoClass(ovEditor.card)" alt="">
+                  </div>
+                  <div class="ov-seg">
+                    <button :class="ovEditor.card.logoPlace !== 'side' && 'is-on'" @click="ovEditor.card.logoPlace = ''">Large, on top</button>
+                    <button :class="ovEditor.card.logoPlace === 'side' && 'is-on'" @click="ovEditor.card.logoPlace = 'side'">Next to the numbers</button>
+                  </div>
+                  <div class="ov-seg" x-show="ovEditor.card.logoHasBg">
+                    <button :class="ovEditor.card.logoBg !== 'keep' && 'is-on'" @click="ovEditor.card.logoBg = ''">Remove the background</button>
+                    <button :class="ovEditor.card.logoBg === 'keep' && 'is-on'" @click="ovEditor.card.logoBg = 'keep'">Keep the background</button>
+                  </div>
+                  <div class="ov-seg" x-show="!ovLogoKept(ovEditor.card)">
+                    <button :class="ovEditor.card.logoColors !== 'asis' && 'is-on'" @click="ovEditor.card.logoColors = ''" title="A dark logo shows light on the dark theme, and the other way round">Match the theme</button>
+                    <button :class="ovEditor.card.logoColors === 'asis' && 'is-on'" @click="ovEditor.card.logoColors = 'asis'">As uploaded</button>
+                  </div>
+                  <label class="ov-check"><input type="checkbox" x-model="ovEditor.card.hideName"> Hide the name</label>
+                  <div class="ov-logo-ed-row">
+                    <button class="btn btn-sm" :disabled="ovLogoBusy" @click="$refs.ovLogoFile.click()" x-text="ovLogoBusy ? 'Reading the image' : 'Replace'"></button>
+                    <button class="btn btn-sm" @click="ovRemoveLogo()">Remove logo</button>
+                  </div>
+                </div>
+              </template>
+              <div class="ov-logo-err" x-show="ovLogoError" x-text="ovLogoError"></div>
+            </div>
           </div>
           <div class="ov-editor-preview" x-show="ovEditor.card.kind !== 'bars' && ovEditorValid()" :style="{ '--ov-c': ovColorVar(ovEditor.card.color) }">
             <strong x-text="ovPctText(ovStats(ovEditor.card).pct) + '%'"></strong>
@@ -4475,7 +4511,7 @@
 
           <div class="ov-grid">
             <template x-for="(card, i) in ovCards()" :key="card.id">
-              <div class="ov-card" :class="[ovEditing ? 'is-editing' : (ovIsBars(card) ? '' : 'is-clickable'), ovIsBars(card) && 'ov-card-wide', ovDragIndex === i && 'is-dragging', ovDropIndex === i && ovDragIndex !== i && 'is-drop']" :style="{ '--ov-c': ovColorVar(card.color) }"
+              <div class="ov-card" :class="[ovEditing ? 'is-editing' : (ovIsBars(card) ? '' : 'is-clickable'), ovIsBars(card) && 'ov-card-wide', ovHasLogo(card) && 'has-logo', ovDragIndex === i && 'is-dragging', ovDropIndex === i && ovDragIndex !== i && 'is-drop']" :style="{ '--ov-c': ovColorVar(card.color) }"
                    :draggable="ovEditing ? 'true' : 'false'" @dragstart="ovEditing && ovDragStart(i, $event)" @dragover.prevent="ovDragOver(i)" @drop.prevent="ovDrop(i)" @dragend="ovDragEnd()"
                    @click="ovOpenList(card)" :role="(ovEditing || ovIsBars(card)) ? null : 'button'" :tabindex="ovIsBars(card) ? null : (ovEditing ? -1 : 0)" @keydown.enter="ovOpenList(card)">
                 <div class="ov-card-grip" x-show="ovEditing" title="Drag to move">⠿</div>
@@ -4487,6 +4523,9 @@
                 </div>
                 <template x-if="!ovIsBars(card)">
                 <div>
+                <template x-if="ovHasLogo(card) && card.logoPlace !== 'side'">
+                  <div class="ov-logo-top"><img :src="ovLogoUrl(card)" :class="ovLogoClass(card)" :alt="ovShowName(card) ? '' : card.name"></div>
+                </template>
                 <div class="ov-card-top">
                   <svg class="ov-ring" viewBox="0 0 72 72" aria-hidden="true">
                     <circle cx="36" cy="36" r="30" class="ov-ring-bg"/>
@@ -4494,7 +4533,10 @@
                   </svg>
                   <div class="ov-ring-pct"><span x-text="ovPctShown(card)"></span><small x-show="ovStats(card).den">%</small></div>
                   <div class="ov-card-head">
-                    <div class="ov-card-name" x-text="card.name"></div>
+                    <template x-if="ovHasLogo(card) && card.logoPlace === 'side'">
+                      <img class="ov-logo-side" :src="ovLogoUrl(card)" :class="ovLogoClass(card)" :alt="ovShowName(card) ? '' : card.name">
+                    </template>
+                    <div class="ov-card-name" x-show="ovShowName(card)" x-text="card.name"></div>
                     <div class="ov-card-of" x-text="ovOfText(card)"></div>
                     <div class="ov-card-what" x-text="ovWhatText(card)"></div>
                   </div>

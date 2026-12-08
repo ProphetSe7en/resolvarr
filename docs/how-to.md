@@ -36,6 +36,11 @@ To see your library at a glance, and to find the titles behind a number. Click a
 6. With more than one pick, choose whether a title needs **All of them** or **Any of them**.
 7. Under **Leave out titles**, pick what should not be counted.
 8. Choose what the card is compared with: the whole library, files on disk, or 4K only.
+9. Optional: **Upload a logo** for the card, a PNG or JPEG of your own up to 2 MB. resolvarr comes with no logos. It cuts away the empty edge and removes a plain background, so the logo sits on the card.
+   - **Large, on top** or **Next to the numbers** places it.
+   - **Keep the background** shows the image as it was, for logos that need theirs.
+   - **Match the theme** shows a dark logo light on the dark theme and the other way round; **As uploaded** leaves the colours alone.
+   - **Hide the name** drops the card name when the logo says it already.
 
 The cards are saved in resolvarr, one set for Radarr and one for Sonarr, so they are the same in every browser. Cards saved in a browser by an older version move to resolvarr the first time you open the page there.
 

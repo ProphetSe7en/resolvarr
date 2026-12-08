@@ -173,6 +173,8 @@ function appLibraryOverview() {
     ovEditorOpen: false,
     ovEditor: { index: null, advanced: false, tagsOpen: false, tagQuery: '', tagKeep: [], card: normCard({ id: '', name: '', base: 'disk', color: 'purple', detail: '' }) },
     ovPickerOpen: false,
+    ovLogoBusy: false,
+    ovLogoError: '',
     ovListOpen: false,
     ovList: { card: normCard({ id: '', name: '', base: 'all', color: 'app', detail: '' }), rows: [], query: '' },
     ovData: {},          // instance id -> { rows, fetchedAt, failed } from the server
@@ -687,6 +689,7 @@ function appLibraryOverview() {
       const src = i == null ? normCard({ id: 'c' + Date.now(), name: '', base: 'disk', color: 'purple', detail: '' }) : normCard(this.ovCards()[i]);
       const card = JSON.parse(JSON.stringify(src));
       this.ovEditor = { index: i, card, advanced: card.notProps.length + card.notTags.length > 0, tagsOpen: card.tags.length > 0, tagQuery: '', tagKeep: [] };
+      this.ovLogoError = '';
       this.ovEditorOpen = true;
     },
     // Picking a value on one side (count / leave out) takes it off the other.
@@ -739,10 +742,52 @@ function appLibraryOverview() {
       if (c.kind === 'bars') return (c.bars || []).length > 0;
       return this.ovPickCount(c) > 0;
     },
+    // Logos: the user's own image, cleaned up by resolvarr on upload.
+    ovHasLogo(card) { return !!card.logo && card.kind !== 'bars'; },
+    ovShowName(card) { return !(this.ovHasLogo(card) && card.hideName); },
+    ovLogoKept(card) { return !!card.logoHasBg && card.logoBg === 'keep'; },
+    ovLogoUrl(card) {
+      return '/api/overview/logos/' + encodeURIComponent(card.logo) + (this.ovLogoKept(card) ? '-keep' : '') + '.png';
+    },
+    // A logo shown on its own background is left as it is. Otherwise a dark
+    // logo turns light on the dark theme and a light one dark on the light
+    // theme (css/overview.css), unless the card says As uploaded.
+    ovLogoClass(card) {
+      if (this.ovLogoKept(card)) return 'ov-logo is-kept';
+      if (card.logoColors === 'asis' || !card.logoTone) return 'ov-logo';
+      return 'ov-logo tone-' + card.logoTone;
+    },
+    async ovUploadLogo(ev) {
+      const input = ev.target, file = input.files && input.files[0];
+      input.value = '';
+      if (!file) return;
+      this.ovLogoError = '';
+      if (file.type && !/^image\/(png|jpeg)$/.test(file.type)) { this.ovLogoError = 'Use a PNG or JPEG image.'; return; }
+      if (file.size > 2 * 1024 * 1024) { this.ovLogoError = 'The image is larger than 2 MB.'; return; }
+      this.ovLogoBusy = true;
+      try {
+        const r = await this.apiFetch('/api/overview/logos', { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+        if (!r.ok) throw new Error((await r.text()).trim() || ('HTTP ' + r.status));
+        const d = await r.json();
+        const c = this.ovEditor.card;
+        const first = !c.logo;
+        Object.assign(c, { logo: d.id, logoTone: d.tone, logoHasBg: !!d.hasBg, logoBg: '' });
+        if (first) Object.assign(c, { logoPlace: '', logoColors: '', hideName: true });
+      } catch (e) {
+        this.ovLogoError = 'Could not use the image: ' + ovErrText(e);
+      } finally {
+        this.ovLogoBusy = false;
+      }
+    },
+    ovRemoveLogo() {
+      const c = this.ovEditor.card;
+      ['logo', 'logoPlace', 'logoBg', 'logoColors', 'logoTone', 'logoHasBg', 'hideName'].forEach(k => delete c[k]);
+    },
     ovEditorSave() {
       if (!this.ovEditorValid()) return;
       const c = this.ovEditor.card;
       if (c.kind === 'bars') {
+        ['logo', 'logoPlace', 'logoBg', 'logoColors', 'logoTone', 'logoHasBg', 'hideName'].forEach(k => delete c[k]);
         // An empty name follows the app: Movies or Episodes on disk.
         c.name = c.name.trim();
         c.props = []; c.tags = []; c.notProps = []; c.notTags = [];

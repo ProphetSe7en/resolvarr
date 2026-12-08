@@ -1691,3 +1691,6 @@ func defaultConfig() Config {
 	fillDvDetailDefaults(&cfg.DvDetail)
 	return cfg
 }
+
+// Dir is the folder the config file lives in (/config in the container).
+func (s *ConfigStore) Dir() string { return filepath.Dir(s.path) }

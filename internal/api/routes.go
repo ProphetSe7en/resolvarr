@@ -22,6 +22,8 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/config/display", s.handleUpdateDisplay)
 	mux.HandleFunc("PUT /api/config/overview", s.handleSetOverviewShown)
 	mux.HandleFunc("PUT /api/config/overview/cards/{app}", s.handleSetOverviewCards)
+	mux.HandleFunc("POST /api/overview/logos", s.handleUploadOverviewLogo)
+	mux.HandleFunc("GET /api/overview/logos/{file}", s.handleGetOverviewLogo)
 	mux.HandleFunc("GET /api/config/logging", s.handleGetLogging)
 	mux.HandleFunc("PUT /api/config/logging", s.handleUpdateLogging)
 
