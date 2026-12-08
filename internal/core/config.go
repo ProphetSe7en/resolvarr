@@ -315,6 +315,7 @@ type Config struct {
 	Instances     []Instance      `json:"instances"`
 	Discord       DiscordConfig   `json:"discord"` // legacy single-Discord config — migrated to NotificationAgents on Load and persisted as empty thereafter; kept on the struct so the migration path remains idempotent across restarts
 	Display       DisplayConfig   `json:"display"`
+	Overview      OverviewConfig  `json:"overview"`
 	ReleaseGroups []ReleaseGroup  `json:"releaseGroups"`
 	Filters       FilterSet       `json:"filters"`
 	AudioTags     AudioTagsConfig `json:"audioTags"`           // M4 Audio tags — informative auto-tags from audio mediaInfo
@@ -1552,6 +1553,7 @@ func (s *ConfigStore) Get() Config {
 			out.RecoverExclusions[k] = ne
 		}
 	}
+	out.Overview = cloneOverview(s.cfg.Overview)
 	// Deep-copy DiscoverNames for the same reason: SetStatus filters
 	// the slices, and a Discover run reads them while it walks.
 	if len(s.cfg.DiscoverNames) > 0 {

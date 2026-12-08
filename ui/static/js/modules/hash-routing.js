@@ -89,7 +89,10 @@ function appHashRouting() {
             this.scanSection = (parts[2] === 'recover' || parts[2] === 'tag') ? 'groups' : parts[2];
           }
           // Overview turned off in Settings: an old link opens Rules.
+          // Until the settings are loaded the answer is this browser's copy;
+          // if resolvarr says the page is on after all, it opens then.
           if (this.scanSection === 'overview' && !this.ovEnabled()) {
+            if (!this.ovServerLoaded) this.ovWanted = true;
             this.scanSection = 'run';
             try { history.replaceState(history.state, '', '#scan/' + this.scanAppType + '/run'); } catch (e) { /* ignore */ }
           }

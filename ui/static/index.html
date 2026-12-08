@@ -1890,7 +1890,7 @@
             </select>
 
             <label>Name</label>
-            <input type="text" class="input" x-model="ovEditor.card.name" :placeholder="ovEditorName()">
+            <input type="text" class="input" maxlength="80" x-model="ovEditor.card.name" :placeholder="ovEditorName()">
 
             <label x-show="ovEditor.card.kind !== 'bars'">Colour</label>
             <div class="ov-swatches" x-show="ovEditor.card.kind !== 'bars'">
@@ -4411,7 +4411,7 @@
             <div class="pg-actions">
               <span class="ov-updated" x-text="ovUpdatedText()"></span>
               <button class="btn btn-sm" @click="ovRefresh()" :disabled="ovIsLoading()" title="Read the library again">Refresh</button>
-              <button class="btn btn-sm" :class="ovEditing && 'btn-primary'" @click="ovEditing = !ovEditing" x-text="ovEditing ? 'Done' : 'Customize'"></button>
+              <button class="btn btn-sm" :class="ovEditing && 'btn-primary'" :disabled="!ovServerLoaded" @click="ovEditing = !ovEditing" x-text="ovEditing ? 'Done' : 'Customize'"></button>
             </div>
           </div>
 

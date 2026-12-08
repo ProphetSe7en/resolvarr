@@ -686,3 +686,17 @@ func TestMigrateLegacyFileDeleteClean_DeepCopyFromGlobals(t *testing.T) {
 		t.Errorf("rule snapshot AllowedValues drifted with global edit: got %v, want [truehd]", r.AudioTags.Audio.AllowedValues)
 	}
 }
+
+func TestConfigStore_GetDeepCopiesOverviewCards(t *testing.T) {
+	s := &ConfigStore{}
+	s.cfg.Overview.Cards = map[string][]OverviewCard{"radarr": {{ID: "c1", Props: []string{"dv"}}}}
+	got := s.Get()
+	got.Overview.Cards["radarr"][0].Props[0] = "HACKED"
+	got.Overview.Cards["sonarr"] = nil
+	if s.cfg.Overview.Cards["radarr"][0].Props[0] != "dv" {
+		t.Errorf("store mutated via returned slice")
+	}
+	if _, ok := s.cfg.Overview.Cards["sonarr"]; ok {
+		t.Errorf("store mutated via returned map")
+	}
+}

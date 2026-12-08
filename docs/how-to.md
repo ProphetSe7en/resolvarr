@@ -37,7 +37,7 @@ To see your library at a glance, and to find the titles behind a number. Click a
 7. Under **Leave out titles**, pick what should not be counted.
 8. Choose what the card is compared with: the whole library, files on disk, or 4K only.
 
-The cards are saved in your browser, one set for Radarr and one for Sonarr.
+The cards are saved in resolvarr, one set for Radarr and one for Sonarr, so they are the same in every browser. Cards saved in a browser by an older version move to resolvarr the first time you open the page there.
 
 **Don't need it?** Turn it off under **Settings → Display → Show the Overview page**.
 

@@ -20,6 +20,8 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 
 	// Display
 	mux.HandleFunc("PUT /api/config/display", s.handleUpdateDisplay)
+	mux.HandleFunc("PUT /api/config/overview", s.handleSetOverviewShown)
+	mux.HandleFunc("PUT /api/config/overview/cards/{app}", s.handleSetOverviewCards)
 	mux.HandleFunc("GET /api/config/logging", s.handleGetLogging)
 	mux.HandleFunc("PUT /api/config/logging", s.handleUpdateLogging)
 

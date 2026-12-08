@@ -665,6 +665,7 @@ function appWebhookConfigWizard() {
         this.discord = cfg.discord || { enabled: false, webhookUrl: '' };
         this.uiScale = (cfg.display && cfg.display.uiScale) || '1.1';
         this.timeFormat = (cfg.display && cfg.display.timeFormat) || 'auto';
+        if (this.ovApplyConfig) this.ovApplyConfig(cfg.overview);
         this.groups = cfg.releaseGroups || [];
         // FilterSet has per-Arr-type structure (cfg.filters.radarr +
         // cfg.filters.sonarr). The Filters sub-tab only renders one set

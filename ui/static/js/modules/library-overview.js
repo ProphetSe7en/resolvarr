@@ -138,7 +138,10 @@ function appLibraryOverview() {
   ];
   const DEFAULT_CARDS = PRESETS.filter(p => p.def);
 
+  // Cards used to be kept in the browser under this name. They are moved
+  // to resolvarr the first time the page loads its settings.
   const STORE = 'resolvarr-overview-cards-';
+  const saveQueue = {};
 
   // A card counts titles that have all (or any) of its picks, and none of
   // its left-out picks. Older saved cards lack the newer fields.
@@ -147,12 +150,20 @@ function appLibraryOverview() {
     { key: 'audio', label: 'Audio' }, { key: 'video', label: 'Video' },
     { key: 'resolution', label: 'Resolution' }, { key: 'source', label: 'Source' },
   ];
+  function ovErrText(e) {
+    let msg = String((e && e.message) || e);
+    try { msg = JSON.parse(msg).error || msg; } catch (x) { /* plain text */ }
+    return msg;
+  }
   function normCard(c) {
-    const out = { match: 'all', notProps: [], notTags: [], props: [], tags: [], ...c };
+    const out = { match: 'all', ...c };
+    ['props', 'tags', 'notProps', 'notTags'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
     delete out.def; delete out.desc; delete out.radarrOnly;
+    if (out.kind !== 'bars') delete out.kind;
     if (out.kind === 'bars' && !Array.isArray(out.bars)) out.bars = BAR_KEYS.map(b => b.key);
     return out;
   }
+  const DEFAULTS_SHOWN = DEFAULT_CARDS.map(normCard);
 
   return {
     ovEditing: false,
@@ -173,13 +184,56 @@ function appLibraryOverview() {
     ovDragIndex: null,
     ovDropIndex: null,
 
+    // The page setup lives in resolvarr (GET /api/config). The browser
+    // keeps a copy of on/off only to draw the menu right before it loads.
     ovEnabledFlag: localStorage.getItem('resolvarr-overview-enabled') !== '0',
+    ovServerLoaded: false,
+    ovWanted: false,
+    ovServerCards: {},
     ovIntroSeen: localStorage.getItem('resolvarr-overview-intro') === '1',
 
     ovEnabled() { return this.ovEnabledFlag; },
+    // Called by loadConfig with cfg.overview.
+    ovApplyConfig(ov) {
+      ov = ov || {};
+      const first = !this.ovServerLoaded;
+      this.ovServerCards = ov.cards || {};
+      this.ovServerLoaded = true;
+      let hidden = !!ov.hidden;
+      try {
+        // Turned off in this browser before the setting moved to resolvarr.
+        if (!hidden && localStorage.getItem('resolvarr-overview-enabled') === '0' && !localStorage.getItem('resolvarr-overview-moved')) {
+          hidden = true;
+          this.ovPutShown(false)
+            .then(() => { try { localStorage.setItem('resolvarr-overview-moved', '1'); } catch (e) { /* no storage */ } })
+            .catch(() => { /* tried again on the next load */ });
+        } else {
+          localStorage.setItem('resolvarr-overview-moved', '1');
+        }
+        localStorage.setItem('resolvarr-overview-enabled', hidden ? '0' : '1');
+      } catch (e) { /* no storage */ }
+      this.ovEnabledFlag = !hidden;
+      if (hidden && this.scanSection === 'overview') this.setScanSection('run');
+      if (!hidden && this.ovWanted && this.currentPage === 'scan' && this.scanSection === 'run') {
+        this.setScanSection('overview');
+        try { history.replaceState(history.state, '', '#scan/' + this.scanAppType + '/overview'); } catch (e) { /* ignore */ }
+      }
+      this.ovWanted = false;
+      if (first) this.ovCardsByApp = {};
+    },
+    ovPutShown(on) {
+      return this.apiFetch('/api/config/overview', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hidden: !on }),
+      }).then(async r => { if (!r.ok) throw new Error((await r.text()).trim() || ('HTTP ' + r.status)); });
+    },
     ovSetEnabled(on) {
+      const was = this.ovEnabledFlag;
       this.ovEnabledFlag = !!on;
-      localStorage.setItem('resolvarr-overview-enabled', on ? '1' : '0');
+      try { localStorage.setItem('resolvarr-overview-enabled', on ? '1' : '0'); } catch (e) { /* no storage */ }
+      this.ovPutShown(on).catch(e => {
+        this.ovEnabledFlag = was;
+        this.showToast('Could not save the setting: ' + ovErrText(e), 'error');
+      });
       if (!on && this.scanSection === 'overview') {
         this.scanSection = 'run';
         localStorage.setItem('resolvarr-scan-section', 'run');
@@ -194,7 +248,10 @@ function appLibraryOverview() {
     // Also runs after the saved page is restored: a saved Overview with
     // the page turned off opens Rules instead of a blank page.
     ovFirstLanding() {
-      if (this.scanSection === 'overview' && !this.ovEnabled()) this.scanSection = 'run';
+      if (this.scanSection === 'overview' && !this.ovEnabled()) {
+        if (!this.ovServerLoaded) this.ovWanted = true;
+        this.scanSection = 'run';
+      }
       if (!this.ovEnabled() || this.ovIntroSeen || location.hash) return;
       if (localStorage.getItem('resolvarr-overview-landed') === '1') return;
       localStorage.setItem('resolvarr-overview-landed', '1');
@@ -279,26 +336,56 @@ function appLibraryOverview() {
 
     ovCards() {
       const app = this.ovApp();
+      // Until the settings are in, show the ready-made cards and save nothing.
+      if (!this.ovServerLoaded) return DEFAULTS_SHOWN;
       if (!this.ovCardsByApp[app]) {
-        let saved = null;
-        try { saved = JSON.parse(localStorage.getItem(STORE + app) || 'null'); } catch (e) { saved = null; }
-        let cards = (Array.isArray(saved) ? saved : DEFAULT_CARDS).map(normCard);
-        // The bars used to sit below the cards on their own. Cards saved
-        // before they became a card get them once, at the end.
-        try {
-          const flag = 'resolvarr-overview-bars-' + app;
-          if (Array.isArray(saved) && !localStorage.getItem(flag) && !cards.some(c => c.kind === 'bars')) {
-            cards.push(normCard(DEFAULT_CARDS.find(c => c.kind === 'bars')));
-            localStorage.setItem(STORE + app, JSON.stringify(cards));
+        const server = this.ovServerCards[app];
+        if (Array.isArray(server)) {
+          this.ovCardsByApp[app] = server.map(normCard);
+        } else {
+          let saved = null;
+          try { saved = JSON.parse(localStorage.getItem(STORE + app) || 'null'); } catch (e) { saved = null; }
+          if (Array.isArray(saved)) {
+            // Cards from this browser move to resolvarr. Cards saved before
+            // the bars became a card get the bars, at the end.
+            const cards = saved.map(normCard);
+            let barsFlag = null;
+            try { barsFlag = localStorage.getItem('resolvarr-overview-bars-' + app); } catch (e) { /* no storage */ }
+            if (!barsFlag && !cards.some(c => c.kind === 'bars')) cards.push(normCard(DEFAULT_CARDS.find(c => c.kind === 'bars')));
+            this.ovCardsByApp[app] = cards;
+            this.ovSave(app);
+          } else {
+            this.ovCardsByApp[app] = DEFAULT_CARDS.map(normCard);
           }
-          localStorage.setItem(flag, '1');
-        } catch (e) { /* no storage: the cards still show */ }
-        this.ovCardsByApp[app] = cards;
+        }
       }
       return this.ovCardsByApp[app];
     },
-    ovSave() {
-      localStorage.setItem(STORE + this.ovApp(), JSON.stringify(this.ovCards()));
+    // Saves go one at a time per app; a change made while one is on its
+    // way is sent right after it, so the last change always wins.
+    ovSave(appArg) {
+      const app = appArg || this.ovApp();
+      if (!this.ovServerLoaded || !this.ovCardsByApp[app]) return;
+      const q = saveQueue[app] || (saveQueue[app] = { busy: false, again: false });
+      if (q.busy) { q.again = true; return; }
+      q.busy = true;
+      const body = JSON.stringify(this.ovCardsByApp[app]);
+      this.apiFetch('/api/config/overview/cards/' + app, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body,
+      })
+        .then(async r => {
+          if (!r.ok) throw new Error((await r.text()).trim() || ('HTTP ' + r.status));
+          this.ovServerCards = { ...this.ovServerCards, [app]: JSON.parse(body) };
+          try {
+            localStorage.removeItem(STORE + app);
+            localStorage.removeItem('resolvarr-overview-bars-' + app);
+          } catch (e) { /* no storage */ }
+        })
+        .catch(e => this.showToast('Could not save the Overview cards: ' + ovErrText(e), 'error'))
+        .finally(() => {
+          q.busy = false;
+          if (q.again) { q.again = false; this.ovSave(app); }
+        });
     },
     ovReset() {
       this.ovCardsByApp[this.ovApp()] = DEFAULT_CARDS.map(normCard);
@@ -645,7 +732,7 @@ function appLibraryOverview() {
       const c = this.ovEditor.card;
       if (c.name.trim()) return c.name.trim();
       if (c.kind === 'bars') return this.ovBarsTitle({});
-      return this.ovRuleText(c) || 'New card';
+      return (this.ovRuleText(c) || 'New card').slice(0, 80);
     },
     ovEditorValid() {
       const c = this.ovEditor.card;
