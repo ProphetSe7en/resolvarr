@@ -50,12 +50,13 @@ function appLibraryOverview() {
   const better = (rank, a, b) => (rank.indexOf(a) <= rank.indexOf(b) ? a : b);
 
   // A movie in more than one Radarr instance counts once, as its best
-  // file: highest resolution, then Dolby Vision, then the best audio,
+  // file: highest resolution, then Dolby Vision, then a known Dolby
+  // Vision profile, then the best audio,
   // then the best source. That file speaks for the movie; the tags of
   // all copies and their total size are kept.
   function fileScore(it) {
     if (!it.onDisk) return [-1];
-    return [it.res, it.dv ? 1 : 0, -AUDIO_RANK.indexOf(it.audio), -SOURCE_RANK.indexOf(it.source)];
+    return [it.res, it.dv ? 1 : 0, it.dvChecked ? 1 : 0, -AUDIO_RANK.indexOf(it.audio), -SOURCE_RANK.indexOf(it.source)];
   }
   function beats(a, b) {
     const x = fileScore(a), y = fileScore(b);
@@ -88,6 +89,11 @@ function appLibraryOverview() {
   // What a card can count. Each property has a test on one item.
   const PROPS = {
     dv:        { label: 'Dolby Vision',   color: '--accent-purple',        test: it => it.dv },
+    // Profiles come from the Dolby Vision check, so only files it has
+    // read can match. Radarr only. The check knows profiles 7 and 8.
+    dvfel:     { label: 'DV P7 FEL',      color: '--accent-purple',        test: it => it.dvProfile === '7 FEL', dvp: true },
+    dvmel:     { label: 'DV P7 MEL',      color: '--accent-purple',        test: it => it.dvProfile === '7 MEL', dvp: true },
+    dvp8:      { label: 'DV P8',          color: '--accent-purple',        test: it => it.dvProfile === '8', dvp: true },
     hdr10plus: { label: 'HDR10+',         color: '--accent-teal',          test: it => it.range === 'HDR10Plus' },
     hdr:       { label: 'Any HDR',        color: '--accent-sky',           test: it => it.onDisk && (it.dv || it.range !== 'SDR') },
     lossless:  { label: 'Lossless audio', color: '--accent-mint',          test: it => it.lossless },
@@ -121,6 +127,8 @@ function appLibraryOverview() {
       desc: 'Files in 4K.' },
     { id: 'c7', def: true, name: '', kind: 'bars', bars: ['audio', 'video', 'resolution', 'source'],
       desc: 'Bars that show how the files on disk split up by audio, video, resolution and source.' },
+    { id: 'p-dv7', radarrOnly: true, name: 'DV profile 7', props: ['dvfel', 'dvmel'], match: 'any', base: 'uhd', color: 'purple', detail: '',
+      desc: 'Dolby Vision profile 7, FEL or MEL. Counts the files the Dolby Vision check has read.' },
     { id: 'p-hdr', name: 'HDR', props: ['hdr'], base: 'uhd', color: 'orange', detail: '',
       desc: 'Share of 4K titles with any kind of HDR, Dolby Vision included.' },
     { id: 'p-hdr10plus', name: 'HDR10+', props: ['hdr10plus'], base: 'uhd', color: 'teal', detail: '',
@@ -141,7 +149,7 @@ function appLibraryOverview() {
   ];
   function normCard(c) {
     const out = { match: 'all', notProps: [], notTags: [], props: [], tags: [], ...c };
-    delete out.def; delete out.desc;
+    delete out.def; delete out.desc; delete out.radarrOnly;
     if (out.kind === 'bars' && !Array.isArray(out.bars)) out.bars = BAR_KEYS.map(b => b.key);
     return out;
   }
@@ -396,6 +404,19 @@ function appLibraryOverview() {
     },
     // Small breakdown under some cards.
     ovDetail(card) {
+      const d = this.ovDetailParts(card);
+      if (!this.ovUsesDvProfile(card) || card.detail === 'dvprofile' || this.ovIsSonarr()) return d;
+      // A card that picks a profile says how much of the library the
+      // check has read, so a low number is not taken as the whole story.
+      const dv = this.ovLib().filter(it => (BASES[card.base] || BASES.all).test(it) && it.dv);
+      const total = dv.length, checked = dv.filter(it => it.dvChecked).length;
+      if (!total) return d;
+      const note = checked
+        ? 'Profile known for ' + this.ovFmt(checked) + ' of ' + this.ovFmt(total) + ' Dolby Vision titles, from Dolby Vision checks'
+        : 'Run the Dolby Vision check to see which profiles these are.';
+      return { parts: d ? d.parts : [], note };
+    },
+    ovDetailParts(card) {
       // On Sonarr the chips count episodes; next to a series count they
       // would not add up, so a card of tags alone shows none.
       if (this.ovIsSonarr() && !this.ovCountsFiles(card)) return null;
@@ -562,7 +583,16 @@ function appLibraryOverview() {
       return t.length <= 3 ? t.join(', ') : t.slice(0, 3).join(', ') + ' and ' + (t.length - 3) + ' more';
     },
     ovTagSearchShown() { return this.ovAllTags().length > 12; },
-    ovPropList() { return Object.entries(PROPS).map(([k, v]) => ({ key: k, label: v.label, color: 'var(' + v.color + ')' })); },
+    ovPropList() {
+      // A pick already on the card stays, so it can be taken off.
+      const sonarr = this.ovIsSonarr(), c = this.ovEditor.card;
+      const onCard = k => c.props.includes(k) || c.notProps.includes(k);
+      return Object.entries(PROPS).filter(([k, v]) => !(sonarr && v.dvp && !onCard(k)))
+        .map(([k, v]) => ({ key: k, label: v.label, color: 'var(' + v.color + ')' }));
+    },
+    ovUsesDvProfile(card) {
+      return [...(card.props || []), ...(card.notProps || [])].some(p => PROPS[p] && PROPS[p].dvp);
+    },
     ovTagColor() { return 'var(' + TAG_COLOR + ')'; },
     ovBaseList() { return Object.entries(BASES).map(([k, v]) => ({ key: k, label: v.label })); },
     ovColorList() { return COLORS; },
@@ -582,7 +612,7 @@ function appLibraryOverview() {
     // Add card: ready-made cards first, or make your own.
     ovPresetList() {
       const cards = this.ovCards();
-      return PRESETS.map(p => ({
+      return PRESETS.filter(p => !(p.radarrOnly && this.ovIsSonarr())).map(p => ({
         ...p,
         title: p.kind === 'bars' ? this.ovBarsTitle({}) : p.name,
         onPage: cards.some(c => c.id === p.id),

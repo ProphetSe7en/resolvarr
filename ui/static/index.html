@@ -4501,7 +4501,7 @@
                 </div>
                 <template x-if="ovDetail(card)">
                   <div class="ov-card-detail">
-                    <div class="ov-chips">
+                    <div class="ov-chips" x-show="ovDetail(card).parts.length">
                       <template x-for="p in ovDetail(card).parts" :key="p.label">
                         <span class="ov-chip"><span x-text="p.label"></span> <strong x-text="ovFmt(p.n)"></strong></span>
                       </template>
