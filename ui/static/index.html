@@ -1833,15 +1833,20 @@
           </div>
 
           <div class="ov-ed-section">
-            <div class="ov-ed-head">
-              <span class="ov-ed-title">Tags</span>
-              <span class="ov-ed-sub" x-text="'Tags on the ' + (ovIsSonarr() ? 'series in Sonarr' : 'movie in Radarr')"></span>
-            </div>
+            <button class="ov-adv-toggle" :aria-expanded="ovEditor.tagsOpen" @click="ovEditor.tagsOpen = !ovEditor.tagsOpen">
+              <span x-text="ovEditor.tagsOpen ? '▾' : '▸'"></span> Tags
+              <span class="ov-ed-sub ov-tag-sum" x-text="ovTagSummary()"></span>
+            </button>
+            <div x-show="ovEditor.tagsOpen" class="ov-adv">
+            <input class="input ov-tag-search" type="search" x-show="ovTagSearchShown()" :value="ovEditor.tagQuery" @input="ovTagSearch($event.target.value)" placeholder="Find a tag" aria-label="Find a tag">
             <div class="ov-picks">
-              <template x-for="t in ovAllTags()" :key="t">
+              <template x-for="t in ovEditorTags()" :key="t">
                 <button class="ov-pick is-tag" :class="ovEditor.card.tags.includes(t) && 'is-on'" :style="{ '--pick-c': ovTagColor() }"
-                        @click="ovToggle(ovEditor.card.tags, t, ovEditor.card.notTags)"><i></i><span x-text="t"></span></button>
+                        @click="ovToggleTag(ovEditor.card.tags, t, ovEditor.card.notTags)"><i></i><span x-text="t"></span></button>
               </template>
+              <span class="ov-ed-sub" x-show="ovAllTags().length && !ovEditorTags().length">No tag matches</span>
+              <span class="ov-ed-sub" x-show="!ovAllTags().length">No tags in this library</span>
+            </div>
             </div>
           </div>
 
@@ -1854,20 +1859,22 @@
           </div>
 
           <div class="ov-ed-section">
-            <button class="ov-adv-toggle" @click="ovEditor.advanced = !ovEditor.advanced">
+            <button class="ov-adv-toggle" :aria-expanded="ovEditor.advanced" @click="ovEditor.advanced = !ovEditor.advanced">
               <span x-text="ovEditor.advanced ? '▾' : '▸'"></span> Leave out titles <span class="ov-ed-sub">(advanced)</span>
             </button>
             <div x-show="ovEditor.advanced" class="ov-adv">
               <div class="ov-ed-sub" style="margin-bottom:8px">A title with any of these is not counted, even when it matches the picks above.</div>
+              <input class="input ov-tag-search" type="search" x-show="ovTagSearchShown()" :value="ovEditor.tagQuery" @input="ovTagSearch($event.target.value)" placeholder="Find a tag" aria-label="Find a tag">
               <div class="ov-picks">
                 <template x-for="p in ovPropList()" :key="'n' + p.key">
                   <button class="ov-pick is-not" :class="ovEditor.card.notProps.includes(p.key) && 'is-on'" :style="{ '--pick-c': p.color }"
                           @click="ovToggle(ovEditor.card.notProps, p.key, ovEditor.card.props)"><i></i><span x-text="p.label"></span></button>
                 </template>
-                <template x-for="t in ovAllTags()" :key="'n' + t">
+                <template x-for="t in ovEditorTags()" :key="'n' + t">
                   <button class="ov-pick is-not is-tag" :class="ovEditor.card.notTags.includes(t) && 'is-on'" :style="{ '--pick-c': ovTagColor() }"
-                          @click="ovToggle(ovEditor.card.notTags, t, ovEditor.card.tags)"><i></i><span x-text="t"></span></button>
+                          @click="ovToggleTag(ovEditor.card.notTags, t, ovEditor.card.tags)"><i></i><span x-text="t"></span></button>
                 </template>
+                <span class="ov-ed-sub" x-show="ovAllTags().length && !ovEditorTags().length">No tag matches</span>
               </div>
             </div>
           </div>

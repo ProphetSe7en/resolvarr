@@ -82,6 +82,7 @@ function appLibraryOverview() {
   // Memo for the rows in view and for card counts. Keys include a data
   // version, so a new read from the server starts over.
   let libMemo = { key: '', rows: [] };
+  let tagMemo = { lib: null, tags: [] };
   const statMemo = new Map();
 
   // What a card can count. Each property has a test on one item.
@@ -151,7 +152,7 @@ function appLibraryOverview() {
     // The editor and the title list keep their last object while closed,
     // so nothing in the hidden markup reads a null.
     ovEditorOpen: false,
-    ovEditor: { index: null, advanced: false, card: normCard({ id: '', name: '', base: 'disk', color: 'purple', detail: '' }) },
+    ovEditor: { index: null, advanced: false, tagsOpen: false, tagQuery: '', tagKeep: [], card: normCard({ id: '', name: '', base: 'disk', color: 'purple', detail: '' }) },
     ovPickerOpen: false,
     ovListOpen: false,
     ovList: { card: normCard({ id: '', name: '', base: 'all', color: 'app', detail: '' }), rows: [], query: '' },
@@ -529,10 +530,38 @@ function appLibraryOverview() {
     },
     ovDragEnd() { this.ovDragIndex = null; this.ovDropIndex = null; },
     ovAllTags() {
+      const lib = this.ovLib();
+      if (tagMemo.lib === lib) return tagMemo.tags;
       const set = new Set();
-      this.ovLib().forEach(it => it.tags.forEach(t => set.add(t)));
-      return [...set].sort();
+      lib.forEach(it => it.tags.forEach(t => set.add(t)));
+      tagMemo = { lib, tags: [...set].sort() };
+      return tagMemo.tags;
     },
+    // Tags in the editor: the search narrows the list, but tags already
+    // picked always stay in view.
+    // A tag clicked during a search stays too, so unpicking it, or
+    // picking it on the other side, does not make it jump away.
+    ovEditorTags() {
+      const q = (this.ovEditor.tagQuery || '').trim().toLowerCase();
+      const all = this.ovAllTags();
+      if (!q) return all;
+      const c = this.ovEditor.card, keep = this.ovEditor.tagKeep || [];
+      return all.filter(t => t.toLowerCase().includes(q) || c.tags.includes(t) || c.notTags.includes(t) || keep.includes(t));
+    },
+    ovTagSearch(q) {
+      this.ovEditor.tagQuery = q;
+      this.ovEditor.tagKeep = [];
+    },
+    ovToggleTag(list, t, other) {
+      if (!this.ovEditor.tagKeep.includes(t)) this.ovEditor.tagKeep.push(t);
+      this.ovToggle(list, t, other);
+    },
+    ovTagSummary() {
+      const t = this.ovEditor.card.tags;
+      if (!t.length) return 'Tags on the ' + (this.ovIsSonarr() ? 'series in Sonarr' : 'movie in Radarr');
+      return t.length <= 3 ? t.join(', ') : t.slice(0, 3).join(', ') + ' and ' + (t.length - 3) + ' more';
+    },
+    ovTagSearchShown() { return this.ovAllTags().length > 12; },
     ovPropList() { return Object.entries(PROPS).map(([k, v]) => ({ key: k, label: v.label, color: 'var(' + v.color + ')' })); },
     ovTagColor() { return 'var(' + TAG_COLOR + ')'; },
     ovBaseList() { return Object.entries(BASES).map(([k, v]) => ({ key: k, label: v.label })); },
@@ -540,7 +569,7 @@ function appLibraryOverview() {
     ovOpenEditor(i) {
       const src = i == null ? normCard({ id: 'c' + Date.now(), name: '', base: 'disk', color: 'purple', detail: '' }) : normCard(this.ovCards()[i]);
       const card = JSON.parse(JSON.stringify(src));
-      this.ovEditor = { index: i, card, advanced: card.notProps.length + card.notTags.length > 0 };
+      this.ovEditor = { index: i, card, advanced: card.notProps.length + card.notTags.length > 0, tagsOpen: card.tags.length > 0, tagQuery: '', tagKeep: [] };
       this.ovEditorOpen = true;
     },
     // Picking a value on one side (count / leave out) takes it off the other.

@@ -31,7 +31,7 @@ To see your library at a glance, and to find the titles behind a number. Click a
 2. Drag a card to move it, or use the arrows. **Edit** changes a card, ✕ removes it.
 3. **Add card** lists the ready-made cards, also the ones you removed. **Make your own** opens the card editor.
 4. A card is a **Percentage** or **Breakdown bars**. For bars, pick which to show: audio, video, resolution, source.
-5. For a percentage, pick what the file is (Dolby Vision, Lossless audio, 4K and so on), tags, or both.
+5. For a percentage, pick what the file is (Dolby Vision, Lossless audio, 4K and so on), tags, or both. Tags open with a click; with many tags, **Find a tag** narrows the list.
 6. With more than one pick, choose whether a title needs **All of them** or **Any of them**.
 7. Under **Leave out titles**, pick what should not be counted.
 8. Choose what the card is compared with: the whole library, files on disk, or 4K only.

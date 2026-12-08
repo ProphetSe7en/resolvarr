@@ -117,3 +117,5 @@
 .ov-preset-name { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
 .ov-preset-desc { font-size: 12px; color: var(--text-muted-secondary); margin-top: 2px; }
 .ov-preset-on { font-size: 12px; color: var(--text-muted-secondary); white-space: nowrap; }
+.ov-tag-search { max-width: 260px; margin-bottom: 10px; }
+.ov-tag-sum { margin-left: 6px; }
