@@ -762,7 +762,7 @@ function appLibraryOverview() {
       input.value = '';
       if (!file) return;
       this.ovLogoError = '';
-      if (file.type && !/^image\/(png|jpeg)$/.test(file.type)) { this.ovLogoError = 'Use a PNG or JPEG image.'; return; }
+      if (file.type && !/^image\/(png|jpeg|webp)$/.test(file.type)) { this.ovLogoError = 'Use a PNG, JPEG or WebP image.'; return; }
       if (file.size > 2 * 1024 * 1024) { this.ovLogoError = 'The image is larger than 2 MB.'; return; }
       this.ovLogoBusy = true;
       try {

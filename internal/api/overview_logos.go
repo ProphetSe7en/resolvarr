@@ -16,12 +16,14 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	_ "golang.org/x/image/webp" // registers the WebP decoder
 )
 
 // Logos the user uploads for Overview cards. resolvarr ships none: brand
 // logos are trademarks, so only the user's own files are used.
 //
-// On upload the image is decoded (PNG or JPEG only, never SVG), the empty
+// On upload the image is decoded (PNG, JPEG or WebP, never SVG), the empty
 // edge around the logo is cut away, a solid background is made
 // see-through, and the result is saved as PNG. Saving a fresh PNG also
 // drops anything else the file carried.
@@ -68,9 +70,9 @@ func (s *Server) handleUploadOverviewLogo(w http.ResponseWriter, r *http.Request
 	}
 	// Go by the bytes, not by what the browser says the file is.
 	switch http.DetectContentType(data) {
-	case "image/png", "image/jpeg":
+	case "image/png", "image/jpeg", "image/webp":
 	default:
-		writeError(w, 400, "use a PNG or JPEG image")
+		writeError(w, 400, "use a PNG, JPEG or WebP image")
 		return
 	}
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))

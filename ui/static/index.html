@@ -1901,11 +1901,11 @@
 
             <label class="ov-logo-label" x-show="ovEditor.card.kind !== 'bars'">Logo</label>
             <div class="ov-logo-ed" x-show="ovEditor.card.kind !== 'bars'">
-              <input type="file" x-ref="ovLogoFile" accept="image/png,image/jpeg" hidden @change="ovUploadLogo($event)">
+              <input type="file" x-ref="ovLogoFile" accept="image/png,image/jpeg,image/webp" hidden @change="ovUploadLogo($event)">
               <template x-if="!ovEditor.card.logo">
                 <div class="ov-logo-ed-row">
                   <button class="btn btn-sm" :disabled="ovLogoBusy" @click="$refs.ovLogoFile.click()" x-text="ovLogoBusy ? 'Reading the image' : 'Upload a logo'"></button>
-                  <span class="ov-ed-sub">Optional. A PNG or JPEG of your own, up to 2 MB. resolvarr comes with no logos.</span>
+                  <span class="ov-ed-sub">Optional. A PNG, JPEG or WebP image of your own, up to 2 MB. resolvarr comes with no logos.</span>
                 </div>
               </template>
               <template x-if="ovEditor.card.logo">

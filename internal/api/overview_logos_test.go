@@ -211,3 +211,30 @@ func TestOverviewCards_LogoMustExist(t *testing.T) {
 		t.Fatalf("missing logo = %d %s", rec.Code, rec.Body.String())
 	}
 }
+
+// WebP logos, lossless and lossy, are read like PNG and saved as PNG.
+func TestOverviewLogo_AcceptsWebP(t *testing.T) {
+	for _, name := range []string{"logo-on-white.webp", "logo-on-white-lossy.webp"} {
+		data, err := os.ReadFile(filepath.Join("testdata", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		s, _ := logoServer(t)
+		rec := uploadLogo(s, data)
+		if rec.Code != 200 {
+			t.Fatalf("%s: upload = %d %s", name, rec.Code, rec.Body.String())
+		}
+		var got struct {
+			ID    string `json:"id"`
+			HasBg bool   `json:"hasBg"`
+			Tone  string `json:"tone"`
+			Width int    `json:"width"`
+		}
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if !got.HasBg || got.Tone != "dark" || got.Width == 0 || got.Width >= 400 {
+			t.Fatalf("%s: got %+v, want a trimmed dark logo with its white page removed", name, got)
+		}
+	}
+}
