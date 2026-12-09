@@ -89,7 +89,7 @@ function appLibraryOverview() {
   // What a card can count. Each property has a test on one item.
   const PROPS = {
     dv:        { label: 'Dolby Vision',   color: '--accent-purple',        test: it => it.dv },
-    // Profiles come from the Dolby Vision check, so only files it has
+    // Profiles come from Dolby Vision tags (the DV cache), so only files it has
     // read can match. Radarr only. The check knows profiles 7 and 8.
     dvfel:     { label: 'DV P7 FEL',      color: '--accent-purple',        test: it => it.dvProfile === '7 FEL', dvp: true },
     dvmel:     { label: 'DV P7 MEL',      color: '--accent-purple',        test: it => it.dvProfile === '7 MEL', dvp: true },
@@ -114,7 +114,7 @@ function appLibraryOverview() {
   // gets; every one can be added again from Add card after removing it.
   const PRESETS = [
     { id: 'c1', def: true, name: 'Dolby Vision', props: ['dv'], base: 'uhd', color: 'purple', detail: 'dvprofile',
-      desc: 'Share of 4K titles in Dolby Vision, with the profiles the Dolby Vision check found.' },
+      desc: 'Share of 4K titles in Dolby Vision, with the profiles Dolby Vision tags has read.' },
     { id: 'c2', def: true, name: 'Lossless audio', props: ['lossless'], base: 'disk', color: 'teal', detail: 'audio',
       desc: 'TrueHD, DTS:X, DTS-HD MA, FLAC or PCM, split by codec.' },
     { id: 'c4', def: true, name: 'Atmos', props: ['atmos'], base: 'disk', color: 'sky', detail: '',
@@ -128,7 +128,7 @@ function appLibraryOverview() {
     { id: 'c7', def: true, name: '', kind: 'bars', bars: ['audio', 'video', 'resolution', 'source'],
       desc: 'Bars that show how the files on disk split up by audio, video, resolution and source.' },
     { id: 'p-dv7', radarrOnly: true, name: 'DV profile 7', props: ['dvfel', 'dvmel'], match: 'any', base: 'uhd', color: 'purple', detail: '',
-      desc: 'Dolby Vision profile 7, FEL or MEL. Counts the files the Dolby Vision check has read.' },
+      desc: 'Dolby Vision profile 7, FEL or MEL. Counts the files Dolby Vision tags has read.' },
     { id: 'p-hdr', name: 'HDR', props: ['hdr'], base: 'uhd', color: 'orange', detail: '',
       desc: 'Share of 4K titles with any kind of HDR, Dolby Vision included.' },
     { id: 'p-hdr10plus', name: 'HDR10+', props: ['hdr10plus'], base: 'uhd', color: 'teal', detail: '',
@@ -502,8 +502,8 @@ function appLibraryOverview() {
       const total = dv.length, checked = dv.filter(it => it.dvChecked).length;
       if (!total) return d;
       const note = checked
-        ? 'Profile known for ' + this.ovFmt(checked) + ' of ' + this.ovFmt(total) + ' Dolby Vision titles, from Dolby Vision checks'
-        : 'Run the Dolby Vision check to see which profiles these are.';
+        ? 'Profile known for ' + this.ovFmt(checked) + ' of ' + this.ovFmt(total) + ' Dolby Vision titles, read by Dolby Vision tags.'
+        : 'Run Dolby Vision tags to see which profiles these are. A Preview is enough.';
       return { parts: d ? d.parts : [], note };
     },
     ovDetailParts(card) {
@@ -519,8 +519,8 @@ function appLibraryOverview() {
         const checkedN = checked.reduce((a, it) => a + this.ovWeight(it, card), 0);
         const total = lib.reduce((a, it) => a + this.ovWeight(it, card), 0);
         if (!total) return null;
-        if (!checkedN) return { parts, note: 'Run the Dolby Vision check to see which profiles these are.' };
-        return { parts, note: 'Profile known for ' + this.ovFmt(checkedN) + ' of ' + this.ovFmt(total) + ', from Dolby Vision checks' };
+        if (!checkedN) return { parts, note: 'Run Dolby Vision tags to see which profiles these are. A Preview is enough.' };
+        return { parts, note: 'Profile known for ' + this.ovFmt(checkedN) + ' of ' + this.ovFmt(total) + ', read by Dolby Vision tags.' };
       }
       if (card.detail === 'audio') {
         const by = {};

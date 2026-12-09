@@ -22,7 +22,7 @@ To see your library at a glance, and to find the titles behind a number. Click a
 - Files are judged by the same rules the Audio and Video tags use, so the numbers match what tagging would do.
 - The page comes set up with ready-made cards: Dolby Vision, Lossless audio, Atmos, DV and lossless, Remux, 4K, and bars for the movies or episodes on disk. Keep them, change them, remove them, or replace them with your own.
 - With more than one Radarr or Sonarr, pick one instance or all of them with the buttons at the top. With all Radarr instances, a movie in more than one counts once, as its best file. A series in more than one Sonarr counts in each.
-- The Dolby Vision profile (7 FEL, 7 MEL, 8) is known only for files a Dolby Vision check has read.
+- The Dolby Vision profile (7 FEL, 7 MEL, 8) is known only for files that Dolby Vision tags has read. A Preview run there is enough.
 - The numbers are kept for 30 minutes. **Refresh** reads the library again. A big Sonarr library takes a while, because every series is read for its episode files.
 
 **How do I pick the cards?**
@@ -32,7 +32,7 @@ To see your library at a glance, and to find the titles behind a number. Click a
 3. **Add card** lists the ready-made cards, also the ones you removed. **Make your own** opens the card editor.
 4. A card is a **Percentage** or **Breakdown bars**. For bars, pick which to show: audio, video, resolution, source.
 5. For a percentage, pick what the file is (Dolby Vision, Lossless audio, 4K and so on), tags, or both. Tags open with a click; with many tags, **Find a tag** narrows the list.
-   In Radarr you can also pick a Dolby Vision profile (P7 FEL, P7 MEL, P8). Profiles come from the Dolby Vision check, so only files it has read count; the card says how many that is.
+   In Radarr you can also pick a Dolby Vision profile (P7 FEL, P7 MEL, P8). Profiles come from Dolby Vision tags, so only files it has read count; the card says how many that is.
 6. With more than one pick, choose whether a title needs **All of them** or **Any of them**.
 7. Under **Leave out titles**, pick what should not be counted.
 8. Choose what the card is compared with: the whole library, files on disk, or 4K only.
