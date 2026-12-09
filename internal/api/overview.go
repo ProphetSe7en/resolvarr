@@ -52,6 +52,9 @@ type overviewRow struct {
 	Channels  string   `json:"channels,omitempty"`
 	Atmos     bool     `json:"atmos,omitempty"`
 	Source    string   `json:"source,omitempty"` // remux / bluray / web / tv / dvd / other
+	Mon       bool     `json:"mon,omitempty"`    // the Arr looks for it
+	Avail     bool     `json:"avail,omitempty"`  // Radarr: out by its minimum availability
+	Miss      int      `json:"miss,omitempty"`   // Sonarr: monitored episodes that have aired with no file, on the series' first row only
 }
 
 type overviewResult struct {
@@ -238,7 +241,7 @@ func overviewDvProfile(d engine.DvDetail) string {
 func overviewRadarrRows(items []arr.Item, labels map[int]string, dv map[string]dvdetect.Entry) []overviewRow {
 	rows := make([]overviewRow, 0, len(items))
 	for _, it := range items {
-		row := overviewRow{Item: it.ID, Title: it.Title, Year: it.Year, Tags: overviewTagLabels(it.Tags, labels)}
+		row := overviewRow{Item: it.ID, Title: it.Title, Year: it.Year, Tags: overviewTagLabels(it.Tags, labels), Mon: it.Monitored, Avail: it.IsAvailable}
 		if it.TmdbID > 0 {
 			row.Key = "tmdb:" + strconv.Itoa(it.TmdbID)
 		}
@@ -258,6 +261,20 @@ func overviewRadarrRows(items []arr.Item, labels map[int]string, dv map[string]d
 		rows = append(rows, row)
 	}
 	return rows
+}
+
+// overviewMissingEpisodes is what Sonarr shows as missing for a series:
+// its statistics count monitored episodes that have aired plus every
+// episode with a file, so the difference is the monitored, aired episodes
+// with no file. A series Sonarr does not monitor has none missing.
+func overviewMissingEpisodes(ser arr.Item) int {
+	if !ser.Monitored || ser.Statistics == nil {
+		return 0
+	}
+	if n := ser.Statistics.EpisodeCount - ser.Statistics.EpisodeFileCount; n > 0 {
+		return n
+	}
+	return 0
 }
 
 // overviewSonarrRows reads the episode files of every series that has
@@ -293,10 +310,11 @@ func (s *Server) overviewSonarrRows(ctx context.Context, client *arr.Client, ser
 	var rows []overviewRow
 	failed := 0
 	for i, ser := range series {
-		base := overviewRow{Item: ser.ID, Title: ser.Title, Year: ser.Year, Tags: overviewTagLabels(ser.Tags, labels)}
+		base := overviewRow{Item: ser.ID, Title: ser.Title, Year: ser.Year, Tags: overviewTagLabels(ser.Tags, labels), Mon: ser.Monitored}
 		if ser.TvdbID > 0 {
 			base.Key = "tvdb:" + strconv.Itoa(ser.TvdbID)
 		}
+		base.Miss = overviewMissingEpisodes(ser)
 		if errs[i] != nil {
 			failed++
 			continue
@@ -320,7 +338,10 @@ func (s *Server) overviewSonarrRows(ctx context.Context, client *arr.Client, ser
 			g.N++
 			g.Size += ef.Size
 		}
-		for _, k := range order {
+		for n, k := range order {
+			if n > 0 {
+				groups[k].Miss = 0 // counted once per series
+			}
 			rows = append(rows, *groups[k])
 		}
 	}

@@ -294,6 +294,11 @@ type Item struct {
 	// the titles differ (localised Plex title vs Arr title).
 	Path      string     `json:"path,omitempty"`
 	Tags      []int      `json:"tags"`
+	// Monitored: the Arr looks for this movie or series. IsAvailable
+	// (Radarr): the movie is out by the minimum availability it is set
+	// to. Read for the Overview counts (missing, not available yet).
+	Monitored   bool `json:"monitored"`
+	IsAvailable bool `json:"isAvailable,omitempty"`
 	// QualityProfileID is the quality profile the item is assigned to. Both
 	// /api/v3/movie and /api/v3/series report it. Used by the Profile-by-tag
 	// feature to detect whether a move is needed and to skip no-ops.

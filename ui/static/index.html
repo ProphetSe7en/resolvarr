@@ -1800,9 +1800,32 @@
           <div class="ov-ed-section">
             <div class="ov-ed-head"><span class="ov-ed-title">Card type</span></div>
             <div class="ov-seg">
-              <button :class="ovEditor.card.kind !== 'bars' && 'is-on'" @click="ovEditorSetKind('pct')">Percentage</button>
+              <button :class="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num' && 'is-on'" @click="ovEditorSetKind('pct')">Percentage</button>
+              <button :class="ovEditor.card.kind === 'num' && 'is-on'" @click="ovEditorSetKind('num')">Number</button>
               <button :class="ovEditor.card.kind === 'bars' && 'is-on'" @click="ovEditorSetKind('bars')">Breakdown bars</button>
             </div>
+          </div>
+
+          <div x-show="ovEditor.card.kind === 'num'">
+            <div class="ov-ed-section">
+              <div class="ov-ed-head">
+                <span class="ov-ed-title">What to count</span>
+                <span class="ov-ed-sub" x-text="'For one instance, Missing gives the same count as Wanted, Missing in ' + (ovIsSonarr() ? 'Sonarr' : 'Radarr')"></span>
+              </div>
+              <div class="ov-seg ov-seg-wrap">
+                <template x-for="st in ovNumSets()" :key="st.key">
+                  <button :class="ovEditor.card.set === st.key && 'is-on'" @click="ovEditorSetNumSet(st.key)" x-text="st.label"></button>
+                </template>
+              </div>
+            </div>
+            <div class="ov-ed-section">
+              <div class="ov-ed-head"><span class="ov-ed-title">Show</span></div>
+              <div class="ov-seg">
+                <button :class="ovEditor.card.show !== 'size' && 'is-on'" @click="ovEditor.card.show = 'count'">How many</button>
+                <button :class="ovEditor.card.show === 'size' && 'is-on'" :disabled="ovEditorNoFile()" @click="ovEditor.card.show = 'size'" :title="ovEditorNoFile() ? 'These have no files to measure' : ''">Size on disk</button>
+              </div>
+            </div>
+            <div class="ov-ed-sub ov-ed-note">Optional: narrow it down with the picks below, for example 4K or a tag. With no picks the card counts all of them.</div>
           </div>
 
           <div class="ov-ed-section" x-show="ovEditor.card.kind === 'bars'">
@@ -1819,7 +1842,7 @@
           </div>
 
           <div x-show="ovEditor.card.kind !== 'bars'">
-          <div class="ov-ed-section">
+          <div class="ov-ed-section" x-show="!ovEditorNoFile()">
             <div class="ov-ed-head">
               <span class="ov-ed-title">What the file is</span>
               <span class="ov-ed-sub">Read from the file: picture, sound, resolution and source</span>
@@ -1882,8 +1905,8 @@
           </div>
 
           <div class="pg-fields ov-ed-fields">
-            <label x-show="ovEditor.card.kind !== 'bars'">Compared with</label>
-            <select class="input" x-show="ovEditor.card.kind !== 'bars'" x-model="ovEditor.card.base">
+            <label x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num'">Compared with</label>
+            <select class="input" x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num'" x-model="ovEditor.card.base">
               <template x-for="b in ovBaseList()" :key="b.key">
                 <option :value="b.key" x-text="b.label" :selected="b.key === ovEditor.card.base"></option>
               </template>
@@ -1899,8 +1922,8 @@
               </template>
             </div>
 
-            <label class="ov-logo-label" x-show="ovEditor.card.kind !== 'bars'">Logo</label>
-            <div class="ov-logo-ed" x-show="ovEditor.card.kind !== 'bars'">
+            <label class="ov-logo-label" x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num'">Logo</label>
+            <div class="ov-logo-ed" x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num'">
               <input type="file" x-ref="ovLogoFile" accept="image/png,image/jpeg,image/webp" hidden @change="ovUploadLogo($event)">
               <template x-if="!ovEditor.card.logo">
                 <div class="ov-logo-ed-row">
@@ -1935,9 +1958,13 @@
               <div class="ov-logo-err" x-show="ovLogoError" x-text="ovLogoError"></div>
             </div>
           </div>
-          <div class="ov-editor-preview" x-show="ovEditor.card.kind !== 'bars' && ovEditorValid()" :style="{ '--ov-c': ovColorVar(ovEditor.card.color) }">
+          <div class="ov-editor-preview" x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num' && ovEditorValid()" :style="{ '--ov-c': ovColorVar(ovEditor.card.color) }">
             <strong x-text="ovPctText(ovStats(ovEditor.card).pct) + '%'"></strong>
             <span><span x-text="ovOfText(ovEditor.card)"></span><span class="ov-ed-rule" x-text="ovRuleText(ovEditor.card)"></span></span>
+          </div>
+          <div class="ov-editor-preview" x-show="ovEditor.card.kind === 'num'" :style="{ '--ov-c': ovColorVar(ovEditor.card.color) }">
+            <strong x-text="ovNumValue(ovEditor.card)"></strong>
+            <span x-text="ovNumLabel(ovEditor.card)"></span>
           </div>
           <div class="modal-actions">
             <button class="btn" @click="ovEditorOpen = false">Cancel</button>
@@ -1953,19 +1980,19 @@
         <div>
           <div class="ov-list-head">
             <div>
-              <div class="modal-title" x-text="ovList.card.name"></div>
-              <div class="pg-hint" x-text="ovOfText(ovList.card)"></div>
+              <div class="modal-title" x-text="ovListTitle(ovList.card)"></div>
+              <div class="pg-hint" x-text="ovListSub(ovList.card)"></div>
             </div>
             <input type="search" class="input" x-model="ovList.query" placeholder="Search titles">
           </div>
           <div class="ov-list-body">
             <table class="ov-table">
-              <thead><tr><th>Title</th><th x-show="ovIsSonarr()">Episodes</th><th>Resolution</th><th>Video</th><th>Audio</th><th>Source</th><th>Tags</th></tr></thead>
+              <thead><tr><th>Title</th><th x-show="ovIsSonarr()" x-text="ovList.card.kind === 'num' && ovList.card.set === 'missing' ? 'Missing' : 'Episodes'"></th><th>Resolution</th><th>Video</th><th>Audio</th><th>Source</th><th>Tags</th></tr></thead>
               <tbody>
                 <template x-for="it in ovListRows()" :key="it.id">
                   <tr>
                     <td x-text="it.title"></td>
-                    <td x-show="ovIsSonarr()" x-text="it.episodes"></td>
+                    <td x-show="ovIsSonarr()" x-text="ovListEpisodes(it)"></td>
                     <td x-text="ovResLabel(it)"></td>
                     <td x-text="ovRangeLabel(it)"></td>
                     <td x-text="it.onDisk ? (it.audio + (it.atmos ? ' Atmos' : '') + ' ' + it.channels) : ''"></td>
@@ -4500,26 +4527,34 @@
 
           <div x-show="ovHasData()" x-cloak>
 
-          <div class="ov-hero">
-            <template x-for="h in ovHero()" :key="h.label">
-              <div class="ov-hero-item">
-                <div class="ov-hero-n" x-text="h.n"></div>
-                <div class="ov-hero-label" x-text="h.label"></div>
+          <div class="ov-hero" x-show="ovNumCards().length">
+            <template x-for="card in ovNumCards()" :key="card.id">
+              <div class="ov-hero-item" :class="[ovEditing ? 'is-editing' : 'is-clickable', ovDragIndex === ovIdx(card) && 'is-dragging', ovDropIndex === ovIdx(card) && ovDragIndex !== ovIdx(card) && 'is-drop']" :style="{ '--ov-c': ovColorVar(card.color) }"
+                   :draggable="ovEditing ? 'true' : 'false'" @dragstart="ovEditing && ovDragStart(ovIdx(card), $event)" @dragover.prevent="ovDragOver(ovIdx(card))" @drop.prevent="ovDrop(ovIdx(card))" @dragend="ovDragEnd()"
+                   @click="ovOpenList(card)" :role="ovEditing ? null : 'button'" :tabindex="ovEditing ? -1 : 0" @keydown.enter="ovOpenList(card)">
+                <div class="ov-card-tools" x-show="ovEditing">
+                  <button class="ov-tool" @click.stop="ovMove(ovIdx(card), -1)" :disabled="ovMoveTarget(ovIdx(card), -1) < 0" title="Move left">‹</button>
+                  <button class="ov-tool" @click.stop="ovMove(ovIdx(card), 1)" :disabled="ovMoveTarget(ovIdx(card), 1) < 0" title="Move right">›</button>
+                  <button class="ov-tool" @click.stop="ovOpenEditor(ovIdx(card))" title="Change">Edit</button>
+                  <button class="ov-tool ov-tool-x" @click.stop="ovRemove(ovIdx(card))" title="Remove">✕</button>
+                </div>
+                <div class="ov-hero-n" x-text="ovNumValue(card)"></div>
+                <div class="ov-hero-label" x-text="ovNumLabel(card)"></div>
               </div>
             </template>
           </div>
 
           <div class="ov-grid">
-            <template x-for="(card, i) in ovCards()" :key="card.id">
-              <div class="ov-card" :class="[ovEditing ? 'is-editing' : (ovIsBars(card) ? '' : 'is-clickable'), ovIsBars(card) && 'ov-card-wide', ovHasLogo(card) && 'has-logo', !ovEditing && ovDetail(card)?.note && 'has-info', ovDragIndex === i && 'is-dragging', ovDropIndex === i && ovDragIndex !== i && 'is-drop']" :style="{ '--ov-c': ovColorVar(card.color) }"
-                   :draggable="ovEditing ? 'true' : 'false'" @dragstart="ovEditing && ovDragStart(i, $event)" @dragover.prevent="ovDragOver(i)" @drop.prevent="ovDrop(i)" @dragend="ovDragEnd()"
+            <template x-for="card in ovGridCards()" :key="card.id">
+              <div class="ov-card" :class="[ovEditing ? 'is-editing' : (ovIsBars(card) ? '' : 'is-clickable'), ovIsBars(card) && 'ov-card-wide', ovHasLogo(card) && 'has-logo', !ovEditing && ovDetail(card)?.note && 'has-info', ovDragIndex === ovIdx(card) && 'is-dragging', ovDropIndex === ovIdx(card) && ovDragIndex !== ovIdx(card) && 'is-drop']" :style="{ '--ov-c': ovColorVar(card.color) }"
+                   :draggable="ovEditing ? 'true' : 'false'" @dragstart="ovEditing && ovDragStart(ovIdx(card), $event)" @dragover.prevent="ovDragOver(ovIdx(card))" @drop.prevent="ovDrop(ovIdx(card))" @dragend="ovDragEnd()"
                    @click="ovOpenList(card)" @mouseleave="ovInfoOpen === card.id && (ovInfoOpen = null)" :role="(ovEditing || ovIsBars(card)) ? null : 'button'" :tabindex="ovIsBars(card) ? null : (ovEditing ? -1 : 0)" @keydown.enter="ovOpenList(card)">
                 <div class="ov-card-grip" x-show="ovEditing" title="Drag to move">⠿</div>
                 <div class="ov-card-tools" x-show="ovEditing">
-                  <button class="ov-tool" @click.stop="ovMove(i, -1)" :disabled="i === 0" title="Move left">‹</button>
-                  <button class="ov-tool" @click.stop="ovMove(i, 1)" :disabled="i === ovCards().length - 1" title="Move right">›</button>
-                  <button class="ov-tool" @click.stop="ovOpenEditor(i)" title="Change">Edit</button>
-                  <button class="ov-tool ov-tool-x" @click.stop="ovRemove(i)" title="Remove">✕</button>
+                  <button class="ov-tool" @click.stop="ovMove(ovIdx(card), -1)" :disabled="ovMoveTarget(ovIdx(card), -1) < 0" title="Move left">‹</button>
+                  <button class="ov-tool" @click.stop="ovMove(ovIdx(card), 1)" :disabled="ovMoveTarget(ovIdx(card), 1) < 0" title="Move right">›</button>
+                  <button class="ov-tool" @click.stop="ovOpenEditor(ovIdx(card))" title="Change">Edit</button>
+                  <button class="ov-tool ov-tool-x" @click.stop="ovRemove(ovIdx(card))" title="Remove">✕</button>
                 </div>
                 <template x-if="!ovIsBars(card)">
                 <div>

@@ -45,6 +45,9 @@ function appLibraryOverview() {
       atmos: !!r.atmos,
       channels: (r.channels || '').replace('-', '.'),
       source: onDisk ? (SOURCE_LABELS[r.source] || 'Other') : '',
+      mon: !!r.mon,
+      avail: !!r.avail,
+      miss: r.miss || 0,
     };
   }
   const better = (rank, a, b) => (rank.indexOf(a) <= rank.indexOf(b) ? a : b);
@@ -74,6 +77,8 @@ function appLibraryOverview() {
       it.tags.forEach(t => { if (!tags.includes(t)) tags.push(t); });
       const size = m.sizeGb + it.sizeGb;
       const win = beats(it, m) ? { ...it } : m;
+      // Looked for, or out, in any instance counts for the movie.
+      win.mon = m.mon || it.mon; win.avail = m.avail || it.avail;
       win.tags = tags; win.sizeGb = size;
       by.set(it.key, win);
     }
@@ -82,7 +87,7 @@ function appLibraryOverview() {
 
   // Memo for the rows in view and for card counts. Keys include a data
   // version, so a new read from the server starts over.
-  let libMemo = { key: '', rows: [] };
+  let libMemo = { key: '', rows: [], raw: [] };
   let tagMemo = { lib: null, tags: [] };
   const statMemo = new Map();
 
@@ -110,9 +115,50 @@ function appLibraryOverview() {
   };
   const COLORS = ['purple', 'teal', 'app', 'green', 'orange', 'pink', 'sky'];
 
+  // What a number card counts. Missing is what the Arr itself lists
+  // under Wanted, Missing: in Radarr every monitored movie with no file,
+  // out or not (Not available yet is the part that is not out); in
+  // Sonarr the monitored episodes that have aired with no file.
+  const NUM_SETS = {
+    radarr: [
+      { key: 'all', label: 'All in Radarr', test: () => true },
+      { key: 'file', label: 'With a file', test: it => it.onDisk },
+      { key: 'missing', label: 'Missing', test: it => !it.onDisk && it.mon, noFile: true },
+      { key: 'waiting', label: 'Not available yet', test: it => !it.onDisk && it.mon && !it.avail, noFile: true },
+      { key: 'unmon', label: 'Not monitored', test: it => !it.mon },
+    ],
+    sonarr: [
+      { key: 'all', label: 'All series', test: () => true },
+      { key: 'file', label: 'Episodes with a file', test: it => it.onDisk },
+      { key: 'missing', label: 'Missing episodes', test: it => it.miss > 0, noFile: true },
+      { key: 'unmon', label: 'Series not monitored', test: it => !it.mon },
+    ],
+  };
+
   // Ready-made cards. Those marked def make up the page a new user
   // gets; every one can be added again from Add card after removing it.
   const PRESETS = [
+    // Number cards: the row along the top.
+    { id: 'n-all', def: true, kind: 'num', set: 'all', show: 'count', name: '', color: 'app',
+      r: ['Movies in Radarr', 'Every movie Radarr knows, with a file or not.'],
+      s: ['Series in Sonarr', 'Every series Sonarr knows.'] },
+    { id: 'n-file', def: true, kind: 'num', set: 'file', show: 'count', name: '', color: 'app',
+      r: ['On disk', 'Movies that have a file.'],
+      s: ['Episodes on disk', 'Episodes that have a file.'] },
+    { id: 'n-size', def: true, kind: 'num', set: 'all', show: 'size', name: '', color: 'app',
+      r: ['Size on disk', 'How much space the files take.'],
+      s: ['Size on disk', 'How much space the files take.'] },
+    { id: 'n-4k', def: true, kind: 'num', set: 'file', show: 'count', name: '', props: ['uhd'], color: 'app',
+      r: ['In 4K', 'Movies with a 4K file.'],
+      s: ['Episodes in 4K', 'Episodes with a 4K file.'] },
+    { id: 'n-missing', kind: 'num', set: 'missing', show: 'count', name: '', color: 'orange',
+      r: ['Missing', 'Monitored movies with no file, out or not. For one instance, the same count as Wanted, Missing in Radarr.'],
+      s: ['Missing episodes', 'Monitored episodes that have aired but have no file. The same count as Wanted, Missing in Sonarr.'] },
+    { id: 'n-waiting', radarrOnly: true, kind: 'num', set: 'waiting', show: 'count', name: '', color: 'sky',
+      r: ['Not available yet', 'The missing movies that are not out yet, by the minimum availability Radarr is set to.'] },
+    { id: 'n-unmon', kind: 'num', set: 'unmon', show: 'count', name: '', color: 'purple',
+      r: ['Not monitored', 'Movies Radarr does not look for.'],
+      s: ['Series not monitored', 'Series Sonarr does not look for.'] },
     { id: 'c1', def: true, name: 'Dolby Vision', props: ['dv'], base: 'uhd', color: 'purple', detail: 'dvprofile',
       desc: 'Share of 4K titles in Dolby Vision, with the profiles Dolby Vision tags has read.' },
     { id: 'c2', def: true, name: 'Lossless audio', props: ['lossless'], base: 'disk', color: 'teal', detail: 'audio',
@@ -158,9 +204,11 @@ function appLibraryOverview() {
   function normCard(c) {
     const out = { match: 'all', ...c };
     ['props', 'tags', 'notProps', 'notTags'].forEach(k => { if (!Array.isArray(out[k])) out[k] = []; });
-    delete out.def; delete out.desc; delete out.radarrOnly;
-    if (out.kind !== 'bars') delete out.kind;
+    delete out.def; delete out.desc; delete out.radarrOnly; delete out.r; delete out.s;
+    if (out.kind !== 'bars' && out.kind !== 'num') delete out.kind;
     if (out.kind === 'bars' && !Array.isArray(out.bars)) out.bars = BAR_KEYS.map(b => b.key);
+    if (out.kind === 'num') { out.set = out.set || 'all'; out.show = out.show || 'count'; out.color = out.color || 'app'; }
+    else { delete out.set; delete out.show; }
     return out;
   }
   const DEFAULTS_SHOWN = DEFAULT_CARDS.map(normCard);
@@ -193,6 +241,7 @@ function appLibraryOverview() {
     ovServerLoaded: false,
     ovWanted: false,
     ovServerCards: {},
+    ovNumbersSeen: {},   // app -> number cards already offered (see ovCards)
     ovIntroSeen: localStorage.getItem('resolvarr-overview-intro') === '1',
 
     ovEnabled() { return this.ovEnabledFlag; },
@@ -201,6 +250,7 @@ function appLibraryOverview() {
       ov = ov || {};
       const first = !this.ovServerLoaded;
       this.ovServerCards = ov.cards || {};
+      this.ovNumbersSeen = ov.numbers || {};
       this.ovServerLoaded = true;
       let hidden = !!ov.hidden;
       try {
@@ -293,8 +343,9 @@ function appLibraryOverview() {
         const d = this.ovData[inst.id];
         if (d) d.rows.forEach((r, idx) => rows.push(toItem(r, inst.id, idx)));
       });
+      const raw = rows;
       if (!this.ovIsSonarr() && insts.length > 1) rows = mergeByKey(rows);
-      libMemo = { key, rows };
+      libMemo = { key, rows, raw };
       statMemo.clear();
       return rows;
     },
@@ -344,7 +395,17 @@ function appLibraryOverview() {
       if (!this.ovCardsByApp[app]) {
         const server = this.ovServerCards[app];
         if (Array.isArray(server)) {
-          this.ovCardsByApp[app] = server.map(normCard);
+          const cards = server.map(normCard);
+          // Cards saved before number cards existed: the numbers that
+          // used to sit along the top come back as cards, once.
+          if (!this.ovNumbersSeen[app] && !cards.some(c => c.kind === 'num')) {
+            cards.unshift(...DEFAULT_CARDS.filter(c => c.kind === 'num').map(normCard));
+            this.ovCardsByApp[app] = cards;
+            this.ovNumbersSeen = { ...this.ovNumbersSeen, [app]: true };
+            this.ovSave(app);
+          } else {
+            this.ovCardsByApp[app] = cards;
+          }
         } else {
           let saved = null;
           try { saved = JSON.parse(localStorage.getItem(STORE + app) || 'null'); } catch (e) { saved = null; }
@@ -355,6 +416,7 @@ function appLibraryOverview() {
             let barsFlag = null;
             try { barsFlag = localStorage.getItem('resolvarr-overview-bars-' + app); } catch (e) { /* no storage */ }
             if (!barsFlag && !cards.some(c => c.kind === 'bars')) cards.push(normCard(DEFAULT_CARDS.find(c => c.kind === 'bars')));
+            if (!cards.some(c => c.kind === 'num')) cards.unshift(...DEFAULT_CARDS.filter(c => c.kind === 'num').map(normCard));
             this.ovCardsByApp[app] = cards;
             this.ovSave(app);
           } else {
@@ -541,34 +603,79 @@ function appLibraryOverview() {
     },
     ovFmt(n) { return Math.round(n).toLocaleString(); },
 
-    // Numbers along the top.
-    ovHero() {
-      const lib = this.ovLib();
-      const disk = lib.filter(it => it.onDisk);
-      const tb = disk.reduce((a, it) => a + it.sizeGb, 0) / 1000;
-      const size = tb >= 1 ? tb.toFixed(1) + ' TB' : Math.round(tb * 1000) + ' GB';
-      if (this.ovIsSonarr()) {
-        const eps = disk.reduce((a, it) => a + it.episodes, 0);
-        const uhd = disk.filter(it => it.res === 2160).reduce((a, it) => a + it.episodes, 0);
-        return [
-          { n: this.ovFmt(new Set(lib.map(it => it.series)).size), label: 'series in ' + this.ovScopeText() },
-          { n: this.ovFmt(eps), label: 'episodes on disk' },
-          { n: size, label: 'on disk' },
-          { n: this.ovFmt(uhd), label: 'episodes in 4K' },
-        ];
+    // Number cards: the row along the top. Each counts the titles in one
+    // set (all, with a file, missing ...), or adds up their size, with
+    // the same optional picks as the other cards.
+    ovIsNum(card) { return card.kind === 'num'; },
+    ovNumCards() { return this.ovCards().filter(c => c.kind === 'num'); },
+    ovGridCards() { return this.ovCards().filter(c => c.kind !== 'num'); },
+    ovIdx(card) { return this.ovCards().indexOf(card); },
+    ovNumSets() { return NUM_SETS[this.ovApp()]; },
+    ovNumSet(card) { return this.ovNumSets().find(x => x.key === card.set) || this.ovNumSets()[0]; },
+    // No picks: every title in the set. Left-out picks still apply.
+    ovNumMatch(it, card) {
+      if (this.ovPickCount(card)) return this.ovMatch(it, card);
+      if ((card.notProps || []).some(p => PROPS[p] && PROPS[p].test(it))) return false;
+      return !(card.notTags || []).some(t => it.tags.includes(t));
+    },
+    ovNumRows(card) {
+      const set = this.ovNumSet(card);
+      return this.ovLib().filter(it => set.test(it) && this.ovNumMatch(it, card));
+    },
+    ovNumStats(card) {
+      this.ovLib();
+      const mkey = libMemo.key + '|num|' + JSON.stringify([card.set, card.show, card.props, card.tags, card.notProps, card.notTags, card.match]);
+      if (statMemo.has(mkey)) return statMemo.get(mkey);
+      if (statMemo.size > 500) statMemo.clear();
+      const rows = this.ovNumRows(card);
+      const set = this.ovNumSet(card).key;
+      let n;
+      if (card.show === 'size') {
+        // Size goes by file: a movie in two Radarr instances counts once
+        // above, but both its files take space, each judged on its own.
+        const st = this.ovNumSet(card);
+        n = libMemo.raw.filter(it => st.test(it) && this.ovNumMatch(it, card)).reduce((a, it) => a + it.sizeGb, 0);
       }
-      return [
-        { n: this.ovFmt(lib.length), label: 'movies in ' + this.ovScopeText() },
-        { n: this.ovFmt(disk.length), label: 'on disk' },
-        { n: size, label: 'in size' },
-        { n: this.ovFmt(disk.filter(it => it.res === 2160).length), label: 'in 4K' },
-      ];
+      else if (!this.ovIsSonarr()) n = rows.length;
+      else if (set === 'file') n = rows.reduce((a, it) => a + it.episodes, 0);
+      else if (set === 'missing') n = rows.reduce((a, it) => a + it.miss, 0);
+      else n = new Set(rows.map(it => it.series)).size;
+      const out = { n };
+      statMemo.set(mkey, out);
+      return out;
+    },
+    ovSizeText(gb) {
+      return gb >= 1000 ? (gb / 1000).toFixed(1) + ' TB' : Math.round(gb) + ' GB';
+    },
+    ovNumValue(card) {
+      const n = this.ovNumStats(card).n;
+      return card.show === 'size' ? this.ovSizeText(n) : this.ovFmt(n);
+    },
+    // The words under the number, when the card has no name of its own.
+    ovNumLabel(card) {
+      if ((card.name || '').trim()) return card.name.trim();
+      const sonarr = this.ovIsSonarr(), set = this.ovNumSet(card).key;
+      const rule = this.ovPickCount(card) ? this.ovRuleText(card) : '';
+      const via = (card.props || []).length ? 'in ' : 'with ';
+      const words = sonarr
+        ? { all: 'series in ' + this.ovScopeText(), file: 'episodes on disk', missing: 'missing episodes', unmon: 'series not monitored' }
+        : { all: 'movies in ' + this.ovScopeText(), file: 'on disk', missing: 'missing', waiting: 'not available yet', unmon: 'not monitored' };
+      if (card.show === 'size') {
+        // Size of a narrower set says which: "not monitored, on disk".
+        const head = set === 'all' || set === 'file' ? '' : words[set] + ', ';
+        if (rule) return head + via + rule;
+        return head ? head + 'on disk' : (sonarr ? 'on disk' : 'in size');
+      }
+      if (!rule) return words[set];
+      if (set === 'file') return (card.props || []).length ? (sonarr ? 'episodes ' : '') + 'in ' + rule : words.file + ' with ' + rule;
+      if (set === 'all') return (sonarr ? 'series ' : 'movies ') + 'with ' + rule;
+      return words[set] + ', ' + rule;
     },
     ovDedupNote() {
       if (this.ovScopeInstances().length < 2) return '';
       return this.ovIsSonarr()
         ? 'A series in more than one instance is counted in each.'
-        : 'A movie in more than one instance counts once, as its best file.';
+        : 'A movie in more than one instance counts once, as its best file, and as missing only when no instance has a file.';
     },
 
     // Stacked bars at the bottom: how the files on disk split up.
@@ -617,10 +724,21 @@ function appLibraryOverview() {
     },
 
     // Customize: move, remove, add, change.
+    // Number cards and the other cards are two rows: a card moves within
+    // its own row.
+    ovMoveTarget(i, d) {
+      const cards = this.ovCards();
+      if (!cards[i]) return -1;
+      const num = cards[i].kind === 'num';
+      for (let j = i + d; j >= 0 && j < cards.length; j += d) {
+        if ((cards[j].kind === 'num') === num) return j;
+      }
+      return -1;
+    },
     ovMove(i, d) {
       const cards = this.ovCards();
-      const j = i + d;
-      if (j < 0 || j >= cards.length) return;
+      const j = this.ovMoveTarget(i, d);
+      if (j < 0) return;
       [cards[i], cards[j]] = [cards[j], cards[i]];
       this.ovSave();
     },
@@ -629,11 +747,15 @@ function appLibraryOverview() {
       this.ovDragIndex = i;
       try { ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', String(i)); } catch (e) { /* ignore */ }
     },
-    ovDragOver(i) { if (this.ovDragIndex !== null) this.ovDropIndex = i; },
+    ovSameRow(a, b) {
+      const cards = this.ovCards();
+      return !!cards[a] && !!cards[b] && (cards[a].kind === 'num') === (cards[b].kind === 'num');
+    },
+    ovDragOver(i) { if (this.ovDragIndex !== null) this.ovDropIndex = this.ovSameRow(this.ovDragIndex, i) ? i : null; },
     ovDrop(i) {
       const from = this.ovDragIndex;
       this.ovDragIndex = null; this.ovDropIndex = null;
-      if (from === null || from === i) return;
+      if (from === null || from === i || !this.ovSameRow(from, i)) return;
       const cards = this.ovCards();
       const [c] = cards.splice(from, 1);
       cards.splice(i, 0, c);
@@ -676,6 +798,7 @@ function appLibraryOverview() {
     ovPropList() {
       // A pick already on the card stays, so it can be taken off.
       const sonarr = this.ovIsSonarr(), c = this.ovEditor.card;
+      if (this.ovEditorNoFile()) return [];
       const onCard = k => c.props.includes(k) || c.notProps.includes(k);
       return Object.entries(PROPS).filter(([k, v]) => !(sonarr && v.dvp && !onCard(k)))
         .map(([k, v]) => ({ key: k, label: v.label, color: 'var(' + v.color + ')' }));
@@ -703,11 +826,16 @@ function appLibraryOverview() {
     // Add card: ready-made cards first, or make your own.
     ovPresetList() {
       const cards = this.ovCards();
-      return PRESETS.filter(p => !(p.radarrOnly && this.ovIsSonarr())).map(p => ({
-        ...p,
-        title: p.kind === 'bars' ? this.ovBarsTitle({}) : p.name,
-        onPage: cards.some(c => c.id === p.id),
-      }));
+      const sonarr = this.ovIsSonarr();
+      return PRESETS.filter(p => !(p.radarrOnly && sonarr)).map(p => {
+        const text = p.kind === 'num' ? (sonarr ? p.s : p.r) : null;
+        return {
+          ...p,
+          title: text ? text[0] : p.kind === 'bars' ? this.ovBarsTitle({}) : p.name,
+          desc: text ? text[1] : p.desc,
+          onPage: cards.some(c => c.id === p.id),
+        };
+      });
     },
     ovAddPreset(p) {
       if (this.ovCards().some(c => c.id === p.id)) return;
@@ -726,21 +854,37 @@ function appLibraryOverview() {
         if (c.kind !== 'bars' && (!c.name.trim() || c.name.trim() === this.ovRuleText(c))) c.name = '';
         c.kind = 'bars';
         if (!Array.isArray(c.bars) || !c.bars.length) c.bars = BAR_KEYS.map(b => b.key);
+      } else if (kind === 'num') {
+        if (c.kind !== 'num' && c.name.trim() === this.ovRuleText(c)) c.name = '';
+        c.kind = 'num';
+        c.set = c.set || 'all';
+        c.show = c.show || 'count';
+        c.color = c.color || 'app';
       } else {
         c.kind = 'pct';
         c.base = c.base || 'disk';
         c.color = c.color || 'purple';
       }
     },
+    // A set with no files (missing, not available yet) has nothing to
+    // measure and no file to pick by: count only, tags only.
+    ovEditorSetNumSet(key) {
+      const c = this.ovEditor.card;
+      c.set = key;
+      if (this.ovNumSet(c).noFile) { c.show = 'count'; c.props = []; c.notProps = []; }
+    },
+    ovEditorNoFile() { return this.ovEditor.card.kind === 'num' && !!this.ovNumSet(this.ovEditor.card).noFile; },
     ovEditorName() {
       const c = this.ovEditor.card;
       if (c.name.trim()) return c.name.trim();
       if (c.kind === 'bars') return this.ovBarsTitle({});
+      if (c.kind === 'num') return this.ovNumLabel(c).slice(0, 80);
       return (this.ovRuleText(c) || 'New card').slice(0, 80);
     },
     ovEditorValid() {
       const c = this.ovEditor.card;
       if (c.kind === 'bars') return (c.bars || []).length > 0;
+      if (c.kind === 'num') return true;
       return this.ovPickCount(c) > 0;
     },
     // Logos: the user's own image, cleaned up by resolvarr on upload.
@@ -792,17 +936,24 @@ function appLibraryOverview() {
         // An empty name follows the app: Movies or Episodes on disk.
         c.name = c.name.trim();
         c.props = []; c.tags = []; c.notProps = []; c.notTags = [];
+      } else if (c.kind === 'num') {
+        ['logo', 'logoPlace', 'logoBg', 'logoColors', 'logoTone', 'logoHasBg', 'hideName', 'base', 'detail', 'bars'].forEach(k => delete c[k]);
+        // An empty name follows the count: "movies in Radarr", "missing".
+        c.name = c.name.trim();
+        if (this.ovNumSet(c).noFile) { c.props = []; c.notProps = []; c.show = 'count'; }
       } else {
         c.name = this.ovEditorName();
         delete c.kind;
         delete c.bars;
+        delete c.set;
+        delete c.show;
       }
       if (!this.ovEditor.advanced) { c.notProps = []; c.notTags = []; }
       // A ready-made card changed into something else is no longer that
       // card: give it its own id, so Add card offers the original again.
       const preset = PRESETS.find(p => p.id === c.id);
       if (preset) {
-        const what = x => { const n = normCard(x); return JSON.stringify([n.kind === 'bars', n.props, n.tags, n.notProps, n.notTags, n.match, n.base, n.bars]); };
+        const what = x => { const n = normCard(x); return JSON.stringify([n.kind || '', n.props, n.tags, n.notProps, n.notTags, n.match, n.kind === 'num' ? '' : n.base, n.bars, n.set, n.show]); };
         if (what(c) !== what(preset)) c.id = 'c' + Date.now();
       }
       const cards = this.ovCards();
@@ -815,9 +966,19 @@ function appLibraryOverview() {
     ovOpenList(card) {
       if (this.ovEditing || card.kind === 'bars') return;
       const base = BASES[card.base] || BASES.all;
-      const rows = this.ovLib().filter(it => base.test(it) && this.ovMatch(it, card));
+      const rows = card.kind === 'num' ? this.ovNumRows(card) : this.ovLib().filter(it => base.test(it) && this.ovMatch(it, card));
       this.ovList = { card, rows, query: '' };
       this.ovListOpen = true;
+    },
+    ovListTitle(card) { return card.kind === 'num' ? this.ovNumValue(card) + ' ' + this.ovNumLabel(card) : card.name; },
+    ovListSub(card) {
+      if (card.kind !== 'num') return this.ovOfText(card);
+      return this.ovNumSet(card).label + (this.ovPickCount(card) ? ' · ' + this.ovRuleText(card) : '');
+    },
+    // On Sonarr the Episodes column shows the missing ones on a Missing card.
+    ovListEpisodes(it) {
+      const c = this.ovList.card;
+      return c.kind === 'num' && c.set === 'missing' ? it.miss : it.episodes;
     },
     ovListRows() {
       const q = this.ovList.query.trim().toLowerCase();
@@ -829,6 +990,6 @@ function appLibraryOverview() {
       if (it.dv) return 'DV' + (it.dvProfile ? ' P' + it.dvProfile : '');
       return it.range === 'HDR10Plus' ? 'HDR10+' : it.range;
     },
-    ovResLabel(it) { return !it.onDisk ? 'Missing' : it.res >= 2160 ? '4K' : it.res ? it.res + 'p' : '?'; },
+    ovResLabel(it) { return !it.onDisk ? 'No file' : it.res >= 2160 ? '4K' : it.res ? it.res + 'p' : '?'; },
   };
 }

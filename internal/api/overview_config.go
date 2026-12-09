@@ -83,8 +83,11 @@ func validateOverviewCards(cards []core.OverviewCard) error {
 			return fmt.Errorf("%s: id %q is used twice", where, c.ID)
 		}
 		seen[c.ID] = true
-		if !oneOf(c.Kind, "", "pct", "bars") {
-			return fmt.Errorf("%s: kind must be pct or bars", where)
+		if !oneOf(c.Kind, "", "pct", "bars", "num") {
+			return fmt.Errorf("%s: kind must be pct, bars or num", where)
+		}
+		if !oneOf(c.Set, "", "all", "file", "missing", "waiting", "unmon") || !oneOf(c.Show, "", "count", "size") {
+			return fmt.Errorf("%s: number settings are not valid", where)
 		}
 		if !oneOf(c.Match, "", "all", "any") {
 			return fmt.Errorf("%s: match must be all or any", where)
@@ -166,6 +169,10 @@ func (s *Server) handleSetOverviewCards(w http.ResponseWriter, r *http.Request) 
 			c.Overview.Cards = map[string][]core.OverviewCard{}
 		}
 		c.Overview.Cards[app] = cards
+		if c.Overview.Numbers == nil {
+			c.Overview.Numbers = map[string]bool{}
+		}
+		c.Overview.Numbers[app] = true
 	}); err != nil {
 		writeError(w, 500, err.Error())
 		return

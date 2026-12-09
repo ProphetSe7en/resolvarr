@@ -10,9 +10,14 @@
 @media (prefers-reduced-motion: reduce) { .ov-spinner { animation: none; } }
 .ov-note { margin: -6px 0 12px; }
 
-.ov-hero { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
-.ov-hero-item { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 18px; position: relative; overflow: hidden; }
-.ov-hero-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--app-color); opacity: 0.8; }
+.ov-hero { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.ov-hero-item { --ov-c: var(--app-color); background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 14px 18px; position: relative; overflow: hidden; transition: border-color .15s; }
+.ov-hero-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--ov-c); opacity: 0.8; }
+.ov-hero-item.is-clickable { cursor: pointer; }
+.ov-hero-item.is-clickable:hover, .ov-hero-item.is-clickable:focus-visible { border-color: var(--ov-c); outline: none; }
+.ov-hero-item.is-editing { border-style: dashed; cursor: grab; padding-top: 40px; }
+.ov-hero-item.is-dragging { opacity: .45; }
+.ov-hero-item.is-drop { border-color: var(--app-color); border-style: solid; box-shadow: 0 0 0 2px var(--app-color) inset; }
 .ov-hero-n { font-size: 26px; font-weight: 650; color: var(--text-primary); letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
 .ov-hero-label { font-size: 12.5px; color: var(--text-muted-secondary); margin-top: 2px; }
 
@@ -145,3 +150,8 @@
 .ov-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-body); cursor: pointer; }
 .ov-logo-err { font-size: 12.5px; color: var(--accent-red, #f85149); }
 .ov-logo-label { align-self: start; padding-top: 6px; }
+
+/* Card editor: the choices of a number card. */
+.ov-seg-wrap { flex-wrap: wrap; }
+.ov-ed-note { margin: -4px 0 12px; }
+.ov-seg button:disabled { opacity: .45; cursor: not-allowed; }

@@ -7,6 +7,10 @@ type OverviewConfig struct {
 	// Cards per app ("radarr", "sonarr"). An app with no entry uses the
 	// ready-made cards the page ships with.
 	Cards map[string][]OverviewCard `json:"cards,omitempty"`
+	// Numbers marks the apps whose saved cards have had the number cards
+	// offered. Cards saved before number cards existed get the ready-made
+	// ones once; after that, removing them all sticks.
+	Numbers map[string]bool `json:"numbers,omitempty"`
 }
 
 // OverviewCard is one card. The page decides what the values mean; the
@@ -14,7 +18,7 @@ type OverviewConfig struct {
 type OverviewCard struct {
 	ID       string   `json:"id"`
 	Name     string   `json:"name"`
-	Kind     string   `json:"kind,omitempty"` // "" or "pct": a percentage; "bars": breakdown bars
+	Kind     string   `json:"kind,omitempty"` // "" or "pct": a percentage; "bars": breakdown bars; "num": one number
 	Props    []string `json:"props"`
 	Tags     []string `json:"tags"`
 	NotProps []string `json:"notProps"`
@@ -24,6 +28,10 @@ type OverviewCard struct {
 	Color    string   `json:"color,omitempty"`
 	Detail   string   `json:"detail,omitempty"`
 	Bars     []string `json:"bars,omitempty"`
+	// A number card counts the titles in Set ("all", "file", "missing",
+	// "waiting", "unmon") or, with Show "size", adds up their size.
+	Set  string `json:"set,omitempty"`
+	Show string `json:"show,omitempty"`
 
 	// An optional logo the user uploaded, shown on the card. Logo is the
 	// file id; the rest say how it is shown.
@@ -38,6 +46,12 @@ type OverviewCard struct {
 
 func cloneOverview(o OverviewConfig) OverviewConfig {
 	out := OverviewConfig{Hidden: o.Hidden}
+	if o.Numbers != nil {
+		out.Numbers = make(map[string]bool, len(o.Numbers))
+		for k, v := range o.Numbers {
+			out.Numbers[k] = v
+		}
+	}
 	if o.Cards == nil {
 		return out
 	}

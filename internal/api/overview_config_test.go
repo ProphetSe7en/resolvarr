@@ -64,6 +64,37 @@ func TestOverviewCards_SaveAndReload(t *testing.T) {
 	}
 }
 
+// Number cards are stored, and a save marks the app as having had them
+// offered, so a list with every number card removed stays that way.
+func TestOverviewCards_NumberCards(t *testing.T) {
+	store := core.NewConfigStore(t.TempDir())
+	if err := store.Load(); err != nil {
+		t.Fatal(err)
+	}
+	s := &Server{App: &core.App{Config: store}}
+	if store.Get().Overview.Numbers["radarr"] {
+		t.Fatal("fresh config says number cards were offered")
+	}
+	body := `[{"id":"n-missing","name":"","kind":"num","set":"missing","show":"count","props":[],"tags":["kids"],"notProps":[],"notTags":[]},
+	          {"id":"n-size","name":"","kind":"num","set":"file","show":"size"}]`
+	if rec := overviewReq(t, s, http.MethodPut, "radarr", body); rec.Code != 200 {
+		t.Fatalf("PUT = %d %s", rec.Code, rec.Body.String())
+	}
+	cfg := store.Get().Overview
+	got := cfg.Cards["radarr"]
+	if len(got) != 2 || got[0].Kind != "num" || got[0].Set != "missing" || got[0].Tags[0] != "kids" || got[1].Show != "size" {
+		t.Fatalf("stored = %+v", got)
+	}
+	if !cfg.Numbers["radarr"] || cfg.Numbers["sonarr"] {
+		t.Fatalf("numbers = %v, want radarr only", cfg.Numbers)
+	}
+	// Get hands out a copy: changing it does not change the store.
+	cfg.Numbers["sonarr"] = true
+	if store.Get().Overview.Numbers["sonarr"] {
+		t.Fatal("Numbers map is shared with the store")
+	}
+}
+
 func TestOverviewCards_RejectsBadInput(t *testing.T) {
 	s, _ := newDiscoverNamesServer(t)
 	cases := map[string]string{
@@ -73,6 +104,8 @@ func TestOverviewCards_RejectsBadInput(t *testing.T) {
 		"kind":      `[{"id":"a","kind":"pie"}]`,
 		"base":      `[{"id":"a","base":"everything"}]`,
 		"bar":       `[{"id":"a","kind":"bars","bars":["colour"]}]`,
+		"set":       `[{"id":"a","kind":"num","set":"everything"}]`,
+		"show":      `[{"id":"a","kind":"num","show":"pie"}]`,
 		"prop":      `[{"id":"a","props":["<script>"]}]`,
 		"empty tag": `[{"id":"a","tags":[""]}]`,
 		"not json":  `{`,

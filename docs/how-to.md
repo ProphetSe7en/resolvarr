@@ -20,6 +20,7 @@ To see your library at a glance, and to find the titles behind a number. Click a
 
 - Overview sits at the top of the menu. It only reads from Radarr and Sonarr; it never changes anything there.
 - Files are judged by the same rules the Audio and Video tags use, so the numbers match what tagging would do.
+- The numbers along the top are cards too: how many movies or series, how many on disk, the size on disk, and how many in 4K. Change them, or add others such as **Missing**, **Not available yet** and **Not monitored**. **Missing** gives the same count as Wanted, Missing in Radarr and Sonarr: monitored and no file (in Sonarr, episodes that have aired). Not available yet is the part of the missing movies that is not out. With all Radarr instances shown, a movie counts as missing only when no instance has a file.
 - The page comes set up with ready-made cards: Dolby Vision, Lossless audio, Atmos, DV and lossless, Remux, 4K, and bars for the movies or episodes on disk. Keep them, change them, remove them, or replace them with your own.
 - With more than one Radarr or Sonarr, pick one instance or all of them with the buttons at the top. With all Radarr instances, a movie in more than one counts once, as its best file. A series in more than one Sonarr counts in each.
 - The Dolby Vision profile (7 FEL, 7 MEL, 8) is known only for files that Dolby Vision tags has read. A Preview run there is enough.
@@ -30,7 +31,8 @@ To see your library at a glance, and to find the titles behind a number. Click a
 1. Click **Customize**.
 2. Drag a card to move it, or use the arrows. **Edit** changes a card, ✕ removes it.
 3. **Add card** lists the ready-made cards, also the ones you removed. **Make your own** opens the card editor.
-4. A card is a **Percentage** or **Breakdown bars**. For bars, pick which to show: audio, video, resolution, source.
+4. A card is a **Percentage**, a **Number** or **Breakdown bars**. For bars, pick which to show: audio, video, resolution, source.
+   For a number, pick what to count (for example All in Radarr, With a file, Missing) and whether it shows **How many** or **Size on disk**. The picks below narrow it down, so a card can show for example the size of your Remux files or the missing movies with a given tag. Number cards sit in the row along the top.
 5. For a percentage, pick what the file is (Dolby Vision, Lossless audio, 4K and so on), tags, or both. Tags open with a click; with many tags, **Find a tag** narrows the list.
    In Radarr you can also pick a Dolby Vision profile (P7 FEL, P7 MEL, P8). Profiles come from Dolby Vision tags, so only files it has read count; the card says how many that is.
 6. With more than one pick, choose whether a title needs **All of them** or **Any of them**.
