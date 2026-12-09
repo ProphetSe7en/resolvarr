@@ -4511,9 +4511,9 @@
 
           <div class="ov-grid">
             <template x-for="(card, i) in ovCards()" :key="card.id">
-              <div class="ov-card" :class="[ovEditing ? 'is-editing' : (ovIsBars(card) ? '' : 'is-clickable'), ovIsBars(card) && 'ov-card-wide', ovHasLogo(card) && 'has-logo', ovDragIndex === i && 'is-dragging', ovDropIndex === i && ovDragIndex !== i && 'is-drop']" :style="{ '--ov-c': ovColorVar(card.color) }"
+              <div class="ov-card" :class="[ovEditing ? 'is-editing' : (ovIsBars(card) ? '' : 'is-clickable'), ovIsBars(card) && 'ov-card-wide', ovHasLogo(card) && 'has-logo', !ovEditing && ovDetail(card)?.note && 'has-info', ovDragIndex === i && 'is-dragging', ovDropIndex === i && ovDragIndex !== i && 'is-drop']" :style="{ '--ov-c': ovColorVar(card.color) }"
                    :draggable="ovEditing ? 'true' : 'false'" @dragstart="ovEditing && ovDragStart(i, $event)" @dragover.prevent="ovDragOver(i)" @drop.prevent="ovDrop(i)" @dragend="ovDragEnd()"
-                   @click="ovOpenList(card)" :role="(ovEditing || ovIsBars(card)) ? null : 'button'" :tabindex="ovIsBars(card) ? null : (ovEditing ? -1 : 0)" @keydown.enter="ovOpenList(card)">
+                   @click="ovOpenList(card)" @mouseleave="ovInfoOpen === card.id && (ovInfoOpen = null)" :role="(ovEditing || ovIsBars(card)) ? null : 'button'" :tabindex="ovIsBars(card) ? null : (ovEditing ? -1 : 0)" @keydown.enter="ovOpenList(card)">
                 <div class="ov-card-grip" x-show="ovEditing" title="Drag to move">⠿</div>
                 <div class="ov-card-tools" x-show="ovEditing">
                   <button class="ov-tool" @click.stop="ovMove(i, -1)" :disabled="i === 0" title="Move left">‹</button>
@@ -4523,6 +4523,9 @@
                 </div>
                 <template x-if="!ovIsBars(card)">
                 <div>
+                <template x-if="!ovEditing && ovDetail(card) && ovDetail(card).note">
+                  <span class="ov-info" :class="ovInfoOpen === card.id && 'is-open'" aria-hidden="true" @click.stop="ovInfoOpen = ovInfoOpen === card.id ? null : card.id">i<span class="ov-info-pop" x-text="ovDetail(card).note"></span></span>
+                </template>
                 <template x-if="ovHasLogo(card) && card.logoPlace !== 'side'">
                   <div class="ov-logo-top"><img :src="ovLogoUrl(card)" :class="ovLogoClass(card)" :alt="ovShowName(card) ? '' : card.name"></div>
                 </template>
@@ -4541,14 +4544,16 @@
                     <div class="ov-card-what" x-text="ovWhatText(card)"></div>
                   </div>
                 </div>
-                <template x-if="ovDetail(card)">
+                <template x-if="ovDetail(card) && ovDetail(card).note">
+                  <span class="ov-sr-only" x-text="ovDetail(card).note"></span>
+                </template>
+                <template x-if="ovDetail(card) && ovDetail(card).parts.length">
                   <div class="ov-card-detail">
-                    <div class="ov-chips" x-show="ovDetail(card).parts.length">
+                    <div class="ov-chips">
                       <template x-for="p in ovDetail(card).parts" :key="p.label">
                         <span class="ov-chip"><span x-text="p.label"></span> <strong x-text="ovFmt(p.n)"></strong></span>
                       </template>
                     </div>
-                    <div class="ov-card-note" x-show="ovDetail(card).note" x-text="ovDetail(card).note"></div>
                   </div>
                 </template>
                 </div>

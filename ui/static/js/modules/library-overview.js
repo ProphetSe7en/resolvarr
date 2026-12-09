@@ -173,6 +173,7 @@ function appLibraryOverview() {
     ovEditorOpen: false,
     ovEditor: { index: null, advanced: false, tagsOpen: false, tagQuery: '', tagKeep: [], card: normCard({ id: '', name: '', base: 'disk', color: 'purple', detail: '' }) },
     ovPickerOpen: false,
+    ovInfoOpen: null, // card whose "i" note is open by a tap
     ovLogoBusy: false,
     ovLogoError: '',
     ovListOpen: false,

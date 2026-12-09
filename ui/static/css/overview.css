@@ -35,7 +35,16 @@
 .ov-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ov-chip { font-size: 12px; color: var(--text-secondary); background: var(--bg-elevated); border: 1px solid var(--border-muted); border-radius: 999px; padding: 2px 9px; }
 .ov-chip strong { color: var(--text-primary); font-weight: 600; }
-.ov-card-note { font-size: 11.5px; color: var(--text-muted-secondary); margin-top: 7px; }
+/* A note about where a number comes from: a small "i" in the corner,
+   the text shows on hover so the card stays calm. Screen readers get the
+   text from .ov-sr-only in the card. */
+.ov-info { position: absolute; top: 10px; right: 10px; z-index: 2; width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--border-muted); color: var(--text-muted-secondary); font-size: 10.5px; font-weight: 700; line-height: 14px; text-align: center; cursor: help; opacity: .7; transition: opacity .15s; }
+.ov-card:hover .ov-info, .ov-card:focus-visible .ov-info { opacity: 1; }
+.ov-info-pop { display: none; position: absolute; top: 22px; right: -4px; width: max-content; max-width: 240px; padding: 7px 10px; border-radius: 7px; background: var(--bg-elevated); border: 1px solid var(--border-muted); box-shadow: 0 6px 18px rgba(0,0,0,.25); color: var(--text-body); font-size: 12px; line-height: 1.4; font-weight: 400; text-align: left; }
+.ov-info:hover .ov-info-pop, .ov-info.is-open .ov-info-pop, .ov-card:focus-visible .ov-info-pop { display: block; }
+.ov-info-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -8px; height: 8px; } /* bridge from the icon, so the text stays while the mouse moves onto it */
+.ov-card.has-info .ov-card-top, .ov-card.has-info .ov-logo-top { padding-right: 18px; }
+.ov-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 .ov-card-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; z-index: 1; }
 .ov-tool { font-size: 12px; line-height: 1; padding: 4px 7px; border-radius: 6px; border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-secondary); cursor: pointer; }
