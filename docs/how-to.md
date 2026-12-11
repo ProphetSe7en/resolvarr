@@ -1,10 +1,12 @@
-# Tagarr — How to use it
+# resolvarr: how to use it
 
 This guide grows with every release. Each section answers three questions:
 
-- **What is it?** — in one sentence
-- **Why would I use it?** — who benefits and what problem it solves
-- **How do I set it up?** — step-by-step
+- **What is it?** In one sentence.
+- **Why would I use it?** Who benefits and what problem it solves.
+- **How do I set it up?** Step by step.
+
+Every page that changes something has a **Preview** button: it shows what would change and writes nothing. **Apply** writes the changes. Start with Preview.
 
 ---
 
@@ -50,122 +52,84 @@ The cards are saved in resolvarr, one set for Radarr and one for Sonarr, so they
 
 ---
 
-## Settings → Instances
+## Connections → Radarr & Sonarr
 
 **What is it?**
-The list of Radarr and Sonarr servers that Tagarr will eventually act on.
+The list of Radarr and Sonarr servers resolvarr works on.
 
 **Why would I use it?**
-Every other feature in Tagarr needs to know where your Radarr and Sonarr live. You'll add each one here once, then use them everywhere.
+Every other feature needs to know where your Radarr and Sonarr are. You add each one here once.
 
 **How do I set it up?**
 
-1. Open Tagarr at `http://<your-server>:6075`
-2. Go to **Settings → Instances**
-3. Click **+ Add Instance**
-4. Fill in the form:
-   - **Name** — a label only you see (e.g. "Radarr HD", "Sonarr 4K")
-   - **Type** — Radarr or Sonarr
-   - **Icon** — Standard or 4K (matches your setup visually)
-   - **URL** — where your Radarr/Sonarr runs. Examples:
-     - `http://radarr:7878` — if Tagarr and Radarr are on the same Docker network
-     - `http://192.168.1.50:7878` — direct IP on your LAN
-   - **API Key** — find it in Radarr/Sonarr under **Settings → General → Security → API Key**
-5. Click **Test** — you should see "OK — v<version>"
-6. Click **Save**
+1. Open resolvarr at `http://<your-server>:6075`.
+2. In the sidebar, go to **Connections → Radarr & Sonarr**.
+3. Click **+ Add instance** and fill in:
+   - **Name:** a label only you see, for example "Radarr" or "Radarr 4K".
+   - **Type:** Radarr or Sonarr.
+   - **URL:** where Radarr or Sonarr runs, for example `http://radarr:7878` on the same Docker network, or `http://192.168.1.50:7878` on your LAN.
+   - **API key:** in Radarr or Sonarr under **Settings → General → Security**.
+4. Click **Test**, then **Save**.
 
-After saving, the instance row shows **Connected** (green) if Tagarr can reach it. Tagarr rechecks every minute.
+The instance shows as connected when resolvarr can reach it, and resolvarr checks again every minute. If it fails, **Edit** and **Test** show the exact error.
 
-If it says **Failed**, hover the message or click **Edit** → **Test** to see the exact error.
+**Path mappings** on the instance are only needed for the Dolby Vision scan, when Radarr sees your media at another path than resolvarr does. **Set up webhook** on the instance gives the address Radarr or Sonarr sends grabs and imports to (see [Webhooks](#webhooks-sonarrradarr-connect)).
+
+With two Radarr instances (for example one for 4K), the page explains **primary** and **secondary**: rules run on the primary, and the secondary can be kept in step with it.
 
 ---
 
 ## Settings → Notifications
 
 **What is it?**
-A Discord webhook that will get a message when Tagarr does something (tags added, recovery runs, errors).
+Messages to Discord, Gotify, ntfy, Pushover or Apprise when resolvarr changes something or something fails.
 
 **Why would I use it?**
-So you know when something happens without having to watch logs. Optional — leave it empty if you don't use Discord.
+So you know what happened without watching resolvarr. Optional.
 
 **How do I set it up?**
 
-1. In Discord, open the channel you want messages in
-2. Channel settings → **Integrations → Webhooks → New Webhook**
-3. Copy the webhook URL
-4. In Tagarr, go to **Settings → Notifications**
-5. Paste the URL into **Webhook URL**
-6. Click **Test** — a blue embed should appear in your channel
-7. Check **Enable** to turn notifications on
+1. Go to **Settings → Notifications** and click **+ Add notification**.
+2. Pick the service and fill in its address or token. For Discord, that is a webhook URL from the channel's **Integrations → Webhooks**.
+3. Tick the events it should send.
+4. Click **Test** to get a test message, then save.
 
-**Note:** v0.1 doesn't send any automated notifications yet — this is just the connection. Automation arrives as tagging features are added.
+A rule only sends a message when it changes something or fails, and only when **Send a notification when this rule changes something** is on for that rule.
 
 ---
 
 ## Settings → Display
 
 **What is it?**
-Lets you pick how big the UI text is.
-
-**Why would I use it?**
-On a big monitor or from across the room, **Large** is easier to read. On a laptop, **Compact** fits more on screen.
+How big the text is, and whether the Overview page shows.
 
 **How do I set it up?**
-
-1. Go to **Settings → Display**
-2. Pick **Compact**, **Default**, or **Large**
-3. The UI resizes immediately — no save button, no reload
-
-Your choice is saved server-side, so every browser that connects to this Tagarr sees the same scale.
+Go to **Settings → Display** and pick **Compact**, **Default** or **Large**. The page resizes straight away, and the choice is saved in resolvarr, so every browser sees the same size.
 
 ---
 
-## Tags
+## Tag inventory
 
 **What is it?**
-A list of every tag on a chosen Radarr or Sonarr, with how many items use each one. You can rename a tag (and all items using it get the new name) or delete a tag (and it's removed from every item).
+Every tag on a chosen Radarr or Sonarr, with how many items carry it.
 
 **Why would I use it?**
-Tags pile up over time — old release groups you don't care about anymore, typos, naming changes. This section is the fastest way to tidy up without clicking through every movie.
+To see what is tagged with what, find the items behind a tag, and tidy up tags you no longer need.
 
-**How do I set it up?**
+**How do I use it?**
+The page has three tabs:
 
-1. Go to the **Tags** tab (top of the page)
-2. Pick the instance you want to clean up (e.g. "Radarr HD")
-3. The list shows every tag, sorted by how many items use it (most-used first). Click a column header to sort by name or by count instead.
+- **Tags:** every tag with its count and what set it (**Set by**, for example a resolvarr page, a rule or something else). Click a tag to list its items. Search and the Set by filter narrow the list, and **Save as filter** keeps a search you use often as a button.
+- **Find movies** (or **Find series**): search the items by their tags, for example `flux nbcu` for items with both, or `rg-*` for every tag that starts with `rg-`.
+- **Compare instances:** with two Radarr or two Sonarr, which items have a tag on one instance and not the other.
 
-**Rename a tag:**
+**Rename a tag:** open the menu at the end of the row and pick **Rename**. The preview lists every item it affects. Renaming to a name that already exists merges the two. Every item keeps the tag, only with the new name. Tick **Keep the old tag** to keep the old name as an empty tag.
 
-1. Click **Rename** on a row
-2. Type the new label — fix a typo, change casing, or merge two tags by renaming to an existing name
-3. The preview table shows every movie or series affected, with the old and new tag side by side
-4. Optional: check **Keep the old tag after renaming** if you want to keep the old name as an empty tag
-5. Click **Rename** — or **Merge** if the new name is already a tag
-
-**Merging:** if the new name matches a tag that already exists, Tagarr won't create a duplicate. The items get the existing tag instead, and the old one is removed. The button says "Merge" so you know this is what's happening.
-
-Every movie or series that had the old tag keeps the tag — just with the new name. You don't have to retag anything manually.
-
-(Behind the scenes Radarr and Sonarr can't actually edit a tag's label, so Tagarr makes a new tag, moves items over, and deletes the old one. That's what you'd see if you were watching the API calls, but from the UI it's just a rename.)
-
-**Delete a tag:**
-
-1. Click **Delete** on a row
-2. The preview table shows every movie or series that has the tag
-3. Optional: check **Keep the tag definition** if you want to clear the tag off every item but keep the tag in Radarr/Sonarr for later use
-4. Click **Delete** — the tag is removed from every item and (unless you kept it) from Radarr/Sonarr entirely
-
-**Bulk delete:**
-
-1. Check the boxes for the tags you want gone
-2. Click **Delete selected**
-3. Confirm — Tagarr goes through them one by one
-
-**Coexistence:** This replaces the bash scripts `tagarr_remove.sh` and `tagarr_rename.sh`. You can stop using those if all you needed was cleanup.
+**Delete a tag:** pick **Delete** in the row menu, or tick several tags and click **Delete selected**. The preview lists every item that has the tag. The tag is taken off those items and removed from Radarr or Sonarr.
 
 ---
 
-## Library scan → Tag DV Details: Profile 8.1 and 8.4
+## Dolby Vision: Profile 8.1 and 8.4
 
 **What is it?**
 Two extra Dolby Vision tags that tell Profile 8 files apart by their base layer: `dvprofile8-1` for 8.1 (HDR10 base) and `dvprofile8-4` for 8.4 (HLG base). `dvprofile8` is still tagged on every Profile 8 file.
@@ -175,34 +139,55 @@ An 8.1 file plays as normal HDR10 on a screen without Dolby Vision. An 8.4 file 
 
 **How do I set it up?**
 
-1. Open **Library scan → Tag DV Details** and click **Run Tag DV Details** (or open the DV detail step of a webhook or scheduled rule).
-2. On the DV detail step, tick `dvprofile8-1` and/or `dvprofile8-4`.
-3. Run the scan in Preview first to see which movies would get the tags, then Apply.
+1. Open the **Dolby Vision** page (Radarr) and tick `dvprofile8-1` and/or `dvprofile8-4`. The page saves your choice straight away. In a rule, tick them on the rule's Dolby Vision step instead.
+2. Click **Preview** to see which movies would get the tags, then **Tag Dolby Vision**.
 
 Both are off until you tick them. A rule set to "all values" keeps tagging what it tagged before and does not pick these up on its own.
 
-Files that were scanned before this version are read again on the next DV scan, so the first scan after updating takes longer than usual.
+The Dolby Vision scan reads the files themselves, so resolvarr needs your media mounted (see the README). Files already read are kept in a cache; tick **Read every file again instead of using the cache** to read them all again.
 
 ---
 
-## Library scan → Profile switcher
+## Profile switcher
 
-**What it does:** automatically switches a movie or series to a different quality profile based on the tags it already carries in Radarr or Sonarr.
+**What is it?**
+Moves a movie or series to another quality profile based on the tags it carries in Radarr or Sonarr.
 
-**Why:** if you tag items (by hand, by an import list, by Radarr/Sonarr auto-tagging, or by resolvarr's own tagging), you can let those tags decide the quality profile, instead of changing each item by hand.
+**Why would I use it?**
+If you tag items (by hand, by an import list, by Radarr or Sonarr auto-tagging, or with resolvarr), the tags can decide the quality profile instead of you changing each item by hand.
 
-**How:**
+**How do I set it up?**
 
-1. Open Library scan and pick the **Profile switcher** tab, then "Configure and run".
-2. **Step 1**: choose the instance and a run mode: Preview (show what would change) or Apply (write the changes).
-3. **Step 2**: build one or more rules. Each rule is a set of tags plus the quality profile matching items should use. Combine tags with AND / OR (AND binds first, so "A AND B OR C" means "(A AND B) OR C"), and flip a tag to NOT to require that the item does not have it. Examples: "anime OR cartoon" goes to the Anime profile; "anime AND uhd" goes to the Anime UHD profile; "anime AND NOT remux" goes to the Anime profile only when the item is not a remux.
-4. **Step 3**: review your rules, then run.
-5. The result shows every switch (which profile to which, and which rule matched). On a Preview you can hit Apply to write them.
+1. Open **Profile switcher** in the sidebar.
+2. Build one or more rules. Each rule is **When it has these tags** plus **Move them to this profile**. Combine tags with AND or OR (AND is checked first, so "A AND B OR C" means "(A AND B) OR C"), and click a tag to require that the item does **not** have it. Examples: "anime OR cartoon" goes to the Anime profile; "anime AND uhd" goes to Anime UHD; "anime AND NOT remux" goes to Anime only when the item is not a remux.
+3. Click **Preview**. The result lists every switch (from which profile to which, and which rule matched). Click **Apply** to write them.
 
 **Notes:**
-- If an item's tags match two rules that point to different profiles, it is shown as a conflict and left unchanged, so nothing switches ambiguously.
-- Switching the profile does not start a search. Radarr or Sonarr will pick up upgrades on their own next search if the new profile allows a better release.
-- Running it on a schedule, and when items are added or imported, is on the way.
+- If an item matches two rules that point to different profiles, it is shown as a conflict and left unchanged.
+- Switching the profile does not start a search. Radarr or Sonarr pick up upgrades at their next search if the new profile allows a better release.
+- The rules are kept in your browser, one set per instance.
+
+---
+
+## Rules
+
+**What is it?**
+A rule is a set of steps, for example **Tag audio** and **Tag video**, that runs on its own. Each rule keeps its own settings, so changing your defaults later does not change a saved rule.
+
+**Why would I use it?**
+To keep your library tagged and tidy without opening resolvarr.
+
+**How do I set it up?**
+
+1. Go to **Automation → Rules** and click **New rule**.
+2. Pick the kind:
+   - **On a schedule or by hand:** runs over the whole library at the times you pick, or only when you click **Run now**.
+   - **When Radarr or Sonarr grabs or imports:** runs for that one movie or episode each time the instance sends a webhook. Set up the webhook under **Connections** first (see below).
+3. Pick the instance, then **+ Add steps** and tick the steps you want. The steps run in a fixed order, shown on the page. **Edit** on a step opens its settings.
+4. Choose **Preview** (lists what would change, writes nothing) or **Apply**. Rules that run on grab or import always apply.
+5. Save. **History** shows each run and what every step did.
+
+**Run once** on the Rules page uses the same page to run a set of steps one time without saving a rule.
 
 ---
 
@@ -219,7 +204,7 @@ Files that were scanned before this version are read again on the next DV scan, 
 - Subtitles, `.nfo` files, and sample clips are not counted, so a 24-episode pack reads as 24 video files, not 48.
 - If your Radarr/Sonarr instances are set up, resolvarr also reads the categories they assign in qBittorrent to tell a movie from a series, so a movie is never tagged as a season.
 
-**Where it runs:** a one-off or scheduled Library scan, the Sonarr grab, and qBittorrent's own "run on add" hook (which also covers cross-seed and manual downloads). The backlog scan's preview shows the video-file count, total size, and a short reason for each decision.
+**Where it runs:** the **qBit Season/Episode** page, a rule, the Sonarr grab, and qBittorrent's own "run on add" hook (which also covers cross-seed and manual downloads). The page's preview shows the video-file count, total size, and a short reason for each decision.
 
 ### If qBittorrent runs through a VPN
 
@@ -249,13 +234,13 @@ Turn on **Keep a log of events** on the instance to see each event under **Histo
 
 ### Clearing stuck downloads automatically
 
-**What it does:** after each import, checks the same movie or series for downloads that finished but never imported, and moves the redundant ones to a category your own qBittorrent cleanup handles. It is the **Library scan -> Stuck downloads** check, run for you.
+**What it does:** after each import, checks the same movie or series for downloads that finished but never imported, and moves the redundant ones to a category your own qBittorrent cleanup handles. It is the check on the **Stuck downloads** page, run for you.
 
 **How to set it up:**
 
-1. On a webhook rule for the instance, tick **Clear stuck downloads after import**.
-2. On the **Stuck downloads** step, add a row per qBittorrent client this Sonarr/Radarr uses, with the category redundant downloads should go to. Type it exactly as in qBittorrent. The placeholder suggests Sonarr/Radarr's post-import category, but nothing is filled in for you.
-3. In Sonarr/Radarr -> Settings -> Connect, enable **On File Import** and **On File Upgrade**.
+1. On a webhook rule for the instance, add the **Stuck downloads** step with **+ Add steps**.
+2. On that step, add a row per qBittorrent client this Sonarr/Radarr uses, with the category redundant downloads should go to. Type it exactly as in qBittorrent. The placeholder suggests Sonarr/Radarr's post-import category, but nothing is filled in for you.
+3. In Sonarr/Radarr → Settings → Connect, enable **On File Import** and **On File Upgrade**.
 
 **What gets moved:** a download is moved only when the episode or movie already has a file scoring as good or better. It is left alone when:
 
@@ -267,15 +252,15 @@ Everything left alone shows on the Stuck downloads page. **Nothing is ever delet
 
 **When it runs:** in the background about a minute after the import (adjustable). Imports of the same item arriving meanwhile share one check, which waits for the last of them. A download still downloading at that point is picked up by the next import, a manual run, or a `reconcile` schedule.
 
-**Notifications:** you are told when something moved or failed; quiet otherwise. This needs **Send a notification when this rule changes something** on the rule, and a notification under **Settings -> Notifications** that is on, with **Radarr or Sonarr imports a file** ticked. If that notification uses **Only some actions**, tick this action there too.
+**Notifications:** you are told when something moved or failed; quiet otherwise. This needs **Send a notification when this rule changes something** on the rule, and a notification under **Settings → Notifications** that is on, with **Radarr or Sonarr imports a file** ticked. If that notification uses **Only some actions**, tick this action there too.
 
 ### Fixing torrents named with the wrong year
 
-**What it does:** the **Year mismatch** trigger on Grab Rename renames a torrent when the year in its name differs from the year in the release name Sonarr/Radarr grabbed, for example `Young.Guns.1989` when the release is `Young Guns 1988`.
+**What it does:** the **Has the wrong year** trigger on Grab rename renames a torrent when the year in its name differs from the year in the release name Sonarr/Radarr grabbed, for example `Movie.1989` when the release is `Movie 1988`.
 
 **Why:** some trackers name the torrent with the wrong year. Sonarr/Radarr grab the release by its ID, but when the download finishes they compare the torrent name with the movie or series, see a different year and stop with "Manual Import required". The download sits in the queue, and they may grab the same release again later. Renaming the torrent to the release name lets the import go through on its own.
 
-**How to set it up:** on a webhook rule with **Grab Rename** ticked, tick **Year mismatch** on the Grab Rename step. Sonarr/Radarr need **On Grab** enabled under Settings -> Connect.
+**How to set it up:** add the **Grab rename** step to a webhook rule and tick **Has the wrong year** on it. Sonarr/Radarr need **On Grab** enabled under Settings → Connect.
 
 **What is left alone:**
 
@@ -287,11 +272,19 @@ It only compares the two names. It never looks at the year Sonarr/Radarr have fo
 
 ### Fixing torrents named with a title the Arr does not know
 
-**What it does:** the **Uses a title Radarr/Sonarr does not know** trigger on Grab Rename swaps the title part of a torrent name for a title Radarr or Sonarr has for that movie or show, for example a Norwegian title when Radarr knows the movie by its English title. For a movie, when the year is wrong too (also in the release name), Radarr's year is tried as well. **Stuck downloads** finds downloads already sitting in the queue for this reason and offers **Fix name**.
+**What it does:** the **Uses a title Radarr/Sonarr does not know** trigger on Grab rename swaps the title part of a torrent name for a title Radarr or Sonarr has for that movie or show, for example a Norwegian title when Radarr knows the movie by its English title. For a movie, when the year is wrong too (also in the release name), Radarr's year is tried as well. **Stuck downloads** finds downloads already sitting in the queue for this reason and offers **Fix name**.
 
 **Why:** Radarr and Sonarr grab the release for the right item by its ID, but when the download finishes they read the name, do not recognise the title or year, and stop with "Manual Import required". The download sits in the queue.
 
 **What is left alone:** a new name is only used when Radarr or Sonarr's own parser confirms it points to the same movie or show. Everything after the title and year (resolution, source, audio, release group) is kept as it was.
+
+### Releases that keep looping (Loop Guard)
+
+**What it does:** the **Stuck downloads** page shows when Sonarr or Radarr keeps grabbing the same release and it fails each time, and marks it as **looping**. **Blocklist** adds the release to the Sonarr or Radarr blocklist and takes it out of the queue, so it is not grabbed again. You choose whether the download in qBittorrent moves to another category or stays where it is.
+
+**Why:** without it, the same broken release can be grabbed again and again, filling qBittorrent and never importing.
+
+**How:** open **Stuck downloads**, run **Find stuck downloads**, and use **Blocklist** on a looping row, or **Blocklist all looping**. When a new name would fix it (see the section above), **Fix name** is offered instead.
 
 ### One Sonarr/Radarr feeding several qBittorrent clients
 
