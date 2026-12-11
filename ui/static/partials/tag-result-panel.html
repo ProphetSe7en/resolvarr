@@ -53,6 +53,44 @@
           </template>
         </div>
 
+        <!-- Movies per release group after the run (groupStats; older
+             saved results have none). -->
+        <template x-if="(scanResults.tag.groupStats || []).length > 0">
+          <details class="pg-details rs-counts">
+            <summary x-text="'Count per release group (' + scanResults.tag.groupStats.length + (scanResults.tag.groupStats.length === 1 ? ' group)' : ' groups)')"></summary>
+            <table class="rs-count-table">
+              <thead>
+                <tr>
+                  <th>Group</th>
+                  <th class="rs-cnum" x-text="scanResults.tag.instance.name + (scanResults.tag.mode === 'apply' ? ', now' : ', after Apply')"></th>
+                  <th class="rs-cnum">Change</th>
+                  <template x-if="scanResults.tag.mirrorInstance">
+                    <th class="rs-cnum" x-text="scanResults.tag.mirrorInstance.name + (scanResults.tag.mode === 'apply' ? ', now' : ', after Apply')"></th>
+                  </template>
+                  <template x-if="scanResults.tag.mirrorInstance">
+                    <th class="rs-cnum">Change</th>
+                  </template>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="g in scanResults.tag.groupStats" :key="(g.groupId || '') + g.tag">
+                  <tr>
+                    <td :title="g.tag" x-text="g.display"></td>
+                    <td class="rs-cnum" x-text="g.tagged"></td>
+                    <td class="rs-cnum"><span class="v-add" x-show="g.added" x-text="'+' + g.added"></span> <span class="v-rem" x-show="g.removed" x-text="'-' + g.removed"></span><span class="rs-muted" x-show="!g.added && !g.removed">0</span></td>
+                    <template x-if="scanResults.tag.mirrorInstance">
+                      <td class="rs-cnum" x-text="g.secondaryTagged || 0"></td>
+                    </template>
+                    <template x-if="scanResults.tag.mirrorInstance">
+                      <td class="rs-cnum"><span class="v-add" x-show="g.secondaryAdded" x-text="'+' + g.secondaryAdded"></span> <span class="v-rem" x-show="g.secondaryRemoved" x-text="'-' + g.secondaryRemoved"></span><span class="rs-muted" x-show="!g.secondaryAdded && !g.secondaryRemoved">0</span></td>
+                    </template>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </details>
+        </template>
+
         <!-- Filters. The default chip comes from pickDefaultScanFilter(),
              so the list never opens on an empty filter. The instance
              chips show only when the run also synced a second Radarr. -->

@@ -20,6 +20,7 @@ function app() {
     ...appConnectionsModule(),
     ...appPageTemplateModule(),
     ...appRulePageModule(),
+    ...appReleaseGroupsPageModule(),
     ...appRulesPageModule(),
     ...appLibraryOverview(),
     ...appState(),

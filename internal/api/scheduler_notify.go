@@ -769,7 +769,8 @@ func buildScheduleDetail(job core.ScheduledJob, summary core.RunSummary, runErr 
 	}
 	switch job.Mode {
 	case core.JobModeTag:
-		return buildTagDetail(summary)
+		resp, _ := summary.Result.(*scanResponse)
+		return joinDetail(groupCountsDetail(job, resp), buildTagDetail(summary))
 	case core.JobModeAudioTags:
 		return buildAutoTagsDetailFromResponse(asScanResp(summary), "Audio tags")
 	case core.JobModeVideoTags:
@@ -782,6 +783,9 @@ func buildScheduleDetail(job core.ScheduledJob, summary core.RunSummary, runErr 
 		cr, _ := summary.Result.(combinedScheduleResult)
 		var parts []string
 		if d := buildCombinedDiscoverDetail(summary); d != "" {
+			parts = append(parts, d)
+		}
+		if d := groupCountsDetail(job, cr.Tag); d != "" {
 			parts = append(parts, d)
 		}
 		if d := buildTagDetailFromCombined(summary); d != "" {
@@ -1134,4 +1138,96 @@ func discoverKnownCount(resp *scanResponse) int {
 		}
 	}
 	return n
+}
+
+// joinDetail joins the non-empty detail blocks with a blank line.
+func joinDetail(parts ...string) string {
+	var out []string
+	for _, p := range parts {
+		if p != "" {
+			out = append(out, p)
+		}
+	}
+	return strings.Join(out, "\n\n")
+}
+
+// groupCountsDetail is the optional per-release-group count block
+// (rule option NotifyGroupCounts):
+//
+//	**Release groups in Radarr (Web):**
+//	```
+//	FLUX        42  +3
+//	CRUX        18  +1 -2
+//	```
+//
+// One line per group that has movies or changed, most tagged first.
+// With a mirror instance a second number column follows. A Preview
+// says the changes would happen.
+func groupCountsDetail(job core.ScheduledJob, resp *scanResponse) string {
+	if !job.Options.NotifyGroupCounts || resp == nil || len(resp.GroupStats) == 0 {
+		return ""
+	}
+	mirror := resp.MirrorInstance != nil
+	change := func(add, rem int) string {
+		var p []string
+		if add > 0 {
+			p = append(p, fmt.Sprintf("+%d", add))
+		}
+		if rem > 0 {
+			p = append(p, fmt.Sprintf("-%d", rem))
+		}
+		return strings.Join(p, " ")
+	}
+	type line struct{ name, a, b string }
+	var lines []line
+	width := 0
+	for _, g := range resp.GroupStats {
+		if g.Tagged == 0 && g.Added == 0 && g.Removed == 0 && g.SecondaryTagged == 0 && g.SecondaryAdded == 0 && g.SecondaryRemoved == 0 {
+			continue
+		}
+		l := line{name: strings.ReplaceAll(g.Display, "`", "'")}
+		l.a = strings.TrimSpace(fmt.Sprintf("%4d  %s", g.Tagged, change(g.Added, g.Removed)))
+		if mirror {
+			l.b = strings.TrimSpace(fmt.Sprintf("%4d  %s", g.SecondaryTagged, change(g.SecondaryAdded, g.SecondaryRemoved)))
+		}
+		if n := len([]rune(l.name)); n > width {
+			width = n
+		}
+		lines = append(lines, l)
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	if width > 28 {
+		width = 28
+	}
+	colA := 0
+	for _, l := range lines {
+		if n := len(l.a); n > colA {
+			colA = n
+		}
+	}
+	var b strings.Builder
+	head := "**Release groups in " + resp.Instance.Name
+	if mirror {
+		head += ", then " + resp.MirrorInstance.Name
+	}
+	head += ":**"
+	if resp.Mode == "preview" {
+		head += " (Preview: the changes would happen, nothing was written)"
+	}
+	b.WriteString(head + "\n```\n")
+	for _, l := range lines {
+		name := []rune(l.name)
+		if len(name) > width {
+			name = append(name[:width-1], '…')
+		}
+		row := fmt.Sprintf("%-*s  %-*s", width, string(name), colA, l.a)
+		if mirror {
+			row += "  " + l.b
+		}
+		b.WriteString(strings.TrimRight(row, " ") + "\n")
+	}
+	b.WriteString("```")
+	return b.String()
 }

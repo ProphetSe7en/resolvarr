@@ -128,6 +128,11 @@ type JobOptions struct {
 	TagSource     string `json:"tagSource,omitempty"`
 	FilterOnlyTag string `json:"filterOnlyTag,omitempty"` // only meaningful when TagSource == "filter-only"
 
+	// NotifyGroupCounts adds a per-release-group count block (movies
+	// tagged now, and the change) to the run's notification. Off by
+	// default.
+	NotifyGroupCounts bool `json:"notifyGroupCounts,omitempty"`
+
 	// Per-bucket instance targets for the auto-tag phases. Each is one
 	// of: "primary" (default) | "secondary" | "both". Drives the
 	// "A-chain → B-chain" execution model — the head phases (discover/

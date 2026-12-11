@@ -784,6 +784,10 @@ type scanResponse struct {
 	Totals     scanTotals            `json:"totals"`
 	Items      []scanItem            `json:"items,omitempty"`      // tag preview only
 	Applied    *scanApplied          `json:"applied,omitempty"`    // tag apply only
+	GroupStats []scanGroupStat       `json:"groupStats,omitempty"` // tag only: per release group, see release_group_stats.go
+	// MirrorInstance is the instance a Tag run copies its tags to (the
+	// Secondary* numbers in GroupStats). Nil without one.
+	MirrorInstance *scanInstanceInfo `json:"mirrorInstance,omitempty"`
 	Discovered []scanDiscoveredGroup `json:"discovered,omitempty"` // discover only
 	Recover    []scanRecoverItem     `json:"recover,omitempty"`    // recover only
 	Reconcile  []scanReconcileItem   `json:"reconcile,omitempty"`  // reconcile-stuck-downloads only

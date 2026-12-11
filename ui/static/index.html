@@ -1660,7 +1660,9 @@
             <div class="pg-error" x-text="cleanupError"></div>
           </template>
 
-          <!-- Your groups -->
+          <!-- Your groups (release-groups-page.js): totals, search and
+               filters, then one row per group with its tag count and
+               the change from the last Tag run. -->
           <div class="pg-head" style="margin-top:8px">
             <div>
               <div class="pg-title" style="font-size:15px">Your groups</div>
@@ -1677,90 +1679,98 @@
 
           <template x-if="!groupsLoadError && groupsFilteredByInstanceType().length === 0">
             <div class="pg-card pg-hint">
-              <template x-if="groups.length === 0"><span>No release groups yet. Add one, or use Discover.</span></template>
-              <template x-if="groups.length > 0"><span x-text="'No ' + (activeInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' groups yet. Add one, or use Discover.'"></span></template>
+              <span x-text="groups.length === 0 ? 'No release groups yet. Add one, or use Discover.' : 'No ' + (activeInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' groups yet. Add one, or use Discover.'"></span>
             </div>
           </template>
 
           <template x-if="!groupsLoadError && groupsFilteredByInstanceType().length > 0">
-            <!-- Columns: on | group | match (search to tag) | mode | count | count in the second instance | actions -->
-            <div class="data-table" :style="{
-              '--rg-cols': secondaryInstanceForGroups()
-                ? '60px 1.4fr 1.6fr 90px 110px 110px 80px'
-                : '60px 1.6fr 1.8fr 90px 120px 80px'
-            }">
-              <div class="data-table-head" :style="{gridTemplateColumns: 'var(--rg-cols)'}">
-                <div title="Switch a group off to pause it without deleting it">On</div>
-                <div>Group</div>
-                <div title="The name looked for in the release, and the tag it gives">Looks for, tags as</div>
-                <div title="Filtered: only files that pass your filters. Simple: every release.">Mode</div>
-                <div :title="'Movies with the tag in ' + (activeInstance() ? activeInstance().name : 'this instance')"
-                     x-text="activeInstance() ? activeInstance().name : 'Movies'"></div>
-                <template x-if="secondaryInstanceForGroups()">
-                  <div :title="'Movies with the tag in ' + secondaryInstanceForGroups().name" x-text="secondaryInstanceForGroups().name"></div>
+            <div class="rg-block">
+              <div class="rg-stats">
+                <div class="rg-stat"><b x-text="groupsFilteredByInstanceType().length"></b><span>groups</span></div>
+                <div class="rg-stat"><b x-text="rgFilterCount('on')"></b><span>on</span></div>
+                <template x-if="activeInstance()">
+                  <div class="rg-stat"><b x-text="tagCountsLoading.primary ? '…' : rgTotalTagged('primary')"></b><span x-text="'tagged in ' + activeInstance().name"></span></div>
                 </template>
-                <div></div>
+                <template x-if="secondaryInstanceForGroups()">
+                  <div class="rg-stat"><b x-text="tagCountsLoading.secondary ? '…' : rgTotalTagged('secondary')"></b><span x-text="'tagged in ' + secondaryInstanceForGroups().name"></span></div>
+                </template>
+                <div class="rg-lastrun" x-text="rgLastRunText()"></div>
               </div>
-              <template x-for="g in groupsFilteredByInstanceType()" :key="g.id">
-                <div class="data-table-row" :class="!g.enabled && 'row-disabled'" :style="{
-                  gridTemplateColumns: 'var(--rg-cols)',
-                  background: 'var(--bg-page)'
-                }">
-                  <div>
-                    <label class="tg" :title="g.enabled ? 'Switch off to pause this group; it stays on your list' : 'Switch on'">
-                      <input type="checkbox" :checked="g.enabled" :disabled="groupTogglingId === g.id" @change="toggleGroupEnabled(g)">
-                      <span class="slider"></span>
-                    </label>
-                  </div>
-                  <div style="min-width:0;overflow-wrap:anywhere">
-                    <div style="color:var(--text-primary);font-weight:500" x-text="g.display"></div>
-                    <template x-if="!g.enabled"><span class="pill gray" style="margin-top:2px;display:inline-block">paused</span></template>
-                  </div>
-                  <div style="font-size:12px;color:var(--text-secondary);line-height:1.6;min-width:0;overflow-wrap:anywhere">
-                    <code class="cell-code" x-text="g.search"></code>
-                    <span style="margin:0 4px">→</span>
-                    <code class="cell-code" x-text="g.tag"></code>
-                  </div>
-                  <div>
-                    <button class="mode-chip" :class="'mode-' + g.mode"
-                            :disabled="groupTogglingId === g.id"
-                            :title="g.mode === 'filtered' ? 'Filtered: only files that pass your filters. Click for Simple (every release).' : 'Simple: every release. Click for Filtered (only files that pass your filters).'"
-                            @click="setGroupMode(g, g.mode === 'filtered' ? 'simple' : 'filtered')"
-                            x-text="g.mode === 'filtered' ? 'Filtered' : 'Simple'"></button>
-                  </div>
-                  <div class="cell-num" :class="(groupTagCount(g, 'primary') === 0) && 'cell-num-zero'">
-                    <template x-if="tagCountsLoading.primary"><span style="color:var(--text-muted-secondary)">…</span></template>
-                    <template x-if="!tagCountsLoading.primary && !scanInstanceId">
-                      <span style="color:var(--text-muted-secondary)" title="Pick an instance to see tag counts">-</span>
-                    </template>
-                    <template x-if="!tagCountsLoading.primary && scanInstanceId">
-                      <template x-if="groupTagCount(g, 'primary') > 0">
-                        <button class="count-link" @click="openGroupItems(g, 'primary')" :title="'Show the movies tagged ' + g.tag + ' in ' + activeInstance().name" x-text="groupTagCount(g, 'primary')"></button>
-                      </template>
-                      <template x-if="groupTagCount(g, 'primary') === 0"><span>0</span></template>
-                    </template>
-                  </div>
+
+              <div class="rg-toolbar">
+                <input type="search" class="input rg-search" placeholder="Search groups or tags" x-model="rgQuery" aria-label="Search groups or tags">
+                <template x-for="f in [['all','All'],['on','On'],['off','Paused'],['empty','On, no movies'],['changed','Changed']]" :key="f[0]">
+                  <button type="button" class="rg-chip" :class="rgFilter === f[0] && 'is-on'" :aria-pressed="rgFilter === f[0] ? 'true' : 'false'" @click="rgFilter = f[0]">
+                    <span x-text="f[1]"></span> <span class="rg-chip-n" x-text="rgFilterCount(f[0])"></span>
+                  </button>
+                </template>
+              </div>
+
+              <!-- Columns: on | group | mode | count here | count in the second instance | menu -->
+              <div class="data-table rg-table" :style="{ '--rg-cols': secondaryInstanceForGroups() ? '52px minmax(0,1fr) 92px 130px 130px 44px' : '52px minmax(0,1fr) 92px 130px 44px' }">
+                <div class="data-table-head" :style="{ gridTemplateColumns: 'var(--rg-cols)' }">
+                  <div title="Switch a group off to pause it without deleting it">On</div>
+                  <div>Group</div>
+                  <div title="Filtered: only files that pass your filters. Simple: every release.">Mode</div>
+                  <div class="rg-num" :title="'Movies with the tag in ' + (activeInstance() ? activeInstance().name : 'this instance')" x-text="activeInstance() ? activeInstance().name : 'Movies'"></div>
                   <template x-if="secondaryInstanceForGroups()">
-                    <div class="cell-num" :class="(groupTagCount(g, 'secondary') === 0) && 'cell-num-zero'">
-                      <template x-if="tagCountsLoading.secondary"><span style="color:var(--text-muted-secondary)">…</span></template>
-                      <template x-if="!tagCountsLoading.secondary">
-                        <template x-if="groupTagCount(g, 'secondary') > 0">
-                          <button class="count-link" @click="openGroupItems(g, 'secondary')" :title="'Show the movies tagged ' + g.tag + ' in ' + secondaryInstanceForGroups().name" x-text="groupTagCount(g, 'secondary')"></button>
-                        </template>
-                        <template x-if="groupTagCount(g, 'secondary') === 0"><span>0</span></template>
+                    <div class="rg-num" :title="'Movies with the tag in ' + secondaryInstanceForGroups().name" x-text="secondaryInstanceForGroups().name"></div>
+                  </template>
+                  <div></div>
+                </div>
+                <template x-if="rgRows().length === 0">
+                  <div class="rg-none">No groups match. <button type="button" class="btn btn-sm" style="margin-left:6px" @click="rgQuery = ''; rgFilter = 'all'">Show all</button></div>
+                </template>
+                <template x-for="g in rgRows()" :key="g.id">
+                  <div class="data-table-row" :class="!g.enabled && 'row-disabled'" :style="{ gridTemplateColumns: 'var(--rg-cols)' }">
+                    <div>
+                      <label class="tg" :title="g.enabled ? 'Switch off to pause this group; it stays on your list' : 'Paused. Switch on'">
+                        <input type="checkbox" :checked="g.enabled" :disabled="groupTogglingId === g.id" @change="toggleGroupEnabled(g)" :aria-label="(g.enabled ? 'Pause ' : 'Switch on ') + g.display">
+                        <span class="slider"></span>
+                      </label>
+                    </div>
+                    <div class="rg-name-cell">
+                      <div class="rg-name" :title="g.display" x-text="g.display"></div>
+                      <template x-if="rgShowMatch(g)">
+                        <div class="rg-match" :title="'Looks for ' + g.search + ', tags as ' + g.tag" x-text="g.search + ' → ' + g.tag"></div>
                       </template>
                     </div>
-                  </template>
-                  <div style="display:flex;gap:4px;justify-content:flex-end">
-                    <button class="icon-btn" @click="openGroupModal(g)" title="Edit">
-                      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M11.5 1.5l3 3-9 9H2.5v-3l9-9z M10 3l3 3"/></svg>
-                    </button>
-                    <button class="icon-btn icon-btn-danger" @click="deleteGroup(g)" title="Delete">
-                      <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M3 4h10 M5.5 4V2.5h5V4 M4.5 4l1 9.5h5l1-9.5 M6.5 6.5v5 M9.5 6.5v5"/></svg>
-                    </button>
+                    <div>
+                      <button class="mode-chip" :class="'mode-' + g.mode"
+                              :disabled="groupTogglingId === g.id"
+                              :title="g.mode === 'filtered' ? 'Filtered: only files that pass your filters. Click for Simple (every release).' : 'Simple: every release. Click for Filtered (only files that pass your filters).'"
+                              @click="setGroupMode(g, g.mode === 'filtered' ? 'simple' : 'filtered')"
+                              x-text="g.mode === 'filtered' ? 'Filtered' : 'Simple'"></button>
+                    </div>
+                    <template x-for="side in (secondaryInstanceForGroups() ? ['primary', 'secondary'] : ['primary'])" :key="side">
+                      <div class="rg-num cell-num" :class="groupTagCount(g, side) === 0 && 'cell-num-zero'">
+                        <span x-show="tagCountsLoading[side]" class="rg-muted">…</span>
+                        <span x-show="!tagCountsLoading[side] && side === 'primary' && !scanInstanceId" class="rg-muted" title="Pick an instance to see tag counts">-</span>
+                        <span x-show="!tagCountsLoading[side] && (side === 'secondary' || scanInstanceId)">
+                          <button x-show="groupTagCount(g, side) > 0" class="count-link" @click="openGroupItems(g, side)"
+                                  :title="'Show the movies tagged ' + g.tag" x-text="groupTagCount(g, side)"></button>
+                          <span x-show="groupTagCount(g, side) === 0">0</span>
+                        </span>
+                        <span class="rg-change" :title="rgChangeTitle(g, side)">
+                          <template x-for="p in rgChangeParts(g, side)" :key="p.text">
+                            <span :class="p.cls" x-text="p.text"></span>
+                          </template>
+                        </span>
+                      </div>
+                    </template>
+                    <div class="rl-pop" style="justify-self:end" @click.outside="if (rgMenuOpen === g.id) rgMenuOpen = ''" @keydown.escape="rgMenuOpen = ''">
+                      <button class="btn btn-ghost btn-sm rl-more-btn" @click="rgMenuOpen = rgMenuOpen === g.id ? '' : g.id"
+                              aria-haspopup="menu" :aria-expanded="rgMenuOpen === g.id ? 'true' : 'false'" :aria-label="'More for ' + g.display" title="More">
+                        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg>
+                      </button>
+                      <div class="rl-menu rl-menu-right" x-show="rgMenuOpen === g.id" x-cloak role="menu">
+                        <button type="button" class="rl-menu-item" role="menuitem" @click="rgMenuOpen = ''; openGroupModal(g)">Edit</button>
+                        <button type="button" class="rl-menu-item rl-danger" role="menuitem" @click="rgMenuOpen = ''; deleteGroup(g)">Delete</button>
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </template>
+                </template>
+              </div>
             </div>
           </template>
 
@@ -5959,7 +5969,7 @@
         <div class="setting-label">Search string</div>
         <div class="setting-value" style="flex:1">
           <input class="input" style="width:100%" x-model="groupForm.search" placeholder="e.g. mygroup" autocomplete="off">
-          <div style="color:var(--text-secondary);font-size:12px;margin-top:4px">What Resolvarr looks for. Matched word-by-word in the release group field, scene name, and file path — case-insensitive.</div>
+          <div style="color:var(--text-secondary);font-size:12px;margin-top:4px">What Resolvarr looks for. Matched word-by-word in the release group field, scene name, and file path. Upper and lower case count the same.</div>
         </div>
       </div>
 
@@ -5986,7 +5996,7 @@
             <input type="radio" name="groupMode" value="filtered" x-model="groupForm.mode" style="accent-color:var(--accent-blue);margin-top:2px">
             <div>
               <div style="font-weight:500">Filtered</div>
-              <div style="color:var(--text-secondary);font-size:12px">Tag only releases that also pass the quality + audio filters.</div>
+              <div style="color:var(--text-secondary);font-size:12px">Tag only releases that also pass the quality and audio filters.</div>
             </div>
           </label>
           <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)">
@@ -9139,6 +9149,17 @@
               </template>
             </div>
           </template>
+          <!-- Saved schedule rules only: add the count per group to the
+               rule's notification (options.notifyGroupCounts). -->
+          <template x-if="!ruleEditorIsWebhook() && !ruleEditor.isQuickFix && !ruleEditor.fixedAction && ruleAffectsTag()">
+            <div class="form-group" style="margin-top:14px">
+              <label class="wz-check">
+                <input type="checkbox" :checked="!!editingRule.options.notifyGroupCounts" @change="editingRule.options.notifyGroupCounts = $event.target.checked">
+                <span>Add the count per release group to the notification</span>
+              </label>
+              <div class="wz-hint">After each run, the notification lists how many movies each group's tag is on, and what the run added or removed. Sent only when the rule sends a notification.</div>
+            </div>
+          </template>
         </div>
       </template>
 
@@ -12130,6 +12151,7 @@
 <script src="/js/modules/connections.js"></script>
 <script src="/js/modules/page-template.js"></script>
 <script src="/js/modules/rule-page.js"></script>
+<script src="/js/modules/release-groups-page.js"></script>
 <script src="/js/modules/rules-page.js"></script>
 <script src="/js/app.js"></script>
 </body>

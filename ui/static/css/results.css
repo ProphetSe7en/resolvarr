@@ -47,3 +47,10 @@
 /* A result summary on a page instead of in a window: not sticky. */
 .rs-summary-page { position: static; background: none; }
 .rs-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 13px; }
+
+/* Count per release group (tag result) */
+.rs-counts { margin: 0 0 12px; }
+.rs-count-table { width: 100%; max-width: 760px; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+.rs-count-table th { text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-secondary); padding: 6px 8px; border-bottom: 1px solid var(--border-subtle); }
+.rs-count-table td { padding: 5px 8px; border-bottom: 1px solid var(--bg-muted); color: var(--text-body); }
+.rs-count-table .rs-cnum { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }

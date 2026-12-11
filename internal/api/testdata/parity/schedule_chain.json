@@ -1035,6 +1035,7 @@
     "slots": [
       "action",
       "applied",
+      "groupStats",
       "instance",
       "mode",
       "totals"
@@ -1052,6 +1053,7 @@
     "summary": "preview: 0 add, 0 remove",
     "slots": [
       "action",
+      "groupStats",
       "instance",
       "mode",
       "totals"

@@ -233,6 +233,7 @@ function appDvScan() {
       // loading=false → cells flash to "0" before the "…" placeholder
       // takes over. Order matters: synchronous mutations land in this
       // order in the same render tick.
+      this.rgLoadLastRun();
       if (primary) this.tagCountsLoading.primary = true;
       if (secondary) this.tagCountsLoading.secondary = true;
       this.tagsByLabel = { primary: {}, secondary: {} };

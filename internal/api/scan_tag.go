@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"resolvarr/internal/arr"
 	"resolvarr/internal/core"
@@ -409,6 +410,10 @@ func (s *Server) runTag(ctx context.Context, cfg core.Config, inst *core.Instanc
 		}
 	}
 
+	if syncEnabled && secondary != nil {
+		resp.MirrorInstance = &scanInstanceInfo{ID: secondary.ID, Name: secondary.Name, Type: secondary.Type}
+	}
+	resp.GroupStats = buildGroupStats(groups, groupStatSide{items: items, tagToID: labelToID, add: addByTag, remove: removeByTag}, secStatSide(syncEnabled, secondaryItems, secondaryTagToID, secAddByTag, secRemoveByTag))
 	if req.Mode == "preview" {
 		return &resp, nil
 	}
@@ -555,6 +560,7 @@ func (s *Server) runTag(ctx context.Context, cfg core.Config, inst *core.Instanc
 	}
 
 	resp.Applied = &applied
+	saveLastTagRun(inst.ID, secStatID(syncEnabled, secondary), resp.GroupStats, time.Now())
 	return &resp, nil
 }
 
@@ -918,6 +924,10 @@ func (s *Server) runTagFilterOnly(ctx context.Context, cfg core.Config, inst *co
 		}
 	}
 
+	if syncEnabled && secondary != nil {
+		resp.MirrorInstance = &scanInstanceInfo{ID: secondary.ID, Name: secondary.Name, Type: secondary.Type}
+	}
+	resp.GroupStats = buildGroupStats([]core.ReleaseGroup{{Tag: tag, Display: tag}}, groupStatSide{items: items, tagToID: labelToID, add: addByTag, remove: removeByTag}, secStatSide(syncEnabled, secondaryItems, secondaryTagToID, secAddByTag, secRemoveByTag))
 	if req.Mode == "preview" {
 		return &resp, nil
 	}
@@ -990,5 +1000,6 @@ func (s *Server) runTagFilterOnly(ctx context.Context, cfg core.Config, inst *co
 	// is their choice via Settings → Tag inventory). No tail-pass.
 
 	resp.Applied = &applied
+	saveLastTagRun(inst.ID, secStatID(syncEnabled, secondary), resp.GroupStats, time.Now())
 	return &resp, nil
 }
