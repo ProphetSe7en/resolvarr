@@ -8686,7 +8686,7 @@
               <label class="label">qBittorrent</label>
               <div x-effect="qbitAutoPick(editingRule.grabRename, 'qbitInstanceId')"></div>
               <template x-if="(qbitInstances || []).length === 0">
-                <div class="wz-note">No qBittorrent client yet. Add one under Settings, qBittorrent, then come back.</div>
+                <div class="wz-note">No qBittorrent client yet. Add one under Connections → qBittorrent, then come back.</div>
               </template>
               <template x-if="qbitSole()">
                 <div class="wz-text" x-text="qbitSole().name"></div>
@@ -8873,7 +8873,7 @@
                   <label class="label">qBittorrent</label>
                   <div x-effect="qbitAutoPick(editingRule.qbitSe, 'qbitInstanceId')"></div>
                   <template x-if="(qbitInstances || []).length === 0">
-                    <div class="wz-note">No qBittorrent client yet. Add one under Settings, qBittorrent, then come back.</div>
+                    <div class="wz-note">No qBittorrent client yet. Add one under Connections → qBittorrent, then come back.</div>
                   </template>
                   <template x-if="qbitSole()">
                     <div class="wz-text" x-text="qbitSole().name"></div>
@@ -9014,7 +9014,7 @@
               <label class="label">qBittorrent</label>
               <div x-effect="qbitAutoPick(editingRule.qbitCategoryFix, 'qbitInstanceId')"></div>
               <template x-if="(qbitInstances || []).length === 0">
-                <div class="wz-note">No qBittorrent client yet. Add one under Settings, qBittorrent, then come back.</div>
+                <div class="wz-note">No qBittorrent client yet. Add one under Connections → qBittorrent, then come back.</div>
               </template>
               <template x-if="qbitSole()">
                 <div class="wz-text" x-text="qbitSole().name"></div>
@@ -9120,7 +9120,7 @@
               <div class="help-panel" x-show="helpOpen.ruleStuckReconcile" x-cloak>
                 <div class="help-section">
                   <h4>What it does</h4>
-                  <p>When two releases of the same thing are grabbed, the better one imports and the other one stays in the queue. After each import this looks at that <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span>. A download that finished but never imported is moved to your cleanup category, but only when the file you already have scores as good or better. Everything else is listed under Library scan, Stuck downloads, for you to decide.</p>
+                  <p>When two releases of the same thing are grabbed, the better one imports and the other one stays in the queue. After each import this looks at that <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span>. A download that finished but never imported is moved to your cleanup category, but only when the file you already have scores as good or better. Everything else is listed on the Stuck downloads page, for you to decide.</p>
                   <p>Nothing is deleted. Only the category changes.</p>
                 </div>
                 <div class="help-section">
@@ -9151,7 +9151,7 @@
             <div class="wz-group">
               <div class="wz-sec-title">Download clients</div>
               <template x-if="(qbitInstances || []).length === 0">
-                <div class="wz-note">No qBittorrent client yet. Add one under Settings, qBittorrent, then come back.</div>
+                <div class="wz-note">No qBittorrent client yet. Add one under Connections → qBittorrent, then come back.</div>
               </template>
               <div class="form-group" style="margin:0">
                 <div class="wz-list">
@@ -9207,7 +9207,7 @@
                   <span>seconds after the import</span>
                 </label>
                 <div class="wz-hint">Gives <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> time to settle the download that lost, and keeps the webhook reply instant. Blank means 60. From 5 to 600.</div>
-                <div class="wz-hint">Only the <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span> that was just imported is checked. To check the whole queue, use Run reconcile on the Stuck downloads page.</div>
+                <div class="wz-hint">Only the <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'series' : 'movie'"></span> that was just imported is checked. To check the whole queue, use Find stuck downloads on the Stuck downloads page.</div>
               </div>
             </div>
           </template>

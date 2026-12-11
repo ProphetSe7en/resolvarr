@@ -211,7 +211,7 @@ To keep your library tagged and tidy without opening resolvarr.
 When qBittorrent runs behind a VPN container, it often can't reach resolvarr at resolvarr's usual address, so qBittorrent's "run on add" notification never arrives. Give qBittorrent an address it can reach on your Docker network:
 
 1. Add `--network-alias resolvarr.internal` to resolvarr's **Extra Parameters** (in your container settings), then restart resolvarr.
-2. In resolvarr, set the qBittorrent webhook address to `http://resolvarr.internal:6075`.
+2. In resolvarr, go to **Connections → qBittorrent**, click **Set up webhook** and set the address to `http://resolvarr.internal:6075`.
 3. Press **Test**. A green result means it works. If it stays red, use resolvarr's Docker IP instead (for example `http://172.19.0.35:6075`) and Test again.
 
 Everything stays on your Docker network, so nothing extra needs to be opened up.
@@ -239,7 +239,7 @@ Turn on **Keep a log of events** on the instance to see each event under **Histo
 **How to set it up:**
 
 1. On a webhook rule for the instance, add the **Stuck downloads** step with **+ Add steps**.
-2. On that step, add a row per qBittorrent client this Sonarr/Radarr uses, with the category redundant downloads should go to. Type it exactly as in qBittorrent. The placeholder suggests Sonarr/Radarr's post-import category, but nothing is filled in for you.
+2. On that step, add a row per qBittorrent client this Sonarr/Radarr uses, with the category redundant downloads should go to. Type it exactly as in qBittorrent. The field starts empty. When resolvarr can read the category Sonarr/Radarr uses, it shows it next to the field with a **Use it** button.
 3. In Sonarr/Radarr → Settings → Connect, enable **On File Import** and **On File Upgrade**.
 
 **What gets moved:** a download is moved only when the episode or movie already has a file scoring as good or better. It is left alone when:
@@ -250,7 +250,7 @@ Turn on **Keep a log of events** on the instance to see each event under **Histo
 
 Everything left alone shows on the Stuck downloads page. **Nothing is ever deleted;** only the category changes.
 
-**When it runs:** in the background about a minute after the import (adjustable). Imports of the same item arriving meanwhile share one check, which waits for the last of them. A download still downloading at that point is picked up by the next import, a manual run, or a `reconcile` schedule.
+**When it runs:** in the background about a minute after the import (adjustable). Imports of the same item arriving meanwhile share one check, which waits for the last of them. A download still downloading at that point is picked up by the next import, by **Find stuck downloads** on the Stuck downloads page, or by a scheduled rule with the Stuck downloads step.
 
 **Notifications:** you are told when something moved or failed; quiet otherwise. This needs **Send a notification when this rule changes something** on the rule, and a notification under **Settings → Notifications** that is on, with **Radarr or Sonarr imports a file** ticked. If that notification uses **Only some actions**, tick this action there too.
 
