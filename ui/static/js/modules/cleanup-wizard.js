@@ -580,38 +580,29 @@ function appCleanupWizard() {
           break;
         }
         case 'plexsync': {
-          // Reuse the one-off run modal's result view. The phase row's
-          // response is a PlexLabelRuleRun; we hand the run modal a
-          // synthetic rule shaped just enough for its header (the
-          // result markup is wrapped in x-if="rule"). Plex target
-          // config isn't carried on the run, so the context strip may
-          // read "(unknown Plex)" — cosmetic; the counts + per-label
-          // table all come from the run itself.
+          // The result shows on the Plex labels page. p.plexConfig is
+          // stamped on the phase by buildActivityResult (rule runs) and
+          // runQuickFixChain (Quick fix-all): the exact settings to run
+          // again in apply mode, and the Plex side for the "where" line.
+          // A saved run from History has neither.
           const run = p.response || {};
-          // p.plexConfig is stamped on the phase by buildActivityResult
-          // (schedule runs) + runQuickFixChain (QFA) — it carries the exact
-          // rule config to re-fire in apply mode (the run result itself
-          // doesn't carry the input config). Also lets us fill the synthetic
-          // rule's targets so the header reads the real Plex, not "(unknown)".
           const pcfg = p.plexConfig || null;
           const ps = (pcfg && pcfg.plexLabelSync) || {};
-          this.plexLabelRunModal = {
-            open: true,
-            stage: 'result',
+          const instanceId = (pcfg && pcfg.arrInstanceId) || p.instanceId || '';
+          const shown = this.showPlexSyncResult({
             rule: {
               name: 'Plex label sync',
-              instanceId: (pcfg && pcfg.arrInstanceId) || p.instanceId || '',
+              instanceId,
               targetTypes: ps.targetTypes || run.targetTypes || [],
               labelDisplay: ps.labelDisplay || {},
               targets: [{ plexInstanceId: ps.plexInstanceId || '', libraryKeys: ps.libraryKeys || [] }],
             },
-            runMode: run.runMode || 'apply',
             result: run,
-            error: '',
-            detailsFilter: '',
+            instanceId,
             applyConfig: pcfg,
-            applying: false,
-          };
+            saved: p.saved || '',
+          });
+          if (!shown) return false;
           break;
         }
         case 'tbarefresh': {

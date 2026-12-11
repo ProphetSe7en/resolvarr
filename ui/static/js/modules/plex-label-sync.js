@@ -553,15 +553,13 @@ function appPlexLabelSync() {
           }],
         };
         m.open = false;
-        this.plexLabelRunModal = {
-          open: true,
-          stage: 'result',
+        this.showPlexSyncResult({
           rule: syntheticRule,
-          runMode: d.runMode || (m.runMode || 'apply'),
           result: d,
-          error: '',
-          detailsFilter: '',
-        };
+          instanceId: m.instanceId,
+          applyConfig: null,
+          saved: '',
+        });
       } catch (e) {
         this.showToast('Plex sync failed: ' + e.message, 'error');
       } finally {
@@ -569,22 +567,59 @@ function appPlexLabelSync() {
       }
     },
 
-    // The run modal is opened directly in the result stage by
-    // runOneOffPlexSync + the QFA result drill-in (viewPhaseDetails).
-    closePlexLabelRunModal() {
-      this.plexLabelRunModal.open = false;
+    // Shows a Plex labels result on the Plex labels page. From another
+    // page (History, a rule run, Quick fix-all) it goes there first,
+    // switching to the result's Radarr or Sonarr. Returns false when the
+    // result's instance no longer exists.
+    showPlexSyncResult(r) {
+      const inst = r.instanceId && (this.instances || []).find(i => i.id === r.instanceId);
+      const here = this.currentPage === 'scan' && this.scanSection === 'plex-sync'
+        && (!r.instanceId || (inst && inst.type === this.scanAppType));
+      if (!here && !this.openResultOnPage(r.instanceId, 'plex-sync')) return false;
+      this.plexSyncResult = {
+        rule: r.rule,
+        result: r.result,
+        instanceId: r.instanceId || '',
+        detailsFilter: '',
+        applyConfig: r.applyConfig || null,
+        applying: false,
+        saved: r.saved || '',
+      };
+      return true;
     },
 
-    // Apply-now for a Plex-sync PREVIEW shown in the run modal — re-fires
-    // the SAME config in apply mode so the user doesn't have to re-run the
-    // whole rule with runMode flipped. applyConfig is stamped on the phase
-    // by buildActivityResult (schedule runs) / runQuickFixChain (QFA); a
-    // result with no applyConfig (no source config) hides the button. On
-    // success the modal swaps to the apply result, so the PREVIEW pill +
-    // this button disappear. Mirrors the audio/video Apply-now affordance.
+    clearPlexSyncResult() {
+      this.plexSyncResult = null;
+    },
+
+    // The result shows while the page shows its Radarr or Sonarr.
+    plexSyncResultHere() {
+      const r = this.plexSyncResult;
+      if (!r || !r.instanceId) return true;
+      const inst = (this.instances || []).find(i => i.id === r.instanceId);
+      return !inst || inst.type === this.scanAppType;
+    },
+
+    // "Radarr → Plex / libraries" for the result. A saved run from History
+    // does not carry the Plex side, so it names only the Radarr or Sonarr.
+    plexSyncResultWhere() {
+      const r = this.plexSyncResult;
+      if (!r || !r.rule) return '';
+      const t = (r.rule.targets || [])[0];
+      if (t && t.plexInstanceId) return this.describePlexLabelRuleTargets(r.rule);
+      const inst = (this.instances || []).find(i => i.id === r.rule.instanceId);
+      return inst ? inst.name : '';
+    },
+
+    // Apply now for a preview shown on the page: runs the same settings
+    // again in apply mode, on the Radarr or Sonarr the preview ran on.
+    // applyConfig is stamped on the phase by buildActivityResult (rule
+    // runs) and runQuickFixChain (Quick fix-all); without it, or on a
+    // saved result, there is no button. On success the result is
+    // replaced by the apply result.
     async applyPlexSyncFromPreview() {
-      const m = this.plexLabelRunModal;
-      if (!m || !m.applyConfig || m.applying) return;
+      const m = this.plexSyncResult;
+      if (!m || !m.applyConfig || m.applying || m.saved) return;
       m.applying = true;
       try {
         const resp = await this.runFetch('/api/plex-sync/run', {
@@ -598,8 +633,8 @@ function appPlexLabelSync() {
         });
         const d = await resp.json();
         if (!resp.ok) throw new Error(d.error || 'HTTP ' + resp.status);
-        m.result = d;
-        m.runMode = d.runMode || 'apply';
+        // The user may have cleared or replaced the result meanwhile.
+        if (this.plexSyncResult === m) m.result = d;
         this.showToast('Plex sync applied: ' + (d.summary || 'done'), 'success');
       } catch (e) {
         this.showToast('Plex sync apply failed: ' + (e.message || 'unknown'), 'error');
@@ -608,7 +643,7 @@ function appPlexLabelSync() {
       }
     },
 
-    // Helpers for the result modal — keep the template tidy by
+    // Helpers for the result on the page: keep the template tidy by
     // hoisting the count math out of x-text expressions.
     plexLabelRunAddedTotal(result) {
       if (!result || !result.added) return 0;
@@ -654,7 +689,7 @@ function appPlexLabelSync() {
     // single label at a time.
     plexLabelRunFilteredPerLabel(result) {
       if (!result || !result.perLabel) return [];
-      const filter = (this.plexLabelRunModal.detailsFilter || '').trim().toLowerCase();
+      const filter = ((this.plexSyncResult && this.plexSyncResult.detailsFilter) || '').trim().toLowerCase();
       if (!filter) return result.perLabel;
       return result.perLabel.filter(c => (c.label || '').toLowerCase() === filter);
     },

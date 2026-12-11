@@ -181,9 +181,9 @@ function appScanHistory() {
             break;
           case 'plexsync':
             // Dump shape: { mode, instance, totals, run }. The run is a
-            // PlexLabelRuleRun — route it through the same modal the
-            // one-off + QFA drill-in use.
-            this.viewPhaseDetails({ phase: 'plexsync', response: (data && data.run) || {}, instanceId: data && data.instance && data.instance.id });
+            // PlexLabelRuleRun; it shows on the Plex labels page, with
+            // Apply off (a saved result).
+            if (this.viewPhaseDetails({ phase: 'plexsync', response: (data && data.run) || {}, instanceId: (data && data.instance && data.instance.id) || savedInstanceId, saved: savedLabel }) === false) return;
             break;
           case 'reconcile':
             if (data) data._saved = savedLabel;
@@ -295,12 +295,6 @@ function appScanHistory() {
     },
 
     closeHistoryRun() { this.historyRun = null; },
-
-    // True while one of the result windows is open, so Escape closes that
-    // window and leaves the run list underneath.
-    anyResultModalOpen() {
-      return !!(this.plexLabelRunModal && this.plexLabelRunModal.open);
-    },
 
     // Called when the user clicks into the Scan tab. Seeds scanInstanceId to
     // the first Radarr instance if it's still empty. Does not load anything

@@ -624,21 +624,16 @@ function appState() {
       busy: false,
     },
 
-    // Plex label-sync run modal — drives the "Run now" flow. Three
-    // states the same modal cycles through:
-    //   1. confirm — user picks Preview / Apply
-    //   2. busy    — request in flight; spinner + disable buttons
-    //   3. result  — render the PlexLabelRuleRun returned by the
-    //                backend (summary + counts + per-label detail)
-    plexLabelRunModal: {
-      open: false,
-      stage: 'confirm', // 'confirm' | 'busy' | 'result'
-      rule: null,       // the rule being run (full object, for header display)
-      runMode: 'apply', // user's pick — defaults to the rule's runMode on open
-      result: null,     // PlexLabelRuleRun returned by /run endpoint
-      error: '',        // top-level error (network / 4xx / 5xx)
-      detailsFilter: '', // result stage: filter the per-item details list to one label (empty = show all)
-    },
+    // Result of a Plex labels run, shown on the Plex labels page
+    // (partials/plex-sync-result.html). null when nothing is shown.
+    //   rule        synthetic rule for the "Radarr → Plex / libraries" line
+    //   result      PlexLabelRuleRun returned by the backend
+    //   instanceId  the Radarr or Sonarr the run was for
+    //   detailsFilter  show only one label in the item list ('' = all)
+    //   applyConfig the settings to run again in apply mode (rule runs and
+    //               Quick fix-all), or null
+    //   saved       label of a saved run from History ('' for a live run)
+    plexSyncResult: null,
     // Live tag list from the rule's picked Arr instance — populated by
     // plexLabelRuleLoadAvailableTags() when the modal opens or the Arr
     // dropdown changes. Drives the "Pick from your tags" checkbox

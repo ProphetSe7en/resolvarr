@@ -1,0 +1,182 @@
+<!-- Result of a Plex labels run, shown on the Plex labels page: a run
+     from the page, a saved rule run, Quick fix-all or History. Shows while
+     the page shows the result's Radarr or Sonarr. -->
+<template x-if="plexSyncResult && plexSyncResult.result && plexSyncResultHere()">
+  <div class="pg-result">
+    <div class="rs-head">
+      <div class="pg-title" style="font-size:15px;margin:0">Result</div>
+      <div style="flex:1"></div>
+      <button class="btn btn-ghost btn-sm" @click="clearPlexSyncResult()" title="Hide this result">Clear</button>
+    </div>
+    <div class="pg-result-body">
+      <template x-if="plexSyncResult.saved">
+        <div class="rs-muted" style="font-size:12px;margin-bottom:6px" title="A saved result. Run again for current data." x-text="plexSyncResult.saved"></div>
+      </template>
+      <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;line-height:1.5"
+           x-text="plexSyncResultWhere()"></div>
+      <!-- Status pill + summary line -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
+        <span :style="'font-size:11px;font-weight:500;padding:3px 10px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px;' + (plexLabelRunStatusStyle(plexSyncResult.result.status))"
+              x-text="plexSyncResult.result.status"></span>
+        <template x-if="plexSyncResult.result.runMode === 'preview'">
+          <span style="font-size:11px;font-weight:500;background:var(--alpha-orange,rgba(255,165,0,0.15));color:var(--accent-orange,#ff9800);padding:3px 10px;border-radius:10px">PREVIEW</span>
+        </template>
+        <span style="font-size:11px;color:var(--text-secondary)" x-text="'Ran in ' + (plexSyncResult.result.durationMs || 0) + 'ms'"></span>
+      </div>
+
+      <div style="font-size:13px;color:var(--text-body);margin-bottom:14px;line-height:1.5"
+           x-text="plexSyncResult.result.summary || ''"></div>
+
+      <!-- Counters grid: items scanned / matched / unmatched -->
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;padding:8px 12px">
+          <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">Items scanned</div>
+          <div style="font-size:18px;font-weight:600" x-text="plexSyncResult.result.itemsTotal || 0"></div>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;padding:8px 12px">
+          <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">Matched to Arr</div>
+          <div style="font-size:18px;font-weight:600;color:var(--accent-green)" x-text="plexSyncResult.result.matched || 0"></div>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;padding:8px 12px">
+          <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">No match</div>
+          <div style="font-size:18px;font-weight:600;color:var(--text-muted)" x-text="plexSyncResult.result.unmatched || 0"></div>
+        </div>
+      </div>
+
+      <!-- Per-label summary table: Add / Remove / In sync /
+           Total for each label in the whitelist. Lets the user
+           verify against known Arr-side counts (e.g. "Radarr
+           has 93 FEL tags → 60 add + 33 in sync = 93 ✓").
+           Click a label name to filter the details list below. -->
+      <template x-if="plexLabelRunLabelSummary(plexSyncResult.result).length > 0">
+        <div style="margin-bottom:14px">
+          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">Per-label summary <span style="color:var(--text-muted)">(click a label to show only its items below)</span></div>
+          <div style="border:1px solid var(--border-subtle);border-radius:6px;overflow:hidden">
+            <table style="width:100%;border-collapse:collapse;font-size:12px">
+              <thead>
+                <tr style="background:var(--bg-muted)">
+                  <th style="text-align:left;padding:6px 10px;font-weight:600">Label</th>
+                  <th style="text-align:right;padding:6px 10px;font-weight:600;color:var(--accent-green)" :title="plexSyncResult.result.runMode === 'preview' ? 'Would add' : 'Added'">+ Add</th>
+                  <th style="text-align:right;padding:6px 10px;font-weight:600;color:var(--accent-red)" :title="plexSyncResult.result.runMode === 'preview' ? 'Would remove' : 'Removed'">− Remove</th>
+                  <th style="text-align:right;padding:6px 10px;font-weight:600;color:var(--text-secondary)" title="Already in step: the tag is in Radarr or Sonarr and the label is in Plex">≡ In sync</th>
+                  <th style="text-align:right;padding:6px 10px;font-weight:600">Arr total</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="row in plexLabelRunLabelSummary(plexSyncResult.result)" :key="row.label">
+                  <tr
+                      :style="'border-top:1px solid var(--border-subtle);cursor:pointer;' + (plexSyncResult.detailsFilter && plexSyncResult.detailsFilter.toLowerCase() === row.label.toLowerCase() ? 'background:var(--alpha-blue)' : '')"
+                      @click="plexSyncResult.detailsFilter = (plexSyncResult.detailsFilter && plexSyncResult.detailsFilter.toLowerCase() === row.label.toLowerCase()) ? '' : row.label">
+                    <td style="padding:6px 10px"><code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="row.label"></code></td>
+                    <td style="padding:6px 10px;text-align:right;color:var(--accent-green);font-variant-numeric:tabular-nums" x-text="row.added"></td>
+                    <td style="padding:6px 10px;text-align:right;color:var(--accent-red);font-variant-numeric:tabular-nums" x-text="row.removed"></td>
+                    <td style="padding:6px 10px;text-align:right;color:var(--text-secondary);font-variant-numeric:tabular-nums" x-text="row.inSync"></td>
+                    <td style="padding:6px 10px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums" :title="'Add + In sync = items currently tagged in Arr that the engine sees as in scope'" x-text="row.added + row.inSync"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </template>
+
+      <!-- Unmatched items: which items the sync could not pair to
+           an Arr media (or, on webhook runs, an Arr item with no
+           Plex counterpart) and why. Capped at 100 server-side;
+           the No-match counter above is the true total. -->
+      <template x-if="plexSyncResult.result.unmatchedItems && plexSyncResult.result.unmatchedItems.length > 0">
+        <details style="margin-bottom:14px">
+          <summary style="cursor:pointer;font-size:12px;color:var(--text-secondary);padding:6px 0">
+            Unmatched items (<span x-text="plexSyncResult.result.unmatchedItems.length"></span><template x-if="plexSyncResult.result.unmatched > plexSyncResult.result.unmatchedItems.length"><span> of <span x-text="plexSyncResult.result.unmatched"></span></span></template>) <span style="color:var(--text-muted)">what did not match, and why</span>
+          </summary>
+          <div style="border:1px solid var(--border-subtle);border-radius:6px;overflow:hidden;margin-top:6px">
+            <table style="width:100%;border-collapse:collapse;font-size:12px">
+              <thead>
+                <tr style="background:var(--bg-muted)">
+                  <th style="text-align:left;padding:6px 10px;font-weight:600">Item</th>
+                  <th style="text-align:left;padding:6px 10px;font-weight:600">Where</th>
+                  <th style="text-align:left;padding:6px 10px;font-weight:600">Why</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(u, ui) in plexSyncResult.result.unmatchedItems" :key="'unmatched-' + ui">
+                  <tr style="border-top:1px solid var(--border-subtle)">
+                    <td style="padding:6px 10px" x-text="u.title + (u.year ? ' (' + u.year + ')' : '')"></td>
+                    <td style="padding:6px 10px;color:var(--text-secondary)" x-text="u.side === 'arr' ? 'Sonarr/Radarr' : (u.library || 'Plex')"></td>
+                    <td style="padding:6px 10px;color:var(--text-secondary)" x-text="u.reason"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </template>
+
+      <!-- Per-item detail list with label filter. Capped at 500
+           entries server-side; UI filters down further by the
+           summary table's row-click. -->
+      <template x-if="plexSyncResult.result.perLabel && plexSyncResult.result.perLabel.length > 0">
+        <details style="margin-bottom:14px" :open="!!plexSyncResult.detailsFilter">
+          <summary style="cursor:pointer;font-size:12px;color:var(--text-secondary);padding:6px 0">
+            Item-by-item details (<span x-text="plexLabelRunFilteredPerLabel(plexSyncResult.result).length"></span><template x-if="plexSyncResult.detailsFilter"><span> filtered to </span><code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="plexSyncResult.detailsFilter"></code></template>)
+            <template x-if="plexSyncResult.detailsFilter">
+              <button type="button"
+                      class="btn btn-sm"
+                      style="margin-left:8px"
+                      @click.stop="plexSyncResult.detailsFilter = ''">Clear filter</button>
+            </template>
+          </summary>
+          <div style="border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-card);padding:6px;max-height:240px;overflow-y:auto;margin-top:6px">
+            <template x-for="(change, idx) in plexLabelRunFilteredPerLabel(plexSyncResult.result)" :key="idx">
+              <div style="display:flex;align-items:center;gap:8px;padding:3px 8px;font-size:12px;border-radius:4px">
+                <span :style="'font-family:monospace;font-weight:600;min-width:14px;text-align:center;' + (change.action === 'add' ? 'color:var(--accent-green)' : 'color:var(--accent-red)')"
+                              x-text="change.action === 'add' ? '+' : '−'"></span>
+                <code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="change.label"></code>
+                <template x-if="change.target">
+                  <span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px" x-text="'(' + change.target + ')'"></span>
+                </template>
+                <span style="color:var(--text-secondary)">on</span>
+                <span x-text="change.title + (change.year ? ' (' + change.year + ')' : '')"></span>
+                <template x-if="change.library">
+                  <span style="font-size:11px;color:var(--text-muted)" x-text="'in ' + change.library"></span>
+                </template>
+              </div>
+            </template>
+            <template x-if="plexLabelRunFilteredPerLabel(plexSyncResult.result).length === 0">
+              <div style="padding:12px;color:var(--text-secondary);font-size:12px;font-style:italic;text-align:center">No changes for this label.</div>
+            </template>
+          </div>
+        </details>
+      </template>
+
+      <!-- Engine errors: surfaced separately from result.status
+           so the user sees the underlying causes (per-library
+           fetch failures, per-item Plex API errors, etc.) -->
+      <template x-if="plexSyncResult.result.errors && plexSyncResult.result.errors.length > 0">
+        <details style="margin-bottom:14px">
+          <summary style="cursor:pointer;font-size:12px;color:var(--accent-red);padding:6px 0">
+            Errors (<span x-text="plexSyncResult.result.errors.length"></span>)
+          </summary>
+          <div style="border:1px solid var(--accent-red);border-radius:6px;background:var(--accent-red-bg);padding:8px 12px;font-size:12px;color:var(--accent-red);max-height:180px;overflow-y:auto;margin-top:6px">
+            <template x-for="(err, idx) in plexSyncResult.result.errors" :key="idx">
+              <div style="padding:2px 0" x-text="err"></div>
+            </template>
+          </div>
+        </details>
+      </template>
+      <!-- Apply now: only on a preview that carries the settings to run
+           again (a rule run or Quick fix-all). Writes to the Radarr or
+           Sonarr the preview ran on. -->
+      <template x-if="plexSyncResult.result.runMode === 'preview' && plexSyncResult.applyConfig && !plexSyncResult.saved">
+        <div class="pg-card-foot" style="padding:0;border:0">
+          <button class="btn btn-primary btn-sm"
+                  @click="applyPlexSyncFromPreview()"
+                  :disabled="!!plexSyncResult.applying">
+            <span x-show="!plexSyncResult.applying">Apply now</span>
+            <span x-show="plexSyncResult.applying">Applying…</span>
+          </button>
+        </div>
+      </template>
+    </div>
+  </div>
+</template>

@@ -2017,7 +2017,7 @@
   </div>
 
   <div class="modal-overlay" x-show="historyRun" x-cloak @click.self="closeHistoryRun()"
-       @keydown.escape.window="if (historyRun && !anyResultModalOpen()) closeHistoryRun()">
+       @keydown.escape.window="if (historyRun) closeHistoryRun()">
     <div class="modal" style="max-width:720px;width:calc(100vw - 40px)" role="dialog" aria-modal="true" aria-label="Saved rule run">
       <template x-if="historyRun">
         <div>
@@ -2881,8 +2881,8 @@
 
           <!-- One-off launcher. Mirrors how the other Tag Library
                sub-tabs work: configure inline + run, nothing saved.
-               The form (and the run result) live in the
-               plexLabelRuleModal / plexLabelRunModal modals. -->
+               The form is the plexLabelRuleModal; the result shows
+               below the card (partials/plex-sync-result.html). -->
           <template x-if="plexInstances.length > 0 && instances.length > 0">
             <div class="pg-card">
               <ul class="pg-list">
@@ -2898,6 +2898,7 @@
               </div>
             </div>
           </template>
+          <div>{{template "plex-sync-result.html" .}}</div>
         </div>
 
         <!-- ===== qBit S/E tags (one-off, Sonarr-only) =====
@@ -6776,216 +6777,6 @@
       </div>
     </div>
   </div>
-
-  <!-- ===== Plex label-sync rule Run modal =====
-       One modal cycles through three stages — confirm (pick preview /
-       apply), busy (spinner), result (per-label diff + counts). User
-       can close from confirm + result stages but not while busy. -->
-  <div class="modal-overlay" x-show="plexLabelRunModal.open" x-cloak @keydown.escape.window="if (plexLabelRunModal.open) closePlexLabelRunModal()">
-    <div class="modal" style="width:680px;max-width:96vw;max-height:90vh;overflow-y:auto">
-      <template x-if="plexLabelRunModal.rule">
-        <div>
-          <div class="modal-title" x-text="'Run ' + (plexLabelRunModal.rule.name || 'label-sync rule')"></div>
-
-          <!-- Rule context strip — name + source/target summary so the
-               user can double-check they're running the right one. -->
-          <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;line-height:1.5"
-               x-text="describePlexLabelRuleTargets(plexLabelRunModal.rule)"></div>
-
-          <!-- Top-level error banner — populated when the request
-               itself fails (network / 4xx / 5xx). Engine errors land
-               on the run.status field, handled in the result stage. -->
-          <template x-if="plexLabelRunModal.error">
-            <div style="margin-bottom:12px;padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;font-size:13px;color:var(--accent-red);line-height:1.5"
-                 x-text="'Failed: ' + plexLabelRunModal.error"></div>
-          </template>
-
-          <!-- The run modal is opened directly in the RESULT stage by
-               the one-off run form (runOneOffPlexSync) and by the QFA
-               result drill-in. There is no confirm/busy stage here:
-               the one-off form's footer is where preview/apply is
-               picked and the run is fired. -->
-
-          <!-- ========== RESULT stage ========== -->
-          <template x-if="plexLabelRunModal.stage === 'result' && plexLabelRunModal.result">
-            <div>
-              <!-- Status pill + summary line -->
-              <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap">
-                <span :style="'font-size:11px;font-weight:500;padding:3px 10px;border-radius:10px;text-transform:uppercase;letter-spacing:0.4px;' + (plexLabelRunStatusStyle(plexLabelRunModal.result.status))"
-                     
-                      x-text="plexLabelRunModal.result.status"></span>
-                <template x-if="plexLabelRunModal.result.runMode === 'preview'">
-                  <span style="font-size:11px;font-weight:500;background:var(--alpha-orange,rgba(255,165,0,0.15));color:var(--accent-orange,#ff9800);padding:3px 10px;border-radius:10px">PREVIEW</span>
-                </template>
-                <span style="font-size:11px;color:var(--text-secondary)" x-text="'Ran in ' + (plexLabelRunModal.result.durationMs || 0) + 'ms'"></span>
-              </div>
-
-              <div style="font-size:13px;color:var(--text-body);margin-bottom:14px;line-height:1.5"
-                   x-text="plexLabelRunModal.result.summary || ''"></div>
-
-              <!-- Counters grid — items scanned / matched / unmatched -->
-              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px">
-                <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;padding:8px 12px">
-                  <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">Items scanned</div>
-                  <div style="font-size:18px;font-weight:600" x-text="plexLabelRunModal.result.itemsTotal || 0"></div>
-                </div>
-                <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;padding:8px 12px">
-                  <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">Matched to Arr</div>
-                  <div style="font-size:18px;font-weight:600;color:var(--accent-green)" x-text="plexLabelRunModal.result.matched || 0"></div>
-                </div>
-                <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;padding:8px 12px">
-                  <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">No match</div>
-                  <div style="font-size:18px;font-weight:600;color:var(--text-muted)" x-text="plexLabelRunModal.result.unmatched || 0"></div>
-                </div>
-              </div>
-
-              <!-- Per-label summary table — Add / Remove / In sync /
-                   Total for each label in the whitelist. Lets the user
-                   verify against known Arr-side counts (e.g. "Radarr
-                   has 93 FEL tags → 60 add + 33 in sync = 93 ✓").
-                   Click a label name to filter the details list below. -->
-              <template x-if="plexLabelRunLabelSummary(plexLabelRunModal.result).length > 0">
-                <div style="margin-bottom:14px">
-                  <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px">Per-label summary <span style="color:var(--text-muted)">— click a label to filter the details list</span></div>
-                  <div style="border:1px solid var(--border-subtle);border-radius:6px;overflow:hidden">
-                    <table style="width:100%;border-collapse:collapse;font-size:12px">
-                      <thead>
-                        <tr style="background:var(--bg-muted)">
-                          <th style="text-align:left;padding:6px 10px;font-weight:600">Label</th>
-                          <th style="text-align:right;padding:6px 10px;font-weight:600;color:var(--accent-green)" :title="plexLabelRunModal.result.runMode === 'preview' ? 'Would add' : 'Added'">+ Add</th>
-                          <th style="text-align:right;padding:6px 10px;font-weight:600;color:var(--accent-red)" :title="plexLabelRunModal.result.runMode === 'preview' ? 'Would remove' : 'Removed'">− Remove</th>
-                          <th style="text-align:right;padding:6px 10px;font-weight:600;color:var(--text-secondary)" title="Already in sync — Arr has tag and Plex has label, no action">≡ In sync</th>
-                          <th style="text-align:right;padding:6px 10px;font-weight:600">Arr total</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <template x-for="row in plexLabelRunLabelSummary(plexLabelRunModal.result)" :key="row.label">
-                          <tr
-                              :style="'border-top:1px solid var(--border-subtle);cursor:pointer;' + (plexLabelRunModal.detailsFilter && plexLabelRunModal.detailsFilter.toLowerCase() === row.label.toLowerCase() ? 'background:var(--alpha-blue)' : '')"
-                              @click="plexLabelRunModal.detailsFilter = (plexLabelRunModal.detailsFilter && plexLabelRunModal.detailsFilter.toLowerCase() === row.label.toLowerCase()) ? '' : row.label">
-                            <td style="padding:6px 10px"><code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="row.label"></code></td>
-                            <td style="padding:6px 10px;text-align:right;color:var(--accent-green);font-variant-numeric:tabular-nums" x-text="row.added"></td>
-                            <td style="padding:6px 10px;text-align:right;color:var(--accent-red);font-variant-numeric:tabular-nums" x-text="row.removed"></td>
-                            <td style="padding:6px 10px;text-align:right;color:var(--text-secondary);font-variant-numeric:tabular-nums" x-text="row.inSync"></td>
-                            <td style="padding:6px 10px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums" :title="'Add + In sync = items currently tagged in Arr that the engine sees as in scope'" x-text="row.added + row.inSync"></td>
-                          </tr>
-                        </template>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </template>
-
-              <!-- Unmatched items: which items the sync could not pair to
-                   an Arr media (or, on webhook runs, an Arr item with no
-                   Plex counterpart) and why. Capped at 100 server-side;
-                   the No-match counter above is the true total. -->
-              <template x-if="plexLabelRunModal.result.unmatchedItems && plexLabelRunModal.result.unmatchedItems.length > 0">
-                <details style="margin-bottom:14px">
-                  <summary style="cursor:pointer;font-size:12px;color:var(--text-secondary);padding:6px 0">
-                    Unmatched items (<span x-text="plexLabelRunModal.result.unmatchedItems.length"></span><template x-if="plexLabelRunModal.result.unmatched > plexLabelRunModal.result.unmatchedItems.length"><span> of <span x-text="plexLabelRunModal.result.unmatched"></span></span></template>) <span style="color:var(--text-muted)">what did not match, and why</span>
-                  </summary>
-                  <div style="border:1px solid var(--border-subtle);border-radius:6px;overflow:hidden;margin-top:6px">
-                    <table style="width:100%;border-collapse:collapse;font-size:12px">
-                      <thead>
-                        <tr style="background:var(--bg-muted)">
-                          <th style="text-align:left;padding:6px 10px;font-weight:600">Item</th>
-                          <th style="text-align:left;padding:6px 10px;font-weight:600">Where</th>
-                          <th style="text-align:left;padding:6px 10px;font-weight:600">Why</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <template x-for="(u, ui) in plexLabelRunModal.result.unmatchedItems" :key="'unmatched-' + ui">
-                          <tr style="border-top:1px solid var(--border-subtle)">
-                            <td style="padding:6px 10px" x-text="u.title + (u.year ? ' (' + u.year + ')' : '')"></td>
-                            <td style="padding:6px 10px;color:var(--text-secondary)" x-text="u.side === 'arr' ? 'Sonarr/Radarr' : (u.library || 'Plex')"></td>
-                            <td style="padding:6px 10px;color:var(--text-secondary)" x-text="u.reason"></td>
-                          </tr>
-                        </template>
-                      </tbody>
-                    </table>
-                  </div>
-                </details>
-              </template>
-
-              <!-- Per-item detail list with label filter. Capped at 500
-                   entries server-side; UI filters down further by the
-                   summary table's row-click. -->
-              <template x-if="plexLabelRunModal.result.perLabel && plexLabelRunModal.result.perLabel.length > 0">
-                <details style="margin-bottom:14px" :open="!!plexLabelRunModal.detailsFilter">
-                  <summary style="cursor:pointer;font-size:12px;color:var(--text-secondary);padding:6px 0">
-                    Item-by-item details (<span x-text="plexLabelRunFilteredPerLabel(plexLabelRunModal.result).length"></span><template x-if="plexLabelRunModal.detailsFilter"><span> filtered to </span><code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="plexLabelRunModal.detailsFilter"></code></template>)
-                    <template x-if="plexLabelRunModal.detailsFilter">
-                      <button type="button"
-                              class="btn btn-sm"
-                              style="margin-left:8px"
-                              @click.stop="plexLabelRunModal.detailsFilter = ''">Clear filter</button>
-                    </template>
-                  </summary>
-                  <div style="border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-card);padding:6px;max-height:240px;overflow-y:auto;margin-top:6px">
-                    <template x-for="(change, idx) in plexLabelRunFilteredPerLabel(plexLabelRunModal.result)" :key="idx">
-                      <div style="display:flex;align-items:center;gap:8px;padding:3px 8px;font-size:12px;border-radius:4px">
-                        <span :style="'font-family:monospace;font-weight:600;min-width:14px;text-align:center;' + (change.action === 'add' ? 'color:var(--accent-green)' : 'color:var(--accent-red)')"
-                             
-                              x-text="change.action === 'add' ? '+' : '−'"></span>
-                        <code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="change.label"></code>
-                        <template x-if="change.target">
-                          <span style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.4px" x-text="'(' + change.target + ')'"></span>
-                        </template>
-                        <span style="color:var(--text-secondary)">on</span>
-                        <span x-text="change.title + (change.year ? ' (' + change.year + ')' : '')"></span>
-                        <template x-if="change.library">
-                          <span style="font-size:11px;color:var(--text-muted)" x-text="'in ' + change.library"></span>
-                        </template>
-                      </div>
-                    </template>
-                    <template x-if="plexLabelRunFilteredPerLabel(plexLabelRunModal.result).length === 0">
-                      <div style="padding:12px;color:var(--text-secondary);font-size:12px;font-style:italic;text-align:center">No changes for this label.</div>
-                    </template>
-                  </div>
-                </details>
-              </template>
-
-              <!-- Engine errors — surfaced separately from result.status
-                   so the user sees the underlying causes (per-library
-                   fetch failures, per-item Plex API errors, etc.) -->
-              <template x-if="plexLabelRunModal.result.errors && plexLabelRunModal.result.errors.length > 0">
-                <details style="margin-bottom:14px">
-                  <summary style="cursor:pointer;font-size:12px;color:var(--accent-red);padding:6px 0">
-                    Errors (<span x-text="plexLabelRunModal.result.errors.length"></span>)
-                  </summary>
-                  <div style="border:1px solid var(--accent-red);border-radius:6px;background:var(--accent-red-bg);padding:8px 12px;font-size:12px;color:var(--accent-red);max-height:180px;overflow-y:auto;margin-top:6px">
-                    <template x-for="(err, idx) in plexLabelRunModal.result.errors" :key="idx">
-                      <div style="padding:2px 0" x-text="err"></div>
-                    </template>
-                  </div>
-                </details>
-              </template>
-
-              <div class="modal-actions">
-                <div style="flex:1"></div>
-                <!-- Apply-now: only on a preview result that carries the
-                     config to re-fire (schedule / QFA drill-ins). Parity with
-                     the audio/video Apply-now so the user need not re-run the
-                     whole rule in apply mode. -->
-                <template x-if="plexLabelRunModal.result.runMode === 'preview' && plexLabelRunModal.applyConfig">
-                  <button class="btn btn-primary"
-                          @click="applyPlexSyncFromPreview()"
-                          :disabled="plexLabelRunModal.applying"
-                          style="margin-right:8px">
-                    <span x-show="!plexLabelRunModal.applying">Apply now</span>
-                    <span x-show="plexLabelRunModal.applying">Applying…</span>
-                  </button>
-                </template>
-                <button class="btn" @click="closePlexLabelRunModal()">Done</button>
-              </div>
-            </div>
-          </template>
-        </div>
-      </template>
-    </div>
-  </div>
-
 
   <!-- ===== Plex instance delete-confirm modal =====
        Same shape as the qBit delete modal — names the target so the
