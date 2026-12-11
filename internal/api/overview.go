@@ -114,7 +114,10 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 	// fresh enough, also on refresh.
 	if cached := ovCache.get(inst.ID); cached != nil {
 		age := time.Since(cached.FetchedAt)
-		if (!refresh && age < overviewTTL) || age < 10*time.Second {
+		// Dolby Vision details read after this copy was made (a DV scan
+		// or an import) are not in it, so read again.
+		dvNewer := s.DvCache != nil && s.DvCache.ChangedAt().After(cached.FetchedAt)
+		if (!refresh && !dvNewer && age < overviewTTL) || age < 10*time.Second {
 			writeJSON(w, cached)
 			return
 		}

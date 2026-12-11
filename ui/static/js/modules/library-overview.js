@@ -354,6 +354,8 @@ function appLibraryOverview() {
     // on Refresh). Runs when the page shows and when the instance changes.
     ovEnsureLoaded(force) {
       if (this.currentPage !== 'scan' || this.scanSection !== 'overview') return;
+      // A run wrote tags since the last read: read every instance again.
+      if (this._ovStale) { force = true; this._ovStale = false; }
       this.ovScopeInstances().forEach(inst => {
         if (this.ovLoading[inst.id]) return;
         if (!force && (this.ovData[inst.id] || this.ovErrors[inst.id])) return;

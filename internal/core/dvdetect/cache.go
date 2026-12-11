@@ -35,6 +35,9 @@ type Cache struct {
 	mu     sync.RWMutex
 	saveMu sync.Mutex
 	data   map[string]Entry
+	// changedAt is when an entry was last added or removed, so readers
+	// that keep their own copy (the Overview) know to read again.
+	changedAt time.Time
 }
 
 // cacheFileVersion is bumped whenever the on-disk schema changes
@@ -188,6 +191,7 @@ func (c *Cache) Put(movieFileID int, size, mtime int64, doviToolVersion string, 
 		return
 	}
 	c.mu.Lock()
+	c.changedAt = time.Now()
 	defer c.mu.Unlock()
 	c.data[cacheKey(movieFileID, size, mtime)] = Entry{
 		MovieFileID:     movieFileID,
@@ -207,6 +211,7 @@ func (c *Cache) Delete(movieFileID int, size, mtime int64) {
 		return
 	}
 	c.mu.Lock()
+	c.changedAt = time.Now()
 	defer c.mu.Unlock()
 	delete(c.data, cacheKey(movieFileID, size, mtime))
 }
@@ -219,6 +224,7 @@ func (c *Cache) Clear() {
 		return
 	}
 	c.mu.Lock()
+	c.changedAt = time.Now()
 	defer c.mu.Unlock()
 	c.data = make(map[string]Entry)
 }
@@ -364,6 +370,7 @@ func (c *Cache) PruneStaleByLiveSet(liveKeys map[string]bool) int {
 		return 0
 	}
 	c.mu.Lock()
+	c.changedAt = time.Now()
 	defer c.mu.Unlock()
 	removed := 0
 	for k := range c.data {
@@ -407,4 +414,11 @@ func (c *Cache) DetailsByFile() map[string]Entry {
 // FileKey is the lookup key DetailsByFile uses: file ID and size.
 func FileKey(movieFileID int, size int64) string {
 	return fmt.Sprintf("%d:%d", movieFileID, size)
+}
+
+// ChangedAt returns when an entry was last added or removed.
+func (c *Cache) ChangedAt() time.Time {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.changedAt
 }
