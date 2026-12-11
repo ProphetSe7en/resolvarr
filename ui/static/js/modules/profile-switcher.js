@@ -50,7 +50,10 @@ function appProfileSwitcher() {
       if (p.instanceId) this._pbtSaveRules();
       p.instanceId = id;
       p.rules = id ? this._pbtLoadRules(id) : [this.pbtNewRule()];
-      this.profileByTagResult = null;
+      // A result for another instance (a saved run opened from History
+      // keeps its own) does not belong on this page.
+      const res = this.profileByTagResult;
+      if (res && res._instanceId !== id) this.profileByTagResult = null;
       if (id) this.loadProfileByTagPickers(); else { p.tags = []; p.profiles = []; p.pickersLoading = false; p.pickersError = ''; }
     },
     async pbtApplyNow() {

@@ -4474,6 +4474,95 @@
             </div>
             <p class="pg-note">The rules are kept in this browser for each instance. Switching the profile does not start a search.</p>
           </div>
+          <!-- Result: the shared on-page result frame (header with mode,
+               counts, Clear; Apply bar on a preview; filters; list). -->
+          <template x-if="profileByTagResult">
+            <div class="pg-result">
+          <!-- Header -->
+          <div class="rs-head" style="justify-content:space-between">
+            <div class="rs-summary-text">
+              <span class="rs-mode" :class="profileByTagResult.runMode === 'apply' && 'is-apply'" x-text="profileByTagResult.runMode === 'apply' ? 'Applied' : 'Preview'"></span>
+              <strong>Profile switcher</strong>
+              <span class="rs-dot">·</span>
+              <span x-text="(profileByTagResult.itemsTotal || 0) + ' checked'"></span>
+              <span class="rs-dot">·</span>
+              <span><strong x-text="pbtResultMovesCount()"></strong> <span x-text="profileByTagResult.runMode === 'apply' ? 'moved' : 'to move'"></span></span>
+              <template x-if="pbtResultConflictsCount() > 0">
+                <span><span class="rs-dot">·</span> <strong x-text="pbtResultConflictsCount()"></strong> skipped, rules disagree</span>
+              </template>
+            </div>
+            <button class="btn btn-ghost btn-sm" @click="pbtDismissResult()" title="Hide this result. Nothing is undone">Clear</button>
+          </div>
+
+          <!-- Body -->
+          <div class="pg-result-body">
+            <template x-if="profileByTagResult.status === 'error'">
+              <div style="margin-bottom:12px;padding:10px 14px;border:1px solid var(--accent-red);border-radius:8px;background:var(--bg-card);font-size:13px;color:var(--text-body)" x-text="'Something went wrong while changing profiles: ' + (profileByTagResult.error || '')"></div>
+            </template>
+
+            <!-- Apply bar (preview with pending moves) -->
+            <template x-if="profileByTagResult.runMode !== 'apply' && pbtResultMovesCount() > 0">
+              <div style="margin-bottom:12px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;display:flex;align-items:center;gap:16px">
+                <div style="flex:1;font-size:13px;color:var(--text-secondary)" x-text="!!(profileByTagResult && profileByTagResult._saved) ? profileByTagResult._saved + '. Run the Profile switcher again to apply.' : 'Nothing has changed yet. Apply moves the items below to their new profile.'"></div>
+                <button class="btn btn-primary" @click="pbtRun('apply', profileByTagResult && profileByTagResult._rules)" :disabled="profileByTagWizard.busy || !!(profileByTagResult && (profileByTagResult._saved || !profileByTagResult._rules))" x-text="profileByTagWizard.busy ? 'Applying…' : ('Apply ' + pbtResultMovesCount() + ' change' + (pbtResultMovesCount() === 1 ? '' : 's'))"></button>
+              </div>
+            </template>
+
+            <!-- Filter pills -->
+            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:8px 12px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:12px">
+              <div class="filter-row">
+                <span class="filter-label">Show:</span>
+                <button class="filter-pill" :class="{ 'is-active': pbtResultFilter === 'all' }" @click="pbtResultFilter = 'all'">
+                  <span>All</span><span class="filter-count" x-text="'(' + (pbtResultMovesCount() + pbtResultConflictsCount()) + ')'"></span>
+                </button>
+                <button class="filter-pill" :class="{ 'is-active': pbtResultFilter === 'moves' }" @click="pbtResultFilter = 'moves'">
+                  <span class="filter-symbol" style="color:var(--accent-green)">→</span><span x-text="profileByTagResult.runMode === 'apply' ? 'Moved' : 'Moves'"></span><span class="filter-count" x-text="'(' + pbtResultMovesCount() + ')'"></span>
+                </button>
+                <button class="filter-pill" :class="{ 'is-active': pbtResultFilter === 'conflicts' }" @click="pbtResultFilter = 'conflicts'">
+                  <span class="filter-symbol" style="color:var(--accent-orange)">∅</span><span>Skipped</span><span class="filter-count" x-text="'(' + pbtResultConflictsCount() + ')'"></span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Moves -->
+            <template x-if="(pbtResultFilter === 'all' || pbtResultFilter === 'moves') && pbtResultMovesCount() > 0">
+              <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;margin-bottom:12px">
+                <template x-for="(m, idx) in profileByTagResult.moves" :key="m.itemId">
+                  <div :style="{ background: idx % 2 === 0 ? 'var(--bg-page)' : 'var(--bg-card)' }" style="padding:9px 14px;border-bottom:1px solid var(--bg-muted)">
+                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                      <span style="font-weight:600;font-size:14px;color:var(--text-primary)" x-text="m.title + (m.year ? ' (' + m.year + ')' : '')"></span>
+                      <span style="font-size:12px;color:var(--text-secondary)"><code x-text="m.fromProfile"></code> <span style="color:var(--text-muted-secondary)">→</span> <code class="v-add" x-text="m.toProfile"></code></span>
+                      <span style="font-size:11px;color:var(--text-muted)">by rule: <span x-text="m.matchedRule"></span></span>
+                      <div style="flex:1"></div>
+                      <template x-if="m.applied"><span class="v-add" style="font-size:11px;font-weight:600">Applied</span></template>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </template>
+
+            <!-- Conflicts -->
+            <template x-if="(pbtResultFilter === 'all' || pbtResultFilter === 'conflicts') && pbtResultConflictsCount() > 0">
+              <div style="margin-bottom:12px">
+                <div style="font-size:12px;font-weight:600;color:var(--accent-orange);margin-bottom:6px">Skipped: more than one rule matches, with different profiles</div>
+                <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
+                  <template x-for="(c, idx) in profileByTagResult.conflicts" :key="c.itemId">
+                    <div :style="{ background: idx % 2 === 0 ? 'var(--bg-page)' : 'var(--bg-card)' }" style="padding:9px 14px;border-bottom:1px solid var(--bg-muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+                      <span style="font-weight:600;font-size:14px;color:var(--text-primary)" x-text="c.title + (c.year ? ' (' + c.year + ')' : '')"></span>
+                      <span style="font-size:12px;color:var(--text-secondary)" x-text="'Profiles: ' + (c.candidates || []).join(', ')"></span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+
+            <!-- Nothing matched -->
+            <template x-if="pbtResultMovesCount() === 0 && pbtResultConflictsCount() === 0">
+              <div style="font-size:13px;color:var(--text-secondary);padding:6px 2px">Nothing to move. No item matched your rules, or the ones that did already have that profile.</div>
+            </template>
+          </div>
+            </div>
+          </template>
         </div>
 
         <!-- ===== Library overview =====
@@ -4834,98 +4923,6 @@
        scanCleanupUnusedTags state. No new endpoint. -->
   <!-- ===== Profile by tag — wizard modal (mirror Tag quality releases) ===== -->
   <!-- ===== Profile by tag — result modal ===== -->
-  <div class="modal-overlay" x-show="profileByTagResult" x-cloak @keydown.escape.window="if (profileByTagResult) pbtDismissResult()" @click.self="pbtDismissResult()">
-    <div class="modal" style="width:1000px;max-width:95vw;max-height:88vh;display:flex;flex-direction:column;padding:0">
-      <template x-if="profileByTagResult">
-        <div style="display:flex;flex-direction:column;min-height:0">
-          <!-- Header -->
-          <div class="rs-head" style="justify-content:space-between">
-            <div class="rs-summary-text">
-              <span class="rs-mode" :class="profileByTagResult.runMode === 'apply' && 'is-apply'" x-text="profileByTagResult.runMode === 'apply' ? 'Applied' : 'Preview'"></span>
-              <strong>Profile switcher</strong>
-              <span class="rs-dot">·</span>
-              <span x-text="(profileByTagResult.itemsTotal || 0) + ' checked'"></span>
-              <span class="rs-dot">·</span>
-              <span><strong x-text="pbtResultMovesCount()"></strong> <span x-text="profileByTagResult.runMode === 'apply' ? 'moved' : 'to move'"></span></span>
-              <template x-if="pbtResultConflictsCount() > 0">
-                <span><span class="rs-dot">·</span> <strong x-text="pbtResultConflictsCount()"></strong> skipped, rules disagree</span>
-              </template>
-            </div>
-            <button class="icon-btn" @click="pbtDismissResult()" title="Close. Nothing is undone">✕</button>
-          </div>
-
-          <!-- Body -->
-          <div style="flex:1 1 auto;overflow-y:auto;padding:14px 18px">
-            <template x-if="profileByTagResult.status === 'error'">
-              <div style="margin-bottom:12px;padding:10px 14px;border:1px solid var(--accent-red);border-radius:8px;background:var(--bg-card);font-size:13px;color:var(--text-body)" x-text="'Something went wrong while changing profiles: ' + (profileByTagResult.error || '')"></div>
-            </template>
-
-            <!-- Apply bar (preview with pending moves) -->
-            <template x-if="profileByTagResult.runMode !== 'apply' && pbtResultMovesCount() > 0">
-              <div style="margin-bottom:12px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;display:flex;align-items:center;gap:16px">
-                <div style="flex:1;font-size:13px;color:var(--text-secondary)" x-text="!!(profileByTagResult && profileByTagResult._saved) ? profileByTagResult._saved + '. Run the Profile switcher again to apply.' : 'Nothing has changed yet. Apply moves the items below to their new profile.'"></div>
-                <button class="btn btn-primary" @click="pbtRun('apply', profileByTagResult && profileByTagResult._rules)" :disabled="profileByTagWizard.busy || !!(profileByTagResult && (profileByTagResult._saved || !profileByTagResult._rules))" x-text="profileByTagWizard.busy ? 'Applying…' : ('Apply ' + pbtResultMovesCount() + ' change' + (pbtResultMovesCount() === 1 ? '' : 's'))"></button>
-              </div>
-            </template>
-
-            <!-- Filter pills -->
-            <div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:8px 12px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;margin-bottom:12px">
-              <div class="filter-row">
-                <span class="filter-label">Show:</span>
-                <button class="filter-pill" :class="{ 'is-active': pbtResultFilter === 'all' }" @click="pbtResultFilter = 'all'">
-                  <span>All</span><span class="filter-count" x-text="'(' + (pbtResultMovesCount() + pbtResultConflictsCount()) + ')'"></span>
-                </button>
-                <button class="filter-pill" :class="{ 'is-active': pbtResultFilter === 'moves' }" @click="pbtResultFilter = 'moves'">
-                  <span class="filter-symbol" style="color:var(--accent-green)">→</span><span x-text="profileByTagResult.runMode === 'apply' ? 'Moved' : 'Moves'"></span><span class="filter-count" x-text="'(' + pbtResultMovesCount() + ')'"></span>
-                </button>
-                <button class="filter-pill" :class="{ 'is-active': pbtResultFilter === 'conflicts' }" @click="pbtResultFilter = 'conflicts'">
-                  <span class="filter-symbol" style="color:var(--accent-orange)">∅</span><span>Skipped</span><span class="filter-count" x-text="'(' + pbtResultConflictsCount() + ')'"></span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Moves -->
-            <template x-if="(pbtResultFilter === 'all' || pbtResultFilter === 'moves') && pbtResultMovesCount() > 0">
-              <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;margin-bottom:12px">
-                <template x-for="(m, idx) in profileByTagResult.moves" :key="m.itemId">
-                  <div :style="{ background: idx % 2 === 0 ? 'var(--bg-page)' : 'var(--bg-card)' }" style="padding:9px 14px;border-bottom:1px solid var(--bg-muted)">
-                    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                      <span style="font-weight:600;font-size:14px;color:var(--text-primary)" x-text="m.title + (m.year ? ' (' + m.year + ')' : '')"></span>
-                      <span style="font-size:12px;color:var(--text-secondary)"><code x-text="m.fromProfile"></code> <span style="color:var(--text-muted-secondary)">→</span> <code class="v-add" x-text="m.toProfile"></code></span>
-                      <span style="font-size:11px;color:var(--text-muted)">by rule: <span x-text="m.matchedRule"></span></span>
-                      <div style="flex:1"></div>
-                      <template x-if="m.applied"><span class="v-add" style="font-size:11px;font-weight:600">Applied</span></template>
-                    </div>
-                  </div>
-                </template>
-              </div>
-            </template>
-
-            <!-- Conflicts -->
-            <template x-if="(pbtResultFilter === 'all' || pbtResultFilter === 'conflicts') && pbtResultConflictsCount() > 0">
-              <div style="margin-bottom:12px">
-                <div style="font-size:12px;font-weight:600;color:var(--accent-orange);margin-bottom:6px">Skipped: more than one rule matches, with different profiles</div>
-                <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
-                  <template x-for="(c, idx) in profileByTagResult.conflicts" :key="c.itemId">
-                    <div :style="{ background: idx % 2 === 0 ? 'var(--bg-page)' : 'var(--bg-card)' }" style="padding:9px 14px;border-bottom:1px solid var(--bg-muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-                      <span style="font-weight:600;font-size:14px;color:var(--text-primary)" x-text="c.title + (c.year ? ' (' + c.year + ')' : '')"></span>
-                      <span style="font-size:12px;color:var(--text-secondary)" x-text="'Profiles: ' + (c.candidates || []).join(', ')"></span>
-                    </div>
-                  </template>
-                </div>
-              </div>
-            </template>
-
-            <!-- Nothing matched -->
-            <template x-if="pbtResultMovesCount() === 0 && pbtResultConflictsCount() === 0">
-              <div style="font-size:13px;color:var(--text-secondary);padding:6px 2px">Nothing to move. No item matched your rules, or the ones that did already have that profile.</div>
-            </template>
-          </div>
-        </div>
-      </template>
-    </div>
-  </div>
-
   <div class="modal-overlay" x-show="tagRgWizard.open" x-cloak @keydown.escape.window="if (tagRgWizard.open) closeTagRgWizard()">
     <div class="modal wz">
       <!-- Header — pinned. -->

@@ -170,8 +170,15 @@ function appScanHistory() {
           case 'profilebytag':
             if (!data || !data.run) { this.showToast('This saved Profile switcher run has no result to show.', 'error'); return; }
             data.run._saved = savedLabel;
+            data.run._instanceId = savedInstanceId;
             this.profileByTagResult = data.run;
             this.pbtResultFilter = 'all';
+            // The result shows on the Profile switcher page.
+            {
+              const inst = (this.instances || []).find(i => i.id === savedInstanceId);
+              if (inst) { this.scanAppType = inst.type; this.scanInstanceId = inst.id; }
+              this.scanSection = 'profile-by-tag';
+            }
             break;
           case 'release-type-overview':
             data._saved = savedLabel;

@@ -114,3 +114,8 @@
   background: var(--alpha-orange-soft); border: 1px solid var(--border-subtle); font-size: 13px; color: var(--text-body); }
 .td-legacy-btns { display: inline-flex; gap: 8px; margin-left: auto; }
 .td-agg .input { width: 340px; max-width: 100%; }
+
+/* Shared on-page result frame (step 4b): sits below the settings card. */
+.pg-result { margin-top: 16px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; }
+.pg-result .rs-head { padding: 12px 18px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 12px; }
+.pg-result-body { padding: 14px 18px; }
