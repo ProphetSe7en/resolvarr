@@ -630,8 +630,8 @@ function appState() {
     //   result      PlexLabelRuleRun returned by the backend
     //   instanceId  the Radarr or Sonarr the run was for
     //   detailsFilter  show only one label in the item list ('' = all)
-    //   applyConfig the settings to run again in apply mode (rule runs and
-    //               Quick fix-all), or null
+    //   applyConfig the settings to run again in apply mode (rule runs,
+    //               Quick fix-all and the page's run window), or null
     //   saved       label of a saved run from History ('' for a live run)
     plexSyncResult: null,
     // Live tag list from the rule's picked Arr instance — populated by

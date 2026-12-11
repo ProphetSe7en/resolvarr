@@ -165,8 +165,9 @@
         </details>
       </template>
       <!-- Apply now: only on a preview that carries the settings to run
-           again (a rule run or Quick fix-all). Writes to the Radarr or
-           Sonarr the preview ran on. -->
+           again (a rule run, Quick fix-all or the run window on the
+           page). Writes the labels to Plex, from the Radarr or Sonarr
+           the preview ran on. -->
       <template x-if="plexSyncResult.result.runMode === 'preview' && plexSyncResult.applyConfig && !plexSyncResult.saved">
         <div class="pg-card-foot" style="padding:0;border:0">
           <button class="btn btn-primary btn-sm"

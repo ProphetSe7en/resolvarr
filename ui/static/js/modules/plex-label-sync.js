@@ -285,12 +285,18 @@ function appPlexLabelSync() {
         this.plexLabelRuleAvailableTags = [];
         return;
       }
+      // Only the latest request may fill the list: switching instance
+      // while one is loading must not show the first instance's tags.
+      const seq = this._plexTagsSeq = (this._plexTagsSeq || 0) + 1;
+      const stale = () => this._plexTagsSeq !== seq;
       this.plexLabelRuleTagsLoading = true;
       this.plexLabelRuleTagsError = '';
       try {
         const r = await this.apiFetch('/api/instances/' + m.instanceId + '/tags');
+        if (stale()) return;
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const list = await r.json();
+        if (stale()) return;
         // Normalise + sort alphabetically so the checkbox order is
         // predictable across page-reloads.
         const out = (Array.isArray(list) ? list : [])
@@ -299,10 +305,11 @@ function appPlexLabelSync() {
         out.sort((a, b) => a.label.localeCompare(b.label));
         this.plexLabelRuleAvailableTags = out;
       } catch (e) {
+        if (stale()) return;
         this.plexLabelRuleTagsError = e.message;
         this.plexLabelRuleAvailableTags = [];
       } finally {
-        this.plexLabelRuleTagsLoading = false;
+        if (!stale()) this.plexLabelRuleTagsLoading = false;
       }
     },
 
@@ -537,7 +544,7 @@ function appPlexLabelSync() {
         }
         const body = {
           arrInstanceId: m.instanceId,
-          runMode: m.runMode || 'apply',
+          runMode: m.runMode === 'apply' ? 'apply' : 'preview',
           plexLabelSync: {
             plexInstanceId: m.plexInstanceId,
             libraryKeys: m.libraryKeys,
@@ -574,7 +581,10 @@ function appPlexLabelSync() {
           rule: syntheticRule,
           result: d,
           instanceId: m.instanceId,
-          applyConfig: null,
+          // A preview can be applied from the result with the same settings.
+          applyConfig: body.runMode === 'preview'
+            ? { arrInstanceId: body.arrInstanceId, plexLabelSync: body.plexLabelSync }
+            : null,
           saved: '',
         });
       } catch (e) {
@@ -630,9 +640,10 @@ function appPlexLabelSync() {
 
     // Apply now for a preview shown on the page: runs the same settings
     // again in apply mode, on the Radarr or Sonarr the preview ran on.
-    // applyConfig is stamped on the phase by buildActivityResult (rule
-    // runs) and runQuickFixChain (Quick fix-all); without it, or on a
-    // saved result, there is no button. On success the result is
+    // applyConfig is stamped by buildActivityResult (rule runs),
+    // runQuickFixChain (Quick fix-all) and runOneOffPlexSync (the run
+    // window on the page); without it, or on a saved result, there is
+    // no button. On success the result is
     // replaced by the apply result.
     async applyPlexSyncFromPreview() {
       const m = this.plexSyncResult;
