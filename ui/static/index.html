@@ -1742,7 +1742,7 @@
                               x-text="g.mode === 'filtered' ? 'Filtered' : 'Simple'"></button>
                     </div>
                     <template x-for="side in (secondaryInstanceForGroups() ? ['primary', 'secondary'] : ['primary'])" :key="side">
-                      <div class="rg-num cell-num" :class="groupTagCount(g, side) === 0 && 'cell-num-zero'">
+                      <div class="rg-num cell-num" :class="!tagCountsError[side] && groupTagCount(g, side) === 0 && 'cell-num-zero'">
                         <span x-show="tagCountsLoading[side]" class="rg-muted">…</span>
                         <span x-show="!tagCountsLoading[side] && side === 'primary' && !scanInstanceId" class="rg-muted" title="Pick an instance to see tag counts">-</span>
                         <span x-show="!tagCountsLoading[side] && tagCountsError[side]" class="rg-muted" title="Couldn't read the tags from this instance">?</span>

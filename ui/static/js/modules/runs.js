@@ -111,18 +111,20 @@ function appRunsModule() {
       if (res.cancelled && res.ok && !chain) {
         this.showToast('Cancelled. Showing what was done before it stopped.', 'info');
       }
-      if (body && !this._runIsPreview(body)) this._tagCountsChanged();
+      if (body && !this._runIsPreview(path, body, action)) this._tagCountsChanged();
       return res;
     },
 
-    _runIsPreview(body) {
+    _runIsPreview(path, body, action) {
       const o = body.options || {};
-      return body.mode === 'preview' || body.runMode === 'preview' || o.runMode === 'preview';
+      return /\/preview$/.test(path) || action === 'discover' ||
+        body.mode === 'preview' || body.runMode === 'preview' || o.runMode === 'preview';
     },
 
     // A run that may have written tags makes the counts on the page
     // stale (Release groups, Audio, Video, Dolby Vision). Reload them
-    // once the writes settle; a chain of steps reloads once at the end.
+    // once the writes settle; steps that end close together share one
+    // reload, and a newer reload always wins over an older one.
     _tagCountsChanged() {
       clearTimeout(this._tagCountsTimer);
       this._tagCountsTimer = setTimeout(() => {

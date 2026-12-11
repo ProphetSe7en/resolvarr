@@ -242,6 +242,11 @@ function appDvScan() {
       // takes over. Order matters: synchronous mutations land in this
       // order in the same render tick.
       this.rgLoadLastRun();
+      // Only the newest call may write: an older one that answers late
+      // (instance switched, reload after a run) must not leave its error
+      // or its counts behind.
+      const seq = this._tagCountsSeq = (this._tagCountsSeq || 0) + 1;
+      const current = () => seq === this._tagCountsSeq;
       if (primary) this.tagCountsLoading.primary = true;
       if (secondary) this.tagCountsLoading.secondary = true;
       this.tagsByLabel = { primary: {}, secondary: {} };
@@ -253,7 +258,7 @@ function appDvScan() {
           if (!r.ok) {
             let why = 'HTTP ' + r.status;
             try { const j = await r.json(); if (j && j.error) why = j.error; } catch (e) { /* keep the status */ }
-            this.tagCountsError[slot] = why;
+            if (current()) this.tagCountsError[slot] = why;
             return;
           }
           const list = await r.json();
@@ -261,11 +266,11 @@ function appDvScan() {
           for (const t of (list || [])) {
             map[(t.label || '').toLowerCase()] = { id: t.id, count: t.usageCount || 0 };
           }
-          this.tagsByLabel[slot] = map;
+          if (current()) this.tagsByLabel[slot] = map;
         } catch (e) {
-          this.tagCountsError[slot] = (e && e.message) || 'no answer';
+          if (current()) this.tagCountsError[slot] = (e && e.message) || 'no answer';
         } finally {
-          this.tagCountsLoading[slot] = false;
+          if (current()) this.tagCountsLoading[slot] = false;
         }
       };
       await Promise.all([
