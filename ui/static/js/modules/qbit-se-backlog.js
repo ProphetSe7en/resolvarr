@@ -796,11 +796,11 @@ function appQbitSeBacklog() {
         // doesn't set fixedAction.
         const fixedAction = (this.ruleEditor && this.ruleEditor.fixedAction) || '';
         const actionLabels = {
-          audiotags:       'Tag Audio',
-          videotags:       'Tag Video',
-          dvdetail:        'Tag DV Details',
+          audiotags:       'Tag audio',
+          videotags:       'Tag video',
+          dvdetail:        'Tag Dolby Vision',
           recover:         'Recover',
-          missingepisodes: 'Missing episodes',
+          missingepisodes: 'Find missing episodes',
         };
         if (!overrideRule && fixedAction && actionLabels[fixedAction]) {
           this.showToast(this.actionLabel(fixedAction, actionLabels[fixedAction]) + ' ' + verb, 'success');

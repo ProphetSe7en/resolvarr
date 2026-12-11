@@ -152,7 +152,7 @@ func (s *Server) validateTbaRefreshInstance(w http.ResponseWriter, instanceID st
 		return nil, false
 	}
 	if inst.Type != "sonarr" {
-		writeError(w, 400, "TBA refresh is Sonarr-only — pick a Sonarr instance")
+		writeError(w, 400, "Fix TBA titles works with Sonarr only. Pick a Sonarr instance")
 		return nil, false
 	}
 	return inst, true

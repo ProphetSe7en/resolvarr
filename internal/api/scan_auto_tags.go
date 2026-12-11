@@ -40,7 +40,7 @@ func (s *Server) runAudioTags(ctx context.Context, cfg core.Config, inst *core.I
 	}
 	engineCfg := core.AudioTagsToEngine(cfg.AudioTags)
 	if !engineCfg.Audio.Enabled {
-		return nil, newAPIError(400, "Audio tags is disabled — enable the Audio bucket in Library scan → Audio tags")
+		return nil, newAPIError(400, "Tag audio has nothing to tag. Turn on Codecs, Channels or Atmos on the Audio page")
 	}
 	var managed map[string]string
 	if cfg.AudioTags.RemoveOrphanedTags {
@@ -67,7 +67,7 @@ func (s *Server) runVideoTags(ctx context.Context, cfg core.Config, inst *core.I
 	}
 	engineCfg := core.VideoTagsToEngine(cfg.VideoTags)
 	if !engineCfg.Resolution.Enabled && !engineCfg.Codec.Enabled && !engineCfg.HDR.Enabled {
-		return nil, newAPIError(400, "no video buckets enabled — enable Resolution, Codec, or HDR in Library scan → Video tags")
+		return nil, newAPIError(400, "Tag video has nothing to tag. Turn on Resolution, Codec or HDR on the Video page")
 	}
 	var managed map[string]string
 	if cfg.VideoTags.RemoveOrphanedTags {

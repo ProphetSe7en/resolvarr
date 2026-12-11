@@ -57,7 +57,7 @@ function appDvScan() {
           }
         }
         if (!this.scanError) {
-          this.showToast('DV detail applied across ' + variants.length + ' instances: ' + totals.added + ' added, ' + totals.removed + ' removed', 'success');
+          this.showToast('Dolby Vision tags applied across ' + variants.length + ' instances: ' + totals.added + ' added, ' + totals.removed + ' removed', 'success');
         }
       } else {
         await this.runDvDetailScan('apply', bypass);

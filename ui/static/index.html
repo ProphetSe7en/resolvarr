@@ -968,13 +968,13 @@
              reachable from the sidebar. -->
 
         <template x-if="scanSectionVisible('audio')">
-          <a class="settings-nav" :class="scanSection === 'audio' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'audio' })" @click="setScanSection('audio')" title="Tag Audio — codec / channels / atmos from mediaInfo">Tag Audio</a>
+          <a class="settings-nav" :class="scanSection === 'audio' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'audio' })" @click="setScanSection('audio')" title="Tag audio — codec / channels / atmos from mediaInfo">Tag audio</a>
         </template>
         <template x-if="scanSectionVisible('video')">
-          <a class="settings-nav" :class="scanSection === 'video' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'video' })" @click="setScanSection('video')" title="Tag Video — resolution / codec / HDR from mediaInfo">Tag Video</a>
+          <a class="settings-nav" :class="scanSection === 'video' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'video' })" @click="setScanSection('video')" title="Tag video — resolution / codec / HDR from mediaInfo">Tag video</a>
         </template>
         <template x-if="scanSectionVisible('dvdetail')">
-          <a class="settings-nav" :class="scanSection === 'dvdetail' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'dvdetail' })" @click="setScanSection('dvdetail')" title="Tag DV Details — Dolby Vision profile + CM-version tags via ffmpeg + dovi_tool">Tag DV Details</a>
+          <a class="settings-nav" :class="scanSection === 'dvdetail' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'dvdetail' })" @click="setScanSection('dvdetail')" title="Tag Dolby Vision — profile + CM-version tags via ffmpeg + dovi_tool">Tag Dolby Vision</a>
         </template>
         <template x-if="scanSectionVisible('missing-episodes')">
           <a class="settings-nav"
@@ -988,13 +988,13 @@
              :class="scanSection === 'tba-refresh' && 'settings-nav-active'"
              :href="navHref('scan', { scanSection: 'tba-refresh' })"
              @click="setScanSection('tba-refresh')"
-             title="Rename episode files imported as TBA now that Sonarr knows the real title">TBA refresh</a>
+             title="Rename episode files imported as TBA now that Sonarr knows the real title">Fix TBA titles</a>
         </template>
         <template x-if="scanSectionVisible('plex-sync')">
           <a class="settings-nav" :class="scanSection === 'plex-sync' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'plex-sync' })" @click="setScanSection('plex-sync')" title="Sync Arr tags to Plex labels — per-rule label whitelist + library scope">Plex label sync</a>
         </template>
         <template x-if="scanSectionVisible('qbit-se')">
-          <a class="settings-nav" :class="scanSection === 'qbit-se' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'qbit-se' })" @click="setScanSection('qbit-se')" title="Tag qBittorrent torrents by Season / Episode / Unmatched, one-off sweep of the backlog">qBit S/E tags</a>
+          <a class="settings-nav" :class="scanSection === 'qbit-se' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'qbit-se' })" @click="setScanSection('qbit-se')" title="Tag qBittorrent torrents by Season / Episode / Unmatched, one-off sweep of the backlog">qBit Season/Episode tags</a>
         </template>
         <template x-if="scanSectionVisible('reconcile')">
           <a class="settings-nav" :class="scanSection === 'reconcile' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'reconcile' })" @click="setScanSection('reconcile')" title="Find downloads stuck in the queue that a better release already replaced, and move them out of the way">Stuck downloads</a>
@@ -1033,7 +1033,7 @@
           <div class="help-panel" x-show="helpOpen.run" x-cloak>
             <div class="help-section">
               <h4>What a rule is</h4>
-              <p>A rule is a set of steps, for example Tag Audio and Tag Video, that runs on its own. Each rule keeps its own settings, so changing your defaults later does not change a saved rule.</p>
+              <p>A rule is a set of steps, for example <strong>Tag audio</strong> and <strong>Tag video</strong>, that runs on its own. Each rule keeps its own settings, so changing your defaults later does not change a saved rule.</p>
             </div>
             <div class="help-section">
               <h4>Two kinds of rules</h4>
@@ -1430,7 +1430,7 @@
               <button class="btn btn-primary" @click="openRecoverWizard()"
                       :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || recoverLoading"
                       :title="(instances || []).filter(i => i.type === scanAppType).length === 0 ? 'Add a Sonarr instance under Connections → Radarr & Sonarr first' : ''">
-                <span x-show="!recoverLoading">Recover missing groups</span>
+                <span x-show="!recoverLoading">Recover missing release groups</span>
                 <span x-show="recoverLoading">Working…</span>
               </button>
             </div>
@@ -1583,9 +1583,9 @@
               <h4>What you can run here</h4>
               <ul>
                 <li><strong>Tag quality releases</strong>: a short wizard where you pick where the groups come from, the filters, and preview or apply.</li>
-                <li><strong>Find new groups</strong>: lists groups in your library that pass your filters but are not on your list yet. Tick the ones you want, ignore the rest. Names that look like a message are flagged for you to check.</li>
-                <li><strong>Recover missing groups</strong>: finds movies with an empty or <em>Unknown</em> release group and looks up the group in the download history.</li>
-                <li><strong>Find unused tags</strong>: lists release-group tags no movie has, so you can delete them. Only tags from your list are checked, never other tags in Radarr.</li>
+                <li><strong>Discover new release groups</strong>: lists groups in your library that pass your filters but are not on your list yet. Tick the ones you want, ignore the rest. Names that look like a message are flagged for you to check.</li>
+                <li><strong>Recover missing release groups</strong>: finds movies with an empty or <em>Unknown</em> release group and looks up the group in the download history.</li>
+                <li><strong>Clean up unused tags</strong>: lists release-group tags no movie has, so you can delete them. Only tags from your list are checked, never other tags in Radarr.</li>
               </ul>
             </div>
             <div class="help-section">
@@ -1619,26 +1619,26 @@
           <div class="pg-card">
             <ul class="pg-list">
               <li><strong>Tag quality releases</strong> tags every movie from your groups, or every movie that passes your filters.</li>
-              <li><strong>Find new groups</strong> lists groups in your library that are not on your list yet.</li>
-              <li><strong>Recover missing groups</strong> fills in an empty release group from the download history.</li>
-              <li><strong>Find unused tags</strong> lists release-group tags no movie has any more.</li>
+              <li><strong>Discover new release groups</strong> lists groups in your library that are not on your list yet.</li>
+              <li><strong>Recover missing release groups</strong> fills in an empty release group from the download history.</li>
+              <li><strong>Clean up unused tags</strong> lists release-group tags no movie has any more.</li>
             </ul>
             <div class="pg-card-foot">
               <button class="btn btn-primary" @click="openTagRgWizard()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
                       :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Connections → Radarr & Sonarr first' : ''">Tag quality releases</button>
               <button class="btn" @click="openDiscoverWizard()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
                       :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Connections → Radarr & Sonarr first' : ''">
-                <span x-show="!scanLoading">Find new groups</span>
+                <span x-show="!scanLoading">Discover new release groups</span>
                 <span x-show="scanLoading">Working…</span>
               </button>
               <button class="btn" @click="openRecoverWizard()"
                       :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || recoverLoading">
-                <span x-show="!recoverLoading">Recover missing groups</span>
+                <span x-show="!recoverLoading">Recover missing release groups</span>
                 <span x-show="recoverLoading">Working…</span>
               </button>
               <button class="btn" @click="openCleanupWizard()"
                       :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || cleanupLoading">
-                <span x-show="!cleanupLoading">Find unused tags</span>
+                <span x-show="!cleanupLoading">Clean up unused tags</span>
                 <span x-show="cleanupLoading">Checking…</span>
               </button>
             </div>
@@ -1671,8 +1671,8 @@
 
           <template x-if="!groupsLoadError && groupsFilteredByInstanceType().length === 0">
             <div class="pg-card pg-hint">
-              <template x-if="groups.length === 0"><span>No release groups yet. Add one, or use Find new groups.</span></template>
-              <template x-if="groups.length > 0"><span x-text="'No ' + (activeInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' groups yet. Add one, or use Find new groups.'"></span></template>
+              <template x-if="groups.length === 0"><span>No release groups yet. Add one, or use Discover.</span></template>
+              <template x-if="groups.length > 0"><span x-text="'No ' + (activeInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' groups yet. Add one, or use Discover.'"></span></template>
             </div>
           </template>
 
@@ -2074,7 +2074,7 @@
             <div class="rs-summary">
               <div style="flex:1;min-width:0">
                 <template x-if="historicalRunInfo && historicalRunInfo.kind === 'discover'">
-                  <div class="rs-muted" style="margin-bottom:4px" title="A saved result. Run Find new groups again for current data." x-text="historicalRunLabel()"></div>
+                  <div class="rs-muted" style="margin-bottom:4px" title="A saved result. Run Discover again for current data." x-text="historicalRunLabel()"></div>
                 </template>
                 <div class="rs-summary-text">
                   <strong x-text="scanResults.discover.instance && scanResults.discover.instance.name"></strong>
@@ -2100,7 +2100,7 @@
                 <button class="btn btn-primary"
                         @click="addSelectedDiscovered()"
                         :disabled="discoveredSelectedCount() === 0 || scanDiscoverAdding || isHistoricalForAction('discover')"
-                        :title="isHistoricalForAction('discover') ? 'Run Find new groups again before you add. This is a saved result, not live data.' : 'Adds the ticked names to your release group list (not to ' + (discoverAppType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ')'">
+                        :title="isHistoricalForAction('discover') ? 'Run Discover again before you add. This is a saved result, not live data.' : 'Adds the ticked names to your release group list (not to ' + (discoverAppType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ')'">
                   <span x-show="!scanDiscoverAdding" x-text="'Add ' + discoveredSelectedCount() + ' ticked'"></span>
                   <span x-show="scanDiscoverAdding">Adding…</span>
                 </button>
@@ -2193,7 +2193,7 @@
                           <button type="button" class="wz-link wz-link-sm" x-show="!isHistoricalForAction('discover')"
                                   @click.stop="addOneDiscovered(d.search)"
                                   :disabled="scanDiscoverAdding || isHistoricalForAction('discover')"
-                                  :title="isHistoricalForAction('discover') ? 'Run Find new groups again before you add. This is a saved result, not live data.' : ('Add ' + d.search + ' to your release group list')">Add</button>
+                                  :title="isHistoricalForAction('discover') ? 'Run Discover again before you add. This is a saved result, not live data.' : ('Add ' + d.search + ' to your release group list')">Add</button>
                         </span>
                       </template>
                     </div>
@@ -2896,7 +2896,7 @@
                       :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || cleanupLoading"
                       :title="(instances || []).filter(i => i.type === scanAppType).length === 0 ? 'Add an instance first' : 'Pick instance, then run a preview scan to find tags with 0 movies'"
                       style="white-space:nowrap">
-                <span x-show="!cleanupLoading">Find unused tags</span>
+                <span x-show="!cleanupLoading">Clean up unused tags</span>
                 <span x-show="cleanupLoading">Checking…</span>
               </button>
             </div>
@@ -3120,7 +3120,7 @@
               <p>From this tab the cleanup walks every <span x-text="scanAppType === 'sonarr' ? 'series' : 'movie'"></span> in the picked instance. The same toggle exists on webhook rules too, but there it only touches the single file Sonarr/Radarr just imported or upgraded — webhook rules never go back and clean up the rest of your library.</p>
             </div>
             <div class="help-tip">
-              The <code>dv</code> tag here just says "this file is Dolby Vision". <span x-show="scanAppType !== 'sonarr'">If you want more detail about which kind of Dolby Vision (profile 5 vs 7 vs 8, FEL vs MEL, CM2 vs CM4), see the <strong>DV detail</strong> sub-tab — that one digs into the file itself with extra tools.</span><span x-show="scanAppType === 'sonarr'">More-detailed Dolby Vision tags (profile, layer, CM version) aren't supported on Sonarr — they have to be read per file, and a series with mixed DV details across episodes can't sensibly be summarised in one tag.</span>
+              The <code>dv</code> tag here just says "this file is Dolby Vision". <span x-show="scanAppType !== 'sonarr'">If you want more detail about which kind of Dolby Vision (profile 5 vs 7 vs 8, FEL vs MEL, CM2 vs CM4), see the <strong>Dolby Vision</strong> page — that one digs into the file itself with extra tools.</span><span x-show="scanAppType === 'sonarr'">More-detailed Dolby Vision tags (profile, layer, CM version) aren't supported on Sonarr — they have to be read per file, and a series with mixed DV details across episodes can't sensibly be summarised in one tag.</span>
             </div>
             <div class="help-tip">
               Tag names only allow letters, numbers and dashes (Radarr/Sonarr's rule), so <code>4K</code> shows up as <code>2160p</code>.
@@ -3213,8 +3213,8 @@
           </div>
           <div class="help-panel" x-show="helpOpen.dvdetail" x-cloak>
             <div class="help-section">
-              <h4>What DV detail tags do</h4>
-              <p>The Video tags HDR bucket emits a single <code>dv</code> tag for any Dolby Vision release — read straight from Radarr's mediaInfo. That's enough for most users. <strong>DV detail</strong> goes one level deeper and identifies <em>which</em> flavour of Dolby Vision the file is, so custom formats can score them differently.</p>
+              <h4>What Dolby Vision tags do</h4>
+              <p>The Video tags HDR bucket emits a single <code>dv</code> tag for any Dolby Vision release — read straight from Radarr's mediaInfo. That's enough for most users. <strong>Tag Dolby Vision</strong> goes one level deeper and identifies <em>which</em> flavour of Dolby Vision the file is, so custom formats can score them differently.</p>
             </div>
             <div class="help-section">
               <h4>What gets tagged</h4>
@@ -3228,7 +3228,7 @@
             </div>
             <div class="help-section">
               <h4>How it works</h4>
-              <p>Radarr's mediaInfo doesn't expose <strong>RPU</strong> detail (the embedded Dolby Vision metadata layer that carries profile / layer / CM-version), so DV detail has to read each file directly with <code>ffmpeg</code> + <code>dovi_tool</code>. Both tools ship baked into the image, so DV detail works zero-config out of the box. Results are cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files. Dolby Vision tagging is off by default. Turn it on under <strong>Edit settings</strong> when you want these tags on top of the base <code>dv</code> tag from Video tags.</p>
+              <p>Radarr's mediaInfo doesn't expose <strong>RPU</strong> detail (the embedded Dolby Vision metadata layer that carries profile / layer / CM-version), so Tag Dolby Vision has to read each file directly with <code>ffmpeg</code> + <code>dovi_tool</code>. Both tools ship baked into the image, so DV detail works zero-config out of the box. Results are cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files. Dolby Vision tagging is off by default. Turn it on under <strong>Edit settings</strong> when you want these tags on top of the base <code>dv</code> tag from Video tags.</p>
             </div>
             <div class="help-section">
               <h4>File access — the one DV-specific gotcha</h4>
@@ -3255,7 +3255,7 @@
               <p>From this tab the cleanup walks every movie in the picked Radarr. The same toggle exists on webhook rules too, but there it only touches the single file Sonarr/Radarr just imported or upgraded — webhook rules never go back and clean up the rest of your library.</p>
             </div>
             <div class="help-tip">
-              <strong>Run order:</strong> Video tags first (so the base <code>dv</code> tag exists), then DV detail layers profile / layer / CM tags on top. Rules run them in this order for you.
+              <strong>Run order:</strong> Video tags first (so the base <code>dv</code> tag exists), then Tag Dolby Vision adds profile / layer / CM tags on top. Rules run them in this order for you.
             </div>
             <div class="help-tip">
               <strong>Tag character limits:</strong> Radarr only accepts <code>a-z</code>, <code>0-9</code>, and <code>-</code> in tag labels. Stick to those when picking a custom prefix.
@@ -3317,7 +3317,7 @@
           <div style="margin-top:14px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 16px">
             <div style="display:flex;align-items:flex-start;gap:14px;flex-wrap:wrap">
               <div style="flex:1;min-width:240px">
-                <div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:4px">DV detail cache</div>
+                <div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:4px">Dolby Vision cache</div>
                 <template x-if="!dvCacheStats || dvCacheStats.entryCount === 0">
                   <div style="font-size:12px;color:var(--text-secondary);line-height:1.5">No files cached yet. The first DV scan populates the cache so re-scans are instant for unchanged files.</div>
                 </template>
@@ -3727,7 +3727,7 @@
               <ul class="pg-list">
                 <li>The first step asks for the <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>, the tags to copy and the Plex libraries.</li>
                 <li>Then run it as a preview or apply it. Nothing is saved for later.</li>
-                <li>To keep Plex in step automatically, add a <strong>Sync to Plex</strong> step to a rule.</li>
+                <li>To keep Plex in step automatically, add a <strong>Sync Plex labels</strong> step to a rule.</li>
               </ul>
               <div class="pg-card-foot">
                 <button class="btn btn-primary btn-sm"
@@ -5402,7 +5402,7 @@
   <div class="modal-overlay" x-show="discoverWizard.open" x-cloak @keydown.escape.window="if (discoverWizard.open) closeDiscoverWizard()">
     <div class="modal wz">
       <div class="wz-head">
-        <div class="wz-title">Find new groups</div>
+        <div class="wz-title">Discover new release groups</div>
         <div class="wz-steps">
           <template x-for="(s, idx) in discoverWizardVisibleSteps()" :key="s">
             <span class="wz-step" :class="{ 'is-current': idx === discoverWizard.step, 'is-done': idx < discoverWizard.step }">
@@ -5741,7 +5741,7 @@
 
   <div class="modal-overlay" x-show="cleanupWizardState.open" x-cloak @keydown.escape.window="if (cleanupWizardState.open) closeCleanupWizard()">
     <div class="modal" style="width:480px">
-      <div class="modal-title">Find unused tags</div>
+      <div class="modal-title">Clean up unused tags</div>
       <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px">
         Scans the picked instance for managed release-group tags with 0 movies attached. After the scan you'll see the result panel where you tick the tags to delete, or click <strong>Delete all</strong>. Nothing is deleted until you confirm there.
       </div>
@@ -5765,7 +5765,7 @@
         <div style="flex:1"></div>
         <button class="btn" @click="closeCleanupWizard()" :disabled="cleanupWizardState.busy">Cancel</button>
         <button class="btn btn-primary" @click="runCleanupWizard()" :disabled="cleanupWizardState.busy || !cleanupWizardState.instanceId">
-          <span x-show="!cleanupWizardState.busy">Find unused tags</span>
+          <span x-show="!cleanupWizardState.busy">Clean up unused tags</span>
           <span x-show="cleanupWizardState.busy">Scanning…</span>
         </button>
       </div>
@@ -5775,7 +5775,7 @@
   <!-- ============ AUDIO TAGS APPLY CONFIRM MODAL ============ -->
   <div class="modal-overlay" x-show="showAudioTagsApplyConfirm" x-cloak @click.self="showAudioTagsApplyConfirm = false" @keydown.escape.window="showAudioTagsApplyConfirm = false">
     <div class="modal" style="width:480px">
-      <div class="modal-title">Apply Audio tags?</div>
+      <div class="modal-title">Tag audio now?</div>
       <!-- Two-shape body: when a Preview run has already happened the
            count is non-zero and we promise the exact write. When the
            user picked Apply without Preview, count is 0 and we promise
@@ -5848,7 +5848,7 @@
   <!-- ============ VIDEO TAGS APPLY CONFIRM MODAL ============ -->
   <div class="modal-overlay" x-show="showVideoTagsApplyConfirm" x-cloak @click.self="showVideoTagsApplyConfirm = false" @keydown.escape.window="showVideoTagsApplyConfirm = false">
     <div class="modal" style="width:480px">
-      <div class="modal-title">Apply Video tags?</div>
+      <div class="modal-title">Tag video now?</div>
       <!-- Same two-shape body as Audio: pre-Preview vs no-Preview path. -->
       <div style="font-size:13px;color:var(--text-body);line-height:1.5;margin-bottom:16px">
         <template x-if="videoTagsPendingChangeCount() > 0">
@@ -5879,7 +5879,7 @@
        "0 tag changes". -->
   <div class="modal-overlay" x-show="showDvDetailApplyConfirm" x-cloak @click.self="showDvDetailApplyConfirm = false" @keydown.escape.window="showDvDetailApplyConfirm = false">
     <div class="modal" style="width:480px">
-      <div class="modal-title">Apply DV detail?</div>
+      <div class="modal-title">Tag Dolby Vision now?</div>
       <template x-if="dvDetailPendingChangeCount() > 0">
         <div style="font-size:13px;color:var(--text-body);line-height:1.5;margin-bottom:16px">
           This will write <strong x-text="dvDetailPendingChangeCount()"></strong> tag change<span x-show="dvDetailPendingChangeCount() !== 1">s</span> to Radarr based on the Preview above. New tags will be created automatically.
@@ -5891,7 +5891,7 @@
       </template>
       <template x-if="dvDetailPendingChangeCount() === 0">
         <div style="font-size:13px;color:var(--text-body);line-height:1.5;margin-bottom:16px">
-          No preview run yet — Apply will scan the library, extract DV detail, and write the resulting tags to Radarr in one pass. <strong>Tip:</strong> run Preview first to see the diff before committing.
+          No preview run yet — Apply will scan the library, read the Dolby Vision details, and write the resulting tags to Radarr in one pass. <strong>Tip:</strong> run Preview first to see the diff before committing.
         </div>
       </template>
       <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -5911,7 +5911,7 @@
        wiped before confirming. -->
   <div class="modal-overlay" x-show="showClearDvCacheConfirm" x-cloak @click.self="showClearDvCacheConfirm = false" @keydown.escape.window="showClearDvCacheConfirm = false">
     <div class="modal" style="width:520px">
-      <div class="modal-title">Clear DV detail cache?</div>
+      <div class="modal-title">Clear the Dolby Vision cache?</div>
       <div style="font-size:13px;color:var(--text-body);line-height:1.6;margin-bottom:16px">
         <p style="margin-top:0">
           Deletes <code>/config/dv-cache.json</code> —
@@ -5919,7 +5919,7 @@
             <span><strong x-text="dvCacheStats.entryCount"></strong> cached file<span x-show="dvCacheStats.entryCount !== 1">s</span>, <strong x-text="formatBytes(dvCacheStats.fileSizeBytes)"></strong></span>
           </template>.
         </p>
-        <p><strong style="color:var(--accent-green)">Untouched:</strong> DV tags already on movies in Radarr, your DV detail config (allowed values, prefix), filter rules, saved rules.</p>
+        <p><strong style="color:var(--accent-green)">Untouched:</strong> DV tags already on movies in Radarr, your Dolby Vision settings (allowed values, prefix), filter rules, saved rules.</p>
         <p><strong style="color:var(--accent-orange)">What happens next:</strong> the next DV scan re-runs <code>ffmpeg</code> + <code>dovi_tool</code> on every file. Fast on modern remux sources but adds up — expect noticeably longer scan time depending on library size and disk speed.</p>
         <p style="margin-bottom:0;color:var(--text-secondary);font-size:12px"><strong>Useful when:</strong> dovi_tool gets upgraded (a new version may detect different layer/CM-version semantics), or files were re-encoded with the same Radarr movie file ID (rare — the size key normally catches that).</p>
       </div>
@@ -7073,7 +7073,7 @@
                   <span style="font-size:11px;color:var(--text-secondary)" x-text="ev.subtitle"></span>
                 </div>
                 <template x-if="(ev.outcomes || []).length === 0">
-                  <div style="font-size:12px;color:var(--text-muted-secondary);margin-top:6px">Received, but no rule with qBit S/E tag points at this instance, so nothing ran.</div>
+                  <div style="font-size:12px;color:var(--text-muted-secondary);margin-top:6px">Received, but no rule with the qBit Season/Episode tags step points at this instance, so nothing ran.</div>
                 </template>
                 <template x-if="(ev.outcomes || []).length > 0">
                   <div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">
@@ -8000,7 +8000,7 @@
                  thing: generate the URL. -->
             <div style="font-size:12px;color:var(--accent-sky);line-height:1.5;padding:8px 12px;background:var(--alpha-blue-soft);border:1px solid var(--alpha-blue-border-strong);border-radius:6px">
               <strong>What about the functions?</strong>
-              Configure webhook only sets up the URL. After saving, add webhook rules under <strong>Automation → Rules</strong> to pick functions (Tag quality releases, Tag Audio / Video / DV, Recover, qBit Grab Rename, and so on). Each rule fires on its own when matching events arrive, and one instance can have several rules. Turn on <strong>Keep a log of events</strong> on the instance card to see every event under History → Webhook events.
+              Configure webhook only sets up the URL. After saving, add webhook rules under <strong>Automation → Rules</strong> to pick functions (Tag quality releases, Tag audio, Tag video, Tag Dolby Vision, Recover, Grab rename and so on). Each rule fires on its own when matching events arrive, and one instance can have several rules. Turn on <strong>Keep a log of events</strong> on the instance card to see every event under History → Webhook events.
             </div>
           </div>
         </template>
@@ -8085,7 +8085,7 @@
                 <li>Come back here and turn on <strong>Require signature</strong> above.</li>
               </ol>
               <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:10px;line-height:1.5">
-                Don't toggle on any specific notification triggers yet — leave them all off. The rule editor will tell you which to enable based on the functions you pick (e.g. <code>On File Import</code> + <code>On File Upgrade</code> for Tag Audio, <code>On Grab</code> for qBit Grab Rename).
+                Don't toggle on any specific notification triggers yet — leave them all off. The rule editor will tell you which to enable based on the functions you pick (e.g. <code>On File Import</code> + <code>On File Upgrade</code> for <strong>Tag audio</strong>, <code>On Grab</code> for <strong>Grab rename</strong>).
               </div>
             </div>
 
@@ -8487,7 +8487,7 @@
         <template x-if="instFormPathMappingsOpen">
           <div style="margin-top:8px">
             <div style="font-size:12px;color:var(--text-secondary);line-height:1.5;margin-bottom:10px">
-              Translates paths reported by Arr's API into paths reachable inside the tagarr container. <strong>Only DV detail tagging needs this</strong> — release-group tagging works off the API alone. Most users with the <strong>Unraid TRaSH</strong> setup (both containers see <code>/data/media/...</code>) leave this empty. Add a mapping when your tagarr container mounts the media library at a different path than Radarr/Sonarr does.
+              Translates paths reported by Arr's API into paths reachable inside the tagarr container. <strong>Only Tag Dolby Vision needs this</strong> — release-group tagging works off the API alone. Most users with the <strong>Unraid TRaSH</strong> setup (both containers see <code>/data/media/...</code>) leave this empty. Add a mapping when your tagarr container mounts the media library at a different path than Radarr/Sonarr does.
             </div>
             <template x-for="(m, idx) in (instForm.pathMappings || [])" :key="idx">
               <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
@@ -9433,7 +9433,7 @@
             <template x-if="ruleEditorInstanceType() !== 'sonarr'">
               <div class="help-section">
                 <h4>More Dolby Vision detail</h4>
-                <p>The <code>dv</code> tag only says the file is Dolby Vision. For the profile, layer and CM version, add Tag DV Details on Basics.</p>
+                <p>The <code>dv</code> tag only says the file is Dolby Vision. For the profile, layer and CM version, add Tag Dolby Vision on Basics.</p>
               </div>
             </template>
             <template x-if="ruleEditorInstanceType() === 'sonarr'">
@@ -10876,7 +10876,7 @@
           <!-- ===== Tag Audio ===== -->
           <template x-if="ruleAffectsAudio()">
             <div class="wz-rv-sec">
-              <div class="wz-sec-title">Tag Audio</div>
+              <div class="wz-sec-title">Tag audio</div>
               <dl class="wz-dl">
                 <dt>Audio tags</dt>
                 <dd x-text="reviewBucketSummary(editingRule.audioTags && editingRule.audioTags.audio, audioFullVocab().length)"></dd>
@@ -10895,7 +10895,7 @@
           <!-- ===== Tag Video ===== -->
           <template x-if="ruleAffectsVideo()">
             <div class="wz-rv-sec">
-              <div class="wz-sec-title">Tag Video</div>
+              <div class="wz-sec-title">Tag video</div>
               <dl class="wz-dl">
                 <dt>Resolution</dt>
                 <dd x-text="reviewBucketSummary(editingRule.videoTags && editingRule.videoTags.resolution, videoVocab.resolution.length)"></dd>
@@ -10918,7 +10918,7 @@
           <!-- ===== Tag DV Details ===== -->
           <template x-if="ruleAffectsDvDetail()">
             <div class="wz-rv-sec">
-              <div class="wz-sec-title">Tag DV Details</div>
+              <div class="wz-sec-title">Tag Dolby Vision</div>
               <dl class="wz-dl">
                 <dt>DV tags</dt>
                 <dd x-text="reviewBucketSummary(editingRule.dvDetail, dvDetailVocab.length, dvDetailOptIn.length ? 'all values except the Profile 8 types you turn on yourself' : '')"></dd>
@@ -10936,7 +10936,7 @@
 
           <template x-if="reviewPlexCfg()">
             <div class="wz-rv-sec">
-              <div class="wz-sec-title">Sync to Plex</div>
+              <div class="wz-sec-title">Sync Plex labels</div>
               <dl class="wz-dl">
                 <dt>Plex server</dt>
                 <dd x-text="reviewPlexInstanceName(reviewPlexCfg())"></dd>
@@ -10966,7 +10966,7 @@
 
           <template x-if="ruleAffectsTbaRefresh() && editingRule.tbaRefresh">
             <div class="wz-rv-sec">
-              <div class="wz-sec-title">TBA refresh</div>
+              <div class="wz-sec-title">Fix TBA titles</div>
               <p class="wz-text" x-text="reviewTbaRefreshSummary()"></p>
             </div>
           </template>

@@ -751,11 +751,11 @@ function appWebhookConfigWizard() {
         });
         if (!r.ok) {
           const err = await r.json().catch(() => ({}));
-          this.showToast('DV detail save failed: ' + (err.error || r.status), 'error');
+          this.showToast('Dolby Vision settings not saved: ' + (err.error || r.status), 'error');
           return;
         }
       } catch (e) {
-        this.showToast('DV detail save failed: ' + e.message, 'error');
+        this.showToast('Dolby Vision settings not saved: ' + e.message, 'error');
       }
     },
 
@@ -924,11 +924,11 @@ function appWebhookConfigWizard() {
                         (totals.toAdd || 0) + ' add · ' +
                         (totals.toRemove || 0) + ' remove · ' +
                         (totals.toKeep || 0) + ' keep';
-        this.showToast((mode === 'apply' ? 'DV detail applied — ' : 'DV detail preview ready — ') + summary, 'success');
+        this.showToast((mode === 'apply' ? 'Dolby Vision tags applied: ' : 'Dolby Vision preview ready: ') + summary, 'success');
         this.viewPhaseDetails({ phase: 'dvdetail', response: this.scanResults.dvDetail });
       } catch (e) {
-        this.scanError = e.message || 'DV detail scan failed';
-        this.showToast('DV detail scan failed: ' + e.message, 'error');
+        this.scanError = e.message || 'Dolby Vision scan failed';
+        this.showToast('Dolby Vision scan failed: ' + e.message, 'error');
       } finally {
         this.scanLoading = false;
         // Refresh the History tab's scan-list if the user is sitting

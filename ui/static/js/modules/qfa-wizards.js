@@ -158,7 +158,7 @@ function appQfaWizards() {
       // path. Discover/Tag remain Sonarr-deferred.
       const wizardAppType = this.scanAppType === 'sonarr' ? 'sonarr' : 'radarr';
       if (action === 'dvdetail' && wizardAppType !== 'radarr') {
-        this.showToast('Tag DV Details is Radarr-only', 'error');
+        this.showToast('Tag Dolby Vision is Radarr-only', 'error');
         return;
       }
       const pool = this.instances.filter(i => i.type === wizardAppType);
@@ -180,9 +180,9 @@ function appQfaWizards() {
       }
       const inst = seedInst.id;
       const titleByAction = {
-        audiotags:       'Tag Audio',
-        videotags:       'Tag Video',
-        dvdetail:        'Tag DV Details',
+        audiotags:       'Tag audio',
+        videotags:       'Tag video',
+        dvdetail:        'Tag Dolby Vision',
         recover:         'Run Recover',
         missingepisodes: 'Find missing episodes',
       };

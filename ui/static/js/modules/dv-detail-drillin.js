@@ -138,7 +138,7 @@ function appDvDetailDrillin() {
         case 'no-dv':
           return 'Not a Dolby Vision file, so it is not read.';
         default:
-          return 'DV detail status: ' + s;
+          return 'Dolby Vision status: ' + s;
       }
     },
 

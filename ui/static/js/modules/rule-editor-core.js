@@ -105,7 +105,7 @@ function appRuleEditorCore() {
         dd.enabled = false;
         dd.selectMode = '';
         dd.allowedValues = [];
-        this.showToast('DV detail turned off: no values were left ticked', 'info');
+        this.showToast('Tag Dolby Vision turned off: no values were left ticked', 'info');
         return;
       }
       const order = (v) => this.dvDetailVocab.indexOf(v);

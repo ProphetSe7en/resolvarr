@@ -92,7 +92,7 @@ function appAudioVideoTags() {
         if (r.videoTags.codec)      buckets.push({ b: r.videoTags.codec,      vocab: this.videoVocab.codec,      step: 'Video → Codec' });
         if (r.videoTags.hdr)        buckets.push({ b: r.videoTags.hdr,        vocab: this.videoVocab.hdr,        step: 'Video → HDR' });
       }
-      if (r.dvDetail) buckets.push({ b: r.dvDetail, vocab: this.dvDetailVocab || [], step: 'DV detail' });
+      if (r.dvDetail) buckets.push({ b: r.dvDetail, vocab: this.dvDetailVocab || [], step: 'Tag Dolby Vision' });
       for (const { b, vocab, step } of buckets) {
         for (const v of vocab) {
           if (!this.bucketLabelValid(b, v)) {

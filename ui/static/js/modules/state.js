@@ -193,7 +193,7 @@ function appState() {
       tagAudio: {
         id: 'tagAudio',
         optionFlag: 'fnTagAudio',
-        label: 'Tag Audio',
+        label: 'Tag audio',
         summary: 'Tags each movie with the audio in its file, such as TrueHD, Atmos, 5.1 or 7.1.',
         summarySonarr: 'Tags each series with the audio in its episodes, such as TrueHD, Atmos, 5.1 or 7.1.',
         triggers: ['On File Import', 'On File Upgrade'],
@@ -202,7 +202,7 @@ function appState() {
       tagVideo: {
         id: 'tagVideo',
         optionFlag: 'fnTagVideo',
-        label: 'Tag Video',
+        label: 'Tag video',
         summary: 'Tags each movie with the video in its file, such as 1080p, 4K, h265, HDR10 or Dolby Vision.',
         summarySonarr: 'Tags each series with the video in its episodes, such as 1080p, 4K, h265, HDR10 or Dolby Vision.',
         triggers: ['On File Import', 'On File Upgrade'],
@@ -211,7 +211,7 @@ function appState() {
       tagDvDetail: {
         id: 'tagDvDetail',
         optionFlag: 'fnTagDvDetail',
-        label: 'Tag DV Details',
+        label: 'Tag Dolby Vision',
         summary: 'Reads Dolby Vision files to find which kind they are (profile 5, 7 or 8, FEL or MEL, CM2 or CM4) and tags them. The first run is slow because every file is read; later runs are fast.',
         summaryWebhook: 'Reads the imported Dolby Vision file to find which kind it is (profile 5, 7 or 8, FEL or MEL, CM2 or CM4) and tags it.',
         triggers: ['On File Import', 'On File Upgrade'],
@@ -220,8 +220,8 @@ function appState() {
       plexLabelSync: {
         id: 'plexLabelSync',
         optionFlag: 'fnPlexLabelSync',
-        label: 'Sync to Plex',
-        summary: 'After the tag steps, copies the tags you pick to Plex as labels, collections or both. You pick the Plex server, libraries and tags on the Sync to Plex step.',
+        label: 'Sync Plex labels',
+        summary: 'After the tag steps, copies the tags you pick to Plex as labels, collections or both. You pick the Plex server, libraries and tags on the Sync Plex labels step.',
         summaryWebhook: 'After the tag steps, copies the tags you pick to Plex for the imported item, as labels, collections or both.',
         triggers: ['On File Import', 'On File Upgrade', 'On File Delete'],
         appliesTo: 'both',
@@ -235,7 +235,7 @@ function appState() {
       cleanup: {
         id: 'cleanup',
         optionFlag: 'fnCleanup',
-        label: 'Delete tags that no longer match any movie',
+        label: 'Clean up unused tags',
         summary: 'After Tag quality releases, removes release-group tags that no movie has any more. Only tags from your Active list are touched.',
         appliesTo: 'radarr',
         scheduleOnly: true,
@@ -243,7 +243,7 @@ function appState() {
       syncToSecondary: {
         id: 'syncToSecondary',
         optionFlag: 'fnSyncToSecondary',
-        label: 'Copy tags to the other instance',
+        label: 'Sync to secondary instance',
         summary: 'With a second Radarr (for example a 4K one), copies the release-group tags to it so both match. Audio, Video and DV tags are not copied: run those on the second instance in their own steps.',
         triggers: [],
         appliesTo: 'radarr',
@@ -270,7 +270,7 @@ function appState() {
       grabRename: {
         id: 'grabRename',
         optionFlag: 'fnGrabRename',
-        label: 'qBit Grab Rename',
+        label: 'Grab rename',
         summary: 'Stops a loop where Radarr or Sonarr grabs the same release again and again. It happens when the torrent name in qBittorrent lacks parts of the release title, so the file scores lower at import than at grab. This renames the torrent to the release title when it is grabbed. You choose which missing parts to fix, or rename every time.',
         triggers: ['On Grab'],
         appliesTo: 'both',
@@ -280,7 +280,7 @@ function appState() {
       qbitSeTag: {
         id: 'qbitSeTag',
         optionFlag: 'fnQbitSeTag',
-        label: 'qBit episode / season tag',
+        label: 'qBit Season/Episode tags',
         summary: 'Tags the torrent in qBittorrent with the season and episode it holds (S01, S01E05, S01E05E06), so you can filter qBittorrent by season.',
         triggers: ['On Grab'],
         appliesTo: 'sonarr',
@@ -290,7 +290,7 @@ function appState() {
       stuckReconcile: {
         id: 'stuckReconcile',
         optionFlag: 'fnStuckReconcile',
-        label: 'Clear stuck downloads after import',
+        label: 'Stuck downloads',
         summary: 'After each import, moves other downloads of the same movie or series that finished but never imported to a cleanup category, when the imported file is as good or better. Nothing is deleted.',
         summaryWebhook: 'On import, moves other stuck downloads of the same movie or series to a cleanup category. Nothing is deleted.',
         triggers: ['On File Import', 'On File Upgrade'],
@@ -301,7 +301,7 @@ function appState() {
       qbitCategoryFix: {
         id: 'qbitCategoryFix',
         optionFlag: 'fnQbitCategoryFix',
-        label: 'Fix stuck qBit category after import',
+        label: 'qBit category fix',
         summary: 'After an import, Radarr or Sonarr should change the torrent\'s category in qBittorrent (for example from movies to movies-imported). When that fails, this checks the import really happened and sets the right category.',
         summaryWebhook: 'On import, checks the torrent\'s category in qBittorrent and sets the after-import category if it was not changed.',
         triggers: ['On File Import', 'On File Upgrade'],
@@ -721,18 +721,18 @@ function appState() {
     // the user-scan path on a Download event (Tag-Q-R headline →
     // Auto-tags → auxiliary actions → qBit-side).
     agentFunctionOptions: [
-      { id: 'tagReleaseGroups', label: 'Release group tags' },
-      { id: 'tagAudio',         label: 'Audio tags' },
-      { id: 'tagVideo',         label: 'Video tags' },
-      { id: 'tagDvDetail',      label: 'Dolby Vision tags' },
+      { id: 'tagReleaseGroups', label: 'Tag quality releases' },
+      { id: 'tagAudio',         label: 'Tag audio' },
+      { id: 'tagVideo',         label: 'Tag video' },
+      { id: 'tagDvDetail',      label: 'Tag Dolby Vision' },
       { id: 'discover',         label: 'Discover new release groups' },
-      { id: 'recover',          label: 'Recover a missing release group' },
-      { id: 'syncToSecondary',  label: 'Copy tags to a second instance' },
+      { id: 'recover',          label: 'Recover missing release groups' },
+      { id: 'syncToSecondary',  label: 'Sync to secondary instance' },
       { id: 'fileDeleteClean',  label: 'Remove tags when a file is deleted' },
-      { id: 'grabRename',       label: 'Grab rename in qBittorrent' },
+      { id: 'grabRename',       label: 'Grab rename' },
       { id: 'qbitSeTag',        label: 'qBit Season/Episode tags (Sonarr)' },
-      { id: 'qbitCategoryFix',  label: 'Fix the qBittorrent category after import' },
-      { id: 'stuckReconcile',   label: 'Clear stuck downloads after import' },
+      { id: 'qbitCategoryFix',  label: 'qBit category fix' },
+      { id: 'stuckReconcile',   label: 'Stuck downloads' },
     ],
     deleteAgentTarget: null,
     deleteAgentBusy: false,
@@ -875,16 +875,16 @@ function appState() {
     scanHistoryFilter: 'all',
     scanHistoryTypes: [
       { action: 'tag',       label: 'Tag quality releases' },
-      { action: 'discover',  label: 'New groups' },
+      { action: 'discover',  label: 'Discover' },
       { action: 'recover',   label: 'Recover' },
-      { action: 'cleanup',   label: 'Unused tags' },
-      { action: 'audiotags', label: 'Audio' },
-      { action: 'videotags', label: 'Video' },
-      { action: 'dvdetail',  label: 'Dolby Vision' },
-      { action: 'plexsync',  label: 'Plex labels' },
+      { action: 'cleanup',   label: 'Clean up unused tags' },
+      { action: 'audiotags', label: 'Tag audio' },
+      { action: 'videotags', label: 'Tag video' },
+      { action: 'dvdetail',  label: 'Tag Dolby Vision' },
+      { action: 'plexsync',  label: 'Sync Plex labels' },
       { action: 'reconcile', label: 'Stuck downloads' },
       { action: 'profilebytag', label: 'Profile switcher' },
-      { action: 'release-type-overview', label: 'Release types' },
+      { action: 'release-type-overview', label: 'Release type overview' },
       { action: 'release-type-recover', label: 'Recover release types' },
     ],
     // Apply-now confirmation modal flag for DV detail.
@@ -1169,30 +1169,30 @@ function appState() {
     ruleEditorTabs: [
       { id: 'basics',   label: 'Basics' },
       { id: 'filters',  label: 'Filters' },
-      { id: 'rg',       label: 'Release Groups' },
+      { id: 'rg',       label: 'Release groups' },
       // Audio / Video / DV detail tabs are visible only when the
       // rule's mode (or combined-mode list) includes that section's
       // phases. Each one mirrors its dedicated standalone fane.
-      { id: 'audio',    label: 'Audio tags' },
-      { id: 'video',    label: 'Video tags' },
-      { id: 'dvdetail', label: 'DV detail' },
+      { id: 'audio',    label: 'Tag audio' },
+      { id: 'video',    label: 'Tag video' },
+      { id: 'dvdetail', label: 'Tag Dolby Vision' },
       // Missing episodes + TBA refresh — Sonarr-only phases, each their
       // own page like Audio/Video/DV. Gated by ruleEditorTabVisible.
-      { id: 'missingepisodes', label: 'Missing episodes' },
-      { id: 'tbarefresh',      label: 'TBA refresh' },
+      { id: 'missingepisodes', label: 'Find missing episodes' },
+      { id: 'tbarefresh',      label: 'Fix TBA titles' },
       // Plex sync — schedule/QFA rules only (gated by ruleEditorTabVisible
       // = !isWebhook && ruleAffectsPlexSync). Edit flow navigates by tabs,
       // so without this the dedicated step is unreachable when editing a
       // saved schedule that includes the phase.
-      { id: 'plexsync', label: 'Sync to Plex' },
+      { id: 'plexsync', label: 'Sync Plex labels' },
       // Webhook-only tabs — visible only for webhook rules that have
       // the corresponding function ticked. ruleEditorTabVisible() gates
       // these via ruleAffectsGrabRename / ruleAffectsQbitSe.
-      { id: 'grabrename', label: 'qBit Grab Rename' },
-      { id: 'qbitse',     label: 'qBit S/E tag' },
+      { id: 'grabrename', label: 'Grab rename' },
+      { id: 'qbitse',     label: 'qBit Season/Episode tags' },
       { id: 'qbitcategoryfix', label: 'qBit category fix' },
       { id: 'stuckreconcile',  label: 'Stuck downloads' },
-      { id: 'plexlabelsync', label: 'Plex label sync' },
+      { id: 'plexlabelsync', label: 'Sync Plex labels' },
       // Schedule tab is visible only when the rule fires on a cron
       // (not Manual run only). Hidden in quickfix mode entirely.
       { id: 'schedule', label: 'Schedule' },

@@ -108,18 +108,18 @@ function appGrabRenameEditor() {
       const labels = {
         basics:          'Basics',
         filters:         'Filters',
-        rg:              'Release Groups',
-        audio:           'Audio tags',
-        video:           'Video tags',
-        dvdetail:        'DV detail',
-        missingepisodes: 'Missing episodes',
-        tbarefresh:      'TBA refresh',
-        plexsync:        'Sync to Plex',
-        grabrename:      'qBit Grab Rename',
-        qbitse:          'qBit S/E tag',
+        rg:              'Release groups',
+        audio:           'Tag audio',
+        video:           'Tag video',
+        dvdetail:        'Tag Dolby Vision',
+        missingepisodes: 'Find missing episodes',
+        tbarefresh:      'Fix TBA titles',
+        plexsync:        'Sync Plex labels',
+        grabrename:      'Grab rename',
+        qbitse:          'qBit Season/Episode tags',
         qbitcategoryfix: 'qBit category fix',
         stuckreconcile:  'Stuck downloads',
-        plexlabelsync:   'Sync to Plex',
+        plexlabelsync:   'Sync Plex labels',
         schedule:        'Schedule',
         review:          'Review',
       };
@@ -209,7 +209,7 @@ function appGrabRenameEditor() {
       if (step === 'dvdetail' && this.ruleAffectsDvDetail()) {
         const dd = r.dvDetail;
         if (!dd || !dd.enabled) {
-          return 'Enable DV detail above before continuing — this rule includes the Dolby Vision detail phase.';
+          return 'Pick at least one Dolby Vision tag above. This rule includes Tag Dolby Vision.';
         }
       }
       if (step === 'plexsync' && this.ruleAffectsPlexSync()) {
@@ -226,7 +226,7 @@ function appGrabRenameEditor() {
       if (step === 'grabrename' && this.ruleAffectsGrabRename()) {
         const c = r.grabRename || {};
         if (!c.qbitInstanceId) {
-          return 'Pick a qBit instance for Grab Rename before continuing.';
+          return 'Pick a qBit instance for Grab rename before continuing.';
         }
         if (this.grabRenameNoTriggerSelected()) {
           return 'Enable at least one trigger (or define a custom token) before continuing.';

@@ -267,7 +267,7 @@ func (req *webhookRuleRequest) validate(cfg core.Config) *apiError {
 	// run paths that embed the same config.
 	if seen[core.WebhookFnPlexLabelSync] {
 		if req.PlexLabelSync == nil {
-			return newAPIError(400, "plexLabelSync config required when the Sync to Plex function is enabled")
+			return newAPIError(400, "Sync Plex labels needs its settings: pick a Plex server, libraries and tags")
 		}
 		if err := core.ValidatePlexLabelSyncConfig(req.PlexLabelSync, cfg.PlexInstances, appType); err != nil {
 			return newAPIError(400, "plexLabelSync: "+err.Error())
