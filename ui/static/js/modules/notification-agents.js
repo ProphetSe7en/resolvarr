@@ -358,6 +358,8 @@ function appNotificationAgents() {
       this.tagSearchExpanded = {};
       this.tagSearchError = '';
       this.tagSearchParseError = '';
+      // A load for the previous instance must not keep Refresh disabled.
+      this.tagSearchLoading = false;
       if (opts.clearCache) {
         this.tagSearchCache = {};
         this.tagSearchCacheVersion++;

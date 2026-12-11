@@ -6139,9 +6139,10 @@
     </template>
 
     <template x-if="tagsInstanceId && tags.length > 0">
-      <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
-        <!-- Toolbar -->
-        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border-subtle);background:var(--bg-page)">
+      <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px">
+        <!-- Toolbar. No overflow:hidden on the card: the row menus must
+             be able to drop below the last row. -->
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border-subtle);background:var(--bg-page);border-radius:8px 8px 0 0">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text-muted)">
             <input type="checkbox"
                    :checked="tagsSelected.size > 0 && tagsSelected.size === tags.length"
@@ -6357,7 +6358,7 @@
             <span x-show="tagsSort === 'usage'" style="color:var(--text-body)" x-text="tagsSortDir === 'asc' ? '▲' : '▼'"></span>
           </div>
           <div style="flex:1"></div>
-          <div style="width:72px"></div>
+          <div style="width:36px"></div>
         </div>
 
         <!-- Rows -->
@@ -6375,7 +6376,7 @@
                 <div style="font-size:13px;font-weight:500;min-width:200px" x-text="t.label"></div>
                 <div style="font-size:13px;color:var(--text-muted)" x-text="t.usageCount + ' ' + itemLabel(t.usageCount)"></div>
               </div>
-              <div class="rl-pop" @click.stop @click.outside="if (tagMenuOpen === t.id) tagMenuOpen = null" @keydown.escape="tagMenuOpen = null">
+              <div class="rl-pop" @click.outside="if (tagMenuOpen === t.id) tagMenuOpen = null" @keydown.escape="tagMenuOpen = null">
                 <button class="btn btn-ghost btn-sm rl-more-btn" @click="tagMenuOpen = tagMenuOpen === t.id ? null : t.id"
                         aria-haspopup="menu" :aria-expanded="tagMenuOpen === t.id ? 'true' : 'false'" :aria-label="'More for ' + t.label" title="More">
                   <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg>

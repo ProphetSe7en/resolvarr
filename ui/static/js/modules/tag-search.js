@@ -426,6 +426,7 @@ function appTagSearch() {
       const inst = this.tagsInstanceId;
       const hadLibrary = !!(inst && this.tagSearchCache[inst]);
       await this.loadTags();
+      if (this.tagsInstanceId !== inst) return; // another instance was picked meanwhile
       if (hadLibrary || (this.tagSearchQuery || '').trim()) await this.loadTagSearchInventory(true);
     },
     async loadTags() {
@@ -451,17 +452,20 @@ function appTagSearch() {
       this.compareResults = null;
       this.compareError = '';
       this.compareExpanded = { both: false, onlyA: false, onlyB: false };
+      const inst = this.tagsInstanceId;
       try {
-        const r = await this.apiFetch(`/api/instances/${this.tagsInstanceId}/tags`);
+        const r = await this.apiFetch(`/api/instances/${inst}/tags`);
         const d = await r.json();
+        if (this.tagsInstanceId !== inst) return; // an answer for the previous instance
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
         this.tags = d || [];
       } catch (e) {
+        if (this.tagsInstanceId !== inst) return;
         this.tagsLoadError = e.message;
         this.tags = [];
         this._tagsLoadedFor = null; // try again next time the page opens
       } finally {
-        this.tagsLoading = false;
+        if (this.tagsInstanceId === inst) this.tagsLoading = false;
       }
     },
 
