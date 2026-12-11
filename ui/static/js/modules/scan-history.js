@@ -275,6 +275,11 @@ function appScanHistory() {
       if (['audiotags', 'videotags', 'dvdetail', 'tag', 'discover', 'recover', 'cleanup'].includes(p.phase) && p.response && run) {
         p.response._saved = 'Saved result of "' + (run.scheduleName || 'rule') + '" from ' + this.formatDate(run.startedAt);
       }
+      // Plex labels: a saved preview has no Apply now (it would write with
+      // the rule's settings as they are now, not as they were then).
+      if (p.phase === 'plexsync' && run) {
+        p = Object.assign({}, p, { saved: 'Saved result of "' + (run.scheduleName || 'rule') + '" from ' + this.formatDate(run.startedAt) });
+      }
       const section = this.scanSection;
       if (this.viewPhaseDetails(p) === false) return;
       // Set after viewPhaseDetails, which closes other results and

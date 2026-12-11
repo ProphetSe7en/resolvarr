@@ -600,7 +600,7 @@ function appCleanupWizard() {
             result: run,
             instanceId,
             applyConfig: pcfg,
-            saved: p.saved || '',
+            saved: p.saved || (run && run._saved) || '',
           });
           if (!shown) return false;
           break;
