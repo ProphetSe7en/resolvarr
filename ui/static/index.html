@@ -4407,7 +4407,8 @@
             </ul>
             </div>
           </div>
-          <div class="pg-card" x-effect="if (scanSection === 'profile-by-tag') { const i = scanInstanceId; $nextTick(() => pbtPageInit()); }">
+          <div class="pg-card" x-effect="if (scanSection === 'profile-by-tag') { const i = scanInstanceId; $nextTick(() => pbtPageInit()); }"
+               x-init="$watch('profileByTagWizard.rules', () => _pbtSaveRules())">
             <template x-if="profileByTagWizard.pickersError">
               <p class="pg-note" style="margin:0 0 10px;color:var(--accent-red)" x-text="'Could not load tags and profiles: ' + profileByTagWizard.pickersError"></p>
             </template>
@@ -4863,7 +4864,7 @@
             <template x-if="profileByTagResult.runMode !== 'apply' && pbtResultMovesCount() > 0">
               <div style="margin-bottom:12px;padding:12px 16px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;display:flex;align-items:center;gap:16px">
                 <div style="flex:1;font-size:13px;color:var(--text-secondary)" x-text="!!(profileByTagResult && profileByTagResult._saved) ? profileByTagResult._saved + '. Run the Profile switcher again to apply.' : 'Nothing has changed yet. Apply moves the items below to their new profile.'"></div>
-                <button class="btn btn-primary" @click="pbtRun('apply')" :disabled="profileByTagWizard.busy || !!(profileByTagResult && profileByTagResult._saved)" x-text="profileByTagWizard.busy ? 'Applying…' : ('Apply ' + pbtResultMovesCount() + ' change' + (pbtResultMovesCount() === 1 ? '' : 's'))"></button>
+                <button class="btn btn-primary" @click="pbtRun('apply', profileByTagResult && profileByTagResult._rules)" :disabled="profileByTagWizard.busy || !!(profileByTagResult && (profileByTagResult._saved || !profileByTagResult._rules))" x-text="profileByTagWizard.busy ? 'Applying…' : ('Apply ' + pbtResultMovesCount() + ' change' + (pbtResultMovesCount() === 1 ? '' : 's'))"></button>
               </div>
             </template>
 

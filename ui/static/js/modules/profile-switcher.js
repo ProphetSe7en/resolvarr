@@ -60,25 +60,38 @@ function appProfileSwitcher() {
     },
     async loadProfileByTagPickers() {
       const p = this.profileByTagWizard;
-      if (!p.instanceId) { p.tags = []; p.profiles = []; return; }
+      const id = p.instanceId;
+      if (!id) { p.tags = []; p.profiles = []; return; }
       p.pickersLoading = true;
       p.pickersError = '';
+      p.tags = []; p.profiles = [];
       try {
         const [tr, pr] = await Promise.all([
-          this.apiFetch('/api/instances/' + encodeURIComponent(p.instanceId) + '/tags'),
-          this.apiFetch('/api/instances/' + encodeURIComponent(p.instanceId) + '/quality-profiles'),
+          this.apiFetch('/api/instances/' + encodeURIComponent(id) + '/tags'),
+          this.apiFetch('/api/instances/' + encodeURIComponent(id) + '/quality-profiles'),
         ]);
         const tags = await tr.json();
         const profs = await pr.json();
+        if (p.instanceId !== id) return; // another instance was picked meanwhile
         if (!tr.ok) throw new Error((tags && tags.error) || 'tags HTTP ' + tr.status);
         if (!pr.ok) throw new Error((profs && profs.error) || 'profiles HTTP ' + pr.status);
         p.tags = Array.isArray(tags) ? tags : [];
         p.profiles = Array.isArray(profs) ? profs : [];
+        // A saved rule may name a tag or profile that no longer exists.
+        // Clear those so the rule shows as unfinished and cannot run: a
+        // NOT on a deleted tag would otherwise match every item.
+        const tagIds = new Set(p.tags.map(t => String(t.id)));
+        const profIds = new Set(p.profiles.map(x => x.id));
+        for (const r of p.rules || []) {
+          if (r.profileId && !profIds.has(r.profileId)) r.profileId = 0;
+          for (const c of r.conditions || []) if (c.value && !tagIds.has(String(c.value))) c.value = '';
+        }
       } catch (e) {
+        if (p.instanceId !== id) return;
         p.pickersError = e.message;
         p.tags = []; p.profiles = [];
       } finally {
-        p.pickersLoading = false;
+        if (p.instanceId === id) p.pickersLoading = false;
       }
     },
     pbtAddRule() {
@@ -119,7 +132,9 @@ function appProfileSwitcher() {
       return rule.conditions.every(c => c.value !== '' && c.value != null);
     },
     pbtRulesValid() {
-      const rs = this.profileByTagWizard.rules || [];
+      const p = this.profileByTagWizard;
+      if (p.pickersLoading || p.pickersError) return false;
+      const rs = p.rules || [];
       return rs.length > 0 && rs.every(r => this.pbtRuleValid(r));
     },
     pbtRuleSummary(rule) {
@@ -128,17 +143,25 @@ function appProfileSwitcher() {
         (i > 0 ? (c.join === 'or' ? 'OR ' : 'AND ') : '') + (c.not ? 'NOT ' : '') + this.pbtTagLabel(c.value));
       return parts.join(' ') + ' → ' + this.pbtProfileName(rule.profileId);
     },
-    async pbtRun(mode) {
+    // rules: the previewed rules when Apply comes from the result window,
+    // so it writes exactly what the preview showed.
+    async pbtRun(mode, rules) {
       const p = this.profileByTagWizard;
-      if (!this.pbtRulesValid() || p.busy) return;
-      this._pbtSaveRules();
-      const inst = p.instanceId;
+      if (p.busy) return;
+      if (!rules) {
+        if (!this.pbtRulesValid()) return;
+        this._pbtSaveRules();
+      }
+      const inst = rules ? ((this.profileByTagResult || {})._instanceId || '') : p.instanceId;
+      if (!inst) return;
+      // Copied now: edits made while the run is going do not change it.
+      const src = JSON.parse(JSON.stringify(rules || p.rules));
       p.busy = true;
       try {
         const body = {
           arrInstanceId: inst,
           runMode: mode === 'apply' ? 'apply' : 'preview',
-          rules: p.rules.map(r => ({
+          rules: src.map(r => ({
             profileId: parseInt(r.profileId, 10) || 0,
             conditions: r.conditions.map((c, i) => ({
               type: 'tag',
@@ -155,7 +178,14 @@ function appProfileSwitcher() {
         });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
-        if (p.instanceId !== inst) return; // the page moved on to another instance
+        if (p.instanceId !== inst) {
+          // The page moved on to another instance: no result window, but
+          // say that an Apply went through.
+          if (mode === 'apply' && d.status !== 'error') this.showToast('Profiles switched', 'success');
+          return;
+        }
+        d._rules = src;
+        d._instanceId = inst;
         this.profileByTagResult = d;
         this.historicalRunInfo = null; // a fresh result, not a saved one
         this.pbtResultFilter = 'all';
