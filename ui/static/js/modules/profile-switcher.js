@@ -1,8 +1,8 @@
 // resolvarr UI — profile switcher module
 //
 // "Profile switcher" (internal id: profile-by-tag): move a movie/series to a
-// quality profile based on its tags, via AND / OR / NOT rules. Scan one-off
-// (modal wizard + result modal). Composed into the Alpine root via
+// quality profile based on its tags, via AND / OR / NOT rules. The rules
+// are edited on the page; the result shows in the result modal. Composed into the Alpine root via
 // { ...appProfileSwitcher() } in app(); methods use `this` = the Alpine
 // component (bound when the spread merges them on), so peer calls
 // (this.apiFetch, this.showToast, this.instances, ...) work exactly as before.
@@ -17,19 +17,46 @@ function appProfileSwitcher() {
     pbtNewRule() {
       return { conditions: [{ type: 'tag', value: '', join: 'and', not: false }], profileId: 0 };
     },
-    openProfileByTagWizard() {
-      const p = this.profileByTagWizard;
-      const avail = this.pbtAvailableInstances();
-      if (!p.instanceId || !avail.some(i => i.id === p.instanceId)) {
-        p.instanceId = avail.length ? avail[0].id : '';
-      }
-      p.step = 0;
-      if (!p.rules || p.rules.length === 0) p.rules = [this.pbtNewRule()];
-      p.open = true;
-      if (p.instanceId) this.loadProfileByTagPickers();
+    // The rules sit on the page and follow the page's instance (the
+    // shared picker). Tags and profiles differ per instance, so each
+    // instance keeps its own rules in this browser.
+    _pbtKey(id) { return 'resolvarr.profileSwitcher.rules.' + id; },
+    _pbtLoadRules(id) {
+      try {
+        const v = JSON.parse(localStorage.getItem(this._pbtKey(id)) || 'null');
+        if (Array.isArray(v) && v.length && v.every(r => r && Array.isArray(r.conditions) && r.conditions.length)) {
+          return v.map(r => ({
+            profileId: parseInt(r.profileId, 10) || 0,
+            conditions: r.conditions.map(c => ({ type: 'tag', value: String(c.value || ''), join: c.join === 'or' ? 'or' : 'and', not: !!c.not })),
+          }));
+        }
+      } catch (e) { /* bad or no saved rules */ }
+      return [this.pbtNewRule()];
     },
-    closeProfileByTagWizard() {
-      this.profileByTagWizard.open = false;
+    _pbtSaveRules() {
+      const p = this.profileByTagWizard;
+      if (!p.instanceId) return;
+      try { localStorage.setItem(this._pbtKey(p.instanceId), JSON.stringify(p.rules)); } catch (e) { /* storage full or off */ }
+    },
+    pbtPageInit() {
+      const p = this.profileByTagWizard;
+      const cur = this.pgInstance();
+      const id = cur && cur.type === this.scanAppType ? cur.id : '';
+      if (p.instanceId === id) return;
+      if (p.instanceId) this._pbtSaveRules();
+      p.instanceId = id;
+      p.rules = id ? this._pbtLoadRules(id) : [this.pbtNewRule()];
+      this.profileByTagResult = null;
+      if (id) this.loadProfileByTagPickers(); else { p.tags = []; p.profiles = []; }
+    },
+    async pbtApplyNow() {
+      if (!this.pbtRulesValid()) return;
+      if (!await this.confirmDialog({
+        title:       'Switch profiles now?',
+        message:     'Every ' + (this.scanAppType === 'sonarr' ? 'series' : 'movie') + ' that matches a rule moves to that rule\'s profile right away. Use Preview first if you want to see the changes.',
+        confirmText: 'Apply',
+      })) return;
+      await this.pbtRun('apply');
     },
     async loadProfileByTagPickers() {
       const p = this.profileByTagWizard;
@@ -53,12 +80,6 @@ function appProfileSwitcher() {
       } finally {
         p.pickersLoading = false;
       }
-    },
-    pbtOnInstanceChange() {
-      // Tags + profiles are instance-specific, so the rules built against the
-      // previous instance no longer apply — reset to a single blank rule.
-      this.profileByTagWizard.rules = [this.pbtNewRule()];
-      this.loadProfileByTagPickers();
     },
     pbtAddRule() {
       this.profileByTagWizard.rules.push(this.pbtNewRule());
@@ -107,27 +128,15 @@ function appProfileSwitcher() {
         (i > 0 ? (c.join === 'or' ? 'OR ' : 'AND ') : '') + (c.not ? 'NOT ' : '') + this.pbtTagLabel(c.value));
       return parts.join(' ') + ' → ' + this.pbtProfileName(rule.profileId);
     },
-    pbtStepValid(step) {
-      const p = this.profileByTagWizard;
-      if (step === 0) return !!p.instanceId;
-      if (step === 1) return this.pbtRulesValid();
-      return true;
-    },
-    pbtNext() {
-      const p = this.profileByTagWizard;
-      if (!this.pbtStepValid(p.step)) return;
-      if (p.step < 2) p.step++;
-    },
-    pbtPrev() {
-      if (this.profileByTagWizard.step > 0) this.profileByTagWizard.step--;
-    },
     async pbtRun(mode) {
       const p = this.profileByTagWizard;
-      if (!this.pbtRulesValid()) return;
+      if (!this.pbtRulesValid() || p.busy) return;
+      this._pbtSaveRules();
+      const inst = p.instanceId;
       p.busy = true;
       try {
         const body = {
-          arrInstanceId: p.instanceId,
+          arrInstanceId: inst,
           runMode: mode === 'apply' ? 'apply' : 'preview',
           rules: p.rules.map(r => ({
             profileId: parseInt(r.profileId, 10) || 0,
@@ -146,10 +155,10 @@ function appProfileSwitcher() {
         });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+        if (p.instanceId !== inst) return; // the page moved on to another instance
         this.profileByTagResult = d;
         this.historicalRunInfo = null; // a fresh result, not a saved one
         this.pbtResultFilter = 'all';
-        p.open = false; // close the wizard; the result modal takes over
         if (d.status === 'error') {
           this.showToast('Profile by tag: ' + (d.error || 'apply error'), 'error');
         } else if (mode === 'apply') {

@@ -102,10 +102,7 @@ function appState() {
     // modal wizard (like Tag quality releases); the result pops a result modal.
     // 3-step wizard: instance+mode -> rules -> review. Nothing persisted.
     profileByTagWizard: {
-      open: false,
-      step: 0,                  // 0 instance+mode, 1 rules, 2 review
-      instanceId: '',
-      runMode: 'preview',       // 'preview' | 'apply'
+      instanceId: '',           // the page's instance the rules belong to
       // rules: [{ conditions: [{ type:'tag', value:'<tagId>', join:'and'|'or' }], profileId: <int> }]
       rules: [],
       tags: [],                 // [{id,label,usageCount}] from the picked instance
