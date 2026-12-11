@@ -419,6 +419,15 @@ function appTagSearch() {
       if (this._tagsLoadedFor !== this.tagsInstanceId && !this.tagsLoading) this.loadTags();
     },
 
+    tagMenuOpen: null,   // id of the tag whose row menu is open
+    // The page's one Refresh: the tag list, and the library behind
+    // Find items by tag when it was loaded.
+    async tagsRefreshAll() {
+      const inst = this.tagsInstanceId;
+      const hadLibrary = !!(inst && this.tagSearchCache[inst]);
+      await this.loadTags();
+      if (hadLibrary || (this.tagSearchQuery || '').trim()) await this.loadTagSearchInventory(true);
+    },
     async loadTags() {
       if (!this.tagsInstanceId) return;
       this._tagsLoadedFor = this.tagsInstanceId;

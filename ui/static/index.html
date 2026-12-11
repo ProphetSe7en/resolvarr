@@ -4722,7 +4722,7 @@
                   <div>Instance</div>
                   <div>Mode</div>
                   <div title="Rule runs only: OK, partly done, or failed">Result</div>
-                  <div class="hist-col-items cell-right">Items</div>
+                  <div class="hist-col-items cell-right" title="How many movies or series the run looked at">Checked</div>
                   <div></div>
                 </div>
                 <template x-for="row in scanHistoryFiltered()" :key="row.file || (row.scheduleId + '-' + row.timestamp)">
@@ -5969,16 +5969,16 @@
           <li><code>(flux OR sic) AND not rg-old</code>: use brackets to group.</li>
         </ul>
         <p>Group names you can use with <code>bucket:</code> are <code>resolution</code>, <code>codec</code>, <code>hdr</code>, <code>dv-detail</code>, <code>audio-codec</code>, <code>audio-channels</code>, <code>audio-flags</code> and <code>audio</code> (all audio tags).</p>
-        <p>Open a result to see the release group, scene name and file path, so a wrong tag is easy to spot. The library is loaded once; click <strong>Refresh</strong> after you change tags in Radarr or Sonarr.</p>
+        <p>Open a result to see the release group, scene name and file path, so a wrong tag is easy to spot. The library is loaded once; click <strong>Refresh</strong> at the top after you change tags in Radarr or Sonarr.</p>
       </div>
       <div class="help-section">
         <h4>Rename, compare and delete</h4>
         <ul>
-          <li><strong>Rename</strong> (pencil): gives the tag a new name. Every item keeps it, under the new name.</li>
+          <li><strong>Rename</strong> (in the <strong>⋯</strong> menu on each row): gives the tag a new name. Every item keeps it, under the new name.</li>
           <li><strong>Batch rename</strong>: tick two or more tags to add a prefix or suffix to all of them, or replace a piece of text.</li>
           <li><strong>Compare selected</strong>: tick two tags to see which items have both, only the first, or only the second.</li>
           <li><strong>Compare across instances</strong>: with two instances of the same kind, pick the other one in the list, tick one tag and compare. Items are matched by TMDb or TVDb ID.</li>
-          <li><strong>Delete</strong> (bin): removes the tag from every item and from the instance. Check first that nothing else uses it, such as a quality profile, list or notification.</li>
+          <li><strong>Delete</strong> (in the same menu): removes the tag from every item and from the instance. Check first that nothing else uses it, such as a quality profile, list or notification.</li>
           <li><strong>Select unused</strong>: ticks every tag that no item has and nothing else uses, so you can delete them in one go.</li>
         </ul>
       </div>
@@ -6005,7 +6005,7 @@
                 @click="setTagsAppType('sonarr')">Sonarr</button>
       </div>
       <div class="pg-meta" style="margin-bottom:0">
-        <span class="pg-instance"><span x-text="(tagsAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ':'"></span>
+        <span class="pg-instance"><img :src="iconUrl(tagsAppType, ((tagsAvailableInstances().find(i => i.id === tagsInstanceId)) || {}).iconVariant || 'standard')" alt=""><span x-text="(tagsAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ':'"></span>
         <select class="input" x-model="tagsInstanceId" @change="localStorage.setItem('tagarr-tags-instance', tagsInstanceId); resetTagSearchState(); compareCrossInstanceTarget = ''; closeCompare(); loadTags()"
                 x-init="$nextTick(() => { if (tagsInstanceId) $el.value = tagsInstanceId })">
           <template x-if="tagsAvailableInstances().length === 0">
@@ -6018,7 +6018,7 @@
             <option :value="inst.id" x-text="inst.name"></option>
           </template>
         </select></span>
-        <button class="btn btn-sm" @click="loadTags()" :disabled="!tagsInstanceId || tagsLoading" style="white-space:nowrap" title="Read the tags from the instance again">
+        <button class="btn btn-sm" @click="tagsRefreshAll()" :disabled="!tagsInstanceId || tagsLoading || tagSearchLoading" style="white-space:nowrap" title="Read the tags and the library from the instance again, after you change tags in Radarr or Sonarr">
           <span x-show="!tagsLoading">Refresh</span><span x-show="tagsLoading">…</span>
         </button>
       </div>
@@ -6052,10 +6052,6 @@
                  autocomplete="off">
           <button class="btn btn-sm" @click="clearTagSearch()" :disabled="!tagSearchQuery"
                   title="Clear the search field and hide the results panel">Clear</button>
-          <button class="btn btn-sm" @click="loadTagSearchInventory(true)" :disabled="!tagsInstanceId || tagSearchLoading"
-                  title="Load the library again, after you change tags in Radarr or Sonarr">
-            <span x-show="!tagSearchLoading">Refresh</span><span x-show="tagSearchLoading">…</span>
-          </button>
         </div>
         <div style="display:flex;gap:14px;align-items:baseline;margin-top:6px;font-size:12px;color:var(--text-secondary);min-height:16px">
           <template x-if="tagSearchQuery.trim() && tagSearchLoading && !tagSearchCache[tagsInstanceId]">
@@ -6175,14 +6171,14 @@
                of the same Arr type exists. -->
           <template x-if="compareCrossInstanceCandidates().length > 0">
             <select class="input"
-                    style="font-size:12px;padding:4px 8px;height:30px;max-width:200px"
+                    style="font-size:12px;padding:4px 8px;height:30px;max-width:240px"
                     x-model="compareCrossInstanceTarget"
                     @change="closeCompare()"
                     :title="'Compare with another instance. The same tag name is used there.'"
                     x-init="$nextTick(() => { if (compareCrossInstanceTarget) $el.value = compareCrossInstanceTarget })">
-              <option value="">Same instance</option>
+              <option value="">Compare on this instance</option>
               <template x-for="inst in compareCrossInstanceCandidates()" :key="inst.id">
-                <option :value="inst.id" x-text="'vs ' + inst.name"></option>
+                <option :value="inst.id" x-text="'Compare with ' + inst.name"></option>
               </template>
             </select>
           </template>
@@ -6379,12 +6375,16 @@
                 <div style="font-size:13px;font-weight:500;min-width:200px" x-text="t.label"></div>
                 <div style="font-size:13px;color:var(--text-muted)" x-text="t.usageCount + ' ' + itemLabel(t.usageCount)"></div>
               </div>
-              <button class="icon-btn" @click.stop="openRenameTag(t)" title="Rename">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M11.5 1.5l3 3-9 9H2.5v-3l9-9z M10 3l3 3"/></svg>
-              </button>
-              <button class="icon-btn icon-btn-danger" @click.stop="openDeleteTag(t)" title="Delete">
-                <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" d="M3 4h10 M5.5 4V2.5h5V4 M4.5 4l1 9.5h5l1-9.5 M6.5 6.5v5 M9.5 6.5v5"/></svg>
-              </button>
+              <div class="rl-pop" @click.stop @click.outside="if (tagMenuOpen === t.id) tagMenuOpen = null" @keydown.escape="tagMenuOpen = null">
+                <button class="btn btn-ghost btn-sm rl-more-btn" @click="tagMenuOpen = tagMenuOpen === t.id ? null : t.id"
+                        aria-haspopup="menu" :aria-expanded="tagMenuOpen === t.id ? 'true' : 'false'" :aria-label="'More for ' + t.label" title="More">
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg>
+                </button>
+                <div class="rl-menu rl-menu-right" x-show="tagMenuOpen === t.id" x-cloak role="menu">
+                  <button type="button" class="rl-menu-item" role="menuitem" @click="tagMenuOpen = null; openRenameTag(t)">Rename</button>
+                  <button type="button" class="rl-menu-item rl-danger" role="menuitem" @click="tagMenuOpen = null; openDeleteTag(t)">Delete</button>
+                </div>
+              </div>
             </div>
 
             <!-- Expanded items list — same drill-down style as Discover/Tag library -->
