@@ -302,19 +302,3 @@ If a single Sonarr or Radarr sends downloads to more than one qBittorrent instan
 3. On each connection, set the **Tags** field to the same tag you use to route items to that download client.
 
 Sonarr/Radarr then sends each grab only to the connection whose tag matches, so each resolvarr rule fires only for the items meant for its qBittorrent instance. A rule that uses its own URL never fires from the shared instance URL, so it never trips over a torrent that lives in a different client.
-
----
-
-## Coming later
-
-These sections will be added as the feature ships:
-
-- **Release Groups** — add/edit/enable which release groups get tagged
-- **Filters** — pick which quality sources and audio codecs count as "good"
-- **Discovery** — see new release groups Tagarr finds and approve them
-- **Recovery** — batch-fix missing release groups from grab history
-- **Tags** — overview of all tags on each instance, remove/rename in bulk
-- **History** — searchable log of everything Tagarr did
-- **Scheduling** — run scans/recovery on an interval
-
-Each new feature will also arrive with a coexistence note: does it replace one of the bash scripts, or does it run alongside them?
