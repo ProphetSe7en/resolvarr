@@ -452,6 +452,20 @@ function appTagSearch() {
       this.compareResults = null;
       this.compareError = '';
       this.compareExpanded = { both: false, onlyA: false, onlyB: false };
+      // The compare-instances table belongs to the previous instance pair.
+      this.invCmpTags = null;
+      this.invCmpLoadedFor = '';
+      this.invCmpError = '';
+      // Saved filters are per app type: a search from the other type's
+      // filter does not carry over.
+      if (this._tagsFilterType !== this.tagsAppType) {
+        this._tagsFilterType = this.tagsAppType;
+        this.tagsQuery = '';
+        this.tagsSetBy = '';
+        this.tagsChip = 'all';
+        this.tagFilterSaveOpen = false;
+      }
+      this.loadTagFilters(this.tagsAppType);
       const inst = this.tagsInstanceId;
       try {
         const r = await this.apiFetch(`/api/instances/${inst}/tags`);
@@ -459,6 +473,7 @@ function appTagSearch() {
         if (this.tagsInstanceId !== inst) return; // an answer for the previous instance
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
         this.tags = d || [];
+        if (this.tagsTab === 'compare') this.invCmpEnsure();
       } catch (e) {
         if (this.tagsInstanceId !== inst) return;
         this.tagsLoadError = e.message;

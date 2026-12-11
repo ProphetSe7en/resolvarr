@@ -1,0 +1,148 @@
+<!-- Result of comparing two tags (same instance) or one tag on two
+     instances. Used on the Tags and Compare instances tabs. -->
+<!-- Compare result panel — anchored under the toolbar. Visible after
+     clicking Compare with exactly 2 tags selected. Auto-closes if
+     the user changes the selection (so the result never shows stale
+     pairs). Same content layout as scan results — title + monospace
+     file context with colored tokens. -->
+<template x-if="compareOpen && compareResults">
+  <div style="padding:16px;background:var(--bg-page);border-bottom:1px solid var(--border-subtle)">
+    <template x-if="compareError">
+      <div style="padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;color:var(--accent-red);font-size:13px;margin-bottom:14px" x-text="compareError"></div>
+    </template>
+
+    <!-- Cross-instance heads-up: tag missing on side B, or join-key
+         misses (rare, helps explain low counts). -->
+    <template x-if="compareResults.crossInstance && !compareResults.tagBExists">
+      <div style="padding:10px 14px;background:#2a1a0a;border:1px solid var(--accent-orange);border-radius:6px;color:var(--accent-orange);font-size:13px;margin-bottom:12px">
+        The tag <code style="background:var(--bg-muted);padding:1px 5px;border-radius:3px" x-text="compareResults.a.label"></code> doesn't exist on <strong x-text="compareResults.b.instanceName"></strong>. All matching items show under "Only in A".
+      </div>
+    </template>
+    <template x-if="compareResults.crossInstance && (compareResults.aUnjoinable > 0 || compareResults.bUnjoinable > 0)">
+      <div style="padding:10px 14px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;color:var(--text-secondary);font-size:12px;margin-bottom:12px">
+        <span x-text="(compareResults.aUnjoinable + compareResults.bUnjoinable) + ' skipped, they have no '"></span>
+        <code style="background:var(--bg-muted);padding:1px 5px;border-radius:3px" x-text="compareResults.joinKey"></code>
+        <span> and can't be matched across instances.</span>
+      </div>
+    </template>
+
+    <!-- Counts strip — five buckets: A total, B total, in both, only A, only B -->
+    <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:10px;margin-bottom:16px">
+      <div style="padding:12px 14px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px">
+        <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">Tag A</div>
+        <code style="color:var(--accent-blue);font-size:13px;font-weight:600;display:block;margin-top:2px" x-text="compareResults.a.label"></code>
+        <template x-if="compareResults.crossInstance">
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">on <span style="color:var(--text-body)" x-text="compareResults.a.instanceName"></span></div>
+        </template>
+        <div style="font-size:18px;font-weight:600;color:var(--text-body);margin-top:6px"><span x-text="compareResults.a.items.length"></span> <span style="font-size:12px;color:var(--text-secondary);font-weight:400" x-text="itemLabel(compareResults.a.items.length)"></span></div>
+      </div>
+      <div style="padding:12px 14px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px">
+        <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">Tag B</div>
+        <code style="color:var(--accent-blue);font-size:13px;font-weight:600;display:block;margin-top:2px" x-text="compareResults.b.label"></code>
+        <template x-if="compareResults.crossInstance">
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">on <span style="color:var(--text-body)" x-text="compareResults.b.instanceName"></span></div>
+        </template>
+        <div style="font-size:18px;font-weight:600;color:var(--text-body);margin-top:6px"><span x-text="compareResults.b.items.length"></span> <span style="font-size:12px;color:var(--text-secondary);font-weight:400" x-text="itemLabel(compareResults.b.items.length)"></span></div>
+      </div>
+      <div style="padding:12px 14px;background:#0d2618;border:1px solid var(--accent-green-hover);border-radius:8px;cursor:pointer" @click="compareExpanded.both = !compareExpanded.both" :title="compareExpanded.both ? 'Click to collapse' : 'Click to expand list'">
+        <div style="font-size:11px;color:var(--accent-green);text-transform:uppercase;letter-spacing:0.4px">In both</div>
+        <div style="font-size:18px;font-weight:600;color:var(--accent-green);margin-top:6px">
+          <span x-text="compareResults.both.length"></span>
+          <span style="font-size:12px;color:var(--accent-green);font-weight:400" x-text="itemLabel(compareResults.both.length)"></span>
+          <span style="font-size:11px;color:var(--accent-green);float:right;margin-top:3px" x-text="compareExpanded.both ? '▼' : '▶'"></span>
+        </div>
+      </div>
+      <div style="padding:12px 14px;background:#2a1a0a;border:1px solid var(--accent-orange);border-radius:8px;cursor:pointer" @click="compareExpanded.onlyA = !compareExpanded.onlyA" :title="compareExpanded.onlyA ? 'Click to collapse' : 'Click to expand list'">
+        <div style="font-size:11px;color:var(--accent-orange);text-transform:uppercase;letter-spacing:0.4px">Only in A</div>
+        <div style="font-size:18px;font-weight:600;color:var(--accent-orange);margin-top:6px">
+          <span x-text="compareResults.onlyA.length"></span>
+          <span style="font-size:12px;color:var(--accent-orange);font-weight:400" x-text="itemLabel(compareResults.onlyA.length)"></span>
+          <span style="font-size:11px;color:var(--accent-orange);float:right;margin-top:3px" x-text="compareExpanded.onlyA ? '▼' : '▶'"></span>
+        </div>
+      </div>
+      <div style="padding:12px 14px;background:#2a1a0a;border:1px solid var(--accent-orange);border-radius:8px;cursor:pointer" @click="compareExpanded.onlyB = !compareExpanded.onlyB" :title="compareExpanded.onlyB ? 'Click to collapse' : 'Click to expand list'">
+        <div style="font-size:11px;color:var(--accent-orange);text-transform:uppercase;letter-spacing:0.4px">Only in B</div>
+        <div style="font-size:18px;font-weight:600;color:var(--accent-orange);margin-top:6px">
+          <span x-text="compareResults.onlyB.length"></span>
+          <span style="font-size:12px;color:var(--accent-orange);font-weight:400" x-text="itemLabel(compareResults.onlyB.length)"></span>
+          <span style="font-size:11px;color:var(--accent-orange);float:right;margin-top:3px" x-text="compareExpanded.onlyB ? '▼' : '▶'"></span>
+        </div>
+      </div>
+    </div>
+
+    <template x-if="compareExpanded.both && compareResults.both.length > 0">
+      <div style="margin-bottom:12px">
+        <div style="font-size:13px;color:var(--accent-green);margin-bottom:6px"><strong>In both</strong>: items tagged with <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code> AND <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code></div>
+        <div style="max-height:340px;overflow-y:auto;scrollbar-gutter:stable;padding:8px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;display:flex;flex-direction:column;gap:8px">
+          <template x-for="it in compareResults.both" :key="'both-' + it.id">
+            <div style="background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;padding:14px 18px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+                <span style="font-weight:600;font-size:14px;color:var(--text-body)"><span x-text="it.title"></span><template x-if="it.year"><span style="color:var(--text-secondary);font-weight:400"> (<span x-text="it.year"></span>)</span></template></span>
+              </div>
+              <div style="font-size:13px;color:var(--text-secondary);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
+                <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
+                  <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">releaseGroup:</span> <span x-html="highlightMatchTokens(it.releaseGroup || '(empty)', [compareResults.a.label, compareResults.b.label], {releaseGroupOnly: true})"></span></span>
+                  <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span> <span style="color:var(--text-body)" x-text="it.id"></span></span>
+                  <template x-if="it.tmdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tmdbId:</span> <span style="color:var(--text-body)" x-text="it.tmdbId"></span></span></template>
+                  <template x-if="it.tvdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tvdbId:</span> <span style="color:var(--text-body)" x-text="it.tvdbId"></span></span></template>
+                </div>
+                <template x-if="it.sceneName"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span> <span x-html="highlightMatchTokens(it.sceneName, [compareResults.a.label, compareResults.b.label], {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
+                <template x-if="it.relativePath"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span x-html="highlightMatchTokens(it.relativePath, [compareResults.a.label, compareResults.b.label], {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <template x-if="compareExpanded.onlyA && compareResults.onlyA.length > 0">
+      <div style="margin-bottom:12px">
+        <div style="font-size:13px;color:var(--accent-orange);margin-bottom:6px"><strong>Only in A</strong>: tagged with <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code> but NOT <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code></div>
+        <div style="max-height:340px;overflow-y:auto;scrollbar-gutter:stable;padding:8px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;display:flex;flex-direction:column;gap:8px">
+          <template x-for="it in compareResults.onlyA" :key="'a-' + it.id">
+            <div style="background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;padding:14px 18px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+                <span style="font-weight:600;font-size:14px;color:var(--text-body)"><span x-text="it.title"></span><template x-if="it.year"><span style="color:var(--text-secondary);font-weight:400"> (<span x-text="it.year"></span>)</span></template></span>
+              </div>
+              <div style="font-size:13px;color:var(--text-secondary);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
+                <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
+                  <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">releaseGroup:</span> <span x-html="highlightMatchTokens(it.releaseGroup || '(empty)', compareResults.a.label, {releaseGroupOnly: true})"></span></span>
+                  <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span> <span style="color:var(--text-body)" x-text="it.id"></span></span>
+                  <template x-if="it.tmdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tmdbId:</span> <span style="color:var(--text-body)" x-text="it.tmdbId"></span></span></template>
+                  <template x-if="it.tvdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tvdbId:</span> <span style="color:var(--text-body)" x-text="it.tvdbId"></span></span></template>
+                </div>
+                <template x-if="it.sceneName"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span> <span x-html="highlightMatchTokens(it.sceneName, compareResults.a.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
+                <template x-if="it.relativePath"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span x-html="highlightMatchTokens(it.relativePath, compareResults.a.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+
+    <template x-if="compareExpanded.onlyB && compareResults.onlyB.length > 0">
+      <div style="margin-bottom:12px">
+        <div style="font-size:13px;color:var(--accent-orange);margin-bottom:6px"><strong>Only in B</strong>: tagged with <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code> but NOT <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code></div>
+        <div style="max-height:340px;overflow-y:auto;scrollbar-gutter:stable;padding:8px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;display:flex;flex-direction:column;gap:8px">
+          <template x-for="it in compareResults.onlyB" :key="'b-' + it.id">
+            <div style="background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;padding:14px 18px">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
+                <span style="font-weight:600;font-size:14px;color:var(--text-body)"><span x-text="it.title"></span><template x-if="it.year"><span style="color:var(--text-secondary);font-weight:400"> (<span x-text="it.year"></span>)</span></template></span>
+              </div>
+              <div style="font-size:13px;color:var(--text-secondary);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
+                <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
+                  <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">releaseGroup:</span> <span x-html="highlightMatchTokens(it.releaseGroup || '(empty)', compareResults.b.label, {releaseGroupOnly: true})"></span></span>
+                  <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span> <span style="color:var(--text-body)" x-text="it.id"></span></span>
+                  <template x-if="it.tmdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tmdbId:</span> <span style="color:var(--text-body)" x-text="it.tmdbId"></span></span></template>
+                  <template x-if="it.tvdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tvdbId:</span> <span style="color:var(--text-body)" x-text="it.tvdbId"></span></span></template>
+                </div>
+                <template x-if="it.sceneName"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span> <span x-html="highlightMatchTokens(it.sceneName, compareResults.b.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
+                <template x-if="it.relativePath"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span x-html="highlightMatchTokens(it.relativePath, compareResults.b.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>

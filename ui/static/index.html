@@ -5241,12 +5241,27 @@
     </div>
     <div class="help-panel" x-show="helpOpen.tags" x-cloak>
       <div class="help-section">
-        <h4>What this page is for</h4>
-        <p>A list of every tag on the instance, with how many movies or series have each one. Use it to check what resolvarr did. For example, after tagging you can confirm that all your <code>FLUX</code> releases got the <code>flux</code> tag, or find tags nothing uses any more and remove them.</p>
+        <h4>Tags</h4>
+        <p>Every tag on the instance, how many movies or series have it, and what sets it. Click a tag to see which items have it.</p>
+        <ul>
+          <li><strong>Set by</strong> says which part of resolvarr sets the tag: Release groups, Audio, Video or Dolby Vision, from your current settings. <strong>Other</strong> is everything else, such as tags from other tools, from older settings, or from a rule with its own prefix.</li>
+          <li><strong>Used in Radarr</strong> (or Sonarr) shows tags that its own settings use, such as an indexer, a list or a delay profile. Radarr and Sonarr will not delete those.</li>
+          <li><strong>Search</strong> looks in the tag names. Use <code>*</code> as a wildcard: <code>*-old</code> finds tags ending in <code>-old</code>. Several words find tags matching any of them.</li>
+          <li><strong>Save as filter</strong> keeps the search and the Set by choice as a button, so you can get back to it in one click. Filters are saved in resolvarr and shared by every Radarr (or every Sonarr) instance. Delete one from the arrow next to it.</li>
+        </ul>
       </div>
       <div class="help-section">
-        <h4>Find items by tag</h4>
-        <p>Type a search to list the movies or series that match. The matching tags are shown in blue.</p>
+        <h4>Rename, compare and delete</h4>
+        <ul>
+          <li>Tick tags to get the buttons for them. <strong>Rename</strong> gives one tag a new name, or adds a prefix or suffix to several at once. Every item keeps the tag, under the new name.</li>
+          <li><strong>Compare</strong> with two tags ticked shows which items have both, only the first, or only the second.</li>
+          <li><strong>Delete</strong> removes the tags from every item and from the instance. Before you confirm, it lists any tag the instance's own settings use.</li>
+          <li>The <strong>⋯</strong> menu on a row does the same for one tag, and can compare it with the same tag on another instance.</li>
+        </ul>
+      </div>
+      <div class="help-section">
+        <h4>Find movies or series</h4>
+        <p>Type a search to list the items that match. The matching tags are shown in blue.</p>
         <ul>
           <li><code>flux nbcu</code>: has <strong>both</strong> tags. Two tags side by side means AND.</li>
           <li><code>flux OR thefarm</code>: has <strong>at least one</strong> of them.</li>
@@ -5256,18 +5271,11 @@
           <li><code>(flux OR sic) AND not rg-old</code>: use brackets to group.</li>
         </ul>
         <p>Group names you can use with <code>bucket:</code> are <code>resolution</code>, <code>codec</code>, <code>hdr</code>, <code>dv-detail</code>, <code>audio-codec</code>, <code>audio-channels</code>, <code>audio-flags</code> and <code>audio</code> (all audio tags).</p>
-        <p>Open a result to see the release group, scene name and file path, so a wrong tag is easy to spot. The library is loaded once; click <strong>Refresh</strong> at the top after you change tags in Radarr or Sonarr.</p>
+        <p>Open a result to see the release group, scene name and file path, so a wrong tag is easy to spot. The library is loaded once; click <strong>Refresh</strong> after you change tags in Radarr or Sonarr.</p>
       </div>
       <div class="help-section">
-        <h4>Rename, compare and delete</h4>
-        <ul>
-          <li><strong>Rename</strong> (in the <strong>⋯</strong> menu on each row): gives the tag a new name. Every item keeps it, under the new name.</li>
-          <li><strong>Batch rename</strong>: tick two or more tags to add a prefix or suffix to all of them, or replace a piece of text.</li>
-          <li><strong>Compare selected</strong>: tick two tags to see which items have both, only the first, or only the second.</li>
-          <li><strong>Compare across instances</strong>: with two instances of the same kind, pick the other one in the list, tick one tag and compare. Items are matched by TMDb or TVDb ID.</li>
-          <li><strong>Delete</strong> (in the same menu): removes the tag from every item and from the instance. Check first that nothing else uses it, such as a quality profile, list or notification.</li>
-          <li><strong>Select unused</strong>: ticks every tag that no item has and nothing else uses, so you can delete them in one go.</li>
-        </ul>
+        <h4>Compare instances</h4>
+        <p>With two instances of the same kind, this tab lists the tags on both with their counts, so you can see what a sync left out. Click a tag that is on both to see which items differ. Items are matched by TMDb or TVDb ID.</p>
       </div>
     </div>
 
@@ -5324,438 +5332,317 @@
       <div style="color:var(--text-muted);font-size:13px;padding:12px 0">No tags on this instance yet.</div>
     </template>
 
-    <!-- Tag-search field — DSL-driven query of items by tag combinations.
-         Sits above the tag table; expanding the field with a query opens
-         a results panel directly below it (table stays visible underneath
-         so users can glance at tag names while building the query). -->
     <template x-if="tagsInstanceId && tags.length > 0">
-      <div style="margin-bottom:14px">
-        <label style="display:block;font-size:14px;color:var(--text-body);margin-bottom:6px;font-weight:500">Find items by tag</label>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input class="input" style="flex:1;font-family:'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;font-size:13px"
-                 x-model="tagSearchQuery"
-                 @input="onTagSearchInput()"
-                 placeholder="e.g.  flux nbcu  |  bucket:dv-detail  |  rg-*"
-                 autocomplete="off">
-          <button class="btn btn-sm" @click="clearTagSearch()" :disabled="!tagSearchQuery"
-                  title="Clear the search field and hide the results panel">Clear</button>
-        </div>
-        <div style="display:flex;gap:14px;align-items:baseline;margin-top:6px;font-size:12px;color:var(--text-secondary);min-height:16px">
-          <template x-if="tagSearchQuery.trim() && tagSearchLoading && !tagSearchCache[tagsInstanceId]">
-            <span>Loading library…</span>
-          </template>
-          <template x-if="tagSearchQuery.trim() && tagSearchParseError">
-            <span style="color:var(--accent-red)" x-text="'Search syntax: ' + tagSearchParseError"></span>
-          </template>
-          <template x-if="tagSearchQuery.trim() && !tagSearchParseError && !tagSearchLoading && tagSearchResults()">
-            <span x-text="tagSearchResults().matchedTotal + ' of ' + tagSearchResults().libraryTotal + ' items match'"></span>
-          </template>
-          <template x-if="tagSearchError">
-            <span style="color:var(--accent-red)" x-text="tagSearchError"></span>
-          </template>
-        </div>
+      <div class="ti-tabs" role="tablist">
+        <button type="button" role="tab" class="ti-tab" :class="tagsTab === 'tags' && 'is-on'" :aria-selected="tagsTab === 'tags' ? 'true' : 'false'" @click="setTagsTab('tags')">Tags</button>
+        <button type="button" role="tab" class="ti-tab" :class="tagsTab === 'find' && 'is-on'" :aria-selected="tagsTab === 'find' ? 'true' : 'false'" @click="setTagsTab('find')" x-text="tagsAppType === 'sonarr' ? 'Find series' : 'Find movies'"></button>
+        <template x-if="compareCrossInstanceCandidates().length > 0">
+          <button type="button" role="tab" class="ti-tab" :class="tagsTab === 'compare' && 'is-on'" :aria-selected="tagsTab === 'compare' ? 'true' : 'false'" @click="setTagsTab('compare')">Compare instances</button>
+        </template>
       </div>
     </template>
 
-    <!-- Results panel — only when a query is active. -->
-    <template x-if="tagsInstanceId && tagSearchQuery.trim() && tagSearchResults() && !tagSearchParseError">
-      <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;margin-bottom:18px">
-        <div style="padding:10px 14px;border-bottom:1px solid var(--border-subtle);background:var(--bg-page);display:flex;align-items:baseline;gap:14px">
-          <div style="font-size:13px;color:var(--text-body);font-weight:500">Search results</div>
-          <div style="font-size:12px;color:var(--text-secondary)">Tags matching your query are highlighted in blue. Click a row to see file context.</div>
+    <!-- ===== Tags tab ===== -->
+    <template x-if="tagsInstanceId && tags.length > 0 && tagsTab === 'tags'">
+      <div class="rg-block">
+        <div class="rg-stats">
+          <div class="rg-stat"><b x-text="tagSummary().total"></b><span>tags</span></div>
+          <div class="rg-stat"><b x-text="tagSummary().resolvarr"></b><span>set by resolvarr</span></div>
+          <div class="rg-stat"><b x-text="tagSummary().unused"></b><span x-text="'on no ' + (tagsAppType === 'sonarr' ? 'series' : 'movie')"></span></div>
+          <div class="rg-stat"><b x-text="tagSummary().arr" :class="tagSummary().arr > 0 && 'ti-warn'"></b><span x-text="'used in ' + (tagsAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' settings'"></span></div>
         </div>
-        <template x-if="tagSearchResults().items.length === 0">
-          <div style="padding:18px 14px;color:var(--text-muted);font-size:13px">No items match. Try loosening the query, or clear it to see the tag list below.</div>
-        </template>
-        <template x-if="tagSearchResults().items.length > 0">
-          <div style="max-height:480px;overflow-y:auto">
-            <template x-for="row in tagSearchResults().items" :key="row.id">
-              <div style="border-bottom:1px solid var(--bg-muted)">
-                <!-- Title + year + tag chips on a single line. flex-wrap so
-                     long tag lists wrap to a second line gracefully without
-                     pushing the expander caret out of view. -->
-                <div style="padding:10px 14px;cursor:pointer;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"
-                     @click="toggleTagSearchRow(row.id)"
-                     :style="{ background: tagSearchExpanded[row.id] ? 'var(--bg-elevated)' : 'transparent' }">
-                  <span style="color:var(--text-secondary);font-size:11px;width:10px;flex-shrink:0;align-self:center" x-text="tagSearchExpanded[row.id] ? '▼' : '▶'"></span>
-                  <span style="color:var(--text-primary);font-size:14px;font-weight:500" x-text="row.title"></span>
-                  <template x-if="row.year">
-                    <span style="color:var(--text-secondary);font-size:12px" x-text="'(' + row.year + ')'"></span>
-                  </template>
-                  <template x-for="lbl in row.tagLabels" :key="lbl">
-                    <span style="display:inline-block;padding:1px 7px;border-radius:8px;font-size:11px;font-family:'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace"
-                          :style="tagSearchResults().highlight.has(lbl)
-                                   ? { color: 'var(--accent-sky)', background: 'var(--alpha-blue)', fontWeight: '500' }
-                                   : { color: 'var(--text-muted-secondary)', background: 'var(--bg-muted)' }"
-                          x-text="lbl"></span>
-                  </template>
-                </div>
-                <template x-if="tagSearchExpanded[row.id]">
-                  <div style="padding:8px 14px 12px 32px;font-size:13px;color:var(--text-secondary);background:var(--bg-page);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
-                    <!-- Compact field row — IDs + release group on one line,
-                         scene name + file path on their own lines because they
-                         can be long. -->
-                    <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
-                      <template x-if="row.releaseGroup">
-                        <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">releaseGroup:</span> <span style="color:var(--text-body)" x-text="row.releaseGroup"></span></span>
-                      </template>
-                      <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span> <span style="color:var(--text-body)" x-text="row.id"></span></span>
-                      <template x-if="row.tmdbId">
-                        <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tmdbId:</span> <span style="color:var(--text-body)" x-text="row.tmdbId"></span></span>
-                      </template>
-                      <template x-if="row.tvdbId">
-                        <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tvdbId:</span> <span style="color:var(--text-body)" x-text="row.tvdbId"></span></span>
-                      </template>
-                    </div>
-                    <template x-if="row.sceneName">
-                      <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px"><span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span> <span style="color:var(--text-body);white-space:nowrap;overflow-x:auto;flex:1;min-width:0" x-text="row.sceneName"></span></div>
-                    </template>
-                    <template x-if="row.relativePath">
-                      <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span style="color:var(--text-body);white-space:nowrap;overflow-x:auto;flex:1;min-width:0" x-text="row.relativePath"></span></div>
-                    </template>
-                    <template x-if="!row.releaseGroup && !row.sceneName && !row.relativePath">
-                      <div style="color:var(--text-muted-secondary);font-family:inherit">No file yet, so there is nothing more to show.</div>
-                    </template>
-                  </div>
-                </template>
+
+        <!-- Search, Set by and saving the search as a filter. -->
+        <div class="rg-toolbar">
+          <label class="sr-only" for="ti-search">Search tags</label>
+          <input id="ti-search" class="input rg-search" placeholder="Search tags, * as wildcard" autocomplete="off"
+                 x-model="tagsQuery" @input="onTagsQueryChange()">
+          <label class="ti-setby-label" for="ti-setby">Set by</label>
+          <select id="ti-setby" class="input ti-setby" x-model="tagsSetBy" @change="onTagsQueryChange()">
+            <option value="">Anything</option>
+            <option value="resolvarr">Resolvarr (any)</option>
+            <option value="groups">Release groups</option>
+            <option value="audio">Audio</option>
+            <option value="video">Video</option>
+            <option value="dv">Dolby Vision</option>
+            <option value="other">Other</option>
+          </select>
+          <template x-if="tagFilterCanSave() && !tagFilterSaveOpen">
+            <button type="button" class="btn btn-sm" @click="openTagFilterSave()" title="Keep this search as a filter button">Save as filter</button>
+          </template>
+          <template x-if="tagFilterSaveOpen">
+            <form class="ti-save" @submit.prevent="saveTagFilter()">
+              <label class="sr-only" for="ti-save-name">Filter name</label>
+              <input id="ti-save-name" class="input" maxlength="40" placeholder="Name" x-model="tagFilterSaveName" x-init="$nextTick(() => $el.select())" @keydown.escape="tagFilterSaveOpen = false">
+              <button type="submit" class="btn btn-sm btn-primary" :disabled="tagFilterBusy || !tagFilterSaveName.trim()">Save</button>
+              <button type="button" class="btn btn-sm btn-ghost" @click="tagFilterSaveOpen = false">Cancel</button>
+            </form>
+          </template>
+          <template x-if="tagFilterSaveError">
+            <span class="ti-err" x-text="tagFilterSaveError"></span>
+          </template>
+        </div>
+
+        <!-- Filter buttons: three built in, then the user's saved ones. -->
+        <div class="rg-toolbar">
+          <button type="button" class="rg-chip" :class="tagsChip === 'all' && 'is-on'" @click="pickTagChip('all')">All <span class="rg-chip-n" x-text="tags.length"></span></button>
+          <template x-if="tagSummary().unused > 0">
+            <button type="button" class="rg-chip" :class="tagsChip === 'unused' && 'is-on'" @click="pickTagChip('unused')"><span x-text="'On no ' + (tagsAppType === 'sonarr' ? 'series' : 'movie')"></span> <span class="rg-chip-n" x-text="tagSummary().unused"></span></button>
+          </template>
+          <template x-if="tagSummary().arr > 0">
+            <button type="button" class="rg-chip" :class="tagsChip === 'arr' && 'is-on'" @click="pickTagChip('arr')"><span x-text="'In ' + (tagsAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' settings'"></span> <span class="rg-chip-n" x-text="tagSummary().arr"></span></button>
+          </template>
+          <template x-for="f in savedTagFilters()" :key="f.id">
+            <span class="ti-saved rl-pop" @click.outside="if (tagFilterMenu === f.id) tagFilterMenu = ''" @keydown.escape="tagFilterMenu = ''">
+              <button type="button" class="rg-chip ti-saved-chip" :class="tagsChip === f.id && 'is-on'" @click="pickTagChip(f.id)"
+                      :title="'Search: ' + (f.search || 'any name') + (f.setBy ? ' · Set by: ' + (f.setBy === 'resolvarr' ? 'Resolvarr' : tagSetByLabel(f.setBy)) : '')"><span x-text="f.name"></span> <span class="rg-chip-n" x-text="tagFilterCount(f)"></span></button>
+              <button type="button" class="ti-saved-more" @click="tagFilterMenu = tagFilterMenu === f.id ? '' : f.id" :aria-label="'More for filter ' + f.name" aria-haspopup="menu" :aria-expanded="tagFilterMenu === f.id ? 'true' : 'false'">
+                <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <div class="rl-menu" x-show="tagFilterMenu === f.id" x-cloak role="menu">
+                <button type="button" class="rl-menu-item rl-danger" role="menuitem" :disabled="tagFilterBusy" @click="deleteTagFilter(f)">Delete filter</button>
               </div>
-            </template>
+            </span>
+          </template>
+        </div>
+
+        <!-- Shown only while tags are ticked. -->
+        <template x-if="tagsSelected.size > 0">
+          <div class="ti-selbar">
+            <strong x-text="tagSelectionInfo().count + ' selected'"></strong>
+            <span class="rg-muted" x-text="'· ' + tagSelectionInfo().items + ' ' + itemLabel(tagSelectionInfo().items) + (tagSelectionInfo().hidden ? ' · ' + tagSelectionInfo().hidden + ' not shown by the filter' : '')"></span>
+            <div style="flex:1"></div>
+            <button type="button" class="btn btn-sm" :disabled="tagsBusy" @click="renameSelectedTags()" :title="tagsSelected.size > 1 ? 'Add a prefix or suffix, or replace text, in every ticked tag' : 'Give the tag a new name'">Rename</button>
+            <button type="button" class="btn btn-sm" :disabled="(tagsSelected.size !== 2 && !compareOpen) || compareLoading" @click="compareSelectedTags()" :title="compareOpen ? 'Hide the comparison' : (tagsSelected.size === 2 ? 'See which items have both tags, or only one' : 'Tick two tags to compare them')">
+              <span x-text="compareLoading ? 'Comparing…' : (compareOpen ? 'Hide compare' : 'Compare')"></span>
+            </button>
+            <button type="button" class="btn btn-sm ti-danger" :disabled="tagsBusy" @click="openBulkDelete()">Delete</button>
+            <button type="button" class="btn btn-sm btn-ghost" @click="clearTagSelection()">Clear selection</button>
           </div>
         </template>
-      </div>
-    </template>
 
-    <template x-if="tagsInstanceId && tags.length > 0">
-      <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px">
-        <!-- Toolbar. No overflow:hidden on the card: the row menus must
-             be able to drop below the last row. -->
-        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--border-subtle);background:var(--bg-page);border-radius:8px 8px 0 0">
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text-muted)">
-            <input type="checkbox"
-                   :checked="tagsSelected.size > 0 && tagsSelected.size === tags.length"
-                   :indeterminate.prop="tagsSelected.size > 0 && tagsSelected.size < tags.length"
-                   @change="toggleAllTags($event.target.checked)"
-                   style="accent-color:var(--accent-blue)">
-            Select all
-          </label>
-          <!-- Select unused — picks every tag with 0 movies AND no
-               non-item references (Lists / CFs / Notifications / etc.).
-               Pairs with Delete selected so the user can clean up
-               orphaned tags without hitting the per-tag blocker
-               banner inside the delete confirm. Disabled when the
-               result set is empty. -->
-          <button class="btn btn-sm"
-                  @click="selectUnusedTags()"
-                  :disabled="unusedSafelyDeletableCount() === 0"
-                  :title="unusedSafelyDeletableCount() === 0 ? 'Every tag is on at least one item, or used elsewhere' : 'Select tags that have 0 movies and aren\'t used in any List, Custom Format, Notification, etc.'">
-            <span x-text="'Select unused (' + unusedSafelyDeletableCount() + ')'"></span>
-          </button>
-          <div style="font-size:13px;color:var(--text-secondary)" x-text="tagsSelected.size + ' of ' + tags.length + ' selected'"></div>
-          <div style="flex:1"></div>
-          <!-- Cross-instance compare picker. Empty value → same-instance flow
-               (Compare needs 2 selected tags). Picked value → cross-instance
-               flow (Compare needs 1 selected tag, matched by name on the
-               chosen other instance). Only renders when a sibling instance
-               of the same Arr type exists. -->
-          <template x-if="compareCrossInstanceCandidates().length > 0">
-            <select class="input"
-                    style="font-size:12px;padding:4px 8px;height:30px;max-width:240px"
-                    x-model="compareCrossInstanceTarget"
-                    @change="closeCompare()"
-                    :title="'Compare with another instance. The same tag name is used there.'"
-                    x-init="$nextTick(() => { if (compareCrossInstanceTarget) $el.value = compareCrossInstanceTarget })">
-              <option value="">Compare on this instance</option>
-              <template x-for="inst in compareCrossInstanceCandidates()" :key="inst.id">
-                <option :value="inst.id" x-text="'Compare with ' + inst.name"></option>
-              </template>
-            </select>
-          </template>
-          <button class="btn btn-sm"
-                  :disabled="!compareCanRun() && !compareOpen"
-                  :title="compareOpen ? 'Hide the compare panel' : compareDisabledTooltip()"
-                  @click="toggleCompare()">
-            <span x-show="!compareLoading" x-text="compareOpen ? 'Hide compare' : (compareCrossInstanceTarget ? 'Compare across' : 'Compare selected')"></span>
-            <span x-show="compareLoading">Comparing…</span>
-          </button>
-          <button class="btn btn-sm"
-                  :disabled="tagsSelected.size < 2 || tagsBusy"
-                  :title="tagsSelected.size < 2 ? 'Pick at least 2 tags to enable' : 'Apply a prefix / suffix / find-replace to every selected tag at once'"
-                  @click="openBatchRename()">Batch rename</button>
-          <button class="btn btn-sm"
-                  :disabled="tagsSelected.size === 0 || tagsBusy"
-                  @click="openBulkDelete()">Delete selected</button>
-        </div>
-
-        <!-- Compare result panel — anchored under the toolbar. Visible after
-             clicking Compare with exactly 2 tags selected. Auto-closes if
-             the user changes the selection (so the result never shows stale
-             pairs). Same content layout as scan results — title + monospace
-             file context with colored tokens. -->
         <template x-if="compareOpen && compareResults">
-          <div style="padding:16px;background:var(--bg-page);border-bottom:1px solid var(--border-subtle)">
-            <template x-if="compareError">
-              <div style="padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;color:var(--accent-red);font-size:13px;margin-bottom:14px" x-text="compareError"></div>
-            </template>
-
-            <!-- Cross-instance heads-up: tag missing on side B, or join-key
-                 misses (rare, helps explain low counts). -->
-            <template x-if="compareResults.crossInstance && !compareResults.tagBExists">
-              <div style="padding:10px 14px;background:#2a1a0a;border:1px solid var(--accent-orange);border-radius:6px;color:var(--accent-orange);font-size:13px;margin-bottom:12px">
-                The tag <code style="background:var(--bg-muted);padding:1px 5px;border-radius:3px" x-text="compareResults.a.label"></code> doesn't exist on <strong x-text="compareResults.b.instanceName"></strong>. All matching items show under "Only in A".
-              </div>
-            </template>
-            <template x-if="compareResults.crossInstance && (compareResults.aUnjoinable > 0 || compareResults.bUnjoinable > 0)">
-              <div style="padding:10px 14px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;color:var(--text-secondary);font-size:12px;margin-bottom:12px">
-                <span x-text="(compareResults.aUnjoinable + compareResults.bUnjoinable) + ' skipped, they have no '"></span>
-                <code style="background:var(--bg-muted);padding:1px 5px;border-radius:3px" x-text="compareResults.joinKey"></code>
-                <span> and can't be matched across instances.</span>
-              </div>
-            </template>
-
-            <!-- Counts strip — five buckets: A total, B total, in both, only A, only B -->
-            <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(160px, 1fr));gap:10px;margin-bottom:16px">
-              <div style="padding:12px 14px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px">
-                <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">Tag A</div>
-                <code style="color:var(--accent-blue);font-size:13px;font-weight:600;display:block;margin-top:2px" x-text="compareResults.a.label"></code>
-                <template x-if="compareResults.crossInstance">
-                  <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">on <span style="color:var(--text-body)" x-text="compareResults.a.instanceName"></span></div>
-                </template>
-                <div style="font-size:18px;font-weight:600;color:var(--text-body);margin-top:6px"><span x-text="compareResults.a.items.length"></span> <span style="font-size:12px;color:var(--text-secondary);font-weight:400" x-text="itemLabel(compareResults.a.items.length)"></span></div>
-              </div>
-              <div style="padding:12px 14px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px">
-                <div style="font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">Tag B</div>
-                <code style="color:var(--accent-blue);font-size:13px;font-weight:600;display:block;margin-top:2px" x-text="compareResults.b.label"></code>
-                <template x-if="compareResults.crossInstance">
-                  <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">on <span style="color:var(--text-body)" x-text="compareResults.b.instanceName"></span></div>
-                </template>
-                <div style="font-size:18px;font-weight:600;color:var(--text-body);margin-top:6px"><span x-text="compareResults.b.items.length"></span> <span style="font-size:12px;color:var(--text-secondary);font-weight:400" x-text="itemLabel(compareResults.b.items.length)"></span></div>
-              </div>
-              <div style="padding:12px 14px;background:#0d2618;border:1px solid var(--accent-green-hover);border-radius:8px;cursor:pointer" @click="compareExpanded.both = !compareExpanded.both" :title="compareExpanded.both ? 'Click to collapse' : 'Click to expand list'">
-                <div style="font-size:11px;color:var(--accent-green);text-transform:uppercase;letter-spacing:0.4px">In both</div>
-                <div style="font-size:18px;font-weight:600;color:var(--accent-green);margin-top:6px">
-                  <span x-text="compareResults.both.length"></span>
-                  <span style="font-size:12px;color:var(--accent-green);font-weight:400" x-text="itemLabel(compareResults.both.length)"></span>
-                  <span style="font-size:11px;color:var(--accent-green);float:right;margin-top:3px" x-text="compareExpanded.both ? '▼' : '▶'"></span>
-                </div>
-              </div>
-              <div style="padding:12px 14px;background:#2a1a0a;border:1px solid var(--accent-orange);border-radius:8px;cursor:pointer" @click="compareExpanded.onlyA = !compareExpanded.onlyA" :title="compareExpanded.onlyA ? 'Click to collapse' : 'Click to expand list'">
-                <div style="font-size:11px;color:var(--accent-orange);text-transform:uppercase;letter-spacing:0.4px">Only in A</div>
-                <div style="font-size:18px;font-weight:600;color:var(--accent-orange);margin-top:6px">
-                  <span x-text="compareResults.onlyA.length"></span>
-                  <span style="font-size:12px;color:var(--accent-orange);font-weight:400" x-text="itemLabel(compareResults.onlyA.length)"></span>
-                  <span style="font-size:11px;color:var(--accent-orange);float:right;margin-top:3px" x-text="compareExpanded.onlyA ? '▼' : '▶'"></span>
-                </div>
-              </div>
-              <div style="padding:12px 14px;background:#2a1a0a;border:1px solid var(--accent-orange);border-radius:8px;cursor:pointer" @click="compareExpanded.onlyB = !compareExpanded.onlyB" :title="compareExpanded.onlyB ? 'Click to collapse' : 'Click to expand list'">
-                <div style="font-size:11px;color:var(--accent-orange);text-transform:uppercase;letter-spacing:0.4px">Only in B</div>
-                <div style="font-size:18px;font-weight:600;color:var(--accent-orange);margin-top:6px">
-                  <span x-text="compareResults.onlyB.length"></span>
-                  <span style="font-size:12px;color:var(--accent-orange);font-weight:400" x-text="itemLabel(compareResults.onlyB.length)"></span>
-                  <span style="font-size:11px;color:var(--accent-orange);float:right;margin-top:3px" x-text="compareExpanded.onlyB ? '▼' : '▶'"></span>
-                </div>
-              </div>
-            </div>
-
-            <template x-if="compareExpanded.both && compareResults.both.length > 0">
-              <div style="margin-bottom:12px">
-                <div style="font-size:13px;color:var(--accent-green);margin-bottom:6px"><strong>In both</strong>: items tagged with <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code> AND <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code></div>
-                <div style="max-height:340px;overflow-y:auto;scrollbar-gutter:stable;padding:8px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;display:flex;flex-direction:column;gap:8px">
-                  <template x-for="it in compareResults.both" :key="'both-' + it.id">
-                    <div style="background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;padding:14px 18px">
-                      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-                        <span style="font-weight:600;font-size:14px;color:var(--text-body)"><span x-text="it.title"></span><template x-if="it.year"><span style="color:var(--text-secondary);font-weight:400"> (<span x-text="it.year"></span>)</span></template></span>
-                      </div>
-                      <div style="font-size:13px;color:var(--text-secondary);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
-                        <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
-                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">releaseGroup:</span> <span x-html="highlightMatchTokens(it.releaseGroup || '(empty)', [compareResults.a.label, compareResults.b.label], {releaseGroupOnly: true})"></span></span>
-                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span> <span style="color:var(--text-body)" x-text="it.id"></span></span>
-                          <template x-if="it.tmdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tmdbId:</span> <span style="color:var(--text-body)" x-text="it.tmdbId"></span></span></template>
-                          <template x-if="it.tvdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tvdbId:</span> <span style="color:var(--text-body)" x-text="it.tvdbId"></span></span></template>
-                        </div>
-                        <template x-if="it.sceneName"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span> <span x-html="highlightMatchTokens(it.sceneName, [compareResults.a.label, compareResults.b.label], {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
-                        <template x-if="it.relativePath"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span x-html="highlightMatchTokens(it.relativePath, [compareResults.a.label, compareResults.b.label], {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
-                      </div>
-                    </div>
-                  </template>
-                </div>
-              </div>
-            </template>
-
-            <template x-if="compareExpanded.onlyA && compareResults.onlyA.length > 0">
-              <div style="margin-bottom:12px">
-                <div style="font-size:13px;color:var(--accent-orange);margin-bottom:6px"><strong>Only in A</strong>: tagged with <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code> but NOT <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code></div>
-                <div style="max-height:340px;overflow-y:auto;scrollbar-gutter:stable;padding:8px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;display:flex;flex-direction:column;gap:8px">
-                  <template x-for="it in compareResults.onlyA" :key="'a-' + it.id">
-                    <div style="background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;padding:14px 18px">
-                      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-                        <span style="font-weight:600;font-size:14px;color:var(--text-body)"><span x-text="it.title"></span><template x-if="it.year"><span style="color:var(--text-secondary);font-weight:400"> (<span x-text="it.year"></span>)</span></template></span>
-                      </div>
-                      <div style="font-size:13px;color:var(--text-secondary);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
-                        <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
-                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">releaseGroup:</span> <span x-html="highlightMatchTokens(it.releaseGroup || '(empty)', compareResults.a.label, {releaseGroupOnly: true})"></span></span>
-                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span> <span style="color:var(--text-body)" x-text="it.id"></span></span>
-                          <template x-if="it.tmdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tmdbId:</span> <span style="color:var(--text-body)" x-text="it.tmdbId"></span></span></template>
-                          <template x-if="it.tvdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tvdbId:</span> <span style="color:var(--text-body)" x-text="it.tvdbId"></span></span></template>
-                        </div>
-                        <template x-if="it.sceneName"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span> <span x-html="highlightMatchTokens(it.sceneName, compareResults.a.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
-                        <template x-if="it.relativePath"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span x-html="highlightMatchTokens(it.relativePath, compareResults.a.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
-                      </div>
-                    </div>
-                  </template>
-                </div>
-              </div>
-            </template>
-
-            <template x-if="compareExpanded.onlyB && compareResults.onlyB.length > 0">
-              <div style="margin-bottom:12px">
-                <div style="font-size:13px;color:var(--accent-orange);margin-bottom:6px"><strong>Only in B</strong>: tagged with <code style="color:var(--accent-blue)" x-text="compareResults.b.label"></code> but NOT <code style="color:var(--accent-blue)" x-text="compareResults.a.label"></code></div>
-                <div style="max-height:340px;overflow-y:auto;scrollbar-gutter:stable;padding:8px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;display:flex;flex-direction:column;gap:8px">
-                  <template x-for="it in compareResults.onlyB" :key="'b-' + it.id">
-                    <div style="background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;padding:14px 18px">
-                      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-                        <span style="font-weight:600;font-size:14px;color:var(--text-body)"><span x-text="it.title"></span><template x-if="it.year"><span style="color:var(--text-secondary);font-weight:400"> (<span x-text="it.year"></span>)</span></template></span>
-                      </div>
-                      <div style="font-size:13px;color:var(--text-secondary);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
-                        <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
-                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">releaseGroup:</span> <span x-html="highlightMatchTokens(it.releaseGroup || '(empty)', compareResults.b.label, {releaseGroupOnly: true})"></span></span>
-                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span> <span style="color:var(--text-body)" x-text="it.id"></span></span>
-                          <template x-if="it.tmdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tmdbId:</span> <span style="color:var(--text-body)" x-text="it.tmdbId"></span></span></template>
-                          <template x-if="it.tvdbId"><span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tvdbId:</span> <span style="color:var(--text-body)" x-text="it.tvdbId"></span></span></template>
-                        </div>
-                        <template x-if="it.sceneName"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span> <span x-html="highlightMatchTokens(it.sceneName, compareResults.b.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
-                        <template x-if="it.relativePath"><div style="display:flex;gap:8px;align-items:baseline"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span x-html="highlightMatchTokens(it.relativePath, compareResults.b.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span></div></template>
-                      </div>
-                    </div>
-                  </template>
-                </div>
-              </div>
-            </template>
-          </div>
+          <div class="ti-compare">{{template "tag-compare-panel.html" .}}</div>
         </template>
 
-        <!-- Column headers -->
-        <div style="display:flex;align-items:center;gap:12px;padding:8px 14px;border-bottom:1px solid var(--border-subtle);background:var(--bg-page);font-size:12px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px;user-select:none">
-          <div style="width:16px"></div><!-- spacer for checkbox column -->
-          <div style="min-width:200px;cursor:pointer" @click="setSort('label')">
-            Tag
-            <span x-show="tagsSort === 'label'" style="color:var(--text-body)" x-text="tagsSortDir === 'asc' ? '▲' : '▼'"></span>
+        <div class="data-table ti-table">
+          <div class="data-table-head">
+            <input type="checkbox" aria-label="Tick every tag shown" :checked="tagRowsAllSelected()" @change="toggleShownTags($event.target.checked)" style="accent-color:var(--accent-blue)">
+            <button type="button" class="ti-sort" @click="setSort('label')">Tag <span x-show="tagsSort === 'label'" x-text="tagsSortDir === 'asc' ? '▲' : '▼'"></span></button>
+            <button type="button" class="ti-sort" @click="setSort('usage')"><span x-text="usageColumnLabel()"></span> <span x-show="tagsSort === 'usage'" x-text="tagsSortDir === 'asc' ? '▲' : '▼'"></span></button>
+            <div>Set by</div>
+            <div x-text="'Used in ' + (tagsAppType === 'sonarr' ? 'Sonarr' : 'Radarr')"></div>
+            <div></div>
           </div>
-          <div style="cursor:pointer" @click="setSort('usage')">
-            <span x-text="usageColumnLabel()"></span>
-            <span x-show="tagsSort === 'usage'" style="color:var(--text-body)" x-text="tagsSortDir === 'asc' ? '▲' : '▼'"></span>
-          </div>
-          <div style="flex:1"></div>
-          <div style="width:36px"></div>
-        </div>
-
-        <!-- Rows -->
-        <template x-for="t in sortedTags()" :key="t.id">
-          <div style="border-bottom:1px solid var(--bg-muted)">
-            <!-- Header row — click anywhere outside the checkbox/buttons to expand -->
-            <div style="display:flex;align-items:center;gap:12px;padding:10px 14px">
-              <input type="checkbox"
-                     :checked="tagsSelected.has(t.id)"
-                     @change="toggleOneTag(t.id, $event.target.checked)"
-                     @click.stop
-                     style="accent-color:var(--accent-blue)">
-              <div :style="'display:flex;align-items:center;gap:10px;flex:1;min-width:0;' + (t.usageCount > 0 ? 'cursor:pointer' : 'cursor:default')" @click="t.usageCount > 0 && toggleTagExpanded(t.id)" :title="t.usageCount > 0 ? (tagExpanded[t.id] ? 'Click to collapse' : 'Click to see which items have this tag') : 'No items use this tag'">
-                <span style="color:var(--text-secondary);font-size:11px;width:10px;display:inline-block" x-text="t.usageCount > 0 ? (tagExpanded[t.id] ? '▼' : '▶') : ''"></span>
-                <div style="font-size:13px;font-weight:500;min-width:200px" x-text="t.label"></div>
-                <div style="font-size:13px;color:var(--text-muted)" x-text="t.usageCount + ' ' + itemLabel(t.usageCount)"></div>
-              </div>
-              <div class="rl-pop" @click.outside="if (tagMenuOpen === t.id) tagMenuOpen = null" @keydown.escape="tagMenuOpen = null">
-                <button class="btn btn-ghost btn-sm rl-more-btn" @click="tagMenuOpen = tagMenuOpen === t.id ? null : t.id"
-                        aria-haspopup="menu" :aria-expanded="tagMenuOpen === t.id ? 'true' : 'false'" :aria-label="'More for ' + t.label" title="More">
-                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg>
+          <template x-if="tagRows().length === 0">
+            <div class="rg-none">No tags match. Clear the search or pick All.</div>
+          </template>
+          <template x-for="r in tagRows()" :key="r.t.id">
+            <div class="ti-row-wrap">
+              <div class="data-table-row" :class="tagsSelected.has(r.t.id) && 'ti-row-on'">
+                <input type="checkbox" :checked="tagsSelected.has(r.t.id)" @change="toggleOneTag(r.t.id, $event.target.checked)" :aria-label="'Tick ' + r.t.label" style="accent-color:var(--accent-blue)">
+                <button type="button" class="ti-name" :disabled="!r.t.usageCount" @click="toggleTagExpanded(r.t.id)" :aria-expanded="tagExpanded[r.t.id] ? 'true' : 'false'"
+                        :title="r.t.usageCount ? (tagExpanded[r.t.id] ? 'Hide the list' : 'Show which ' + (tagsAppType === 'sonarr' ? 'series' : 'movies') + ' have this tag') : 'Nothing has this tag'">
+                  <span class="ti-caret" x-text="r.t.usageCount ? (tagExpanded[r.t.id] ? '▾' : '▸') : ''"></span><span x-text="r.t.label"></span>
                 </button>
-                <div class="rl-menu rl-menu-right" x-show="tagMenuOpen === t.id" x-cloak role="menu">
-                  <button type="button" class="rl-menu-item" role="menuitem" @click="tagMenuOpen = null; openRenameTag(t)">Rename</button>
-                  <button type="button" class="rl-menu-item rl-danger" role="menuitem" @click="tagMenuOpen = null; openDeleteTag(t)">Delete</button>
+                <div class="ti-count">
+                  <span class="rg-num" :class="!r.t.usageCount && 'rg-muted'" x-text="r.t.usageCount"></span>
+                  <span class="ti-bar"><span :style="{ width: (r.t.usageCount ? r.bar : 0) + '%' }"></span></span>
+                </div>
+                <div><span class="ti-kind" :class="'ti-kind-' + r.setBy" x-text="tagSetByLabel(r.setBy)"></span></div>
+                <div :class="r.usedIn ? 'ti-warn' : 'rg-muted'" x-text="r.usedIn || '–'" :title="r.usedIn ? (tagsAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' will not delete a tag while its settings use it' : ''"></div>
+                <div class="rl-pop" style="text-align:right" @click.outside="if (tagMenuOpen === r.t.id) tagMenuOpen = null" @keydown.escape="tagMenuOpen = null">
+                  <button class="btn btn-ghost btn-sm rl-more-btn" @click="tagMenuOpen = tagMenuOpen === r.t.id ? null : r.t.id"
+                          aria-haspopup="menu" :aria-expanded="tagMenuOpen === r.t.id ? 'true' : 'false'" :aria-label="'More for ' + r.t.label" title="More">
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg>
+                  </button>
+                  <div class="rl-menu rl-menu-right" x-show="tagMenuOpen === r.t.id" x-cloak role="menu">
+                    <template x-if="r.t.usageCount > 0">
+                      <button type="button" class="rl-menu-item" role="menuitem" @click="tagMenuOpen = null; if (!tagExpanded[r.t.id]) toggleTagExpanded(r.t.id)" x-text="'Show ' + (tagsAppType === 'sonarr' ? 'series' : 'movies')"></button>
+                    </template>
+                    <button type="button" class="rl-menu-item" role="menuitem" @click="tagMenuOpen = null; openRenameTag(r.t)">Rename</button>
+                    <template x-for="inst in compareCrossInstanceCandidates()" :key="inst.id">
+                      <button type="button" class="rl-menu-item" role="menuitem" @click="compareTagAcross(r.t, inst.id)" x-text="'Compare with ' + inst.name"></button>
+                    </template>
+                    <button type="button" class="rl-menu-item rl-danger" role="menuitem" @click="tagMenuOpen = null; openDeleteTag(r.t)">Delete</button>
+                  </div>
                 </div>
               </div>
+              {{template "tag-items-list.html" .}}
             </div>
+          </template>
+        </div>
+      </div>
+    </template>
 
-            <!-- Expanded items list — same drill-down style as Discover/Tag library -->
-            <template x-if="tagExpanded[t.id]">
-              <div style="padding:4px 16px 16px 16px;background:var(--bg-page)">
-                <template x-if="tagItemsLoading[t.id]">
-                  <div style="font-size:13px;color:var(--text-secondary);padding:10px 0">Loading items…</div>
-                </template>
-                <template x-if="tagItemsError[t.id]">
-                  <div style="font-size:13px;color:var(--accent-red);padding:10px 0" x-text="'Failed to load: ' + tagItemsError[t.id]"></div>
-                </template>
-                <template x-if="!tagItemsLoading[t.id] && !tagItemsError[t.id] && tagItems[t.id]">
-                  <div>
-                    <div style="display:flex;align-items:center;gap:12px;margin:8px 0;flex-wrap:wrap">
-                      <div style="font-size:13px;color:var(--text-secondary)">
-                        <strong x-text="(tagItems[t.id] || []).length"></strong>
-                        <span x-text="' ' + itemLabel((tagItems[t.id] || []).length) + ' tagged with '"></span>
-                        <code style="background:var(--bg-card);padding:1px 6px;border-radius:3px;color:var(--accent-blue)" x-text="t.label"></code>
+    <!-- ===== Find movies / series tab ===== -->
+    <template x-if="tagsInstanceId && tags.length > 0 && tagsTab === 'find'">
+      <div>
+      <!-- Tag-search field: DSL-driven query of items by tag combinations.
+           Sits above the tag table; expanding the field with a query opens
+           a results panel directly below it (table stays visible underneath
+           so users can glance at tag names while building the query). -->
+      <template x-if="tagsTab === 'find'">
+        <div style="margin-bottom:14px">
+          <label for="ti-find" style="display:block;font-size:13px;color:var(--text-secondary);margin-bottom:6px" x-text="'Find ' + (tagsAppType === 'sonarr' ? 'series' : 'movies') + ' by their tags. Two tags side by side means both. How it works, above, shows OR, not and *.'"></label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="ti-find" class="input" style="flex:1;font-family:'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;font-size:13px"
+                   x-model="tagSearchQuery"
+                   @input="onTagSearchInput()"
+                   placeholder="e.g.  flux nbcu  |  bucket:dv-detail  |  rg-*"
+                   autocomplete="off">
+            <button class="btn btn-sm" @click="clearTagSearch()" :disabled="!tagSearchQuery"
+                    title="Clear the search field and hide the results panel">Clear</button>
+          </div>
+          <div style="display:flex;gap:14px;align-items:baseline;margin-top:6px;font-size:12px;color:var(--text-secondary);min-height:16px">
+            <template x-if="tagSearchQuery.trim() && tagSearchLoading && !tagSearchCache[tagsInstanceId]">
+              <span>Loading library…</span>
+            </template>
+            <template x-if="tagSearchQuery.trim() && tagSearchParseError">
+              <span style="color:var(--accent-red)" x-text="'Search syntax: ' + tagSearchParseError"></span>
+            </template>
+            <template x-if="tagSearchQuery.trim() && !tagSearchParseError && !tagSearchLoading && tagSearchResults()">
+              <span x-text="tagSearchResults().matchedTotal + ' of ' + tagSearchResults().libraryTotal + ' items match'"></span>
+            </template>
+            <template x-if="tagSearchError">
+              <span style="color:var(--accent-red)" x-text="tagSearchError"></span>
+            </template>
+          </div>
+        </div>
+      </template>
+
+      <!-- Results panel, only when a query is active. -->
+      <template x-if="tagSearchQuery.trim() && tagSearchResults() && !tagSearchParseError">
+        <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;margin-bottom:18px">
+          <div style="padding:10px 14px;border-bottom:1px solid var(--border-subtle);background:var(--bg-page);display:flex;align-items:baseline;gap:14px">
+            <div style="font-size:13px;color:var(--text-body);font-weight:500">Search results</div>
+            <div style="font-size:12px;color:var(--text-secondary)">Tags matching your query are highlighted in blue. Click a row to see file context.</div>
+          </div>
+          <template x-if="tagSearchResults().items.length === 0">
+            <div style="padding:18px 14px;color:var(--text-muted);font-size:13px">No items match. Try loosening the query, or clear it to see the tag list below.</div>
+          </template>
+          <template x-if="tagSearchResults().items.length > 0">
+            <div style="max-height:480px;overflow-y:auto">
+              <template x-for="row in tagSearchResults().items" :key="row.id">
+                <div style="border-bottom:1px solid var(--bg-muted)">
+                  <!-- Title + year + tag chips on a single line. flex-wrap so
+                       long tag lists wrap to a second line gracefully without
+                       pushing the expander caret out of view. -->
+                  <div style="padding:10px 14px;cursor:pointer;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"
+                       @click="toggleTagSearchRow(row.id)"
+                       :style="{ background: tagSearchExpanded[row.id] ? 'var(--bg-elevated)' : 'transparent' }">
+                    <span style="color:var(--text-secondary);font-size:11px;width:10px;flex-shrink:0;align-self:center" x-text="tagSearchExpanded[row.id] ? '▼' : '▶'"></span>
+                    <span style="color:var(--text-primary);font-size:14px;font-weight:500" x-text="row.title"></span>
+                    <template x-if="row.year">
+                      <span style="color:var(--text-secondary);font-size:12px" x-text="'(' + row.year + ')'"></span>
+                    </template>
+                    <template x-for="lbl in row.tagLabels" :key="lbl">
+                      <span style="display:inline-block;padding:1px 7px;border-radius:8px;font-size:11px;font-family:'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace"
+                            :style="tagSearchResults().highlight.has(lbl)
+                                     ? { color: 'var(--accent-sky)', background: 'var(--alpha-blue)', fontWeight: '500' }
+                                     : { color: 'var(--text-muted-secondary)', background: 'var(--bg-muted)' }"
+                            x-text="lbl"></span>
+                    </template>
+                  </div>
+                  <template x-if="tagSearchExpanded[row.id]">
+                    <div style="padding:8px 14px 12px 32px;font-size:13px;color:var(--text-secondary);background:var(--bg-page);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
+                      <!-- Compact field row: IDs + release group on one line,
+                           scene name + file path on their own lines because they
+                           can be long. -->
+                      <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
+                        <template x-if="row.releaseGroup">
+                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">releaseGroup:</span> <span style="color:var(--text-body)" x-text="row.releaseGroup"></span></span>
+                        </template>
+                        <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span> <span style="color:var(--text-body)" x-text="row.id"></span></span>
+                        <template x-if="row.tmdbId">
+                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tmdbId:</span> <span style="color:var(--text-body)" x-text="row.tmdbId"></span></span>
+                        </template>
+                        <template x-if="row.tvdbId">
+                          <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0"><span style="color:var(--text-muted-secondary)">tvdbId:</span> <span style="color:var(--text-body)" x-text="row.tvdbId"></span></span>
+                        </template>
                       </div>
-                    </div>
-                    <!-- Per-row layout mirrors the search-results card so both
-                         drill-in views feel the same: collapsed shows just
-                         title + (year), click expands to file context. The
-                         release-group highlight token still tells the user
-                         which substring of the filename triggered the tag
-                         match — useful for spotting mistagged items. -->
-                    <div style="max-height:500px;overflow-y:auto;scrollbar-gutter:stable;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px">
-                      <template x-for="it in (tagItems[t.id] || [])" :key="it.id">
-                        <div style="border-bottom:1px solid var(--bg-muted)">
-                          <div style="padding:10px 14px;cursor:pointer;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"
-                               @click="toggleTagItemRow(it.id)"
-                               :style="{ background: tagItemExpanded[it.id] ? 'var(--bg-elevated)' : 'transparent' }">
-                            <span style="color:var(--text-secondary);font-size:11px;width:10px;flex-shrink:0;align-self:center" x-text="tagItemExpanded[it.id] ? '▼' : '▶'"></span>
-                            <span style="color:var(--text-primary);font-size:14px;font-weight:500" x-text="it.title"></span>
-                            <template x-if="it.year">
-                              <span style="color:var(--text-secondary);font-size:12px" x-text="'(' + it.year + ')'"></span>
-                            </template>
-                          </div>
-                          <template x-if="tagItemExpanded[it.id]">
-                            <div style="padding:8px 14px 12px 32px;font-size:13px;color:var(--text-secondary);background:var(--bg-page);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
-                              <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
-                                <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
-                                  <span style="color:var(--text-muted-secondary)">releaseGroup:</span>
-                                  <span x-html="highlightMatchTokens(it.releaseGroup || '(empty)', t.label, {releaseGroupOnly: true})"></span>
-                                </span>
-                                <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
-                                  <span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span>
-                                  <span style="color:var(--text-body)" x-text="it.id"></span>
-                                </span>
-                                <template x-if="it.tmdbId">
-                                  <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
-                                    <span style="color:var(--text-muted-secondary)">tmdbId:</span>
-                                    <span style="color:var(--text-body)" x-text="it.tmdbId"></span>
-                                  </span>
-                                </template>
-                                <template x-if="it.tvdbId">
-                                  <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
-                                    <span style="color:var(--text-muted-secondary)">tvdbId:</span>
-                                    <span style="color:var(--text-body)" x-text="it.tvdbId"></span>
-                                  </span>
-                                </template>
-                              </div>
-                              <template x-if="it.sceneName">
-                                <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px">
-                                  <span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span>
-                                  <span x-html="highlightMatchTokens(it.sceneName, t.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span>
-                                </div>
-                              </template>
-                              <template x-if="it.relativePath">
-                                <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px">
-                                  <span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span>
-                                  <span x-html="highlightMatchTokens(it.relativePath, t.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span>
-                                </div>
-                              </template>
-                            </div>
-                          </template>
-                        </div>
+                      <template x-if="row.sceneName">
+                        <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px"><span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span> <span style="color:var(--text-body);white-space:nowrap;overflow-x:auto;flex:1;min-width:0" x-text="row.sceneName"></span></div>
+                      </template>
+                      <template x-if="row.relativePath">
+                        <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px"><span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span> <span style="color:var(--text-body);white-space:nowrap;overflow-x:auto;flex:1;min-width:0" x-text="row.relativePath"></span></div>
+                      </template>
+                      <template x-if="!row.releaseGroup && !row.sceneName && !row.relativePath">
+                        <div style="color:var(--text-muted-secondary);font-family:inherit">No file yet, so there is nothing more to show.</div>
                       </template>
                     </div>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </template>
+
+      </div>
+    </template>
+
+    <!-- ===== Compare instances tab ===== -->
+    <template x-if="tagsInstanceId && tags.length > 0 && tagsTab === 'compare'">
+      <div class="rg-block">
+        <p class="ti-intro">Which tags the two instances share, and where the counts differ. Handy after syncing to a secondary instance. Click a row to see which items differ.</p>
+        <div class="rg-toolbar">
+          <span class="rg-muted" style="font-size:13px" x-text="'Compare ' + invCmpSelfName() + ' with'"></span>
+          <label class="sr-only" for="ti-cmp-target">Other instance</label>
+          <select id="ti-cmp-target" class="input ti-setby" x-model="invCmpTarget" @change="loadInvCmp()">
+            <template x-for="inst in compareCrossInstanceCandidates()" :key="inst.id">
+              <option :value="inst.id" x-text="inst.name" :selected="inst.id === invCmpTarget"></option>
+            </template>
+          </select>
+          <div style="flex:1"></div>
+          <label class="sr-only" for="ti-cmp-search">Search tags</label>
+          <input id="ti-cmp-search" class="input rg-search" placeholder="Search tags, * as wildcard" autocomplete="off" x-model="invCmpQuery">
+        </div>
+        <template x-if="invCmpLoading">
+          <div class="rg-muted" style="font-size:13px">Loading the other instance's tags…</div>
+        </template>
+        <template x-if="invCmpError">
+          <div style="color:var(--accent-red);font-size:13px" x-text="'Could not load the other instance: ' + invCmpError"></div>
+        </template>
+        <template x-if="invCmpTags">
+          <div class="rg-block">
+            <div class="rg-toolbar">
+              <template x-for="c in [['diff','Counts differ'],['onlyA','Only on ' + invCmpSelfName()],['onlyB','Only on ' + invCmpTargetName()],['same','Same'],['all','All']]" :key="c[0]">
+                <button type="button" class="rg-chip" :class="invCmpChip === c[0] && 'is-on'" @click="invCmpChip = c[0]"><span x-text="c[1]"></span> <span class="rg-chip-n" x-text="invCmpCounts()[c[0]]"></span></button>
+              </template>
+            </div>
+            <template x-if="compareOpen && (compareResults || compareLoading || compareError)">
+              <div class="ti-compare">
+                <template x-if="compareLoading"><div class="rg-muted" style="font-size:13px;padding:12px 16px">Comparing…</div></template>
+                <template x-if="compareError && !compareResults"><div style="color:var(--accent-red);font-size:13px;padding:12px 16px" x-text="compareError"></div></template>
+                <template x-if="compareResults">
+                  <div>
+                    <div style="display:flex;justify-content:flex-end;padding:8px 16px 0"><button type="button" class="btn btn-ghost btn-sm" @click="closeCompare()">Close</button></div>
+                    {{template "tag-compare-panel.html" .}}
                   </div>
                 </template>
               </div>
             </template>
+            <div class="data-table ti-cmp-table">
+              <div class="data-table-head">
+                <div>Tag</div>
+                <div class="rg-num" x-text="invCmpSelfName()"></div>
+                <div class="rg-num" x-text="invCmpTargetName()"></div>
+                <div>Difference</div>
+              </div>
+              <template x-if="invCmpRows().length === 0">
+                <div class="rg-none">Nothing here. Pick another filter or clear the search.</div>
+              </template>
+              <template x-for="r in invCmpRows()" :key="r.label">
+                <button type="button" class="data-table-row ti-cmp-row" :disabled="!r.aTag || r.b === null" @click="invCmpOpenRow(r)"
+                        :title="r.aTag && r.b !== null ? 'See which items have the tag on one instance and not the other' : 'The tag is only on one instance'">
+                  <span class="rg-name" x-text="r.label"></span>
+                  <span class="rg-num" :class="r.a === null && 'rg-muted'" x-text="r.a === null ? '–' : r.a"></span>
+                  <span class="rg-num" :class="r.b === null && 'rg-muted'" x-text="r.b === null ? '–' : r.b"></span>
+                  <span :class="{ 'ti-warn': r.kind === 'diff', 'ti-only': r.kind === 'onlyA' || r.kind === 'onlyB', 'rg-muted': r.kind === 'same' }" x-text="r.text"></span>
+                </button>
+              </template>
+            </div>
           </div>
         </template>
       </div>
@@ -10945,6 +10832,7 @@
 <script src="/js/modules/audio-video-tags.js"></script>
 <script src="/js/modules/plex-label-sync.js"></script>
 <script src="/js/modules/tag-search.js"></script>
+<script src="/js/modules/tag-inventory-page.js"></script>
 <script src="/js/modules/dv-scan.js"></script>
 <script src="/js/modules/qbit-webhook-hook.js"></script>
 <script src="/js/modules/scan-history.js"></script>

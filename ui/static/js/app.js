@@ -31,6 +31,7 @@ function app() {
     ...appAudioVideoTags(),
     ...appPlexLabelSync(),
     ...appTagSearch(),
+    ...appTagInventoryPage(),
     ...appDvScan(),
     ...appQbitWebhookHook(),
     ...appScanHistory(),

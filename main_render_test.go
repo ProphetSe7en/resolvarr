@@ -32,6 +32,9 @@ func TestRenderIndex(t *testing.T) {
 		"cleanupResults",        // partials/cleanup-result-panel.html
 		"webhookFnResultIcon",   // partials/rule-fn-row.html
 		"plexSyncResultWhere",   // partials/plex-sync-result.html
+		"invCmpOpenRow",         // tag inventory compare tab (index.html)
+		"tagItemExpanded",       // partials/tag-items-list.html
+		"compareExpanded.onlyB", // partials/tag-compare-panel.html
 	} {
 		if !strings.Contains(s, want) {
 			t.Errorf("rendered output missing partial token %q", want)

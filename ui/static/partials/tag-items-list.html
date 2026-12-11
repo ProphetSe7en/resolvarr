@@ -1,0 +1,83 @@
+<!-- The movies or series that have tag `r.t`, opened from its row on
+     the Tags tab. -->
+<!-- Expanded items list — same drill-down style as Discover/Tag library -->
+<template x-if="tagExpanded[r.t.id]">
+  <div style="padding:4px 16px 16px 16px;background:var(--bg-page)">
+    <template x-if="tagItemsLoading[r.t.id]">
+      <div style="font-size:13px;color:var(--text-secondary);padding:10px 0">Loading items…</div>
+    </template>
+    <template x-if="tagItemsError[r.t.id]">
+      <div style="font-size:13px;color:var(--accent-red);padding:10px 0" x-text="'Failed to load: ' + tagItemsError[r.t.id]"></div>
+    </template>
+    <template x-if="!tagItemsLoading[r.t.id] && !tagItemsError[r.t.id] && tagItems[r.t.id]">
+      <div>
+        <div style="display:flex;align-items:center;gap:12px;margin:8px 0;flex-wrap:wrap">
+          <div style="font-size:13px;color:var(--text-secondary)">
+            <strong x-text="(tagItems[r.t.id] || []).length"></strong>
+            <span x-text="' ' + itemLabel((tagItems[r.t.id] || []).length) + ' tagged with '"></span>
+            <code style="background:var(--bg-card);padding:1px 6px;border-radius:3px;color:var(--accent-blue)" x-text="r.t.label"></code>
+          </div>
+        </div>
+        <!-- Per-row layout mirrors the search-results card so both
+             drill-in views feel the same: collapsed shows just
+             title + (year), click expands to file context. The
+             release-group highlight token still tells the user
+             which substring of the filename triggered the tag
+             match — useful for spotting mistagged items. -->
+        <div style="max-height:500px;overflow-y:auto;scrollbar-gutter:stable;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px">
+          <template x-for="it in (tagItems[r.t.id] || [])" :key="it.id">
+            <div style="border-bottom:1px solid var(--bg-muted)">
+              <div style="padding:10px 14px;cursor:pointer;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"
+                   @click="toggleTagItemRow(it.id)"
+                   :style="{ background: tagItemExpanded[it.id] ? 'var(--bg-elevated)' : 'transparent' }">
+                <span style="color:var(--text-secondary);font-size:11px;width:10px;flex-shrink:0;align-self:center" x-text="tagItemExpanded[it.id] ? '▼' : '▶'"></span>
+                <span style="color:var(--text-primary);font-size:14px;font-weight:500" x-text="it.title"></span>
+                <template x-if="it.year">
+                  <span style="color:var(--text-secondary);font-size:12px" x-text="'(' + it.year + ')'"></span>
+                </template>
+              </div>
+              <template x-if="tagItemExpanded[it.id]">
+                <div style="padding:8px 14px 12px 32px;font-size:13px;color:var(--text-secondary);background:var(--bg-page);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;line-height:1.7">
+                  <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap">
+                    <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
+                      <span style="color:var(--text-muted-secondary)">releaseGroup:</span>
+                      <span x-html="highlightMatchTokens(it.releaseGroup || '(empty)', r.t.label, {releaseGroupOnly: true})"></span>
+                    </span>
+                    <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
+                      <span style="color:var(--text-muted-secondary)" x-text="(currentInstanceType() === 'sonarr' ? 'seriesId' : 'movieId') + ':'"></span>
+                      <span style="color:var(--text-body)" x-text="it.id"></span>
+                    </span>
+                    <template x-if="it.tmdbId">
+                      <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
+                        <span style="color:var(--text-muted-secondary)">tmdbId:</span>
+                        <span style="color:var(--text-body)" x-text="it.tmdbId"></span>
+                      </span>
+                    </template>
+                    <template x-if="it.tvdbId">
+                      <span style="display:inline-flex;align-items:baseline;gap:6px;flex-shrink:0">
+                        <span style="color:var(--text-muted-secondary)">tvdbId:</span>
+                        <span style="color:var(--text-body)" x-text="it.tvdbId"></span>
+                      </span>
+                    </template>
+                  </div>
+                  <template x-if="it.sceneName">
+                    <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px">
+                      <span style="color:var(--text-muted-secondary);flex-shrink:0">sceneName:</span>
+                      <span x-html="highlightMatchTokens(it.sceneName, r.t.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span>
+                    </div>
+                  </template>
+                  <template x-if="it.relativePath">
+                    <div style="display:flex;gap:8px;align-items:baseline;margin-top:2px">
+                      <span style="color:var(--text-muted-secondary);flex-shrink:0">relativePath:</span>
+                      <span x-html="highlightMatchTokens(it.relativePath, r.t.label, {releaseGroupOnly: true})" style="white-space:nowrap;overflow-x:auto;flex:1;min-width:0"></span>
+                    </div>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </template>
+        </div>
+      </div>
+    </template>
+  </div>
+</template>

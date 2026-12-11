@@ -140,6 +140,8 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	// confirmed as real groups. See discover_names.go.
 	mux.HandleFunc("GET /api/discover/names/{appType}", s.handleGetDiscoverNames)
 	mux.HandleFunc("PUT /api/discover/names/{appType}", s.handleSetDiscoverName)
+	mux.HandleFunc("GET /api/tag-filters/{appType}", s.handleGetTagFilters)
+	mux.HandleFunc("PUT /api/tag-filters/{appType}", s.handleSetTagFilters)
 
 	// Schedules (M3d — saved workflows fired by cron)
 	mux.HandleFunc("GET /api/schedules", s.handleListSchedules)

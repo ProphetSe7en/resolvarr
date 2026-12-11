@@ -365,6 +365,10 @@ type Config struct {
 	// names confirmed as real groups. See discover_names.go.
 	DiscoverNames map[string]DiscoverNames `json:"discoverNames,omitempty"`
 
+	// TagFilters are the user's saved filters on the Tag inventory page,
+	// keyed by app type ("radarr", "sonarr"). See tag_filters.go.
+	TagFilters map[string][]TagFilter `json:"tagFilters,omitempty"`
+
 	// QbitInstances is a user-named list of qBittorrent instances. Kept
 	// standalone (not 1:1 paired with Arr instances) so a single qBit
 	// can be referenced from multiple Arr webhook configs without
@@ -1563,6 +1567,12 @@ func (s *ConfigStore) Get() Config {
 				Ignored:   append([]string(nil), v.Ignored...),
 				Confirmed: append([]string(nil), v.Confirmed...),
 			}
+		}
+	}
+	if len(s.cfg.TagFilters) > 0 {
+		out.TagFilters = make(map[string][]TagFilter, len(s.cfg.TagFilters))
+		for k, v := range s.cfg.TagFilters {
+			out.TagFilters[k] = append([]TagFilter(nil), v...)
 		}
 	}
 	return out
