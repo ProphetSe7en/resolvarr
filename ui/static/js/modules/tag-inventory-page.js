@@ -178,30 +178,46 @@ function appTagInventoryPage() {
       if (this.tagsSetBy === 'resolvarr' && !q) this.tagFilterSaveName = 'Set by resolvarr';
     },
 
+    // Loads the saved filters once per app type. A failed load leaves the
+    // list unknown (null), so a save never writes over filters it has not
+    // seen; the next page visit tries again.
     async loadTagFilters(appType, force) {
       if (appType !== 'radarr' && appType !== 'sonarr') return;
       if (this.tagFilters[appType] && !force) return;
+      const seq = this._tagFiltersSeq = (this._tagFiltersSeq || 0) + 1;
       try {
-        const r = await this.apiFetch('/api/tag-filters/' + appType);
-        const d = await r.json();
-        if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
-        this.tagFilters = { ...this.tagFilters, [appType]: d.filters || [] };
+        const list = await this._getTagFilters(appType);
+        if (this._tagFiltersSeq !== seq) return; // a save answered meanwhile
+        this.tagFilters = { ...this.tagFilters, [appType]: list };
       } catch (e) {
-        // The page works without them; the chips just stay empty.
-        this.tagFilters = { ...this.tagFilters, [appType]: [] };
+        // The page works without them; the filter buttons stay empty.
       }
     },
 
-    async _putTagFilters(appType, list) {
+    async _getTagFilters(appType) {
+      const r = await this.apiFetch('/api/tag-filters/' + appType);
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+      return d.filters || [];
+    },
+
+    // Changes the saved list: reads the stored list first (another tab
+    // may have changed it), applies edit, and stores the result. edit
+    // returns the new list, or a string to show as the error.
+    async _editTagFilters(appType, edit) {
       this.tagFilterBusy = true;
+      this._tagFiltersSeq = (this._tagFiltersSeq || 0) + 1;
       try {
+        const next = edit(await this._getTagFilters(appType));
+        if (typeof next === 'string') { this.tagFilterSaveError = next; return false; }
         const r = await this.apiFetch('/api/tag-filters/' + appType, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ filters: list }),
+          body: JSON.stringify({ filters: next }),
         });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+        this._tagFiltersSeq++;
         this.tagFilters = { ...this.tagFilters, [appType]: d.filters || [] };
         return true;
       } catch (e) {
@@ -217,14 +233,11 @@ function appTagInventoryPage() {
       const name = this.tagFilterSaveName.trim();
       if (!name) { this.tagFilterSaveError = 'Give the filter a name.'; return; }
       const appType = this.tagsAppType;
-      const list = this.savedTagFilters();
-      if (list.some(f => f.name.toLowerCase() === name.toLowerCase())) {
-        this.tagFilterSaveError = 'There is already a filter with that name.';
-        return;
-      }
       const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const f = { id, name, search: this.tagsQuery.trim(), setBy: this.tagsSetBy };
-      if (await this._putTagFilters(appType, [...list, f])) {
+      const ok = await this._editTagFilters(appType, list =>
+        list.some(x => x.name.toLowerCase() === name.toLowerCase()) ? 'There is already a filter with that name.' : [...list, f]);
+      if (ok) {
         this.tagFilterSaveOpen = false;
         if (this.tagsAppType === appType) this.tagsChip = id;
       }
@@ -232,9 +245,12 @@ function appTagInventoryPage() {
 
     async deleteTagFilter(f) {
       this.tagFilterMenu = '';
-      const appType = this.tagsAppType;
-      const list = this.savedTagFilters().filter(x => x.id !== f.id);
-      if (await this._putTagFilters(appType, list) && this.tagsChip === f.id) this.tagsChip = 'all';
+      const ok = await this._editTagFilters(this.tagsAppType, list => list.filter(x => x.id !== f.id));
+      if (ok && this.tagsChip === f.id) {
+        this.tagsChip = 'all';
+        this.tagsQuery = '';
+        this.tagsSetBy = '';
+      }
     },
 
     // ---- Selection ----
@@ -304,6 +320,11 @@ function appTagInventoryPage() {
 
     invCmpEnsure() {
       const cands = this.compareCrossInstanceCandidates();
+      // No other instance of this type (after an app-type switch, say):
+      // the tab is gone, so show Tags.
+      if (!cands.length) { this.tagsTab = 'tags'; this.invCmpTarget = ''; return; }
+      // Wait for this instance's own tags; loadTags calls back here.
+      if (this.tagsLoading) return;
       if (!cands.some(i => i.id === this.invCmpTarget)) this.invCmpTarget = cands[0] ? cands[0].id : '';
       if (this.invCmpTarget && this.invCmpLoadedFor !== this.tagsInstanceId + '|' + this.invCmpTarget) this.loadInvCmp();
     },
@@ -378,7 +399,7 @@ function appTagInventoryPage() {
     },
 
     invCmpOpenRow(r) {
-      if (!r.aTag || r.b === null) return;
+      if (!r.aTag || r.b === null || this.tagsLoading) return;
       this.compareTagAcross(r.aTag, this.invCmpTarget);
     },
   };

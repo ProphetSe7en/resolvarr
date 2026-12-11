@@ -5421,8 +5421,12 @@
           </div>
         </template>
 
-        <template x-if="compareOpen && compareResults">
-          <div class="ti-compare">{{template "tag-compare-panel.html" .}}</div>
+        <template x-if="compareOpen && (compareResults || compareLoading || compareError)">
+          <div class="ti-compare">
+            <template x-if="compareLoading"><div class="rg-muted" style="font-size:13px;padding:12px 16px">Comparing…</div></template>
+            <template x-if="compareError && !compareResults"><div style="color:var(--accent-red);font-size:13px;padding:12px 16px" x-text="compareError"></div></template>
+            {{template "tag-compare-panel.html" .}}
+          </div>
         </template>
 
         <div class="data-table ti-table">
@@ -5634,7 +5638,7 @@
                 <div class="rg-none">Nothing here. Pick another filter or clear the search.</div>
               </template>
               <template x-for="r in invCmpRows()" :key="r.label">
-                <button type="button" class="data-table-row ti-cmp-row" :disabled="!r.aTag || r.b === null" @click="invCmpOpenRow(r)"
+                <button type="button" class="data-table-row ti-cmp-row" :disabled="!r.aTag || r.b === null || tagsLoading" @click="invCmpOpenRow(r)"
                         :title="r.aTag && r.b !== null ? 'See which items have the tag on one instance and not the other' : 'The tag is only on one instance'">
                   <span class="rg-name" x-text="r.label"></span>
                   <span class="rg-num" :class="r.a === null && 'rg-muted'" x-text="r.a === null ? '–' : r.a"></span>

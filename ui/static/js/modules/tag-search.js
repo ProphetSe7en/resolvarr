@@ -452,6 +452,9 @@ function appTagSearch() {
       this.compareResults = null;
       this.compareError = '';
       this.compareExpanded = { both: false, onlyA: false, onlyB: false };
+      // A compare still running for the previous instance drops its
+      // answer and would leave this on.
+      this.compareLoading = false;
       // The compare-instances table belongs to the previous instance pair.
       this.invCmpTags = null;
       this.invCmpLoadedFor = '';
@@ -473,6 +476,7 @@ function appTagSearch() {
         if (this.tagsInstanceId !== inst) return; // an answer for the previous instance
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
         this.tags = d || [];
+        this.tagsLoading = false;
         if (this.tagsTab === 'compare') this.invCmpEnsure();
       } catch (e) {
         if (this.tagsInstanceId !== inst) return;
