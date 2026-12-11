@@ -42,12 +42,16 @@ function appProfileSwitcher() {
       const p = this.profileByTagWizard;
       const cur = this.pgInstance();
       const id = cur && cur.type === this.scanAppType ? cur.id : '';
-      if (p.instanceId === id) return;
+      if (p.instanceId === id) {
+        // Same instance: only retry tags and profiles if they failed.
+        if (id && p.pickersError && !p.pickersLoading) this.loadProfileByTagPickers();
+        return;
+      }
       if (p.instanceId) this._pbtSaveRules();
       p.instanceId = id;
       p.rules = id ? this._pbtLoadRules(id) : [this.pbtNewRule()];
       this.profileByTagResult = null;
-      if (id) this.loadProfileByTagPickers(); else { p.tags = []; p.profiles = []; }
+      if (id) this.loadProfileByTagPickers(); else { p.tags = []; p.profiles = []; p.pickersLoading = false; p.pickersError = ''; }
     },
     async pbtApplyNow() {
       if (!this.pbtRulesValid()) return;

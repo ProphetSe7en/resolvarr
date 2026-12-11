@@ -446,6 +446,7 @@ function appState() {
     reconcileNameFixing: false,
     reconcileBlocklistResult: {},  // { [queueId]: {blocklisted, moved, movedTo, sameDownload, error} }
     _reconcileSeq: 0,              // newest reconcile request; older answers are dropped
+    _rcRuleTargets: false,         // the page's clients came from a History or rule result
     reconcileApplySelected: {},    // { [downloadId]: true } — which redundant rows to recategorise
     reconcileQbitInstanceId: '',   // which qBit client holds the downloads (set on the page)
     reconcilePostCategory: '',     // category to move redundant downloads to (set on the page)

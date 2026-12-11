@@ -4410,7 +4410,7 @@
           <div class="pg-card" x-effect="if (scanSection === 'profile-by-tag') { const i = scanInstanceId; $nextTick(() => pbtPageInit()); }"
                x-init="$watch('profileByTagWizard.rules', () => _pbtSaveRules())">
             <template x-if="profileByTagWizard.pickersError">
-              <p class="pg-note" style="margin:0 0 10px;color:var(--accent-red)" x-text="'Could not load tags and profiles: ' + profileByTagWizard.pickersError"></p>
+              <p class="pg-note" style="margin:0 0 10px;color:var(--accent-red)" ><span x-text="'Could not load tags and profiles: ' + profileByTagWizard.pickersError + '. '"></span><button type="button" class="wz-link wz-link-sm" @click="loadProfileByTagPickers()">Try again</button></p>
             </template>
             <template x-if="profileByTagWizard.pickersLoading">
               <p class="pg-note" style="margin:0 0 10px">Loading tags and profiles…</p>

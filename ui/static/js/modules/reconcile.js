@@ -19,7 +19,8 @@ function appReconcile() {
       const id = this.pgInstance() && this.pgInstance().type === this.scanAppType ? this.scanInstanceId : '';
       if (this.reconcileWizard.instanceId === id && id === this.reconcileLastInstanceId) {
         // Same instance: keep the user's choices, only fill a blank client.
-        if (id && !this.reconcileQbitInstanceId) {
+        // Not when a rule's result set the clients (none means none).
+        if (id && !this.reconcileQbitInstanceId && !this._rcRuleTargets) {
           this.reconcileQbitInstanceId = this.defaultQbitForArr(id) || '';
           this.qbitAutoPick(this, 'reconcileQbitInstanceId');
           if (this.reconcileQbitInstanceId) this.fetchReconcileCategories();
@@ -79,6 +80,7 @@ function appReconcile() {
           this.reconcileError = '';
         }
         this._reconcileSeq = (this._reconcileSeq || 0) + 1;
+        this._rcRuleTargets = false;
         this.reconcilePostCategory = '';
         this.reconcilePreCategory = '';
         // Extra clients belong to the previous Arr's run; clear them.
@@ -145,6 +147,7 @@ function appReconcile() {
         }
         const data = await resp.json();
         if (seq !== this._reconcileSeq) return;
+        this._rcRuleTargets = false;
         this.reconcileShowResult(data, id);
         this.historicalRunInfo = null; // a fresh result, not a saved one
         if (mode === 'apply') {
@@ -445,6 +448,10 @@ function appReconcile() {
     // the page with none (never another instance's).
     reconcileShowResult(data, instanceId, targets) {
       if (targets !== undefined) {
+        // A result from History or a rule: a run still going on this
+        // page must not replace it when it answers.
+        this._reconcileSeq = (this._reconcileSeq || 0) + 1;
+        this._rcRuleTargets = true;
         const t = (targets || []).filter(x => x && x.qbitInstanceId);
         this.reconcileQbitInstanceId = t.length ? t[0].qbitInstanceId : '';
         this.reconcilePostCategory = t.length ? (t[0].postCategory || '') : '';
