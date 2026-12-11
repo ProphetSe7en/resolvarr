@@ -768,6 +768,10 @@ function appRuleEditorCore() {
           }
         : defaults;
       this.ruleEditor = { open: true, isCreate: true, isQuickFix: true, step: 0, activeTab: 'basics', appType: wizardAppType, busy: false, error: '', cronError: '', nextFires: [], fixedAction: '' };
+      // Stuck downloads remembered from last time has no saved settings:
+      // fill them from the Stuck downloads page, as adding the step does.
+      const cm = (this.editingRule.options && this.editingRule.options.combinedModes) || [];
+      if (cm.includes('reconcile') && !this.editingRule.reconcile) this.rulePageSeedReconcile();
     },
 
   };

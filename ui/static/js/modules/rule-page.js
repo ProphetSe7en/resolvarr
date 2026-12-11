@@ -91,7 +91,8 @@ function appRulePageModule() {
         rc.targets = fromPage.map(t => ({ ...t }));
         if (r.reconcileUi) r.reconcileUi.move = true;
       }
-      this.reconcileLoadDelay();
+      // The parked-release delay is for saved rules only.
+      if (!this.ruleEditor.isQuickFix) this.reconcileLoadDelay();
     },
     rulePageRemove(a) {
       if (this.ruleEditor.pageOpen === a.key) this.ruleEditor.pageOpen = '';

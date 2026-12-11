@@ -103,6 +103,7 @@
   .rl-headrow { display: none; }
   .rl-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .rl-row > :nth-child(2), .rl-row > :nth-child(3), .rl-row > :nth-child(4), .rl-row > :nth-child(5) { grid-column: 1 / -1; }
+  .rl-row > :nth-child(6), .rl-row > :nth-child(7) { grid-row: 1; }
   .rl-actions { justify-content: flex-start; }
 }
 
@@ -141,3 +142,6 @@
   padding-top: 8px; border-top: 1px solid var(--bg-muted); font-size: 12.5px;
 }
 .rl-actions-top { display: flex; align-items: center; gap: 8px; }
+
+/* Run once while it runs: the settings can't change under the run. */
+.rp-busy { opacity: 0.6; }

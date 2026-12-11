@@ -1211,7 +1211,8 @@
     </template>
     <!-- Cards: click a card to open the rule. The switch, last run,
          Run now and the menu work on their own. -->
-    <div class="rl-grid" x-show="rulesView === 'grid' && rulesRows().length > 0">
+    <div class="rl-grid" x-show="rulesView === 'grid' && rulesRows().length > 0"
+         @click.capture="if (!$event.target.closest('.rl-pop')) { rulesMenuOpen = ''; rulesNewOpen = false }">
       <template x-for="row in rulesRows()" :key="'g' + row.key">
         <article class="rl-card" :class="row.canToggle && !row.enabled && 'rl-off'" tabindex="0"
                  @click="ruleEdit(row)" @keydown.enter.self="ruleEdit(row)" :title="'Open ' + row.name">
@@ -1278,7 +1279,8 @@
     </div>
 
     <!-- List: one row per rule; click a row to open it. -->
-    <div class="rl-list" x-show="rulesView === 'list' && rulesRows().length > 0">
+    <div class="rl-list" x-show="rulesView === 'list' && rulesRows().length > 0"
+         @click.capture="if (!$event.target.closest('.rl-pop')) { rulesMenuOpen = ''; rulesNewOpen = false }">
       <div class="rl-row rl-headrow" aria-hidden="true">
         <div>Name</div><div>Steps</div><div>Runs</div><div>Instance</div><div>Last run</div><div>On</div><div></div>
       </div>
@@ -7646,7 +7648,7 @@
       <!-- Scrollable content area. Fixed flex height absorbs all step
            variations so the footer never moves and the Next button
            stays under the cursor. -->
-      <div class="wz-body">
+      <div class="wz-body" :inert="ruleEditorPageMode() && ruleEditor.busy" :class="ruleEditorPageMode() && ruleEditor.busy && 'rp-busy'">
 
       <!-- ===== Basics ===== -->
       <!-- ===== Basics step — webhook-rule mode =====
