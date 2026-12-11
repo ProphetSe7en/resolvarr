@@ -2,6 +2,28 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.89-dev: The new interface (2026-12-12)
+
+This version brings the new interface to `:dev`. Everything you set up before carries over: your rules, tags and settings work as they did, and nothing is changed in Sonarr, Radarr, qBittorrent or Plex by updating. Please report anything that looks wrong or works differently than before.
+
+### Added
+
+- **New layout with a sidebar.** Every page sits in one sidebar, grouped by what it does, and each action has one name everywhere in the app.
+- **Overview page.** Shows what your library holds, as cards you can choose and arrange yourself: counts per tag, release group, Dolby Vision profile and more, with your own logos if you like.
+- **Results on the page.** Audio, Video, Dolby Vision, Release groups, Profile switcher, Plex labels and Stuck downloads show their settings and results right on their page, with Preview first and Apply from the result. If you go to another page while a run is going, you stay where you are and a message says where the result is waiting.
+- **Rules as one page.** A rule opens as one page with a card per step, in the order they run, instead of a step-by-step wizard. Schedule and webhook rules are in one place, and **Run once** uses the same page.
+- **Loop Guard on Stuck downloads.** Spots a release that Sonarr or Radarr keeps grabbing and failing, and can blocklist it so the loop stops. Stuck downloads can also run as a step in a rule.
+- **Tag inventory with tabs.** Find items by tag, see what set each tag, save filters you use often and compare tags between two instances.
+- **History in one place.** Runs, webhook events and qBittorrent events in tabs. A rule run opens in place and shows what each step did.
+- **Release groups page.** Search, filters, totals and counts per group. Discover can ignore names you never want added.
+- **Support project link** in the sidebar, for GitHub Sponsors and Ko-fi.
+
+### Changed
+
+- **Plainer text** in wizards, results and help throughout the app.
+- **Grab rename and Stuck downloads can fix a name** that Sonarr or Radarr does not recognize, using the year from Radarr when the title alone is not enough.
+- **Built with Go 1.27.5** and current Alpine packages.
+
 ## v0.6.88-dev: DV detail progress counts for every run (2026-12-05)
 
 ### Added
