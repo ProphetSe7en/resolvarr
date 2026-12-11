@@ -201,6 +201,12 @@ function appPlexLabelSync() {
       return (this.instances || []).filter(i => i.type === want);
     },
 
+    _plexRunDefaultInstance() {
+      const list = this.plexLabelRuleAvailableInstances();
+      if (list.some(i => i.id === this.scanInstanceId)) return this.scanInstanceId;
+      return list.length === 1 ? list[0].id : '';
+    },
+
     openPlexLabelRuleModal(rule) {
       const editing = !!rule;
       // Pull AppType from the linked instance so the library picker
@@ -209,19 +215,24 @@ function appPlexLabelSync() {
       let appType = '';
       if (editing) {
         appType = rule.appType || '';
+      } else {
+        const inst = (this.instances || []).find(i => i.id === this._plexRunDefaultInstance());
+        appType = inst ? inst.type : '';
       }
       this.plexLabelRuleModal = {
         open: true,
         id: editing ? rule.id : '',
         name: editing ? rule.name : '',
         enabled: editing ? !!rule.enabled : true,
-        instanceId: editing ? rule.instanceId : '',
+        // New run: start on the instance the page shows (or the only one).
+        instanceId: editing ? rule.instanceId : this._plexRunDefaultInstance(),
         appType: appType,
         labels: editing ? [...(rule.labels || [])] : [],
         labelDisplay: editing && rule.labelDisplay ? { ...rule.labelDisplay } : {},
         plexInstanceId: editing && rule.targets && rule.targets[0] ? rule.targets[0].plexInstanceId : '',
         libraryKeys: editing && rule.targets && rule.targets[0] ? [...(rule.targets[0].libraryKeys || [])] : [],
-        runMode: editing && rule.runMode ? rule.runMode : 'apply',
+        // One-off runs start on Preview; Apply is a deliberate pick.
+        runMode: editing && rule.runMode ? rule.runMode : 'preview',
         // Empty array treated as ["label"] by the backend for
         // backward compatibility — surfaced explicitly here so the
         // UI checkboxes show the selected state on edit.
@@ -429,18 +440,24 @@ function appPlexLabelSync() {
       return '';
     },
 
+    // The libraries the picker lists: movie libraries for Radarr, show
+    // libraries for Sonarr.
+    plexLabelRuleShownLibraries() {
+      const libs = this.plexLabelRuleSelectedPlexLibraries();
+      const want = this.plexLabelRuleWantedLibraryType();
+      return want ? libs.filter(l => l.type === want) : libs;
+    },
+
     plexLabelRuleNoLibrariesMessage() {
       const want = this.plexLabelRuleWantedLibraryType();
-      if (!want) return 'Pick an Arr instance above so the library picker can filter to the matching type.';
-      if (want === 'movie') return 'No movie libraries cached on this Plex instance. Add a Movies library in Plex, then click Fetch libraries on the Plex row in Settings.';
-      return 'No show libraries cached on this Plex instance. Add a TV Shows library in Plex, then click Fetch libraries on the Plex row in Settings.';
+      if (!want) return 'Pick an instance above to see the libraries.';
+      return 'This Plex server has no ' + (want === 'movie' ? 'movie' : 'TV') + ' library that resolvarr knows of. If you added one, click Fetch libraries on the server under Plex.';
     },
 
     plexLabelRuleLibraryHint() {
       const want = this.plexLabelRuleWantedLibraryType();
-      if (!want) return 'Pick the Plex libraries this rule will sync labels into. Multi-select supported.';
-      if (want === 'movie') return 'Only movie libraries shown — Radarr instances can only manage labels on movie libraries.';
-      return 'Only show libraries shown — Sonarr instances can only manage labels on show libraries.';
+      if (!want) return '';
+      return want === 'movie' ? 'Movie libraries only, as the tags come from Radarr.' : 'TV libraries only, as the tags come from Sonarr.';
     },
 
     // plexLabelRuleModalValid — UI-side gate for the Save button. Mirrors

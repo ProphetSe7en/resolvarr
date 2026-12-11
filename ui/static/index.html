@@ -6415,50 +6415,48 @@
     </div>
   </div>
 
-  <!-- ===== Plex label-sync rule Add/Edit modal =====
-       Single-form modal (no multi-step wizard — fields fit comfortably
-       in one view). plexLabelRuleModal.id distinguishes create from
-       edit. AppType derives from the picked Arr instance at save-time
-       (backend re-derives too, so client just hints). Library picker
-       filters to the picked Plex's cached libraries gated by
-       Radarr→movie / Sonarr→show. Backdrop click does NOT close —
-       Cancel button or Escape only. -->
+  <!-- ===== Plex labels: one-off run modal =====
+       Opened from "Set up and run" on the Plex labels page. Runs once,
+       saves nothing; the result shows on the page, where a preview can be
+       applied. Starts on Preview. The library list is filtered to the
+       picked Plex server's libraries of the matching kind (Radarr: movie,
+       Sonarr: show). Backdrop click does not close: Cancel or Escape. -->
   <div class="modal-overlay" x-show="plexLabelRuleModal.open" x-cloak @keydown.escape.window="if (plexLabelRuleModal.open) closePlexLabelRuleModal()">
     <div class="modal" style="width:640px;max-width:96vw;max-height:90vh;overflow-y:auto">
       <div class="modal-title">Run Plex label sync</div>
       <div style="font-size:12px;color:var(--text-secondary);margin:-4px 0 14px;line-height:1.5">
-        Pick what to sync and run it once. Nothing is saved here. To run it
-        automatically, add a <strong>Plex labels</strong> step to a scheduled
-        rule or a webhook rule.
+        Pick which tags to copy to Plex and run it once. Nothing is saved here.
+        A preview shows on the page, and you can apply it from there. To keep
+        Plex up to date on its own, add a <strong>Plex labels</strong> step to a rule.
       </div>
 
       <div class="form-group">
         <label class="label"><span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instance</label>
         <select class="input" x-model="plexLabelRuleModal.instanceId" @change="onPlexLabelRuleInstanceChange()" x-init="$nextTick(() => { if (plexLabelRuleModal.instanceId) $el.value = plexLabelRuleModal.instanceId })">
-          <option value="">— Pick an instance —</option>
+          <option value="">Pick an instance</option>
           <template x-for="inst in plexLabelRuleAvailableInstances()" :key="inst.id">
             <option :value="inst.id" :selected="inst.id === plexLabelRuleModal.instanceId" x-text="inst.name"></option>
           </template>
         </select>
         <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">
-          Filtered to <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instances — switch the app-type pill at the top of the page to create rules for the other Arr type. Library picker below filters to Plex libraries of the matching type.
+          To copy tags from <span x-text="scanAppType === 'sonarr' ? 'Radarr' : 'Sonarr'"></span>, pick it at the top of the sidebar first.
         </div>
       </div>
 
       <div class="form-group">
-        <label class="label">Tags to sync <span style="color:var(--text-secondary);font-weight:400">— whitelist</span></label>
+        <label class="label">Tags to copy</label>
 
-        <!-- Selected-labels chip strip — current rule whitelist. Lives
+        <!-- Selected-labels chip strip: the tags picked so far. Lives
              above the picker so the user always sees what's selected.
              Click × to drop a label; new selections come from the
              checkbox list below OR the manual chip-input. -->
         <div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px;min-height:42px;margin-bottom:8px">
           <template x-if="plexLabelRuleModal.labels.length === 0">
-            <span style="font-size:12px;color:var(--text-muted);font-style:italic">No tags selected — pick from the list below.</span>
+            <span style="font-size:12px;color:var(--text-muted);font-style:italic">No tags picked yet. Tick them in the list below.</span>
           </template>
           <template x-for="(lbl, idx) in plexLabelRuleModal.labels" :key="idx + '-' + lbl">
             <span style="display:inline-flex;align-items:center;gap:6px;background:var(--bg-muted);padding:3px 8px;border-radius:4px;font-size:12px"
-                  :title="plexLabelRuleIsCustomLabel(lbl) ? 'Not in this Arr\'s tag list — rule will not match anything until you add this tag in Arr (or check the spelling).' : ''">
+                  :title="plexLabelRuleIsCustomLabel(lbl) ? 'This tag does not exist in ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ', so nothing has it. Check the spelling.' : ''">
               <code x-text="lbl"></code>
               <!-- Display-as override badge: shows "→ <DisplayName>" so
                    the user sees the Plex-side rendering at a glance. -->
@@ -6466,7 +6464,7 @@
                 <span style="color:var(--text-secondary);font-size:11px">→ <code x-text="plexLabelRuleEffectiveLabel(lbl)"></code></span>
               </template>
               <template x-if="plexLabelRuleIsCustomLabel(lbl)">
-                <span style="color:var(--accent-orange,#ff9800);font-size:11px;font-weight:600" title="Not found in Arr's current tag list">⚠</span>
+                <span style="color:var(--accent-orange,#ff9800);font-size:11px;font-weight:600" title="Not a tag in this instance">⚠</span>
               </template>
               <button type="button"
                       @click="plexLabelRuleToggleAvailableTag(lbl)"
@@ -6480,27 +6478,27 @@
              gets a sense of which tags are actively in use. -->
         <template x-if="!plexLabelRuleModal.instanceId">
           <div style="padding:10px 14px;font-size:12px;color:var(--text-secondary);background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:6px">
-            Pick an Arr instance above so the tag list can populate.
+            Pick an instance above to see its tags.
           </div>
         </template>
         <template x-if="plexLabelRuleModal.instanceId && plexLabelRuleTagsLoading">
           <div style="padding:10px 14px;font-size:12px;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px">
-            <span class="spinner"></span> Loading tags from Arr…
+            <span class="spinner"></span> Loading tags…
           </div>
         </template>
         <template x-if="plexLabelRuleModal.instanceId && !plexLabelRuleTagsLoading && plexLabelRuleTagsError">
           <div style="padding:10px 14px;font-size:12px;color:var(--accent-red);background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px">
-            Failed to load tags from Arr: <span x-text="plexLabelRuleTagsError"></span>. Use the manual entry box below.
+            Could not load the tags: <span x-text="plexLabelRuleTagsError"></span>
           </div>
         </template>
         <template x-if="plexLabelRuleModal.instanceId && !plexLabelRuleTagsLoading && !plexLabelRuleTagsError && plexLabelRuleAvailableTags.length === 0">
           <div style="padding:10px 14px;font-size:12px;color:var(--text-secondary);background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:6px">
-            No tags configured on this Arr instance yet. Add tags in Radarr/Sonarr first, or type a tag-name below to preempt-configure the rule before the tag exists.
+            This instance has no tags yet.
           </div>
         </template>
         <template x-if="plexLabelRuleModal.instanceId && !plexLabelRuleTagsLoading && plexLabelRuleAvailableTags.length > 0">
           <div>
-            <!-- Search filter — case-insensitive substring match on
+            <!-- Search filter: case-insensitive substring match on
                  the tag-name. Helps when the Arr has dozens of tags
                  and scrolling becomes tedious. Selected tags stay
                  visible in the chip strip above regardless of the
@@ -6510,7 +6508,7 @@
                      class="input"
                      style="flex:1;padding:4px 10px;font-size:12px"
                      x-model="plexLabelRuleTagFilter"
-                     placeholder="Search tags — space-separate for several, e.g. fel mel">
+                     placeholder="Search tags, several with spaces: fel mel">
               <template x-if="plexLabelRuleTagFilter">
                 <button type="button"
                         class="btn btn-sm"
@@ -6529,18 +6527,18 @@
                            @change="plexLabelRuleToggleAvailableTag(tag.label)"
                            style="accent-color:var(--accent-blue)">
                     <code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="tag.label"></code>
-                    <span style="font-size:11px;color:var(--text-secondary)" x-text="'(' + tag.usageCount + ' tagged)'"></span>
+                    <span style="font-size:11px;color:var(--text-secondary)" x-text="'(' + tag.usageCount + ')'" :title="tag.usageCount + (scanAppType === 'sonarr' ? ' series' : ' movies') + ' have this tag'"></span>
                   </label>
                   <!-- Display-as override input, only visible when the
                        tag is ticked. Lets the user write whatever case
-                       / punctuation Plex should show — e.g. Radarr
+                       / punctuation Plex should show, e.g. Radarr
                        "atmos" → Plex "Atmos", "fel" → "FEL",
                        "dolby-vision" → "Dolby Vision". Empty input
                        falls back to the Arr tag verbatim. -->
                   <template x-if="plexLabelRuleHasLabel(tag.label)">
                     <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-secondary)"
-                         title="What this tag should look like as a label on Plex. Leave empty to use the Arr tag-name verbatim.">
-                      <span>Plex label:</span>
+                         title="How the label is written in Plex, for example FEL or Dolby Vision. Empty uses the tag name.">
+                      <span>Name in Plex:</span>
                       <input type="text"
                              class="input"
                              style="padding:2px 8px;font-size:12px;width:160px"
@@ -6559,11 +6557,11 @@
         </template>
 
         <div style="font-size:11px;color:var(--text-secondary);margin-top:8px;line-height:1.5">
-          Only the tags you tick here get added or removed on Plex<template x-if="plexLabelRuleModal.targetTypes && plexLabelRuleModal.targetTypes.length === 1">
+          Only the tags you tick are added or removed in Plex<template x-if="plexLabelRuleModal.targetTypes && plexLabelRuleModal.targetTypes.length === 1">
             <span> (as <span x-text="plexLabelRuleModal.targetTypes[0] === 'collection' ? 'collections' : 'labels'"></span>)</span>
           </template><template x-if="plexLabelRuleModal.targetTypes && plexLabelRuleModal.targetTypes.length > 1">
             <span> (as both labels and collections)</span>
-          </template>. Anything you've added manually in Plex outside this list stays untouched.
+          </template>. Labels you added in Plex yourself stay as they are.
         </div>
       </div>
 
@@ -6575,15 +6573,15 @@
         </template>
         <template x-if="!plexSoleServer()">
         <select class="input" x-model="plexLabelRuleModal.plexInstanceId" @change="plexLabelRuleModal.libraryKeys = []" x-init="$nextTick(() => { if (plexLabelRuleModal.plexInstanceId) $el.value = plexLabelRuleModal.plexInstanceId })">
-          <option value="">— Pick a Plex instance —</option>
+          <option value="">Pick a Plex server</option>
           <template x-for="pi in plexInstances" :key="pi.id">
-            <option :value="pi.id" :selected="pi.id === plexLabelRuleModal.plexInstanceId" x-text="pi.name + ((pi.libraries || []).length === 0 ? ' (libraries not fetched yet)' : '')"></option>
+            <option :value="pi.id" :selected="pi.id === plexLabelRuleModal.plexInstanceId" x-text="pi.name + ((pi.libraries || []).length === 0 ? ' (libraries not loaded yet)' : '')"></option>
           </template>
         </select>
         </template>
         <template x-if="plexLabelRuleModal.plexInstanceId && plexLabelRuleSelectedPlexLibraries().length === 0">
           <div style="margin-top:8px;padding:8px 12px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;font-size:12px;color:var(--accent-red);line-height:1.5">
-            ⚠ No libraries cached for this Plex instance. Go to <strong>Settings → Plex</strong> and click <strong>Fetch libraries</strong> on its row first.
+            resolvarr has no library list for this Plex server yet. Open <strong>Plex</strong> under Connections and click <strong>Fetch libraries</strong> on the server first.
           </div>
         </template>
       </div>
@@ -6591,11 +6589,11 @@
       <template x-if="plexLabelRuleSelectedPlexLibraries().length > 0">
         <div class="form-group">
           <label class="label">Libraries</label>
-          <!-- Library picker — checkbox list filtered by Arr type
+          <!-- Library picker: checkbox list filtered by Arr type
                (Radarr→movie libs, Sonarr→show libs). Empty selection
                rejected by validator. -->
           <div style="border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-card);padding:6px;max-height:180px;overflow-y:auto">
-            <template x-for="lib in plexLabelRuleSelectedPlexLibraries()" :key="lib.key">
+            <template x-for="lib in plexLabelRuleShownLibraries()" :key="lib.key">
               <label style="display:flex;align-items:center;gap:8px;padding:2px 8px;cursor:pointer;font-size:13px;border-radius:4px">
                 <input type="checkbox"
                        :value="lib.key"
@@ -6610,51 +6608,49 @@
               <div style="padding:8px;color:var(--text-secondary);font-size:12px;font-style:italic" x-text="plexLabelRuleNoLibrariesMessage()"></div>
             </template>
           </div>
-          <div style="font-size:11px;color:var(--text-secondary);margin-top:4px" x-text="plexLabelRuleLibraryHint()"></div>
+          <div style="font-size:11px;color:var(--text-secondary);margin-top:4px" x-show="plexLabelRuleLibraryHint()" x-text="plexLabelRuleLibraryHint()"></div>
         </div>
       </template>
 
       <div class="form-group">
-        <label class="label">Plex target <span style="color:var(--text-secondary);font-weight:400">— pick one or both</span></label>
+        <label class="label">Add them in Plex as</label>
         <div style="display:flex;flex-direction:column;gap:6px">
           <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px">
             <input type="checkbox"
                    :checked="plexLabelRuleHasTargetType('label')"
                    @change="plexLabelRuleToggleTargetType('label')"
                    style="accent-color:var(--accent-blue);margin-top:3px">
-            <span><strong>Labels</strong> <span style="color:var(--text-secondary)">— write to Plex Label[]. Lightweight tags, filterable in the UI.</span></span>
+            <span><strong>Labels</strong> <span style="color:var(--text-secondary)">You can filter on them in Plex.</span></span>
           </label>
           <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px">
             <input type="checkbox"
                    :checked="plexLabelRuleHasTargetType('collection')"
                    @change="plexLabelRuleToggleTargetType('collection')"
                    style="accent-color:var(--accent-blue);margin-top:3px">
-            <span><strong>Collections</strong> <span style="color:var(--text-secondary)">— write to Plex Collection[]. Shown as proper grouped views in Plex Web. Pick if you use collections for FEL / MEL / Reference Audio groupings (e.g. via Kometa).</span></span>
+            <span><strong>Collections</strong> <span style="color:var(--text-secondary)">Show as their own groups in Plex, for example all FEL titles together.</span></span>
           </label>
         </div>
         <template x-if="!plexLabelRuleModal.targetTypes || plexLabelRuleModal.targetTypes.length === 0">
-          <div style="margin-top:6px;font-size:11px;color:var(--accent-red)">Pick at least one Plex target.</div>
+          <div style="margin-top:6px;font-size:11px;color:var(--accent-red)">Pick labels, collections or both.</div>
         </template>
       </div>
 
       <div class="form-group">
-        <label class="label">Run mode</label>
+        <label class="label">Run as</label>
         <div style="display:flex;flex-direction:column;gap:6px">
           <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px">
-            <input type="radio" value="apply" x-model="plexLabelRuleModal.runMode" style="accent-color:var(--accent-blue);margin-top:3px">
-            <span><strong>Apply</strong> <span style="color:var(--text-secondary)">— write adds + removes to Plex.</span></span>
+            <input type="radio" value="preview" x-model="plexLabelRuleModal.runMode" style="accent-color:var(--accent-blue);margin-top:3px">
+            <span><strong>Preview</strong> <span style="color:var(--text-secondary)">Shows what would change in Plex and writes nothing. You can apply it from the result.</span></span>
           </label>
           <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:13px">
-            <input type="radio" value="preview" x-model="plexLabelRuleModal.runMode" style="accent-color:var(--accent-blue);margin-top:3px">
-            <span><strong>Preview</strong> <span style="color:var(--text-secondary)">— compute the diff but skip the writes. Useful for the first run when you want to verify what would change.</span></span>
+            <input type="radio" value="apply" x-model="plexLabelRuleModal.runMode" style="accent-color:var(--accent-blue);margin-top:3px">
+            <span><strong>Apply</strong> <span style="color:var(--text-secondary)">Adds and removes the labels in Plex straight away.</span></span>
           </label>
         </div>
       </div>
 
-      <!-- Sticky footer — pins Run / Cancel to the bottom of the modal
-           even when the tag + library lists push the form past the
-           viewport. The negative margin tucks the action bar against
-           the modal's padded edge so the border reads as the boundary. -->
+      <!-- Sticky footer: keeps Run and Cancel at the bottom when the tag
+           and library lists make the form taller than the window. -->
       <div class="modal-actions"
            style="position:sticky;bottom:-20px;background:var(--bg-card);margin:16px -24px -20px;padding:12px 24px 20px;border-top:1px solid var(--border-subtle);z-index:1">
         <button class="btn" @click="closePlexLabelRuleModal()" :disabled="plexLabelRuleModal.busy">Cancel</button>
@@ -6662,7 +6658,7 @@
         <button class="btn btn-primary"
                 @click="runOneOffPlexSync()"
                 :disabled="plexLabelRuleModal.busy || !plexLabelRuleModalValid()">
-          <span x-show="!plexLabelRuleModal.busy" x-text="plexLabelRuleModal.runMode === 'preview' ? 'Run preview' : 'Run sync'"></span>
+          <span x-show="!plexLabelRuleModal.busy" x-text="plexLabelRuleModal.runMode === 'preview' ? 'Run preview' : 'Apply in Plex'"></span>
           <span x-show="plexLabelRuleModal.busy">Running…</span>
         </button>
       </div>
