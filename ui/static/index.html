@@ -1445,7 +1445,10 @@
           <template x-if="recoverError">
             <div class="pg-error" x-text="recoverError"></div>
           </template>
-          <!-- The Recover result opens in the shared Recover window. -->
+          <!-- The Recover result shows here, below the card. -->
+          <template x-if="scanAppType === 'sonarr'">
+            <div>{{template "groups-results.html" .}}</div>
+          </template>
         </div>
 
         <!-- ===== Tag library sub-tab =====
@@ -1659,6 +1662,9 @@
           <template x-if="cleanupError">
             <div class="pg-error" x-text="cleanupError"></div>
           </template>
+          <template x-if="scanAppType !== 'sonarr'">
+            <div>{{template "groups-results.html" .}}</div>
+          </template>
 
           <!-- Your groups (release-groups-page.js): totals, search and
                filters, then one row per group with its tag count and
@@ -1774,10 +1780,6 @@
             </div>
           </template>
 
-  <!-- ===== Discover results modal =====
-       Opens when scanResults.discover is set (Run Discover, History,
-       a rule's phase row). Esc, Close and click-outside call
-       dismissDiscoverResults, which clears the state. -->
   </div>
   <!-- ============ SAVED RULE RUN (History) ============
        A rule run with several steps, opened from History → Runs. Each
@@ -2075,297 +2077,6 @@
     </div>
   </div>
 
-  <div class="modal-overlay" x-show="scanResults.discover" x-cloak @click.self="dismissDiscoverResults()" @keydown.escape.window="if (scanResults.discover) dismissDiscoverResults()">
-    <div class="modal" style="width:1280px;max-width:96vw;height:min(820px, 92vh);display:flex;flex-direction:column;padding:0"
-         x-effect="if (scanResults.discover) loadDiscoverNames(discoverAppType())">
-      <div class="rs-head">
-        <div class="modal-title" style="margin:0">New release groups</div>
-        <div style="flex:1"></div>
-        <button class="btn btn-sm" @click="dismissDiscoverResults()">Close</button>
-      </div>
-      <div class="rs-body">
-        <template x-if="scanResults.discover">
-          <div>
-            <!-- Summary with the one action (add the ticked names). -->
-            <div class="rs-summary">
-              <div style="flex:1;min-width:0">
-                <template x-if="historicalRunInfo && historicalRunInfo.kind === 'discover'">
-                  <div class="rs-muted" style="margin-bottom:4px" title="A saved result. Run Discover again for current data." x-text="historicalRunLabel()"></div>
-                </template>
-                <div class="rs-summary-text">
-                  <strong x-text="scanResults.discover.instance && scanResults.discover.instance.name"></strong>
-                  <span class="rs-dot">·</span>
-                  <span x-text="(scanResults.discover.totals.items || 0) + (discoverAppType() === 'sonarr' ? ' series checked' : ' movies checked')"></span>
-                  <span class="rs-dot">·</span>
-                  <span :class="discoverNewCount() > 0 ? 'v-add' : 'rs-muted'" x-text="discoverNewCount() + (discoverNewCount() === 1 ? ' new group' : ' new groups')"></span>
-                  <template x-if="discoverAddedCount() > 0">
-                    <span class="rs-muted" x-text="'· ' + discoverAddedCount() + ' added by the rule'"></span>
-                  </template>
-                  <template x-if="discoverKnownCount() > 0">
-                    <span class="rs-muted" x-text="'· ' + discoverKnownCount() + ' already on your list'"></span>
-                  </template>
-                  <template x-if="discoverMessageCount() > 0">
-                    <span class="wz-warn-inline" x-text="'· ' + discoverMessageCount() + ' to check'"></span>
-                  </template>
-                  <template x-if="(scanResults.discover.totals.discoverIgnored || 0) > 0">
-                    <span class="rs-muted" x-text="'· ' + scanResults.discover.totals.discoverIgnored + ' ignored'"></span>
-                  </template>
-                </div>
-              </div>
-              <template x-if="discoverAddableCount() > 0 && !isHistoricalForAction('discover')">
-                <button class="btn btn-primary"
-                        @click="addSelectedDiscovered()"
-                        :disabled="discoveredSelectedCount() === 0 || scanDiscoverAdding || isHistoricalForAction('discover')"
-                        :title="isHistoricalForAction('discover') ? 'Run Discover again before you add. This is a saved result, not live data.' : 'Adds the ticked names to your release group list (not to ' + (discoverAppType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ')'">
-                  <span x-show="!scanDiscoverAdding" x-text="'Add ' + discoveredSelectedCount() + ' ticked'"></span>
-                  <span x-show="scanDiscoverAdding">Adding…</span>
-                </button>
-              </template>
-            </div>
-
-            <!-- Filters. "to check" lists names over 20 characters that
-                 may be a message; "ignored" lists names left out of
-                 Discover, with Include again. -->
-            <div class="rs-filters">
-              <span class="rs-filter-label">Show</span>
-              <button class="filter-pill" :class="{ 'is-active': discoverFilter === 'new' }" @click="discoverFilter = 'new'">
-                <span>new groups</span>
-                <span class="filter-count" x-text="discoverNewCount()"></span>
-              </button>
-              <template x-if="discoverKnownCount() > 0">
-                <button class="filter-pill" :class="{ 'is-active': discoverFilter === 'known' }" @click="discoverFilter = 'known'"
-                        title="Groups already on your Release groups list. Listed because the rule shows every group as an overview.">
-                  <span>on your list</span>
-                  <span class="filter-count" x-text="discoverKnownCount()"></span>
-                </button>
-              </template>
-              <button class="filter-pill" :class="{ 'is-active': discoverFilter === 'message' }" @click="discoverFilter = 'message'"
-                      :disabled="discoverMessageCount() === 0"
-                      title="Long names that may be a message, not a group. Mark each one so the next run gets it right.">
-                <span>to check</span>
-                <span class="filter-count" x-text="discoverMessageCount()"></span>
-              </button>
-              <button class="filter-pill" :class="{ 'is-active': discoverFilter === 'ignored' }" @click="discoverFilter = 'ignored'"
-                      :disabled="(discoverNames.ignored || []).length === 0"
-                      title="Names you ignore. Discover leaves them out.">
-                <span>ignored</span>
-                <span class="filter-count" x-text="(discoverNames.ignored || []).length"></span>
-              </button>
-              <template x-if="discoverFilter === 'new' && discoverAddableCount() > 0 && !isHistoricalForAction('discover')">
-                <span style="margin-left:auto;display:inline-flex;gap:12px;align-items:center">
-                  <button type="button" class="wz-link wz-link-sm" @click="selectAllDiscovered()">Tick all</button>
-                  <button type="button" class="wz-link wz-link-sm" @click="deselectAllDiscovered()" :disabled="discoveredSelectedCount() === 0">Untick all</button>
-                </span>
-              </template>
-            </div>
-
-            <template x-if="discoverFilter === 'message' && discoverMessageCount() > 0">
-              <div class="rs-muted" style="margin:0 0 10px">These names are over 20 characters, so they may be a message that ended up in the release group field. Open one to see its files, then say what it is. Discover remembers it, and names like these are never added on their own.</div>
-            </template>
-
-            <!-- New groups and names to check -->
-            <template x-if="discoverFilter !== 'ignored' && discoverRows().length > 0">
-              <div class="rs-list">
-                <template x-for="(d, idx) in discoverRows()" :key="d.search">
-                  <div class="rs-row">
-                    <div class="rs-row-head" style="align-items:center">
-                      <template x-if="!d.looksLikeMessage && !d.known && !d.added && !isHistoricalForAction('discover')">
-                        <input type="checkbox" :checked="!!scanDiscoverSelected[d.search]" @change.stop="toggleDiscoverSelected(d.search)" :aria-label="'Tick ' + d.search">
-                      </template>
-                      <template x-if="d.known || d.added || isHistoricalForAction('discover')">
-                        <span style="display:inline-block;width:13px" aria-hidden="true"></span>
-                      </template>
-                      <div class="rs-click" style="flex:1;min-width:0;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap" @click="toggleDiscoverExpanded(d.search)">
-                        <span class="rs-caret" x-text="scanDiscoverExpanded[d.search] ? '▾' : '▸'"></span>
-                        <span class="rs-title" style="font-weight:600" x-text="d.search"></span>
-                        <span class="rs-muted" x-text="d.count + (discoverAppType() === 'sonarr' ? ' series' : (d.count === 1 ? ' movie' : ' movies'))"></span>
-                        <template x-if="d.looksLikeMessage">
-                          <span class="rs-tag wz-warn-inline">Looks like a message, not a group</span>
-                        </template>
-                        <div style="flex:1"></div>
-                        <template x-if="d.qualityDetail"><span class="rs-tag" style="color:var(--accent-green)" x-text="d.qualityDetail"></span></template>
-                        <template x-if="d.audioDetail"><span class="rs-tag" style="color:var(--accent-orange)" x-text="d.audioDetail"></span></template>
-                      </div>
-                      <template x-if="d.looksLikeMessage">
-                        <span style="display:inline-flex;gap:12px">
-                          <button type="button" class="wz-link wz-link-sm" @click.stop="setDiscoverName(d.search, 'ignored')" :disabled="discoverNamesBusy"
-                                  title="Put it on the ignore list. Discover leaves it out from now on.">It's a message</button>
-                          <button type="button" class="wz-link wz-link-sm" @click.stop="setDiscoverName(d.search, 'group')" :disabled="discoverNamesBusy"
-                                  title="Clear the flag. It is treated like any other new group, now and in later runs.">It's a group</button>
-                        </span>
-                      </template>
-                      <template x-if="d.added">
-                        <span class="pill" :class="d.added === 'on' ? 'green' : 'gray'"
-                              :title="d.added === 'on' ? 'The rule added this group to your list and switched it on.' : 'The rule added this group to your list, switched off. Switch it on under Release groups.'"
-                              x-text="d.added === 'on' ? 'Added, on' : 'Added, off'"></span>
-                      </template>
-                      <template x-if="d.known && !d.added">
-                        <span class="pill gray" title="Already on your Release groups list.">On your list</span>
-                      </template>
-                      <template x-if="!d.looksLikeMessage && !d.known && !d.added">
-                        <span style="display:inline-flex;gap:12px">
-                          <button type="button" class="wz-link wz-link-sm" @click.stop="setDiscoverName(d.search, 'ignored')" :disabled="discoverNamesBusy"
-                                  title="Not a group you want. Discover leaves it out from now on.">Ignore</button>
-                          <button type="button" class="wz-link wz-link-sm" x-show="!isHistoricalForAction('discover')"
-                                  @click.stop="addOneDiscovered(d.search)"
-                                  :disabled="scanDiscoverAdding || isHistoricalForAction('discover')"
-                                  :title="isHistoricalForAction('discover') ? 'Run Discover again before you add. This is a saved result, not live data.' : ('Add ' + d.search + ' to your release group list')">Add</button>
-                        </span>
-                      </template>
-                    </div>
-
-                    <!-- Files that made this name show up, to check it is
-                         a real match. -->
-                    <template x-if="scanDiscoverExpanded[d.search]">
-                      <div class="rs-sub">
-                        <div class="rs-muted" style="padding:6px 0" x-text="d.count > d.samples.length ? ('The first ' + d.samples.length + ' of ' + d.count + ':') : ''" x-show="d.count > d.samples.length"></div>
-                        <template x-for="(s, sidx) in d.samples" :key="s.movieId">
-                          <div class="rs-subrow">
-                            <div class="rs-row-head rs-click" @click="toggleDiscoverSampleRow(d.search, s.movieId)">
-                              <span class="rs-caret" x-text="discoverSampleExpanded[d.search + ':' + s.movieId] ? '▾' : '▸'"></span>
-                              <span class="rs-title" x-text="s.title"></span>
-                              <template x-if="s.year"><span class="rs-muted" x-text="s.year"></span></template>
-                              <div style="flex:1"></div>
-                              <template x-if="s.qualityDetail"><span class="rs-tag" style="color:var(--accent-green)" x-text="s.qualityDetail"></span></template>
-                              <template x-if="s.audioDetail"><span class="rs-tag" style="color:var(--accent-orange)" x-text="s.audioDetail"></span></template>
-                            </div>
-                            <template x-if="discoverSampleExpanded[d.search + ':' + s.movieId]">
-                              <div class="rs-detail">
-                                <dl class="rs-dl">
-                                  <dt>Release group</dt>
-                                  <dd x-html="highlightMatchTokens(s.releaseGroup || '(none)', s.releaseGroup)"></dd>
-                                  <dt x-text="discoverAppType() === 'sonarr' ? 'Series ID' : 'Movie ID'"></dt>
-                                  <dd x-text="s.movieId"></dd>
-                                  <template x-if="s.tmdbId"><dt>TMDb ID</dt></template>
-                                  <template x-if="s.tmdbId"><dd x-text="s.tmdbId"></dd></template>
-                                  <template x-if="s.tvdbId"><dt>TVDb ID</dt></template>
-                                  <template x-if="s.tvdbId"><dd x-text="s.tvdbId"></dd></template>
-                                  <template x-if="s.sceneName"><dt>Release name</dt></template>
-                                  <template x-if="s.sceneName"><dd class="rs-break" x-html="highlightMatchTokens(s.sceneName, s.releaseGroup)"></dd></template>
-                                  <template x-if="s.relativePath"><dt>File</dt></template>
-                                  <template x-if="s.relativePath"><dd class="rs-break" x-html="highlightMatchTokens(s.relativePath, s.releaseGroup)"></dd></template>
-                                </dl>
-                              </div>
-                            </template>
-                          </div>
-                        </template>
-                      </div>
-                    </template>
-                  </div>
-                </template>
-              </div>
-            </template>
-
-            <!-- Ignored names, with Include again -->
-            <template x-if="discoverFilter === 'ignored' && (discoverNames.ignored || []).length > 0">
-              <div class="rs-list">
-                <template x-for="n in discoverNames.ignored" :key="n">
-                  <div class="rs-row">
-                    <div class="rs-row-head" style="align-items:center">
-                      <span class="rs-title" x-text="n"></span>
-                      <div style="flex:1"></div>
-                      <button type="button" class="wz-link wz-link-sm" @click="setDiscoverName(n, 'none')" :disabled="discoverNamesBusy"
-                              title="Take it off the ignore list. It shows up again on the next Discover run.">Include again</button>
-                    </div>
-                  </div>
-                </template>
-              </div>
-            </template>
-            <template x-if="discoverFilter === 'ignored' && (discoverNames.ignored || []).length === 0">
-              <div class="rs-empty">Nothing is ignored.</div>
-            </template>
-
-            <template x-if="discoverFilter !== 'ignored' && discoverRows().length === 0">
-              <div class="rs-empty">
-                <template x-if="((scanResults.discover.discovered || []).length) === 0">
-                  <div>
-                    <div>No new release groups. Every group that passes your filters is already in your list.</div>
-                    <div class="rs-muted" style="margin-top:6px" x-show="!scanIncludeKnown">To list every group that passes, run Discover again with <em>Include groups already configured</em>.</div>
-                  </div>
-                </template>
-                <template x-if="((scanResults.discover.discovered || []).length) > 0">
-                  <span>Nothing here. Pick another filter above.</span>
-                </template>
-              </div>
-            </template>
-          </div>
-        </template>
-      </div><!-- /rs-body -->
-    </div><!-- /modal -->
-  </div><!-- /modal-overlay (Discover results) -->
-
-  <!-- ===== Audio / Video / DV detail modal =====
-       Auto-pops when qfaDetail is set to 'audio' / 'video' / 'dv',
-       which happens via viewPhaseDetails (called from the standalone
-       Run scan handlers, History row clicks for those phases, and
-       QFA chain phase row clicks). Tag / Recover / Discover / Cleanup
-       have their own dedicated modals — those phases don't use
-       qfaDetail anymore. Closes via Esc / X / click-outside. -->
-  <!-- ===== Recover detail modal =====
-       Single popup hosting the Recover result panel partial. Triggered
-       by setting recoverResults (Run Recover button, History row click,
-       and QFA chain phase click all do this via viewPhaseDetails).
-       Same partial is used here as on the standalone surfaces — none
-       of those render inline anymore; this modal is the canonical
-       detail view. Esc, X, or click-outside closes via dismissRecoverResults
-       which also clears historicalRunInfo when relevant. -->
-  <div class="modal-overlay" x-show="recoverResults" x-cloak @click.self="dismissRecoverResults()" @keydown.escape.window="if (recoverResults) dismissRecoverResults()">
-    <div class="modal" style="width:1200px;max-width:96vw;height:min(820px, 92vh);display:flex;flex-direction:column;padding:0">
-      <!-- Header: title, instance switch (target=both), Close -->
-      <div class="rs-head">
-        <div class="modal-title" style="margin:0">Recover missing release groups</div>
-        <!-- Shown when Recover ran on 2+ instances, so the user can flip
-             between results without a new run. -->
-        <template x-if="(qfaDetailVariants || []).length > 1">
-          <div class="rs-variants">
-            <template x-for="(v, idx) in qfaDetailVariants" :key="v.instanceId + ':' + idx">
-              <button class="filter-pill" :class="{ 'is-active': idx === qfaDetailVariantIdx }" @click="selectQfaDetailVariant(idx)" x-text="v.label"></button>
-            </template>
-          </div>
-        </template>
-        <div style="flex:1"></div>
-        <button class="btn btn-sm" @click="dismissRecoverResults()">Close</button>
-      </div>
-      <div class="rs-body">
-        {{template "recover-result-panel.html" .}}
-      </div>
-    </div>
-  </div>
-
-  <!-- ===== Tag library detail modal =====
-       Single popup hosting the Tag library result partial. Triggered by
-       setting scanResults.tag (Run Tag scan, History row click, QFA chain
-       phase click). Same partial that used to render inline on the Tag
-       library tab. Esc / X / click-outside closes via dismissTagResults. -->
-  <div class="modal-overlay" x-show="scanResults.tag" x-cloak @click.self="dismissTagResults()" @keydown.escape.window="if (scanResults.tag) dismissTagResults()">
-    <div class="modal" style="width:1200px;max-width:96vw;height:min(820px, 92vh);display:flex;flex-direction:column;padding:0">
-      <div class="rs-head">
-        <div class="modal-title" style="margin:0">Release group tags</div>
-        <div style="flex:1"></div>
-        <button class="btn btn-sm" @click="dismissTagResults()">Close</button>
-      </div>
-      <div class="rs-body">
-        {{template "tag-result-panel.html" .}}
-      </div>
-    </div>
-  </div>
-
-  <!-- ===== Cleanup detail modal =====
-       Auto-pops on cleanupResults being set. Triggered by Run Cleanup
-       button (Filters tab) and History row click. No QFA chain
-       integration — Cleanup is standalone-only. -->
-  <div class="modal-overlay" x-show="cleanupResults" x-cloak @click.self="dismissCleanupResults()" @keydown.escape.window="if (cleanupResults) dismissCleanupResults()">
-    <div class="modal" style="width:900px;max-width:96vw;height:min(720px, 90vh);display:flex;flex-direction:column;padding:0">
-      <div class="rs-head">
-        <div class="modal-title" style="margin:0">Clean up unused tags</div>
-        <div style="flex:1"></div>
-        <button class="btn btn-sm" @click="dismissCleanupResults()">Close</button>
-      </div>
-      <div class="rs-body">
-        {{template "cleanup-result-panel.html" .}}
-      </div>
-    </div>
-  </div>
 
         <!-- ===== Filters page section =====
              DROPPED from sidebar 2026-05-05. Filter persistence moved

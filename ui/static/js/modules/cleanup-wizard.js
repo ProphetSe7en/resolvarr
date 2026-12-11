@@ -344,6 +344,18 @@ function appCleanupWizard() {
     // True when the open Audio/Video/DV result belongs to what the
     // page's picker shows: the same instance, or "both" for a run over
     // both instances. Otherwise the result is hidden.
+    // True when a Release groups result (Tag, Discover, Recover, Clean
+    // up) belongs to the instance the page shows. Recover over both
+    // instances also shows while one of its instances is picked.
+    groupsResultHere(r, allowVariants) {
+      const id = r && r.instance && r.instance.id;
+      if (!id) return true;
+      const inst = (this.instances || []).find(i => i.id === id);
+      if (inst && inst.type !== this.scanAppType) return false;
+      if (id === this.scanInstanceId) return true;
+      return !!allowVariants && (this.qfaDetailVariants || []).some(v => v && v.instanceId === this.scanInstanceId)
+        && (this.qfaDetailVariants || []).some(v => v && v.instanceId === id);
+    },
     // The "saved run" label of the shown Audio/Video/DV result, or ''.
     qfaSavedLabel() {
       const r = this.qfaDetail === 'audio' ? this.qfaDetailAudio : this.qfaDetail === 'video' ? this.qfaDetailVideo : this.qfaDetail === 'dv' ? this.qfaDetailDv : null;
@@ -369,6 +381,9 @@ function appCleanupWizard() {
       const inst = id && (this.instances || []).find(i => i.id === id);
       const here = this.currentPage === 'scan' && this.scanSection === section && inst && inst.type === this.scanAppType;
       if (!here && !this.openResultOnPage(id, section)) return false;
+      // Release groups results follow the page's instance picker: a run
+      // on the other instance (from a rule or the wizard) switches it.
+      if (here && section === 'groups' && id && id !== this.scanInstanceId) this.pgSetInstance(id);
       const action = { audio: 'audiotags', video: 'videotags', dvdetail: 'dvdetail' }[section];
       // Opened from elsewhere, a result for one instance sets the picker
       // to it. On the page with Both picked, the picker stays.
@@ -394,6 +409,7 @@ function appCleanupWizard() {
       // on the chip with content rather than an empty default.
       switch (p.phase) {
         case 'tag': {
+          if (!this._showResultOnPage('groups', p.response)) return false;
           // Tag unified through the top-level Tag detail modal — same
           // partial that the standalone Tag scan + History surfaces
           // use. Hydrate scanResults.tag instead of qfaDetailTag; the
@@ -442,6 +458,7 @@ function appCleanupWizard() {
           break;
         }
         case 'recover':
+          if (!this._showResultOnPage('groups', p.response)) return false;
           // Recover unified through the top-level Recover detail modal
           // — same partial that the standalone Run Recover + History
           // surfaces use. Hydrate recoverResults instead of the
@@ -505,6 +522,7 @@ function appCleanupWizard() {
           break;
         }
         case 'discover':
+          if (!this._showResultOnPage('groups', p.response)) return false;
           // Discover unified through the top-level Discover detail modal
           // — auto-pops on scanResults.discover being non-null. Same
           // trigger pattern as Recover and Tag.

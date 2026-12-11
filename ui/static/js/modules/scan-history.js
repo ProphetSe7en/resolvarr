@@ -160,8 +160,13 @@ function appScanHistory() {
             if (data) data._saved = savedLabel;
             if (this.viewPhaseDetails({ phase: row.action, response: data }) === false) return;
             break;
-          case 'recover':   this.recoverResults = data; break;
-          case 'cleanup':   this.cleanupResults = data; break;
+          case 'recover':
+          case 'cleanup':
+            // Both show on the Release groups page.
+            if (!this.openResultOnPage(savedInstanceId, 'groups')) return;
+            if (row.action === 'recover') this.recoverResults = data;
+            else this.cleanupResults = data;
+            break;
           case 'plexsync':
             // Dump shape: { mode, instance, totals, run }. The run is a
             // PlexLabelRuleRun — route it through the same modal the
@@ -174,7 +179,9 @@ function appScanHistory() {
             break;
           case 'profilebytag':
             if (!data || !data.run) { this.showToast('This saved Profile switcher run has no result to show.', 'error'); return; }
-            // The result shows on the Profile switcher page.
+            // The result shows on the Profile switcher page, for its
+            // instance's rules.
+            if (!savedInstanceId) { this.showToast('This saved run does not say which instance it was for, so it cannot be shown.', 'error'); return; }
             if (!this.openResultOnPage(savedInstanceId, 'profile-by-tag')) return;
             data.run._saved = savedLabel;
             data.run._instanceId = savedInstanceId;
@@ -280,8 +287,7 @@ function appScanHistory() {
     // True while one of the result windows is open, so Escape closes that
     // window and leaves the run list underneath.
     anyResultModalOpen() {
-      return !!(this.scanResults.discover || this.scanResults.tag || this.recoverResults || this.cleanupResults
-        || (this.plexLabelRunModal && this.plexLabelRunModal.open));
+      return !!(this.plexLabelRunModal && this.plexLabelRunModal.open);
     },
 
     // Called when the user clicks into the Scan tab. Seeds scanInstanceId to

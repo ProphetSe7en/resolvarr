@@ -25,8 +25,15 @@ function appPageTemplateModule() {
     // with their usual side effects. Call it before setting the result:
     // switching instance clears the previous instance's results.
     // Returns false (and says so) when the instance no longer exists.
+    // A result that names no instance (older saved runs) only goes to
+    // the page.
     openResultOnPage(instanceId, section) {
-      const inst = instanceId && (this.instances || []).find(i => i.id === instanceId);
+      if (!instanceId) {
+        this.historyRun = null;
+        this._navGo({ kind: 'scan', to: section });
+        return true;
+      }
+      const inst = (this.instances || []).find(i => i.id === instanceId);
       if (!inst) {
         this.showToast('This result belongs to an instance that no longer exists, so it cannot be shown.', 'error');
         return false;
