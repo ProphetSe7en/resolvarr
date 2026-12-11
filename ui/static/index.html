@@ -3704,7 +3704,7 @@
               </template>
             </div>
           </div>
-          <div class="pg-card" x-effect="if (scanSection === 'reconcile') { const i = scanInstanceId; $nextTick(() => rcPageInit()); }">
+          <div class="pg-card" x-effect="if (scanSection === 'reconcile') { const i = scanInstanceId, q = (qbitInstances || []).length; $nextTick(() => rcPageInit()); }">
             <div class="pg-fields">
               <label>Download client</label>
               <div class="pg-field">

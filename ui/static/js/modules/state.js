@@ -447,8 +447,8 @@ function appState() {
     reconcileBlocklistResult: {},  // { [queueId]: {blocklisted, moved, movedTo, sameDownload, error} }
     _reconcileSeq: 0,              // newest reconcile request; older answers are dropped
     reconcileApplySelected: {},    // { [downloadId]: true } — which redundant rows to recategorise
-    reconcileQbitInstanceId: '',   // which qBit client holds the downloads (set in the modal)
-    reconcilePostCategory: '',     // category to move redundant downloads to (set in the modal)
+    reconcileQbitInstanceId: '',   // which qBit client holds the downloads (set on the page)
+    reconcilePostCategory: '',     // category to move redundant downloads to (set on the page)
     // Extra { qbitInstanceId, postCategory } rows beyond the pair above.
     reconcileExtraTargets: [],
     // Arr's post-import category, shown as a placeholder only.

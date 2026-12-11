@@ -13,9 +13,19 @@ function appReconcile() {
     // The page holds the settings: the download clients and the category
     // to move to. The Arr is the page's instance (the shared picker);
     // switching it resets the clients and refills the category.
+    // Runs when the page opens, the instance changes, or the qBittorrent
+    // clients finish loading (so a reload still picks the client).
     rcPageInit() {
       const id = this.pgInstance() && this.pgInstance().type === this.scanAppType ? this.scanInstanceId : '';
-      if (this.reconcileWizard.instanceId === id && id === this.reconcileLastInstanceId) return;
+      if (this.reconcileWizard.instanceId === id && id === this.reconcileLastInstanceId) {
+        // Same instance: keep the user's choices, only fill a blank client.
+        if (id && !this.reconcileQbitInstanceId) {
+          this.reconcileQbitInstanceId = this.defaultQbitForArr(id) || '';
+          this.qbitAutoPick(this, 'reconcileQbitInstanceId');
+          if (this.reconcileQbitInstanceId) this.fetchReconcileCategories();
+        }
+        return;
+      }
       this.reconcileWizard.instanceId = id;
       if (id) this.reconcileOnInstanceChange();
     },
@@ -52,7 +62,7 @@ function appReconcile() {
       if (obj && sole && obj[key] !== sole.id) obj[key] = sole.id;
     },
 
-    // Called on open + whenever the modal's instance picker changes. When
+    // Called when the page's instance changes. When
     // the instance actually changed (e.g. Sonarr → Radarr), reset the qBit
     // instance + categories: a different Arr means a different download
     // client + categories. Then re-fetch the categories and auto-pick the
@@ -60,6 +70,15 @@ function appReconcile() {
     reconcileOnInstanceChange() {
       const id = this.reconcileWizard.instanceId;
       if (id !== this.reconcileLastInstanceId) {
+        // A list from another instance must not be moved with this
+        // instance's clients and category, and a run still in flight
+        // for the old one is dropped when it answers.
+        const res = this.reconcileResults;
+        if (res && !(res.instance && res.instance.id === id)) {
+          this.reconcileResults = null;
+          this.reconcileError = '';
+        }
+        this._reconcileSeq = (this._reconcileSeq || 0) + 1;
         this.reconcilePostCategory = '';
         this.reconcilePreCategory = '';
         // Extra clients belong to the previous Arr's run; clear them.
@@ -491,7 +510,7 @@ function appReconcile() {
     },
     reconcileBlocklistError() {
       const b = this.reconcileBlocklist;
-      if (b.move !== 'none' && this.reconcileTargetsPayload().length === 0) return 'Pick a download client in Find stuck downloads first, or choose Don\'t move';
+      if (b.move !== 'none' && this.reconcileTargetsPayload().length === 0) return 'Pick a download client on this page first, or choose Don\'t move';
       if (b.move === 'other' && !(b.otherCategory || '').trim()) return 'Enter the category to move to';
       return '';
     },
@@ -549,7 +568,7 @@ function appReconcile() {
     async applyReconcile() {
       if (!this.reconcileResults) return;
       const terr = this.reconcileTargetsError();
-      if (terr) { this.showToast(terr + '. Set it in Find stuck downloads.', 'error'); return; }
+      if (terr) { this.showToast(terr + '. Set it on this page above the list.', 'error'); return; }
       const ids = Object.keys(this.reconcileApplySelected).filter(k => !!this.reconcileApplySelected[k]);
       if (ids.length === 0) { this.showToast('Tick at least one download to move', 'error'); return; }
       this.reconcileApplying = true;
