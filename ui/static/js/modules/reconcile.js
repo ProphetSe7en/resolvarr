@@ -10,25 +10,24 @@ function appReconcile() {
     // not-imported) item as redundant (already satisfied by an equal/
     // better file) or needs-attention. Apply changes the qBit category of
     // the selected redundant downloads so the user's cleanup removes them.
-    // Open the reconcile config modal — seed instance from the page
-    // picker, auto-pick the qBit instance when there's only one, and
-    // pre-fetch the Arr's qBit download-client categories so the target
-    // category is pre-filled (override-able).
-    openReconcileWizard() {
-      const insts = this.scanAvailableInstances();
-      this.reconcileWizard = {
-        open: true,
-        // Reopen on the instance the last run used, so a re-run doesn't
-        // silently switch to another Arr.
-        instanceId: (this.reconcileInstanceId && insts.some(i => i.id === this.reconcileInstanceId) && this.reconcileInstanceId)
-          || this.scanInstanceId || (insts[0] && insts[0].id) || '',
-        mode: 'preview',
-        busy: false,
-        error: '',
-      };
-      this.reconcileOnInstanceChange();
+    // The page holds the settings: the download clients and the category
+    // to move to. The Arr is the page's instance (the shared picker);
+    // switching it resets the clients and refills the category.
+    rcPageInit() {
+      const id = this.pgInstance() && this.pgInstance().type === this.scanAppType ? this.scanInstanceId : '';
+      if (this.reconcileWizard.instanceId === id && id === this.reconcileLastInstanceId) return;
+      this.reconcileWizard.instanceId = id;
+      if (id) this.reconcileOnInstanceChange();
     },
-    closeReconcileWizard() { this.reconcileWizard.open = false; },
+    async rcRun(mode) {
+      if (mode === 'apply' && !await this.confirmDialog({
+        title:       'Find and move now?',
+        message:     'Every download that is no longer needed is moved to its new category right away. Use Find stuck downloads first if you want to pick which.',
+        confirmText: 'Find and move',
+      })) return;
+      this.reconcileWizard.mode = mode === 'apply' ? 'apply' : 'preview';
+      await this.runReconcileWizard();
+    },
 
     // The qBit instance locked to an Arr instance (Settings → Instances →
     // Default qBittorrent instance), if it still points to a real qBit.
@@ -133,7 +132,6 @@ function appReconcile() {
           const n = (this.reconcileResults.totals && this.reconcileResults.totals.reconcileRecategorised) || 0;
           this.showToast('Moved ' + n + ' download' + (n === 1 ? '' : 's') + ' to the new category', 'success');
         }
-        this.reconcileWizard.open = false;
       } catch (e) {
         this.reconcileWizard.error = e.message || 'Reconcile failed';
       } finally {
@@ -188,7 +186,7 @@ function appReconcile() {
         if (!id && !cat) continue;
         if (!id) return 'Pick a download client for every extra row (or remove it)';
         if (!cat) return 'Enter a target category for every extra download client';
-        if (seen.has(id)) return 'The same download client is listed twice — one target category per client';
+        if (seen.has(id)) return 'The same download client is listed twice. Use one category per client.';
         seen.add(id);
       }
       return '';

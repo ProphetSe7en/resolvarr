@@ -30,6 +30,8 @@ function appPageTemplateModule() {
       this.releaseTypeError = '';
       this.rtrResults = null;
       this.rtrError = '';
+      this.reconcileResults = null;
+      this.reconcileError = '';
       this.onGroupsInstanceChange();
     },
 
