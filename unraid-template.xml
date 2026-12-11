@@ -28,8 +28,8 @@ Optional Audio / Video / HDR / Dolby Vision detail tagging from the MediaInfo da
   </Changes>
   <ExtraParams/>
   <PostArgs/>
-  <DonateText/>
-  <DonateLink/>
+  <DonateText>Resolvarr is free and open source. If you like it, you can support its development on Ko-fi.</DonateText>
+  <DonateLink>https://ko-fi.com/prophetse7en</DonateLink>
   <Requires>Sonarr 4+ and/or Radarr 5+ (Radarr 6 supported) with API access. For Dolby Vision detail tagging only: read access to your media library (mounted into the container) and a Path Mapping configured under Settings → Instances so the container's view of the file path matches what Radarr/Sonarr report.</Requires>
   <Config Name="WebUI" Target="6075" Default="6075" Mode="tcp" Description="Web UI port" Type="Port" Display="always" Required="true" Mask="false">6075</Config>
   <Config Name="Config Path" Target="/config" Default="/mnt/user/appdata/resolvarr" Mode="rw" Description="Configuration, scan history logs, and schedule data" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/resolvarr</Config>
