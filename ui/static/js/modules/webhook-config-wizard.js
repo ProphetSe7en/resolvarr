@@ -888,7 +888,9 @@ function appWebhookConfigWizard() {
 
     async runDvDetailScan(mode, bypassOverride, instanceIdOverride = '') {
       // instanceIdOverride: same target=both fan-out as runAudioTagsScan.
-      const targetInstanceId = instanceIdOverride || this.scanInstanceId;
+      // Apply from a result on the page writes to that result's instance.
+      const shownInst = mode === 'apply' && !instanceIdOverride && this.qfaDetail === 'dv' && this.qfaDetailDv && this.qfaDetailDv.instance && this.qfaDetailDv.instance.id;
+      const targetInstanceId = instanceIdOverride || shownInst || this.scanInstanceId;
       if (!targetInstanceId) return;
       // Defensive re-entry guard — same pattern as runQuickFixChain.
       // The Run-button gates on scanLoading at the UI layer; this

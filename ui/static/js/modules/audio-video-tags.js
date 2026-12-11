@@ -241,7 +241,9 @@ function appAudioVideoTags() {
       // variants — each variant's instance gets its own apply pass).
       // Empty string falls back to the page-level scanInstanceId for
       // legacy single-instance flows.
-      const targetInstanceId = instanceIdOverride || this.scanInstanceId;
+      // Apply from a result on the page writes to that result's instance.
+      const shownInst = mode === 'apply' && !instanceIdOverride && this.qfaDetail === 'audio' && this.qfaDetailAudio && this.qfaDetailAudio.instance && this.qfaDetailAudio.instance.id;
+      const targetInstanceId = instanceIdOverride || shownInst || this.scanInstanceId;
       if (!targetInstanceId) { this.showToast('Pick an instance first', 'error'); return; }
       if (!this.audioApplyBucketEnabled(this.qfaDetailAudio)) { this.showToast('Enable Audio bucket first', 'error'); return; }
       // Modal-close + state-reset only on the first pass when the
@@ -502,7 +504,9 @@ function appAudioVideoTags() {
 
     async runVideoTagsScan(mode = 'preview', instanceIdOverride = '') {
       // instanceIdOverride: same target=both fan-out as runAudioTagsScan.
-      const targetInstanceId = instanceIdOverride || this.scanInstanceId;
+      // Apply from a result on the page writes to that result's instance.
+      const shownInst = mode === 'apply' && !instanceIdOverride && this.qfaDetail === 'video' && this.qfaDetailVideo && this.qfaDetailVideo.instance && this.qfaDetailVideo.instance.id;
+      const targetInstanceId = instanceIdOverride || shownInst || this.scanInstanceId;
       if (!targetInstanceId) { this.showToast('Pick an instance first', 'error'); return; }
       if (!this.videoApplyBucketEnabled(this.qfaDetailVideo)) { this.showToast('Enable at least one Video bucket first', 'error'); return; }
       const isFirstPass = !instanceIdOverride;

@@ -19,6 +19,9 @@
   <button class="btn btn-ghost btn-sm" @click="closeQfaDetail()" title="Hide this result. Nothing is undone">Clear</button>
 </div>
 
+<template x-if="qfaSavedLabel()">
+  <p class="pg-note" style="margin:10px 22px 0" x-text="qfaSavedLabel() + '. Run it again from this page to apply.'"></p>
+</template>
 <!-- Scrollable body, one content block per phase -->
 <div class="rs-body">
 
@@ -55,13 +58,13 @@
         <template x-if="qfaDetailAutoActive().mode === 'preview' && qfaDetail === 'audio'">
           <button class="btn btn-primary"
                   @click="openAudioTagsApplyConfirm()"
-                  :disabled="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0 || isHistoricalForAction('audiotags')"
+                  :disabled="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0 || isHistoricalForAction('audiotags') || !!qfaDetailAutoActive()._saved"
                   :title="applyNowTooltip('audiotags')">Apply</button>
         </template>
         <template x-if="qfaDetailAutoActive().mode === 'preview' && qfaDetail === 'video'">
           <button class="btn btn-primary"
                   @click="openVideoTagsApplyConfirm()"
-                  :disabled="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0 || isHistoricalForAction('videotags')"
+                  :disabled="((qfaDetailAutoActive().totals.toAdd || 0) + (qfaDetailAutoActive().totals.toRemove || 0)) === 0 || isHistoricalForAction('videotags') || !!qfaDetailAutoActive()._saved"
                   :title="applyNowTooltip('videotags')">Apply</button>
         </template>
       </div>
@@ -262,7 +265,7 @@
         <template x-if="qfaDetailDv.mode === 'preview'">
           <button class="btn btn-primary"
                   @click="openDvDetailApplyConfirm()"
-                  :disabled="((qfaDetailDv.totals.toAdd || 0) + (qfaDetailDv.totals.toRemove || 0)) === 0 || isHistoricalForAction('dvdetail')"
+                  :disabled="((qfaDetailDv.totals.toAdd || 0) + (qfaDetailDv.totals.toRemove || 0)) === 0 || isHistoricalForAction('dvdetail') || !!qfaDetailDv._saved"
                   :title="applyNowTooltip('dvdetail')">Apply</button>
         </template>
       </div>

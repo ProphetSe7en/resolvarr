@@ -152,9 +152,14 @@ function appScanHistory() {
         switch (row.action) {
           case 'tag':       this.viewPhaseDetails({ phase: 'tag',       response: data }); break;
           case 'discover':  this.viewPhaseDetails({ phase: 'discover',  response: data }); break;
-          case 'audiotags': this.viewPhaseDetails({ phase: 'audiotags', response: data }); break;
-          case 'videotags': this.viewPhaseDetails({ phase: 'videotags', response: data }); break;
-          case 'dvdetail':  this.viewPhaseDetails({ phase: 'dvdetail',  response: data }); break;
+          case 'audiotags':
+          case 'videotags':
+          case 'dvdetail':
+            // Saved results keep Apply off on the page, whatever happens
+            // to the page's instance later.
+            if (data) data._saved = savedLabel;
+            if (this.viewPhaseDetails({ phase: row.action, response: data }) === false) return;
+            break;
           case 'recover':   this.recoverResults = data; break;
           case 'cleanup':   this.cleanupResults = data; break;
           case 'plexsync':
@@ -248,8 +253,11 @@ function appScanHistory() {
       if (p.phase === 'reconcile' && p.response && run) {
         p.response._saved = 'Saved result of "' + (run.scheduleName || 'rule') + '" from ' + this.formatDate(run.startedAt);
       }
+      if (['audiotags', 'videotags', 'dvdetail'].includes(p.phase) && p.response && run) {
+        p.response._saved = 'Saved result of "' + (run.scheduleName || 'rule') + '" from ' + this.formatDate(run.startedAt);
+      }
       const section = this.scanSection;
-      this.viewPhaseDetails(p);
+      if (this.viewPhaseDetails(p) === false) return;
       // Set after viewPhaseDetails, which closes other results and
       // their saved-result state first.
       this.historicalRunInfo = {
@@ -272,7 +280,7 @@ function appScanHistory() {
     // True while one of the result windows is open, so Escape closes that
     // window and leaves the run list underneath.
     anyResultModalOpen() {
-      return !!(this.scanResults.discover || this.scanResults.tag || this.qfaDetail || this.recoverResults || this.cleanupResults
+      return !!(this.scanResults.discover || this.scanResults.tag || this.recoverResults || this.cleanupResults
         || (this.plexLabelRunModal && this.plexLabelRunModal.open));
     },
 

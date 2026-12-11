@@ -341,19 +341,36 @@ function appCleanupWizard() {
     // run's window, which would otherwise cover it).
     // True when the open Audio/Video/DV result belongs to the app type
     // the page shows (Radarr or Sonarr), so switching app hides it.
+    // True when the open Audio/Video/DV result belongs to what the
+    // page's picker shows: the same instance, or "both" for a run over
+    // both instances. Otherwise the result is hidden.
+    // The "saved run" label of the shown Audio/Video/DV result, or ''.
+    qfaSavedLabel() {
+      const r = this.qfaDetail === 'audio' ? this.qfaDetailAudio : this.qfaDetail === 'video' ? this.qfaDetailVideo : this.qfaDetail === 'dv' ? this.qfaDetailDv : null;
+      return (r && r._saved) || '';
+    },
     qfaResultForApp() {
       const r = this.qfaDetail === 'audio' ? this.qfaDetailAudio : this.qfaDetail === 'video' ? this.qfaDetailVideo : this.qfaDetail === 'dv' ? this.qfaDetailDv : null;
-      const id = r && r.instance && r.instance.id;
+      const action = { audio: 'audiotags', video: 'videotags', dv: 'dvdetail' }[this.qfaDetail];
+      if (!r || !action) return false;
+      const id = r.instance && r.instance.id;
       const inst = id && (this.instances || []).find(i => i.id === id);
-      return !inst || inst.type === this.scanAppType;
+      if (inst && inst.type !== this.scanAppType) return false;
+      const target = this.pgTargetFor(action);
+      if (target === '__both__') return (this.qfaDetailVariants || []).length > 1;
+      return !id || target === id;
     },
-    // Audio, Video and DV results show on their page. The page's picker
+    // Audio, Video and DV results show on their page. From another page
+    // (History, Rules) it goes there; already on the page (a run from the
+    // page, or Apply over both instances) it stays put. The page's picker
     // shows the result's instance, unless it is set to both instances.
     _showResultOnPage(section, response) {
       const id = response && response.instance && response.instance.id;
-      if (!this.openResultOnPage(id, section)) return false;
+      const inst = id && (this.instances || []).find(i => i.id === id);
+      const here = this.currentPage === 'scan' && this.scanSection === section && inst && inst.type === this.scanAppType;
+      if (!here && !this.openResultOnPage(id, section)) return false;
       const action = { audio: 'audiotags', video: 'videotags', dvdetail: 'dvdetail' }[section];
-      if (action && this.pgTargetFor(action) !== '__both__') this.pgSetTarget(action, id, true);
+      if (action && id && this.pgTargetFor(action) !== '__both__') this.pgSetTarget(action, id, true);
       return true;
     },
 
@@ -454,21 +471,21 @@ function appCleanupWizard() {
           }
           break;
         case 'audiotags': {
-          if (!this._showResultOnPage('audio', p.response)) return;
+          if (!this._showResultOnPage('audio', p.response)) return false;
           this.qfaDetailAudio = p.response;
           this.qfaDetail = 'audio';
           this.qfaDetailAutoFilter = this.pickAutoDetailFilter(p.response);
           break;
         }
         case 'videotags': {
-          if (!this._showResultOnPage('video', p.response)) return;
+          if (!this._showResultOnPage('video', p.response)) return false;
           this.qfaDetailVideo = p.response;
           this.qfaDetail = 'video';
           this.qfaDetailAutoFilter = this.pickAutoDetailFilter(p.response);
           break;
         }
         case 'dvdetail': {
-          if (!this._showResultOnPage('dvdetail', p.response)) return;
+          if (!this._showResultOnPage('dvdetail', p.response)) return false;
           this.qfaDetailDv = p.response;
           this.qfaDetail = 'dv';
           this.qfaDetailDvStatusFilter = null;
