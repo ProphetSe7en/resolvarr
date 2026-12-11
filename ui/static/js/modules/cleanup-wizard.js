@@ -370,7 +370,9 @@ function appCleanupWizard() {
       const here = this.currentPage === 'scan' && this.scanSection === section && inst && inst.type === this.scanAppType;
       if (!here && !this.openResultOnPage(id, section)) return false;
       const action = { audio: 'audiotags', video: 'videotags', dvdetail: 'dvdetail' }[section];
-      if (action && id && this.pgTargetFor(action) !== '__both__') this.pgSetTarget(action, id, true);
+      // Opened from elsewhere, a result for one instance sets the picker
+      // to it. On the page with Both picked, the picker stays.
+      if (action && id && (!here || this.pgTargetFor(action) !== '__both__')) this.pgSetTarget(action, id, true);
       return true;
     },
 
@@ -472,6 +474,9 @@ function appCleanupWizard() {
           break;
         case 'audiotags': {
           if (!this._showResultOnPage('audio', p.response)) return false;
+          // Variants from an earlier run over both instances belong to that
+          // result; a run over both sets them again right after this.
+          if (!this._qfaFanout) { this.qfaDetailVariants = []; this.qfaDetailVariantIdx = 0; }
           this.qfaDetailAudio = p.response;
           this.qfaDetail = 'audio';
           this.qfaDetailAutoFilter = this.pickAutoDetailFilter(p.response);
@@ -479,6 +484,9 @@ function appCleanupWizard() {
         }
         case 'videotags': {
           if (!this._showResultOnPage('video', p.response)) return false;
+          // Variants from an earlier run over both instances belong to that
+          // result; a run over both sets them again right after this.
+          if (!this._qfaFanout) { this.qfaDetailVariants = []; this.qfaDetailVariantIdx = 0; }
           this.qfaDetailVideo = p.response;
           this.qfaDetail = 'video';
           this.qfaDetailAutoFilter = this.pickAutoDetailFilter(p.response);
@@ -486,6 +494,9 @@ function appCleanupWizard() {
         }
         case 'dvdetail': {
           if (!this._showResultOnPage('dvdetail', p.response)) return false;
+          // Variants from an earlier run over both instances belong to that
+          // result; a run over both sets them again right after this.
+          if (!this._qfaFanout) { this.qfaDetailVariants = []; this.qfaDetailVariantIdx = 0; }
           this.qfaDetailDv = p.response;
           this.qfaDetail = 'dv';
           this.qfaDetailDvStatusFilter = null;

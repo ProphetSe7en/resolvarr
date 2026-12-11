@@ -43,7 +43,12 @@ function appDvScan() {
       const variants = (this.qfaDetailVariants || []).filter(v => v && v.instanceId);
       if (variants.length > 1) {
         const totals = { added: 0, removed: 0 };
+        // Each pass sends its own preview's settings, and the result
+        // window keeps both instances while the passes run.
+        this._qfaFanout = true;
+        try {
         for (const v of variants) {
+          this._qfaFanoutSrc = v.response;
           await this.runDvDetailScan('apply', bypass, v.instanceId);
           if (this.scanError) break;
           // Refresh variant response — see confirmAudioTagsApply.
@@ -55,6 +60,10 @@ function appDvScan() {
             totals.added += a.itemsAdded || 0;
             totals.removed += a.itemsRemoved || 0;
           }
+        }
+        } finally {
+          this._qfaFanout = false;
+          this._qfaFanoutSrc = null;
         }
         if (!this.scanError) {
           this.showToast('Dolby Vision tags applied across ' + variants.length + ' instances: ' + totals.added + ' added, ' + totals.removed + ' removed', 'success');

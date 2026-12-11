@@ -918,7 +918,7 @@ function appWebhookConfigWizard() {
         // short-circuit) + surfaces the toast.
         this.scanResults.dvDetail = await this.runAction({
           instanceId: targetInstanceId, action: 'dvdetail', mode,
-          overlay: this.buildSnapshotOverlay(this.qfaDetailDv),
+          overlay: this.buildSnapshotOverlay(this._qfaFanoutSrc || this.qfaDetailDv),
           options: { bypassDvCache },
         });
         const totals = (this.scanResults.dvDetail && this.scanResults.dvDetail.totals) || {};

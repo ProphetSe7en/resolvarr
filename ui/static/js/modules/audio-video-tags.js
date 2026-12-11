@@ -267,7 +267,7 @@ function appAudioVideoTags() {
         // the global Library-scan config.
         this.scanResults.audioTags = await this.runAction({
           instanceId: targetInstanceId, action: 'audiotags', mode,
-          overlay: this.buildSnapshotOverlay(this.qfaDetailAudio),
+          overlay: this.buildSnapshotOverlay(this._qfaFanoutSrc || this.qfaDetailAudio),
         });
         if (mode === 'apply' && this.scanResults.audioTags.applied) {
           const a = this.scanResults.audioTags.applied;
@@ -348,7 +348,12 @@ function appAudioVideoTags() {
       const variants = (this.qfaDetailVariants || []).filter(v => v && v.instanceId);
       if (variants.length > 1) {
         const totals = { added: 0, removed: 0 };
+        // Each pass sends its own preview's settings, and the result
+        // window keeps both instances while the passes run.
+        this._qfaFanout = true;
+        try {
         for (const v of variants) {
+          this._qfaFanoutSrc = v.response;
           await this.runAudioTagsScan('apply', v.instanceId);
           if (this.scanError) break;
           // Refresh the variant entry's response so the pill switcher
@@ -365,6 +370,10 @@ function appAudioVideoTags() {
             totals.added += a.itemsAdded || 0;
             totals.removed += a.itemsRemoved || 0;
           }
+        }
+        } finally {
+          this._qfaFanout = false;
+          this._qfaFanoutSrc = null;
         }
         if (!this.scanError) {
           this.showToast('Audio tags applied across ' + variants.length + ' instances: ' + totals.added + ' added, ' + totals.removed + ' removed', 'success');
@@ -524,7 +533,7 @@ function appAudioVideoTags() {
         // runAction builds + POSTs uniformly with the run's overlay, not global.
         this.scanResults.videoTags = await this.runAction({
           instanceId: targetInstanceId, action: 'videotags', mode,
-          overlay: this.buildSnapshotOverlay(this.qfaDetailVideo),
+          overlay: this.buildSnapshotOverlay(this._qfaFanoutSrc || this.qfaDetailVideo),
         });
         if (mode === 'apply' && this.scanResults.videoTags.applied) {
           const a = this.scanResults.videoTags.applied;
@@ -557,7 +566,12 @@ function appAudioVideoTags() {
       const variants = (this.qfaDetailVariants || []).filter(v => v && v.instanceId);
       if (variants.length > 1) {
         const totals = { added: 0, removed: 0 };
+        // Each pass sends its own preview's settings, and the result
+        // window keeps both instances while the passes run.
+        this._qfaFanout = true;
+        try {
         for (const v of variants) {
+          this._qfaFanoutSrc = v.response;
           await this.runVideoTagsScan('apply', v.instanceId);
           if (this.scanError) break;
           // Refresh variant response to apply state — see
@@ -570,6 +584,10 @@ function appAudioVideoTags() {
             totals.added += a.itemsAdded || 0;
             totals.removed += a.itemsRemoved || 0;
           }
+        }
+        } finally {
+          this._qfaFanout = false;
+          this._qfaFanoutSrc = null;
         }
         if (!this.scanError) {
           this.showToast('Video tags applied across ' + variants.length + ' instances: ' + totals.added + ' added, ' + totals.removed + ' removed', 'success');
