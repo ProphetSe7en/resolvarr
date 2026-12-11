@@ -380,7 +380,11 @@ function appCleanupWizard() {
       const id = response && response.instance && response.instance.id;
       const inst = id && (this.instances || []).find(i => i.id === id);
       const here = this.currentPage === 'scan' && this.scanSection === section && inst && inst.type === this.scanAppType;
-      if (!here && !this.openResultOnPage(id, section)) return false;
+      if (!here) {
+        // The user went elsewhere while the run went on: leave them there.
+        if (this._runLeftOrigin()) this._resultReadyToast(section);
+        else if (!this.openResultOnPage(id, section)) return false;
+      }
       // Release groups results follow the page's instance picker: a run
       // on the other instance (from a rule or the wizard) switches it.
       if (here && section === 'groups' && id && id !== this.scanInstanceId) this.pgSetInstance(id);

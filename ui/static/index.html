@@ -2886,9 +2886,8 @@
           <template x-if="plexInstances.length > 0 && instances.length > 0">
             <div class="pg-card">
               <ul class="pg-list">
-                <li>The first step asks for the <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>, the tags to copy and the Plex libraries.</li>
-                <li>Then run it as a preview or apply it. Nothing is saved for later.</li>
-                <li>To keep Plex in step automatically, add a <strong>Sync Plex labels</strong> step to a rule.</li>
+                <li>Pick the tags to copy and the Plex libraries, then run a preview. Apply it from the result when it looks right.</li>
+                <li>Nothing is saved here. To keep Plex up to date on its own, add a <strong>Plex labels</strong> step to a rule.</li>
               </ul>
               <div class="pg-card-foot">
                 <button class="btn btn-primary btn-sm"
@@ -7286,12 +7285,11 @@
       <div class="wz-head" :style="ruleEditorPageMode() ? {} : { paddingBottom: ruleEditor.isCreate ? '14px' : '0', borderBottom: ruleEditor.isCreate ? '' : '0' }">
         <div class="wz-title-row">
           <div class="wz-title" x-text="
-            ruleEditor.settingsOnly ? pgSettingsTitle() :
             ruleEditor.fixedAction ? actionLabel(ruleEditor.fixedAction) :
             ruleEditorPageMode() ? (ruleEditor.isQuickFix ? 'Run once' : (ruleEditor.isCreate ? 'New rule' : (editingRule.name || 'Rule'))) :
             (ruleEditor.isQuickFix ? 'Quick fix-all' : (ruleEditor.isCreate ? ('New ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule') : ('Edit ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule')))
           "></div>
-          <div x-show="ruleEditor.isQuickFix && !ruleEditor.settingsOnly" class="wz-tag">One-off run, not saved</div>
+          <div x-show="ruleEditor.isQuickFix" class="wz-tag">One-off run, not saved</div>
         </div>
 
         <!-- Edit-mode: tab strip (jump between sections freely). -->
@@ -7308,7 +7306,7 @@
         </template>
 
         <!-- Wizard-mode: numbered steps. -->
-        <template x-if="ruleEditor.isCreate && !ruleEditor.settingsOnly && !ruleEditorPageMode()">
+        <template x-if="ruleEditor.isCreate && !ruleEditorPageMode()">
           <div class="wz-steps">
             <template x-for="(s, idx) in ruleEditorVisibleSteps()" :key="s">
               <button type="button" class="wz-step"
@@ -7999,7 +7997,6 @@
             </template>
           </div>
 
-          <p x-show="ruleEditor.settingsOnly" class="wz-text" style="margin:0 0 16px" x-text="pgSettingsNote()"></p>
 
           <!-- Which instance(s) to tag. Schedule rules only: a webhook
                rule tags the file of the instance that sent the event.
@@ -8205,7 +8202,6 @@
             </template>
           </div>
 
-          <p x-show="ruleEditor.settingsOnly" class="wz-text" style="margin:0 0 16px" x-text="pgSettingsNote()"></p>
 
           <!-- Which instance(s) to tag. Schedule rules only. -->
           <template x-if="ruleHasSecondary() && !isPerActionAutoTag() && !ruleEditorIsWebhook()">
@@ -8365,7 +8361,6 @@
             </div>
           </div>
 
-          <p x-show="ruleEditor.settingsOnly" class="wz-text" style="margin:0 0 16px" x-text="pgSettingsNote()"></p>
 
           <!-- Which instance(s) to read. Schedule rules only. -->
           <template x-if="ruleHasSecondary() && !isPerActionAutoTag() && !ruleEditorIsWebhook()">
@@ -8470,7 +8465,7 @@
                   <div class="wz-hint wz-indent">Needs On Movie File Delete turned on in the webhook settings in Radarr.</div>
                 </div>
               </template>
-              <div x-show="!ruleEditor.settingsOnly" style="margin-top:12px">
+              <div style="margin-top:12px">
                 <label class="wz-check">
                   <input type="checkbox" x-model="editingRule.options.bypassDvCache">
                   <span>Read every file again each run</span>
@@ -9799,28 +9794,23 @@
             <span x-text="rulePageError()"></span>
           </div>
         </template>
-        <template x-if="!ruleEditorPageMode() && ruleEditor.isCreate && (!ruleEditorIsLastStep() || ruleEditor.settingsOnly) && (ruleEditor.settingsOnly ? pgSettingsError() : ruleEditorStepBlockedReason())">
+        <template x-if="!ruleEditorPageMode() && ruleEditor.isCreate && !ruleEditorIsLastStep() && ruleEditorStepBlockedReason()">
           <div style="display:flex;align-items:flex-start;gap:8px;color:var(--accent-orange);font-size:12px;margin-bottom:10px;line-height:1.5">
             <span style="font-size:14px">⚠</span>
-            <span x-text="ruleEditor.settingsOnly ? pgSettingsError() : ruleEditorStepBlockedReason()"></span>
+            <span x-text="ruleEditorStepBlockedReason()"></span>
           </div>
         </template>
 
         <div class="modal-actions" style="margin:0">
           <button class="btn" @click="closeRuleEditor()" :disabled="ruleEditor.busy">Cancel</button>
           <div style="flex:1"></div>
-          <template x-if="ruleEditor.settingsOnly">
-            <button class="btn btn-primary" @click="pgSaveSettings()"
-                    :disabled="!!pgSettingsError()"
-                    :title="pgSettingsError() || ''">Save settings</button>
-          </template>
           <template x-if="ruleEditorPageMode()">
             <button class="btn btn-primary" @click="rulePageSave()" :disabled="ruleEditor.busy || !!rulePageError() && !rulePageFirstBlock()" :title="rulePageError() || ''">
               <span x-show="!ruleEditor.busy" x-text="ruleEditor.isQuickFix ? 'Run now' : (ruleEditor.isCreate ? 'Create rule' : 'Save changes')"></span>
               <span x-show="ruleEditor.busy" x-text="ruleEditor.isQuickFix ? 'Running…' : 'Saving…'"></span>
             </button>
           </template>
-          <template x-if="!ruleEditorPageMode() && ruleEditor.isCreate && !ruleEditor.settingsOnly">
+          <template x-if="!ruleEditorPageMode() && ruleEditor.isCreate">
             <div style="display:flex;gap:8px">
               <button class="btn" @click="ruleEditorPrev()" :disabled="ruleEditor.step === 0">Back</button>
               <template x-if="!ruleEditorIsLastStep()">

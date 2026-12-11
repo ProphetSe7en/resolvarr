@@ -27,6 +27,28 @@ function appPageTemplateModule() {
     // Returns false (and says so) when the instance no longer exists.
     // A result that names no instance (older saved runs) only goes to
     // the page.
+    // A run started by the user (from a page, a wizard or the Plex run
+    // window) remembers where it was started. When it finishes after
+    // the user went to another page, its result is put on its page
+    // without moving them there, and a toast says it is ready. Results
+    // opened on purpose (History, View result) still go to the page.
+    _runOrigin: null,
+    _runOriginNow() {
+      return [this.currentPage, this.scanSection || '', this.scanAppType || ''].join('|');
+    },
+    _runLeftOrigin() {
+      return !!this._runOrigin && this._runOrigin !== this._runOriginNow();
+    },
+    async _runFromHere(fn) {
+      const prev = this._runOrigin;
+      this._runOrigin = this._runOriginNow();
+      try { return await fn(); } finally { this._runOrigin = prev; }
+    },
+    _resultReadyToast(section) {
+      const page = { groups: 'Release groups', audio: 'Audio', video: 'Video', dvdetail: 'Dolby Vision', 'plex-sync': 'Plex labels' }[section] || 'its';
+      this.showToast('The result is ready on the ' + page + ' page.', 'success');
+    },
+
     openResultOnPage(instanceId, section) {
       if (!instanceId) {
         this.historyRun = null;
@@ -72,7 +94,6 @@ function appPageTemplateModule() {
     // ===== Settings, for pages with many options =====
     // Audio, Video and Dolby Vision edit their saved defaults on the page
     // (tag-defaults-page.js). The single-action wizard still runs them.
-    _pgSettingsStep: { audiotags: 'audio', videotags: 'video', dvdetail: 'dvdetail' },
     _pgSettingsKey:  { audiotags: 'audioTags', videotags: 'videoTags', dvdetail: 'dvDetail' },
     _pgText: {
       audiotags: { run: 'Tag audio', what: 'audio tags', settings: 'Audio settings', page: 'Audio' },
@@ -83,16 +104,6 @@ function appPageTemplateModule() {
     pgDvFresh: false,
 
     _pgArrType() { return this.scanAppType === 'sonarr' ? 'sonarr' : 'radarr'; },
-
-    pgSettingsTitle() {
-      const t = this._pgText[(this.ruleEditor || {}).fixedAction];
-      return t ? t.settings : 'Settings';
-    },
-
-    pgSettingsNote() {
-      const t = this._pgText[(this.ruleEditor || {}).fixedAction];
-      return t ? 'Used each time you click ' + t.run + ' on the ' + t.page + ' page. Rules keep their own settings.' : '';
-    },
 
     // ===== Run straight from the page =====
     // Preview and Tag audio run the same chain the single-action wizard
@@ -213,43 +224,6 @@ function appPageTemplateModule() {
       if (re.error) this.showToast(re.error, 'error');
       // A run that stopped early leaves the hidden rule behind.
       if (this.ruleEditor === re && !re.open) this.editingRule = null;
-    },
-
-    // Why Save settings is blocked, or ''. Runs from the page skip the
-    // settings step, so anything the engine would refuse is caught here.
-    pgSettingsError() {
-      const blocked = this.ruleEditorStepBlockedReason();
-      if (blocked) return blocked;
-      const r = this.editingRule;
-      const fa = (this.ruleEditor || {}).fixedAction;
-      if (!r || !this._pgSettingsStep[fa]) return '';
-      const buckets = fa === 'audiotags' ? [[r.audioTags && r.audioTags.audio, this.audioFullVocab()]]
-        : fa === 'videotags' ? ['resolution', 'codec', 'hdr'].map(k => [r.videoTags && r.videoTags[k], (this.videoVocab && this.videoVocab[k]) || []])
-        : [[r.dvDetail, this.dvDetailVocab || []]];
-      for (const [b, vocab] of buckets) {
-        if (!b) continue;
-        if (!this.autoTagPrefixRule.test(b.prefix || '')) return 'A tag prefix can only use a-z, 0-9 and -.';
-        if (vocab.some(v => !this.bucketLabelValid(b, v))) return 'A renamed tag can only use a-z, 0-9 and -.';
-        if (this.bucketHasLabelCollision(b)) return 'Two renamed tags end up with the same name.';
-      }
-      return '';
-    },
-
-    pgSaveSettings() {
-      const re = this.ruleEditor;
-      if (!re || !re.settingsOnly || this.pgSettingsError()) return;
-      this._savePerActionState(re.fixedAction, re.appType || 'radarr', this.editingRule);
-      this.closeRuleEditor();
-      this.showToast('Settings saved', 'success');
-    },
-
-    // Narrows the wizard's steps for Edit settings.
-    pgFilterSteps(steps) {
-      const re = this.ruleEditor || {};
-      const own = re.fixedAction && this._pgSettingsStep[re.fixedAction];
-      if (!own) return steps;
-      if (re.settingsOnly) return steps.filter(s => s === own);
-      return steps;
     },
   };
 }

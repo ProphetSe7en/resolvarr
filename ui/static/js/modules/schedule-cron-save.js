@@ -233,7 +233,7 @@ function appScheduleCronSave() {
           const srErr = this.stuckReconcileWarning();
           if (srErr) { this.ruleEditor.error = 'Stuck downloads: ' + srErr; return; }
         }
-        return this.runQuickFixChain();
+        return this._runFromHere(() => this.runQuickFixChain());
       }
       if (!r.name.trim()) { this.ruleEditor.error = 'Name is required'; return; }
       if (!r.instanceId) { this.ruleEditor.error = 'Pick an instance'; return; }

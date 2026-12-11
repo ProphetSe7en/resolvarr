@@ -93,7 +93,7 @@ function appGrabRenameEditor() {
     ruleEditorVisibleTabs()  { return this.ruleEditorTabs.filter(t => this.ruleEditorTabVisible(t.id)); },
     ruleEditorVisibleSteps() {
       // 'review' is always last; others share visibility with their tab.
-      return this.pgFilterSteps(this.ruleEditorSteps.filter(s => s === 'review' || s === 'basics' || this.ruleEditorTabVisible(s)));
+      return this.ruleEditorSteps.filter(s => s === 'review' || s === 'basics' || this.ruleEditorTabVisible(s));
     },
     // ruleEditorStepLabel — single source of truth for step labels in
     // the wizard's progress strip. Without this, the inline ternary
