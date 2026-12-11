@@ -336,6 +336,27 @@ function appCleanupWizard() {
     // Opens a dedicated drill-in modal (Tag / Recover / ExtraTags) or
     // the existing Discover modal. Modals keep the user inside their
     // current tab/context; closing returns to the panel underneath.
+    // Results show on their action's page, below its settings. Opening
+    // one from Rules or History goes to that page (closing a saved rule
+    // run's window, which would otherwise cover it).
+    // True when the open Audio/Video/DV result belongs to the app type
+    // the page shows (Radarr or Sonarr), so switching app hides it.
+    qfaResultForApp() {
+      const r = this.qfaDetail === 'audio' ? this.qfaDetailAudio : this.qfaDetail === 'video' ? this.qfaDetailVideo : this.qfaDetail === 'dv' ? this.qfaDetailDv : null;
+      const id = r && r.instance && r.instance.id;
+      const inst = id && (this.instances || []).find(i => i.id === id);
+      return !inst || inst.type === this.scanAppType;
+    },
+    // Audio, Video and DV results show on their page. The page's picker
+    // shows the result's instance, unless it is set to both instances.
+    _showResultOnPage(section, response) {
+      const id = response && response.instance && response.instance.id;
+      if (!this.openResultOnPage(id, section)) return false;
+      const action = { audio: 'audiotags', video: 'videotags', dvdetail: 'dvdetail' }[section];
+      if (action && this.pgTargetFor(action) !== '__both__') this.pgSetTarget(action, id, true);
+      return true;
+    },
+
     viewPhaseDetails(p) {
       if (!p || !p.response) {
         this.showToast('No detail available for this phase', 'error');
@@ -433,18 +454,21 @@ function appCleanupWizard() {
           }
           break;
         case 'audiotags': {
+          if (!this._showResultOnPage('audio', p.response)) return;
           this.qfaDetailAudio = p.response;
           this.qfaDetail = 'audio';
           this.qfaDetailAutoFilter = this.pickAutoDetailFilter(p.response);
           break;
         }
         case 'videotags': {
+          if (!this._showResultOnPage('video', p.response)) return;
           this.qfaDetailVideo = p.response;
           this.qfaDetail = 'video';
           this.qfaDetailAutoFilter = this.pickAutoDetailFilter(p.response);
           break;
         }
         case 'dvdetail': {
+          if (!this._showResultOnPage('dvdetail', p.response)) return;
           this.qfaDetailDv = p.response;
           this.qfaDetail = 'dv';
           this.qfaDetailDvStatusFilter = null;

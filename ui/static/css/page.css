@@ -119,3 +119,5 @@
 .pg-result { margin-top: 16px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; }
 .pg-result .rs-head { padding: 12px 18px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 12px; }
 .pg-result-body { padding: 14px 18px; }
+.pg-result .rs-body { overflow: visible; }
+.pg-result .rs-summary { top: 0; }

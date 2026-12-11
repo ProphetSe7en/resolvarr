@@ -111,7 +111,7 @@ function appState() {
       pickersError: '',
       busy: false,              // a run is in flight
     },
-    profileByTagResult: null,   // profileByTagRun from the last preview/apply -> result modal
+    profileByTagResult: null,   // profileByTagRun from the last preview/apply, shown on the page
     pbtResultFilter: 'all',     // 'all' | 'moves' | 'conflicts'
     // Library scan App-type pill — same pattern as Tag inventory. Picks
     // which Arr type the page operates on; instance dropdown is filtered

@@ -19,6 +19,33 @@ function appPageTemplateModule() {
     // Same side effects as the old page-level instance picker, plus the
     // Library fixes results, which belong to the previous instance (TBA
     // renames and missing-episode searches act on the picked one).
+    // Goes to an action's page to show a result there (from History,
+    // a saved rule run or Quick fix-all). Uses the same setters as the
+    // sidebar, so Radarr/Sonarr, the instance and the section change
+    // with their usual side effects. Call it before setting the result:
+    // switching instance clears the previous instance's results.
+    // Returns false (and says so) when the instance no longer exists.
+    openResultOnPage(instanceId, section) {
+      const inst = instanceId && (this.instances || []).find(i => i.id === instanceId);
+      if (!inst) {
+        this.showToast('This result belongs to an instance that no longer exists, so it cannot be shown.', 'error');
+        return false;
+      }
+      this.historyRun = null;
+      const skip = this._navSkipPush;
+      this._navSkipPush = true;
+      try {
+        this.setScanAppType(inst.type);
+        this.setTagsAppType(inst.type);
+        this.setWebhookAppType(inst.type);
+        if (this.scanInstanceId !== inst.id) this.pgSetInstance(inst.id);
+      } finally {
+        this._navSkipPush = skip;
+      }
+      this._navGo({ kind: 'scan', to: section });
+      return true;
+    },
+
     pgSetInstance(id) {
       if (id === this.scanInstanceId) return;
       this.scanInstanceId = id;
@@ -98,8 +125,14 @@ function appPageTemplateModule() {
       return pool.length ? pool[0].id : '';
     },
 
-    pgSetTarget(action, value) {
+    // keepResult: set by code that is showing a result for this target.
+    // A choice the user makes hides the result, which belongs to the
+    // previous instance.
+    pgSetTarget(action, value, keepResult) {
+      const changed = this.pgTargetFor(action) !== value;
       this.pgTarget = { ...this.pgTarget, [this._pgTargetKey(action)]: value };
+      const shows = { audiotags: 'audio', videotags: 'video', dvdetail: 'dv' }[action];
+      if (changed && !keepResult && shows && this.qfaDetail === shows) this.closeQfaDetail();
     },
 
     pgTargetLabel(action) {
