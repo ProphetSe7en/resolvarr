@@ -81,9 +81,17 @@ function appScanHistory() {
     // themselves so the user can't promote a historical preview to a
     // live apply (the change-counts shown in the apply-confirm modal
     // would be from the historical run, not the current Radarr state).
+    // A result opened from History or a saved rule run also carries
+    // _saved, which stays when other runs clear historicalRunInfo.
     isHistoricalForAction(action) {
       const h = this.historicalRunInfo;
-      return !!(h && h.kind === action);
+      if (h && h.kind === action) return true;
+      const slot = {
+        tag: this.scanResults.tag, discover: this.scanResults.discover,
+        recover: this.recoverResults, cleanup: this.cleanupResults,
+        audiotags: this.qfaDetailAudio, videotags: this.qfaDetailVideo, dvdetail: this.qfaDetailDv,
+      }[action];
+      return !!(slot && slot._saved);
     },
 
     scanHistoryActionLabel(action) {
@@ -150,8 +158,8 @@ function appScanHistory() {
         const savedLabel = 'Saved ' + (this.scanHistoryActionLabel(row.action) || row.action) + ' scan from ' + this.formatDate(row.timestamp);
         const savedInstanceId = (data && data.instance && data.instance.id) || row.instanceId || '';
         switch (row.action) {
-          case 'tag':       this.viewPhaseDetails({ phase: 'tag',       response: data }); break;
-          case 'discover':  this.viewPhaseDetails({ phase: 'discover',  response: data }); break;
+          case 'tag':
+          case 'discover':
           case 'audiotags':
           case 'videotags':
           case 'dvdetail':
@@ -164,6 +172,10 @@ function appScanHistory() {
           case 'cleanup':
             // Both show on the Release groups page.
             if (!this.openResultOnPage(savedInstanceId, 'groups')) return;
+            // A saved result is for one instance: no instance switch.
+            this.qfaDetailVariants = [];
+            this.qfaDetailVariantIdx = 0;
+            if (data) data._saved = savedLabel;
             if (row.action === 'recover') this.recoverResults = data;
             else this.cleanupResults = data;
             break;
@@ -260,7 +272,7 @@ function appScanHistory() {
       if (p.phase === 'reconcile' && p.response && run) {
         p.response._saved = 'Saved result of "' + (run.scheduleName || 'rule') + '" from ' + this.formatDate(run.startedAt);
       }
-      if (['audiotags', 'videotags', 'dvdetail'].includes(p.phase) && p.response && run) {
+      if (['audiotags', 'videotags', 'dvdetail', 'tag', 'discover', 'recover', 'cleanup'].includes(p.phase) && p.response && run) {
         p.response._saved = 'Saved result of "' + (run.scheduleName || 'rule') + '" from ' + this.formatDate(run.startedAt);
       }
       const section = this.scanSection;

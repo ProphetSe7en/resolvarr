@@ -410,6 +410,9 @@ function appCleanupWizard() {
       switch (p.phase) {
         case 'tag': {
           if (!this._showResultOnPage('groups', p.response)) return false;
+          // Variants from an earlier run over both instances belong to that
+          // result; a run over both sets them again right after this.
+          if (!this._qfaFanout) { this.qfaDetailVariants = []; this.qfaDetailVariantIdx = 0; }
           // Tag unified through the top-level Tag detail modal — same
           // partial that the standalone Tag scan + History surfaces
           // use. Hydrate scanResults.tag instead of qfaDetailTag; the
@@ -431,7 +434,10 @@ function appCleanupWizard() {
           //      and standalone runs).
           // Standalone Tag-RG wizard already seeds these in
           // runTagRgWizard, so steps below idempotently re-affirm.
-          const snap = (this.quickFixResults && this.quickFixResults.ruleSnapshot) || null;
+          // Only the run's own rule: a snapshot from another run (still
+          // kept in quickFixResults) must not move the page's instance.
+          const snap0 = (this.quickFixResults && this.quickFixResults.ruleSnapshot) || null;
+          const snap = snap0 && !p.response._saved && p.response.instance && snap0.instanceId === p.response.instance.id ? snap0 : null;
           if (snap && snap.instanceId) {
             this.scanInstanceId = snap.instanceId;
             const o = snap.options || {};
@@ -459,6 +465,9 @@ function appCleanupWizard() {
         }
         case 'recover':
           if (!this._showResultOnPage('groups', p.response)) return false;
+          // Variants from an earlier run over both instances belong to that
+          // result; a run over both sets them again right after this.
+          if (!this._qfaFanout) { this.qfaDetailVariants = []; this.qfaDetailVariantIdx = 0; }
           // Recover unified through the top-level Recover detail modal
           // — same partial that the standalone Run Recover + History
           // surfaces use. Hydrate recoverResults instead of the
@@ -523,6 +532,9 @@ function appCleanupWizard() {
         }
         case 'discover':
           if (!this._showResultOnPage('groups', p.response)) return false;
+          // Variants from an earlier run over both instances belong to that
+          // result; a run over both sets them again right after this.
+          if (!this._qfaFanout) { this.qfaDetailVariants = []; this.qfaDetailVariantIdx = 0; }
           // Discover unified through the top-level Discover detail modal
           // — auto-pops on scanResults.discover being non-null. Same
           // trigger pattern as Recover and Tag.

@@ -1442,7 +1442,7 @@
             </div>
           </div>
 
-          <template x-if="recoverError">
+          <template x-if="recoverError && !recoverResults">
             <div class="pg-error" x-text="recoverError"></div>
           </template>
           <!-- The Recover result shows here, below the card. -->
@@ -1653,9 +1653,9 @@
             </div>
           </div>
 
-          <!-- Errors from the runs started here, when no result window
-               is open to show them. -->
-          <template x-if="recoverError">
+          <!-- Errors from the runs started here, when no result on the
+               page shows them. -->
+          <template x-if="recoverError && !recoverResults">
             <div class="pg-error" x-text="recoverError"></div>
           </template>
           <div x-show="scanError && !scanResults.discover" x-cloak class="pg-error" x-text="scanError"></div>
