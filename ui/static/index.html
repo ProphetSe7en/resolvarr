@@ -1938,11 +1938,19 @@
             <div class="ov-ed-stack" x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num'">
               <select class="input" x-model="ovEditor.card.detail">
                 <option value="" :selected="!ovEditor.card.detail">None, keep the card compact</option>
-                <option value="audio" :selected="ovEditor.card.detail === 'audio'">Audio format</option>
-                <option value="video" :selected="ovEditor.card.detail === 'video'">HDR format</option>
-                <option value="resolution" :selected="ovEditor.card.detail === 'resolution'">Resolution</option>
-                <option value="source" :selected="ovEditor.card.detail === 'source'">Source</option>
-                <template x-if="!ovIsSonarr()">
+                <template x-if="ovEditorFileBreakdowns()">
+                  <option value="audio" :selected="ovEditor.card.detail === 'audio'">Audio format</option>
+                </template>
+                <template x-if="ovEditorFileBreakdowns()">
+                  <option value="video" :selected="ovEditor.card.detail === 'video'">HDR format</option>
+                </template>
+                <template x-if="ovEditorFileBreakdowns()">
+                  <option value="resolution" :selected="ovEditor.card.detail === 'resolution'">Resolution</option>
+                </template>
+                <template x-if="ovEditorFileBreakdowns()">
+                  <option value="source" :selected="ovEditor.card.detail === 'source'">Source</option>
+                </template>
+                <template x-if="!ovIsSonarr() || ovEditor.card.detail === 'dvprofile'">
                   <option value="dvprofile" :selected="ovEditor.card.detail === 'dvprofile'">Dolby Vision profile</option>
                 </template>
                 <template x-if="!ovIsSonarr()">

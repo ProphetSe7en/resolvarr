@@ -117,7 +117,7 @@ func (s *Server) handleOverview(w http.ResponseWriter, r *http.Request) {
 		age := time.Since(cached.FetchedAt)
 		// Dolby Vision details read after this copy was made (a DV scan
 		// or an import) are not in it, so read again.
-		dvNewer := s.DvCache != nil && s.DvCache.ChangedAt().After(cached.FetchedAt)
+		dvNewer := inst.Type == "radarr" && s.DvCache != nil && s.DvCache.ChangedAt().After(cached.FetchedAt)
 		if (!refresh && !dvNewer && age < overviewTTL) || age < 10*time.Second {
 			writeJSON(w, cached)
 			return

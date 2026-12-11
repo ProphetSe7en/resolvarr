@@ -126,8 +126,8 @@ function appRunsModule() {
     // once the writes settle; steps that end close together share one
     // reload, and a newer reload always wins over an older one.
     _tagCountsChanged() {
-      // The Overview reads its data again on its next visit.
-      this._ovStale = true;
+      // The Overview reads its data again when it is next in view.
+      this._ovStaleAt = Date.now();
       clearTimeout(this._tagCountsTimer);
       this._tagCountsTimer = setTimeout(() => {
         if (this.currentPage !== 'scan') return;

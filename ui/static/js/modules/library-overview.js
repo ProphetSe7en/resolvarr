@@ -357,20 +357,24 @@ function appLibraryOverview() {
     // on Refresh). Runs when the page shows and when the instance changes.
     ovEnsureLoaded(force) {
       if (this.currentPage !== 'scan' || this.scanSection !== 'overview') return;
-      // A run wrote tags since the last read: read every instance again.
-      if (this._ovStale) { force = true; this._ovStale = false; }
+      // A run that wrote tags after a read started makes that read stale;
+      // each instance is read again when it next comes into view.
+      const staleAt = this._ovStaleAt || 0;
       this.ovScopeInstances().forEach(inst => {
         if (this.ovLoading[inst.id]) return;
-        if (!force && (this.ovData[inst.id] || this.ovErrors[inst.id])) return;
+        const have = this.ovData[inst.id];
+        const stale = !!(have && (have.startedAt || 0) < staleAt);
+        if (!force && !stale && (have || this.ovErrors[inst.id])) return;
+        const startedAt = Date.now();
         this.ovLoading = { ...this.ovLoading, [inst.id]: true };
         const errs = { ...this.ovErrors }; delete errs[inst.id]; this.ovErrors = errs;
-        fetch('/api/overview/' + encodeURIComponent(inst.id) + (force ? '?refresh=1' : ''))
+        fetch('/api/overview/' + encodeURIComponent(inst.id) + (force || stale ? '?refresh=1' : ''))
           .then(async r => {
             if (!r.ok) throw new Error((await r.text()).trim() || ('HTTP ' + r.status));
             return r.json();
           })
           .then(d => {
-            this.ovData = { ...this.ovData, [inst.id]: { rows: d.rows || [], fetchedAt: d.fetchedAt, failed: d.failed || 0 } };
+            this.ovData = { ...this.ovData, [inst.id]: { rows: d.rows || [], fetchedAt: d.fetchedAt, failed: d.failed || 0, startedAt } };
             this.ovDataVersion++;
           })
           .catch(e => {
@@ -380,6 +384,8 @@ function appLibraryOverview() {
           })
           .finally(() => {
             const l = { ...this.ovLoading }; delete l[inst.id]; this.ovLoading = l;
+            // Tags written while this read ran: read once more.
+            if (startedAt < (this._ovStaleAt || 0)) this.ovEnsureLoaded();
           });
       });
     },
@@ -575,10 +581,13 @@ function appLibraryOverview() {
       return { parts: d ? d.parts : [], note };
     },
     ovDetailParts(card) {
-      // On Sonarr the chips count episodes; next to a series count they
-      // would not add up, so a card of tags alone shows none.
-      if (this.ovIsSonarr() && !this.ovCountsFiles(card)) return null;
+      // Tags you pick: how many of the card's titles carry each, in the
+      // order picked, a 0 included so the pick is never silently gone.
+      // The other breakdowns count episodes on Sonarr; next to a series
+      // count they would not add up, so a card of tags alone shows none.
       const lib = this.ovLib().filter(it => (BASES[card.base] || BASES.all).test(it) && this.ovMatch(it, card));
+      if (card.detail === 'tags') return this.ovDetailTagParts(card, lib);
+      if (this.ovIsSonarr() && !this.ovCountsFiles(card)) return null;
       if (card.detail === 'dvprofile') {
         const checked = lib.filter(it => it.dvChecked);
         const by = {};
@@ -590,14 +599,21 @@ function appLibraryOverview() {
         if (!checkedN) return { parts, note: 'Run Dolby Vision tags to see which profiles these are. A Preview is enough.' };
         return { parts, note: 'Profile known for ' + this.ovFmt(checkedN) + ' of ' + this.ovFmt(total) + ', read by Dolby Vision tags.' };
       }
-      // Tags you pick: how many of the card's titles carry each, in the
-      // order picked, a 0 included so the pick is never silently gone.
-      if (card.detail === 'tags') {
-        const picked = (card.detailTags || []).slice(0, OV_DETAIL_TAGS_MAX);
-        if (!picked.length) return null;
-        const parts = picked.map(t => ({ label: t, n: lib.reduce((a, it) => a + (it.tags.includes(t) ? this.ovWeight(it, card) : 0), 0) }));
-        return { parts, note: '' };
-      }
+      return this.ovDetailValueParts(card, lib);
+    },
+    // Tags are set per movie or series, so a Sonarr card of tags alone
+    // counts series here, like the card itself.
+    ovDetailTagParts(card, lib) {
+      const picked = (card.detailTags || []).slice(0, OV_DETAIL_TAGS_MAX);
+      if (!picked.length) return null;
+      const bySeries = this.ovIsSonarr() && !this.ovCountsFiles(card);
+      const parts = picked.map(t => {
+        const hit = lib.filter(it => it.tags.includes(t));
+        return { label: t, n: bySeries ? new Set(hit.map(it => it.series)).size : hit.reduce((a, it) => a + this.ovWeight(it, card), 0) };
+      });
+      return { parts, note: '' };
+    },
+    ovDetailValueParts(card, lib) {
       const keyOf = {
         audio: it => it.audio,
         video: it => (it.dv ? 'Dolby Vision' : ({ HDR10Plus: 'HDR10+', PQ: 'Other HDR' }[it.range] || it.range)),
@@ -619,6 +635,11 @@ function appLibraryOverview() {
     },
     // Tags offered for a card's breakdown: the search narrows them, the
     // picked ones always stay in view, first.
+    // On Sonarr a card of tags alone counts series, and the file
+    // breakdowns count episodes, so only tags are offered there.
+    ovEditorFileBreakdowns() {
+      return !this.ovIsSonarr() || this.ovCountsFiles(this.ovEditor.card);
+    },
     ovDetailTagList() {
       const q = (this.ovEditor.detailQuery || '').trim().toLowerCase();
       const picked = this.ovEditor.card.detailTags || [];
