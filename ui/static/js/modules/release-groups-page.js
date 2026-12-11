@@ -63,7 +63,30 @@ function appReleaseGroupsPageModule() {
       return !!((a && (a.added || a.removed)) || (b && (b.added || b.removed)));
     },
 
-    rgRows() { return this.rgRowsFor(this.rgFilter, this.rgQuery); },
+    // Sort: by name (A to Z) or by the count in either instance (most
+    // first). Clicking the same column again turns the order around.
+    // Kept in the browser so the page opens the way it was left.
+    rgSort: (() => { try { return JSON.parse(localStorage.getItem('resolvarr-rg-sort')) || { key: 'name', dir: 'asc' }; } catch (e) { return { key: 'name', dir: 'asc' }; } })(),
+    rgSetSort(key) {
+      if (this.rgSort.key === key) this.rgSort = { key, dir: this.rgSort.dir === 'asc' ? 'desc' : 'asc' };
+      else this.rgSort = { key, dir: key === 'name' ? 'asc' : 'desc' };
+      try { localStorage.setItem('resolvarr-rg-sort', JSON.stringify(this.rgSort)); } catch (e) { /* private mode */ }
+    },
+    rgSortMark(key) {
+      return this.rgSort.key === key ? (this.rgSort.dir === 'asc' ? ' ▲' : ' ▼') : '';
+    },
+    rgRows() {
+      const rows = this.rgRowsFor(this.rgFilter, this.rgQuery);
+      const { key, dir } = this.rgSort;
+      const name = g => (g.display || g.tag || '').toLowerCase();
+      const byName = (a, b) => name(a).localeCompare(name(b), undefined, { numeric: true });
+      let cmp = byName;
+      if (key === 'primary' || (key === 'secondary' && this.secondaryInstanceForGroups())) {
+        cmp = (a, b) => (this.groupTagCount(a, key) - this.groupTagCount(b, key)) || (dir === 'asc' ? byName(a, b) : byName(b, a));
+      }
+      rows.sort(cmp);
+      return dir === 'desc' ? rows.reverse() : rows;
+    },
     rgRowsFor(f, query) {
       const q = (query || '').trim().toLowerCase();
       return this.groupsFilteredByInstanceType().filter(g => {

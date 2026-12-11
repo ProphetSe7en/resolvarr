@@ -1709,11 +1709,11 @@
               <div class="data-table rg-table" :style="{ '--rg-cols': secondaryInstanceForGroups() ? '52px minmax(0,1fr) 92px 130px 130px 44px' : '52px minmax(0,1fr) 92px 130px 44px' }">
                 <div class="data-table-head" :style="{ gridTemplateColumns: 'var(--rg-cols)' }">
                   <div title="Switch a group off to pause it without deleting it">On</div>
-                  <div>Group</div>
+                  <div><button type="button" class="ti-sort" @click="rgSetSort('name')" title="Sort by name" x-text="'Group' + rgSortMark('name')"></button></div>
                   <div title="Filtered: only files that pass your filters. Simple: every release.">Mode</div>
-                  <div class="rg-num" :title="'Movies with the tag in ' + (activeInstance() ? activeInstance().name : 'this instance')" x-text="activeInstance() ? activeInstance().name : 'Movies'"></div>
+                  <div class="rg-num"><button type="button" class="ti-sort" @click="rgSetSort('primary')" :title="'Movies with the tag in ' + (activeInstance() ? activeInstance().name : 'this instance') + '. Click to sort.'" x-text="(activeInstance() ? activeInstance().name : 'Movies') + rgSortMark('primary')"></button></div>
                   <template x-if="secondaryInstanceForGroups()">
-                    <div class="rg-num" :title="'Movies with the tag in ' + secondaryInstanceForGroups().name" x-text="secondaryInstanceForGroups().name"></div>
+                    <div class="rg-num"><button type="button" class="ti-sort" @click="rgSetSort('secondary')" :title="'Movies with the tag in ' + secondaryInstanceForGroups().name + '. Click to sort.'" x-text="secondaryInstanceForGroups().name + rgSortMark('secondary')"></button></div>
                   </template>
                   <div></div>
                 </div>
