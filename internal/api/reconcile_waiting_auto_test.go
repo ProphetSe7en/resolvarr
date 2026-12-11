@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"resolvarr/internal/arr"
 	"resolvarr/internal/core"
 )
 
@@ -14,7 +15,20 @@ type fakeWaitingRemover struct {
 	longest  int
 	delayErr error
 	failIDs  map[int]bool
+	goneIDs  map[int]bool // failed to remove, but gone from the queue after
 	removed  []int
+}
+
+// ListQueueWithUnknown: the rows that failed to remove are still
+// waiting, unless goneIDs says the Arr took them out anyway.
+func (f *fakeWaitingRemover) ListQueueWithUnknown(context.Context) ([]arr.QueueItem, error) {
+	var out []arr.QueueItem
+	for id := range f.failIDs {
+		if !f.goneIDs[id] {
+			out = append(out, arr.QueueItem{ID: id, Status: "delay", Protocol: "torrent"})
+		}
+	}
+	return out, nil
 }
 
 func (f *fakeWaitingRemover) LongestDelayMinutes(context.Context) (int, error) {
@@ -172,5 +186,29 @@ func TestReconcileNotifyIncludesLoopsAndParked(t *testing.T) {
 	note := &scanResponse{ReconcileWaitingNote: "Parked releases were not removed: x"}
 	if !reconcileFound(note) {
 		t.Error("a refused removal must notify")
+	}
+}
+
+// A season pack waits as one row per episode. Sonarr can take the whole
+// pack out on the first DELETE, so the next row fails; a row that is
+// gone from the queue afterwards counts as removed, not failed.
+func TestRemoveOverdueWaiting_PackRowGoneCountsAsRemoved(t *testing.T) {
+	f := &fakeWaitingRemover{failIDs: map[int]bool{1: true, 3: true}, goneIDs: map[int]bool{3: true}}
+	resp := waitingResp()
+	removeOverdueWaiting(t.Context(), f, resp, 24, true, waitNow)
+	if resp.Totals.ReconcileWaitingRemoved != 1 || resp.Totals.ReconcileWaitingFailed != 1 {
+		t.Fatalf("removed=%d failed=%d, want 1 and 1", resp.Totals.ReconcileWaitingRemoved, resp.Totals.ReconcileWaitingFailed)
+	}
+	for _, w := range resp.ReconcileWaiting {
+		switch w.QueueID {
+		case 1:
+			if w.Removed || w.Error == "" {
+				t.Errorf("row 1 still waiting must stay failed: %+v", w)
+			}
+		case 3:
+			if !w.Removed || w.Error != "" {
+				t.Errorf("row 3 gone from the queue must count as removed: %+v", w)
+			}
+		}
 	}
 }

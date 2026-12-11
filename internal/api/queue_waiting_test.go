@@ -100,3 +100,62 @@ func TestRunReconcile_ListsWaitingReleasesSeparately(t *testing.T) {
 		}
 	}
 }
+
+// Removing one episode row of a waiting season pack takes the whole pack
+// out in Sonarr, so the next row's DELETE answers 404. Both rows are
+// reported removed, since neither is in the queue any more.
+func TestRemoveWaitingQueueItems_PackRemovedByFirstRow(t *testing.T) {
+	var mu sync.Mutex
+	present := map[int]bool{11: true, 12: true}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch {
+		case r.Method == "GET" && r.URL.Path == "/api/v3/queue":
+			recs := []map[string]any{}
+			for _, id := range []int{11, 12} {
+				if present[id] {
+					recs = append(recs, map[string]any{"id": id, "title": "Show.S01.1080p-GRP", "status": "delay", "protocol": "torrent"})
+				}
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"records": recs})
+		case r.Method == "DELETE" && r.URL.Path == "/api/v3/queue/11":
+			present[11], present[12] = false, false
+			w.WriteHeader(200)
+		case r.Method == "DELETE":
+			http.NotFound(w, r)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	store := core.NewConfigStore(t.TempDir())
+	if err := store.Load(); err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if err := store.Update(func(c *core.Config) {
+		c.Instances = []core.Instance{{ID: "s1", Name: "Sonarr", Type: "sonarr", URL: srv.URL, APIKey: "k"}}
+	}); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	s := &Server{App: &core.App{Config: store, HTTPClient: http.DefaultClient}}
+	body, _ := json.Marshal(removeWaitingRequest{QueueIDs: []int{11, 12}})
+	req := httptest.NewRequest("POST", "/api/instances/s1/queue/remove-waiting", bytes.NewReader(body))
+	req.SetPathValue("id", "s1")
+	rr := httptest.NewRecorder()
+	s.handleRemoveWaitingQueueItems(rr, req)
+	var out struct {
+		Results []removeWaitingResult `json:"results"`
+	}
+	if err := json.Unmarshal(rr.Body.Bytes(), &out); err != nil {
+		t.Fatalf("decode: %v (%s)", err, rr.Body.String())
+	}
+	for _, r := range out.Results {
+		if !r.Removed || r.Error != "" {
+			t.Errorf("row %d: want removed, got %+v", r.QueueID, r)
+		}
+	}
+	if len(out.Results) != 2 {
+		t.Fatalf("want 2 results, got %+v", out.Results)
+	}
+}

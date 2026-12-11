@@ -315,9 +315,34 @@ function appReconcile() {
     reconcileWaitingRows() {
       return (this.reconcileResults && this.reconcileResults.reconcileWaiting) || [];
     },
+    // A season pack waiting in Sonarr's queue is one row per episode:
+    // show it as one line, and tick or remove all its rows together.
+    reconcileWaitingGroups() {
+      const groups = [], byKey = {};
+      for (const w of this.reconcileWaitingRows()) {
+        const key = [w.title, w.added || '', (w.status || '').toLowerCase()].join('|');
+        let g = byKey[key];
+        if (!g) { g = byKey[key] = { key, title: w.title, status: w.status, added: w.added, indexer: w.indexer, ids: [] }; groups.push(g); }
+        g.ids.push(w.queueId);
+      }
+      return groups;
+    },
+    reconcileWaitingGroupRemoved(g) { return g.ids.every(id => (this.reconcileWaitingResult[id] || {}).removed); },
+    reconcileWaitingGroupError(g) {
+      for (const id of g.ids) { const e = (this.reconcileWaitingResult[id] || {}).error; if (e) return e; }
+      return '';
+    },
+    reconcileWaitingGroupSelected(g) { return g.ids.some(id => !!this.reconcileWaitingSelected[id]); },
+    reconcileWaitingToggle(g) {
+      const on = !this.reconcileWaitingGroupSelected(g);
+      for (const id of g.ids) this.reconcileWaitingSelected[id] = on;
+    },
+    reconcileWaitingSelectedGroups() {
+      return this.reconcileWaitingGroups().filter(g => this.reconcileWaitingGroupSelected(g) && !this.reconcileWaitingGroupRemoved(g)).length;
+    },
     reconcileWaitingStatusLabel(status) {
       switch ((status || '').toLowerCase()) {
-        case 'delay': return 'delayed';
+        case 'delay': return 'held by the delay profile';
         case 'fallback': return 'waiting for the preferred protocol';
         case 'downloadclientunavailable': return 'download client was unavailable';
         default: return status || 'waiting';
@@ -343,8 +368,9 @@ function appReconcile() {
       const ids = this.reconcileWaitingSelectedIds();
       if (ids.length === 0 || !this.reconcileResults) return;
       const arrName = (this.reconcileResults.instance && this.reconcileResults.instance.type) === 'sonarr' ? 'Sonarr' : 'Radarr';
+      const n = this.reconcileWaitingSelectedGroups();
       if (!await this.confirmDialog({
-        title:       'Remove ' + ids.length + ' waiting release' + (ids.length === 1 ? '' : 's') + '?',
+        title:       'Remove ' + n + ' waiting release' + (n === 1 ? '' : 's') + '?',
         message:     'They are removed from ' + arrName + '\'s queue only. They were never sent to qBittorrent, so nothing is downloaded, deleted or blocklisted. ' + arrName + ' can still find them again in a later search.',
         confirmText: 'Remove',
         kind:        'warning',
@@ -364,12 +390,15 @@ function appReconcile() {
           return;
         }
         const d = await r.json();
-        let ok = 0;
         for (const res of (d.results || [])) {
           this.reconcileWaitingResult[res.queueId] = { removed: !!res.removed, error: res.error || '' };
-          if (res.removed) { ok++; this.reconcileWaitingSelected[res.queueId] = false; }
+          if (res.removed) this.reconcileWaitingSelected[res.queueId] = false;
         }
-        const failed = (d.results || []).length - ok;
+        // Count releases, not queue rows (a pack has a row per episode).
+        const sent = new Set(ids);
+        const touched = this.reconcileWaitingGroups().filter(g => g.ids.some(id => sent.has(id)));
+        const ok = touched.filter(g => this.reconcileWaitingGroupRemoved(g)).length;
+        const failed = touched.length - ok;
         this.showToast('Removed ' + ok + ' waiting release' + (ok === 1 ? '' : 's') + (failed ? ', ' + failed + ' not removed' : ''), failed ? 'error' : 'success');
       } catch (e) {
         this.showToast('Remove failed: ' + (e.message || e), 'error');
@@ -419,13 +448,21 @@ function appReconcile() {
 
     // Looping rows not blocklisted yet (a pack has one row per episode;
     // the backend blocklists the download once).
+    // A loop caused by the name (Name does not match) is fixed by
+    // renaming, not by blocklisting a release that may be a real upgrade.
     reconcileLoopRows() {
       return (this.reconcileResults && this.reconcileResults.reconcile || [])
-        .filter(it => it.queueId && this.reconcileIsLoop(it) && !this.reconcileBlocklistDone(it) && it.status !== 'recategorised');
+        .filter(it => it.queueId && this.reconcileIsLoop(it) && !it.nameMismatch && !this.reconcileBlocklistDone(it) && it.status !== 'recategorised');
     },
-    // Looping downloads, counted once per download.
+    // Looping downloads that can be blocklisted, counted once per download.
     reconcileLoopCount() {
       return new Set(this.reconcileLoopRows().map(it => it.downloadId)).size;
+    },
+    // Every looping download, including the ones a new name fixes.
+    reconcileLoopTotal() {
+      const rows = (this.reconcileResults && this.reconcileResults.reconcile || [])
+        .filter(it => it.queueId && this.reconcileIsLoop(it) && !this.reconcileBlocklistDone(it) && it.status !== 'recategorised');
+      return new Set(rows.map(it => it.downloadId)).size;
     },
     openReconcileBlocklist(rows) {
       rows = (rows || []).filter(it => it.queueId && !this.reconcileBlocklistDone(it));

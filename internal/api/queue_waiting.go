@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"net/http"
 	"time"
+
+	"resolvarr/internal/arr"
 )
 
 // maxWaitingRemove caps one remove request.
@@ -80,5 +82,51 @@ func (s *Server) handleRemoveWaitingQueueItems(w http.ResponseWriter, r *http.Re
 		}
 		results = append(results, removeWaitingResult{QueueID: id, Title: title, Removed: true})
 	}
+	// A season pack waits as one row per episode, and removing one row
+	// can take the whole pack out, so the next ids fail. A row that is
+	// gone from the queue after the run counts as removed.
+	failed := map[int]bool{}
+	for _, r := range results {
+		if !r.Removed && r.Title != "" {
+			failed[r.QueueID] = true
+		}
+	}
+	if gone := queueRowsGone(ctx, client, failed); len(gone) > 0 {
+		for i := range results {
+			if gone[results[i].QueueID] {
+				results[i].Removed, results[i].Error = true, ""
+			}
+		}
+	}
 	writeJSON(w, map[string]any{"results": results})
+}
+
+// queueLister is the part of the Arr client queueRowsGone needs.
+type queueLister interface {
+	ListQueueWithUnknown(ctx context.Context) ([]arr.QueueItem, error)
+}
+
+// queueRowsGone re-reads the queue and returns which of ids are no longer
+// waiting in it. Empty when ids is empty or the queue cannot be read.
+func queueRowsGone(ctx context.Context, client queueLister, ids map[int]bool) map[int]bool {
+	if len(ids) == 0 {
+		return nil
+	}
+	queue, err := client.ListQueueWithUnknown(ctx)
+	if err != nil {
+		return nil
+	}
+	still := map[int]bool{}
+	for _, q := range queue {
+		if q.IsWaitingInQueue() {
+			still[q.ID] = true
+		}
+	}
+	gone := map[int]bool{}
+	for id := range ids {
+		if !still[id] {
+			gone[id] = true
+		}
+	}
+	return gone
 }

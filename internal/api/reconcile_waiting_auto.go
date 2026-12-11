@@ -22,6 +22,7 @@ import (
 type waitingRemover interface {
 	LongestDelayMinutes(ctx context.Context) (int, error)
 	RemoveQueueItem(ctx context.Context, id int) error
+	queueLister
 }
 
 // removeOverdueWaiting marks parked releases that waited longer than
@@ -76,6 +77,23 @@ func removeOverdueWaiting(ctx context.Context, client waitingRemover, resp *scan
 		}
 		w.Removed = true
 		resp.Totals.ReconcileWaitingRemoved++
+	}
+	// Removing one episode row of a season pack can take the whole pack
+	// out, so the other rows fail: rows gone from the queue count as removed.
+	failed := map[int]bool{}
+	for _, i := range overdue {
+		if w := resp.ReconcileWaiting[i]; w.Error != "" {
+			failed[w.QueueID] = true
+		}
+	}
+	gone := queueRowsGone(ctx, client, failed)
+	for _, i := range overdue {
+		w := &resp.ReconcileWaiting[i]
+		if w.Error != "" && gone[w.QueueID] {
+			w.Error, w.Removed = "", true
+			resp.Totals.ReconcileWaitingFailed--
+			resp.Totals.ReconcileWaitingRemoved++
+		}
 	}
 }
 

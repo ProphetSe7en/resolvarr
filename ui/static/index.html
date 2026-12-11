@@ -3840,14 +3840,14 @@
                 <template x-if="(reconcileResults.totals.reconcileRecategorised || 0) > 0">
                   <span style="color:var(--accent-green)"> · <span x-text="reconcileResults.totals.reconcileRecategorised"></span> moved</span>
                 </template>
-                <template x-if="reconcileLoopCount() > 0">
-                  <span style="color:var(--accent-red)"> · <span x-text="reconcileLoopCount()"></span> looping</span>
+                <template x-if="reconcileLoopTotal() > 0">
+                  <span style="color:var(--accent-red)"> · <span x-text="reconcileLoopTotal()"></span> looping</span>
                 </template>
                 <template x-if="reconcileNameRows().length > 0">
                   <span style="color:var(--accent-orange)"> · <span x-text="reconcileNameRows().length"></span> name does not match</span>
                 </template>
                 <template x-if="reconcileWaitingRows().length > 0">
-                  <span> · <span x-text="reconcileWaitingRows().length"></span> waiting in queue</span>
+                  <span> · <span x-text="reconcileWaitingGroups().length"></span> waiting in queue</span>
                 </template>
               </div>
 
@@ -3866,6 +3866,9 @@
                       <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bg-muted)">
                         <div style="flex:1;min-width:0">
                           <div style="font-size:13px;color:var(--text-body);word-break:break-word" x-text="it.title"></div>
+                          <template x-if="reconcileIsLoop(it)">
+                            <div style="font-size:12px;color:var(--accent-red);margin-top:2px" x-text="reconcileLoopText(it) + '. A new name stops it.'"></div>
+                          </template>
                           <div style="font-size:12px;color:var(--text-secondary);margin-top:3px;line-height:1.65">
                             <template x-if="it.nameReadAs">
                               <div><span style="color:var(--text-muted-secondary)">Read as:</span> <span x-text="it.nameReadAs"></span></div>
@@ -3932,7 +3935,7 @@
                         <template x-if="(reconcileBlocklistResult[it.queueId] || {}).error">
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
                         </template>
-                        <template x-if="reconcileIsLoop(it) && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
+                        <template x-if="reconcileIsLoop(it) && !it.nameMismatch && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
                           <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
                         </template>
                         <template x-if="it.status === 'recategorised'">
@@ -3990,7 +3993,7 @@
                         <template x-if="(reconcileBlocklistResult[it.queueId] || {}).error">
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
                         </template>
-                        <template x-if="reconcileIsLoop(it) && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
+                        <template x-if="reconcileIsLoop(it) && !it.nameMismatch && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
                           <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
                         </template>
                         <template x-if="it.status === 'recategorised'">
@@ -4050,35 +4053,39 @@
               <template x-if="reconcileWaitingRows().length > 0">
                 <div style="margin-top:22px">
                   <div style="font-size:13px;font-weight:600;color:var(--text-body);margin-bottom:4px">
-                    Waiting in <span x-text="(reconcileResults.instance && reconcileResults.instance.type) === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>
-                    (<span x-text="reconcileWaitingRows().length"></span>) &mdash; held back, never downloaded
+                    Waiting in <span x-text="reconcileArrName()"></span>: never sent to the download client
                   </div>
-                  <div style="font-size:11px;color:var(--text-secondary);margin-bottom:8px">These releases were accepted but parked in the queue instead of being sent to qBittorrent. One that has waited far longer than your delay profile is usually stuck for good. Removing it only takes it out of the queue: nothing is downloaded, deleted or blocklisted, and a later search can still find it.</div>
+                  <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;line-height:1.5"><span x-text="reconcileArrName()"></span> accepted these releases but kept them in its queue instead of sending them to qBittorrent. One that has waited far longer than your delay profile is usually stuck for good. Removing it only takes it out of the queue: nothing is downloaded, deleted or blocklisted, and a later search can still find it.</div>
                   <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
-                    <template x-for="w in reconcileWaitingRows()" :key="w.queueId">
+                    <template x-for="g in reconcileWaitingGroups()" :key="g.key">
                       <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bg-muted)">
-                        <input type="checkbox" :checked="!!reconcileWaitingSelected[w.queueId]" @change="reconcileWaitingSelected[w.queueId] = !reconcileWaitingSelected[w.queueId]" :disabled="!!(reconcileWaitingResult[w.queueId] || {}).removed" style="cursor:pointer;margin-top:3px">
+                        <input type="checkbox" :checked="reconcileWaitingGroupSelected(g)" @change="reconcileWaitingToggle(g)" :disabled="reconcileWaitingGroupRemoved(g)" style="cursor:pointer;margin-top:3px">
                         <div style="flex:1;min-width:0">
-                          <div style="font-size:13px;color:var(--text-body);word-break:break-word" x-text="w.title"></div>
+                          <div style="font-size:13px;color:var(--text-body);word-break:break-word" x-text="g.title"></div>
                           <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">
-                            <span x-text="reconcileWaitingStatusLabel(w.status)"></span>
-                            <template x-if="reconcileWaitedFor(w.added)"><span> for <strong x-text="reconcileWaitedFor(w.added)"></strong></span></template>
-                            <template x-if="w.added"><span style="color:var(--text-muted-secondary)"> (since <span x-text="new Date(w.added).toLocaleDateString()"></span>)</span></template>
-                            <template x-if="w.indexer"><span> &middot; <span x-text="w.indexer"></span></span></template>
+                            <span>Waiting</span>
+                            <template x-if="reconcileWaitedFor(g.added)"><span> <strong x-text="reconcileWaitedFor(g.added)"></strong></span></template>
+                            <template x-if="g.added"><span style="color:var(--text-muted-secondary)"> (since <span x-text="new Date(g.added).toLocaleDateString()"></span>)</span></template>
+                            <template x-if="(g.status || '').toLowerCase() !== 'downloadclientunavailable'"><span> &middot; <span x-text="reconcileWaitingStatusLabel(g.status)"></span></span></template>
+                            <template x-if="g.ids.length > 1"><span> &middot; <span x-text="g.ids.length"></span> episodes</span></template>
+                            <template x-if="g.indexer"><span> &middot; <span x-text="g.indexer"></span></span></template>
                           </div>
+                          <template x-if="(g.status || '').toLowerCase() === 'downloadclientunavailable'">
+                            <div style="font-size:12px;color:var(--accent-orange);margin-top:3px"><span x-text="reconcileArrName()"></span> could not reach the download client when it tried to send this. Check the download client first; removing this does not fix that.</div>
+                          </template>
                         </div>
-                        <template x-if="(reconcileWaitingResult[w.queueId] || {}).removed">
+                        <template x-if="reconcileWaitingGroupRemoved(g)">
                           <span style="font-size:11px;color:var(--accent-green)">&#10003; removed</span>
                         </template>
-                        <template x-if="(reconcileWaitingResult[w.queueId] || {}).error">
-                          <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileWaitingResult[w.queueId].error"></span>
+                        <template x-if="!reconcileWaitingGroupRemoved(g) && reconcileWaitingGroupError(g)">
+                          <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileWaitingGroupError(g)"></span>
                         </template>
                       </div>
                     </template>
                   </div>
                   <div style="margin-top:8px">
                     <button class="btn" @click="removeReconcileWaiting()" :disabled="reconcileWaitingRemoving || reconcileWaitingSelectedIds().length === 0 || !!(reconcileResults && reconcileResults._saved)">
-                      <span x-show="!reconcileWaitingRemoving">Remove <span x-text="reconcileWaitingSelectedIds().length"></span> from queue</span>
+                      <span x-show="!reconcileWaitingRemoving">Remove from queue<template x-if="reconcileWaitingSelectedGroups() > 0"><span> (<span x-text="reconcileWaitingSelectedGroups()"></span>)</span></template></span>
                       <span x-show="reconcileWaitingRemoving">Removing…</span>
                     </button>
                   </div>
