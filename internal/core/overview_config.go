@@ -27,7 +27,10 @@ type OverviewCard struct {
 	Base     string   `json:"base,omitempty"`
 	Color    string   `json:"color,omitempty"`
 	Detail   string   `json:"detail,omitempty"`
-	Bars     []string `json:"bars,omitempty"`
+	// DetailTags are the tags a "tags" breakdown counts, in the order
+	// picked (up to 8).
+	DetailTags []string `json:"detailTags,omitempty"`
+	Bars       []string `json:"bars,omitempty"`
 	// A number card counts the titles in Set ("all", "file", "missing",
 	// "waiting", "unmon") or, with Show "size", adds up their size.
 	Set  string `json:"set,omitempty"`
@@ -64,6 +67,7 @@ func cloneOverview(o OverviewConfig) OverviewConfig {
 			c.NotProps = cloneList(c.NotProps)
 			c.NotTags = cloneList(c.NotTags)
 			c.Bars = cloneList(c.Bars)
+			c.DetailTags = cloneList(c.DetailTags)
 			cp[i] = c
 		}
 		out.Cards[app] = cp

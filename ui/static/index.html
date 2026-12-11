@@ -1939,11 +1939,31 @@
               <select class="input" x-model="ovEditor.card.detail">
                 <option value="" :selected="!ovEditor.card.detail">None, keep the card compact</option>
                 <option value="audio" :selected="ovEditor.card.detail === 'audio'">Audio format</option>
+                <option value="video" :selected="ovEditor.card.detail === 'video'">HDR format</option>
+                <option value="resolution" :selected="ovEditor.card.detail === 'resolution'">Resolution</option>
+                <option value="source" :selected="ovEditor.card.detail === 'source'">Source</option>
                 <template x-if="!ovIsSonarr()">
                   <option value="dvprofile" :selected="ovEditor.card.detail === 'dvprofile'">Dolby Vision profile</option>
                 </template>
+                <template x-if="!ovIsSonarr()">
+                  <option value="group" :selected="ovEditor.card.detail === 'group'">Release group</option>
+                </template>
+                <option value="tags" :selected="ovEditor.card.detail === 'tags'">Tags you pick</option>
               </select>
-              <span class="ov-ed-sub">Small counts under the card, for example TrueHD 295 or P8 602.</span>
+              <span class="ov-ed-sub">Small counts under the card, counted among the titles the card shows.</span>
+              <template x-if="ovEditor.card.detail === 'tags'">
+                <div class="ov-ed-stack" style="width:100%">
+                  <input class="input ov-tag-search" type="search" :value="ovEditor.detailQuery || ''" @input="ovEditor.detailQuery = $event.target.value" placeholder="Find a tag" aria-label="Find a tag for the breakdown">
+                  <div class="ov-picks">
+                    <template x-for="t in ovDetailTagList()" :key="'d' + t">
+                      <button class="ov-pick is-tag" :class="(ovEditor.card.detailTags || []).includes(t) && 'is-on'" :style="{ '--pick-c': ovTagColor() }"
+                              @click="ovToggleDetailTag(t)"><i></i><span x-text="t"></span></button>
+                    </template>
+                    <span class="ov-ed-sub" x-show="!ovDetailTagList().length">No tag matches</span>
+                  </div>
+                  <span class="ov-ed-sub" x-text="'Up to 8 tags. Picked: ' + (ovEditor.card.detailTags || []).length"></span>
+                </div>
+              </template>
             </div>
 
             <label class="ov-logo-label" x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num'">Logo</label>
@@ -4005,7 +4025,7 @@
                   <div class="ov-card-detail">
                     <div class="ov-chips">
                       <template x-for="p in ovDetail(card).parts" :key="p.label">
-                        <span class="ov-chip"><span x-text="p.label"></span> <strong x-text="ovFmt(p.n)"></strong></span>
+                        <span class="ov-chip"><span x-text="p.label"></span> <strong x-show="p.n != null" x-text="p.n != null ? ovFmt(p.n) : ''"></strong></span>
                       </template>
                     </div>
                   </div>

@@ -45,6 +45,7 @@ function appLibraryOverview() {
       atmos: !!r.atmos,
       channels: (r.channels || '').replace('-', '.'),
       source: onDisk ? (SOURCE_LABELS[r.source] || 'Other') : '',
+      rg: onDisk ? (r.rg || '') : '',
       mon: !!r.mon,
       avail: !!r.avail,
       miss: r.miss || 0,
@@ -212,6 +213,8 @@ function appLibraryOverview() {
     return out;
   }
   const DEFAULTS_SHOWN = DEFAULT_CARDS.map(normCard);
+  const OV_DETAIL_MAX = 6;       // counts shown under a card
+  const OV_DETAIL_TAGS_MAX = 8;  // tags a card's breakdown can pick
 
   return {
     ovEditing: false,
@@ -587,13 +590,48 @@ function appLibraryOverview() {
         if (!checkedN) return { parts, note: 'Run Dolby Vision tags to see which profiles these are. A Preview is enough.' };
         return { parts, note: 'Profile known for ' + this.ovFmt(checkedN) + ' of ' + this.ovFmt(total) + ', read by Dolby Vision tags.' };
       }
-      if (card.detail === 'audio') {
-        const by = {};
-        lib.forEach(it => { by[it.audio] = (by[it.audio] || 0) + this.ovWeight(it, card); });
-        const parts = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, n]) => ({ label: k, n }));
-        return parts.length ? { parts, note: '' } : null;
+      // Tags you pick: how many of the card's titles carry each, in the
+      // order picked, a 0 included so the pick is never silently gone.
+      if (card.detail === 'tags') {
+        const picked = (card.detailTags || []).slice(0, OV_DETAIL_TAGS_MAX);
+        if (!picked.length) return null;
+        const parts = picked.map(t => ({ label: t, n: lib.reduce((a, it) => a + (it.tags.includes(t) ? this.ovWeight(it, card) : 0), 0) }));
+        return { parts, note: '' };
       }
-      return null;
+      const keyOf = {
+        audio: it => it.audio,
+        video: it => (it.dv ? 'Dolby Vision' : ({ HDR10Plus: 'HDR10+', PQ: 'Other HDR' }[it.range] || it.range)),
+        resolution: it => ({ 2160: '4K', 1440: '1440p', 1080: '1080p', 720: '720p' }[it.res >= 2160 ? 2160 : it.res >= 1440 ? 1440 : it.res >= 1080 ? 1080 : it.res >= 720 ? 720 : 0] || (it.res > 0 ? 'SD' : 'Unknown')),
+        source: it => it.source,
+        group: it => it.rg || 'No group',
+      }[card.detail];
+      if (!keyOf) return null;
+      const by = {};
+      lib.filter(it => it.onDisk).forEach(it => { const k = keyOf(it); if (k) by[k] = (by[k] || 0) + this.ovWeight(it, card); });
+      let parts = Object.entries(by).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([k, n]) => ({ label: k, n }));
+      // Room for about six counts under a card: the largest, then the rest
+      // as one "+N more".
+      if (parts.length > OV_DETAIL_MAX) {
+        const rest = parts.length - (OV_DETAIL_MAX - 1);
+        parts = parts.slice(0, OV_DETAIL_MAX - 1).concat([{ label: '+' + rest + ' more', n: null }]);
+      }
+      return parts.length ? { parts, note: '' } : null;
+    },
+    // Tags offered for a card's breakdown: the search narrows them, the
+    // picked ones always stay in view, first.
+    ovDetailTagList() {
+      const q = (this.ovEditor.detailQuery || '').trim().toLowerCase();
+      const picked = this.ovEditor.card.detailTags || [];
+      const rest = this.ovAllTags().filter(t => !picked.includes(t) && (!q || t.toLowerCase().includes(q)));
+      return picked.concat(rest.slice(0, 40));
+    },
+    ovToggleDetailTag(t) {
+      const c = this.ovEditor.card;
+      const list = Array.isArray(c.detailTags) ? [...c.detailTags] : [];
+      const i = list.indexOf(t);
+      if (i >= 0) list.splice(i, 1);
+      else if (list.length < OV_DETAIL_TAGS_MAX) list.push(t);
+      c.detailTags = list;
     },
     ovRing(card) {
       const pct = Math.max(0, Math.min(100, this.ovStats(card).pct));
@@ -838,7 +876,7 @@ function appLibraryOverview() {
     ovOpenEditor(i) {
       const src = i == null ? normCard({ id: 'c' + Date.now(), name: '', base: 'disk', color: 'purple', detail: '' }) : normCard(this.ovCards()[i]);
       const card = JSON.parse(JSON.stringify(src));
-      this.ovEditor = { index: i, card, advanced: card.notProps.length + card.notTags.length > 0, tagsOpen: card.tags.length > 0, tagQuery: '', tagKeep: [] };
+      this.ovEditor = { index: i, card, advanced: card.notProps.length + card.notTags.length > 0, tagsOpen: card.tags.length > 0, tagQuery: '', tagKeep: [], detailQuery: '' };
       this.ovLogoError = '';
       this.ovEditorOpen = true;
     },
@@ -963,7 +1001,7 @@ function appLibraryOverview() {
         c.name = c.name.trim();
         c.props = []; c.tags = []; c.notProps = []; c.notTags = [];
       } else if (c.kind === 'num') {
-        ['logo', 'logoPlace', 'logoBg', 'logoColors', 'logoTone', 'logoHasBg', 'hideName', 'base', 'detail', 'bars'].forEach(k => delete c[k]);
+        ['logo', 'logoPlace', 'logoBg', 'logoColors', 'logoTone', 'logoHasBg', 'hideName', 'base', 'detail', 'detailTags', 'bars'].forEach(k => delete c[k]);
         // An empty name follows the count: "movies in Radarr", "missing".
         c.name = c.name.trim();
         if (this.ovNumSet(c).noFile) { c.props = []; c.notProps = []; c.show = 'count'; }
@@ -975,6 +1013,8 @@ function appLibraryOverview() {
         delete c.show;
       }
       if (!this.ovEditor.advanced) { c.notProps = []; c.notTags = []; }
+      if (c.kind === 'bars' || c.detail !== 'tags') delete c.detailTags;
+      if (c.kind === 'bars') delete c.detail;
       // A ready-made card changed into something else is no longer that
       // card: give it its own id, so Add card offers the original again.
       const preset = PRESETS.find(p => p.id === c.id);

@@ -52,6 +52,7 @@ type overviewRow struct {
 	Channels  string   `json:"channels,omitempty"`
 	Atmos     bool     `json:"atmos,omitempty"`
 	Source    string   `json:"source,omitempty"` // remux / bluray / web / tv / dvd / other
+	RG        string   `json:"rg,omitempty"`     // Radarr: release group of the file
 	Mon       bool     `json:"mon,omitempty"`    // the Arr looks for it
 	Avail     bool     `json:"avail,omitempty"`  // Radarr: out by its minimum availability
 	Miss      int      `json:"miss,omitempty"`   // Sonarr: monitored episodes that have aired with no file, on the series' first row only
@@ -251,6 +252,7 @@ func overviewRadarrRows(items []arr.Item, labels map[int]string, dv map[string]d
 		if f := it.MovieFile; f != nil {
 			row.N = 1
 			row.Size = f.Size
+			row.RG = f.ReleaseGroup
 			overviewFile(&row, f.MediaInfo, f.Quality, f.RelativePath, f.SceneName)
 			if row.DV {
 				// Only a check that found a profile counts as known; "tried,

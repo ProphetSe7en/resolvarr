@@ -28,6 +28,9 @@ var (
 	overviewIDRe  = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
 )
 
+// overviewMaxDetailTags is how many tags a card's breakdown can pick.
+const overviewMaxDetailTags = 8
+
 func overviewApp(r *http.Request) (string, bool) {
 	switch app := r.PathValue("app"); app {
 	case "radarr", "sonarr":
@@ -95,8 +98,11 @@ func validateOverviewCards(cards []core.OverviewCard) error {
 		if !oneOf(c.Base, "", "all", "disk", "uhd") {
 			return fmt.Errorf("%s: base must be all, disk or uhd", where)
 		}
-		if !oneOf(c.Detail, "", "dvprofile", "audio") {
-			return fmt.Errorf("%s: detail must be dvprofile or audio", where)
+		if !oneOf(c.Detail, "", "dvprofile", "audio", "video", "resolution", "source", "group", "tags") {
+			return fmt.Errorf("%s: detail is not a breakdown", where)
+		}
+		if len(c.DetailTags) > overviewMaxDetailTags {
+			return fmt.Errorf("%s: a breakdown takes at most %d tags", where, overviewMaxDetailTags)
 		}
 		if c.Color != "" && !overviewKeyRe.MatchString(c.Color) {
 			return fmt.Errorf("%s: color is not valid", where)
@@ -115,6 +121,7 @@ func validateOverviewCards(cards []core.OverviewCard) error {
 		for _, err := range []error{
 			keys(where+": props", c.Props), keys(where+": notProps", c.NotProps),
 			tags(where+": tags", c.Tags), tags(where+": notTags", c.NotTags),
+			tags(where+": detailTags", c.DetailTags),
 		} {
 			if err != nil {
 				return err
