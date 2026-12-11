@@ -28,6 +28,8 @@ var setupTmpl = template.Must(template.New("setup").Parse(`<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Resolvarr — First-run setup</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png?v=3">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   body { background:#0f1115; color:#e6e6e6; font-family:-apple-system,Segoe UI,Roboto,sans-serif; margin:0; display:flex; min-height:100vh; align-items:center; justify-content:center; }
@@ -136,6 +138,8 @@ var loginTmpl = template.Must(template.New("login").Parse(`<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <title>Resolvarr — Login</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png?v=3">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
   body { background:#0f1115; color:#e6e6e6; font-family:-apple-system,Segoe UI,Roboto,sans-serif; margin:0; display:flex; min-height:100vh; align-items:center; justify-content:center; }
