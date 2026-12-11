@@ -245,7 +245,7 @@
                 <template x-if="instStatus[inst.id] === 'failed'">
                   <span class="status-failed" :title="instError[inst.id] || ''"
                         style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle"
-                        x-text="'Failed' + (instError[inst.id] ? ' — ' + connErrorShort(instError[inst.id]) : '')"></span>
+                        x-text="instError[inst.id] ? 'Can\'t connect: ' + connErrorShort(instError[inst.id]) : 'Can\'t connect'"></span>
                 </template>
                 <template x-if="!instStatus[inst.id]">
                   <span style="font-size:12px;color:var(--text-muted)">Not tested</span>
@@ -413,7 +413,7 @@
 
           <!-- Empty state -->
           <template x-if="(qbitInstances || []).length === 0">
-            <div style="background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:8px;padding:24px;text-align:center;color:var(--text-muted-secondary);font-size:13px">
+            <div class="pg-empty">
               No qBittorrent yet. You only need one for Stuck downloads and qBit Season / Episode tags.
             </div>
           </template>
@@ -441,7 +441,7 @@
                   <template x-if="qbitStatus[qi.id] === 'failed'">
                     <span class="status-failed" :title="qbitError[qi.id] || ''"
                           style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle"
-                          x-text="'Failed' + (qbitError[qi.id] ? ' — ' + connErrorShort(qbitError[qi.id]) : '')"></span>
+                          x-text="qbitError[qi.id] ? 'Can\'t connect: ' + connErrorShort(qbitError[qi.id]) : 'Can\'t connect'"></span>
                   </template>
                   <template x-if="!qbitStatus[qi.id]">
                     <span style="font-size:12px;color:var(--text-muted)">Not tested</span>
@@ -504,7 +504,7 @@
 
           <!-- Empty state -->
           <template x-if="(plexInstances || []).length === 0">
-            <div style="background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:8px;padding:24px;text-align:center;color:var(--text-muted-secondary);font-size:13px">
+            <div class="pg-empty">
               No Plex server yet. You only need one for the Plex labels step.
             </div>
           </template>
@@ -528,7 +528,7 @@
                   <template x-if="plexStatus[pi.id] === 'failed'">
                     <span class="status-failed" :title="plexError[pi.id] || ''"
                           style="max-width:360px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle"
-                          x-text="'Failed' + (plexError[pi.id] ? ' — ' + connErrorShort(plexError[pi.id]) : '')"></span>
+                          x-text="plexError[pi.id] ? 'Can\'t connect: ' + connErrorShort(plexError[pi.id]) : 'Can\'t connect'"></span>
                   </template>
                   <template x-if="!plexStatus[pi.id]">
                     <span style="font-size:12px;color:var(--text-muted)">Not tested</span>
@@ -582,7 +582,7 @@
               <div class="settings-section-title">Notifications</div>
               <div class="settings-section-desc">Get a message when a rule has run. Each service below picks which messages it gets.</div>
             </div>
-            <button class="btn btn-sm btn-primary" @click="openAgentModal()" :disabled="agentsLoading">+ Add notification agent</button>
+            <button class="btn btn-sm btn-primary" @click="openAgentModal()" :disabled="agentsLoading">+ Add notification</button>
           </div>
 
           <template x-if="agentsLoadError">
@@ -3309,6 +3309,8 @@
             </ul>
           </div>
 
+          <details class="pg-details" :open="dvTools.checked && !dvTools.installed">
+            <summary>Details: cache and tools</summary>
           <!-- Cache panel — sits between the Run controls and the Tools-status banner.
                Shows current cache state at a glance + the Clear button. The Clear button
                wipes /config/dv-cache.json (the extraction results memo) but does NOT touch
@@ -3319,7 +3321,7 @@
               <div style="flex:1;min-width:240px">
                 <div style="font-size:13px;font-weight:600;color:var(--text-primary);margin-bottom:4px">Dolby Vision cache</div>
                 <template x-if="!dvCacheStats || dvCacheStats.entryCount === 0">
-                  <div style="font-size:12px;color:var(--text-secondary);line-height:1.5">No files cached yet. The first DV scan populates the cache so re-scans are instant for unchanged files.</div>
+                  <div style="font-size:12px;color:var(--text-secondary);line-height:1.5">No files read yet. The first run reads every file, later runs only read new or changed files.</div>
                 </template>
                 <template x-if="dvCacheStats && dvCacheStats.entryCount > 0">
                   <div style="font-size:12px;color:var(--text-secondary);line-height:1.5">
@@ -3328,7 +3330,7 @@
                     <template x-if="dvCacheStats.newestCachedAt">
                       <span> · last extraction <strong style="color:var(--text-body)" x-text="formatDate(dvCacheStats.newestCachedAt)"></strong></span>
                     </template>
-                    <div style="margin-top:4px">Skips re-extraction for files we've already analysed. Auto-refreshed when a file's size changes (Radarr re-import).</div>
+                    <div style="margin-top:4px">Files already read are not read again. A file is read again when its size changes, for example after Radarr imports a new copy.</div>
                   </div>
                 </template>
               </div>
@@ -3336,7 +3338,7 @@
                       :disabled="!dvCacheStats || dvCacheStats.entryCount === 0 || clearingDvCache"
                       @click="openClearDvCacheConfirm()"
                       title="Wipe the cache file. DV tags already on movies in Radarr are not touched.">
-                <span x-show="!clearingDvCache">Clear DV cache</span>
+                <span x-show="!clearingDvCache">Clear cache</span>
                 <span x-show="clearingDvCache">Clearing…</span>
               </button>
             </div>
@@ -3364,10 +3366,12 @@
             </template>
             <template x-if="!dvTools.installed">
               <div style="font-size:12px;color:var(--accent-orange);line-height:1.5">
-                <strong>Tools unreachable.</strong> <code>ffmpeg</code> + <code>dovi_tool</code> ship baked into the image — if you're seeing this, something's wrong with the image. Check <code>docker logs resolvarr</code> for hints and <a href="https://github.com/prophetse7en/resolvarr/issues" style="color:var(--accent-sky)">report the issue</a> with the image SHA.
+                <strong>Tools unreachable.</strong> <code>ffmpeg</code> + <code>dovi_tool</code> are part of the image, so this means something is wrong with the image. Check <code>docker logs resolvarr</code> for hints and <a href="https://github.com/prophetse7en/resolvarr/issues" style="color:var(--accent-sky)">report the issue</a> with the image SHA.
               </div>
             </template>
           </div>
+
+          </details>
 
           <!-- DV detail result panel. -->
           <!-- DV detail results render in the QFA detail modal once scanResults.dvDetail is set (auto-pop). -->
@@ -3708,13 +3712,13 @@
                missing instances; the picker would also be empty, so
                surface the gate up front instead of as a save-time error. -->
           <template x-if="plexInstances.length === 0">
-            <div style="margin-bottom:14px;padding:10px 14px;background:var(--alpha-blue);border:1px solid var(--accent-blue-strong);border-radius:6px;font-size:13px;color:var(--accent-sky);line-height:1.5">
-              ℹ No Plex server added yet. Go to <strong>Connections → Plex</strong>, add a server, then click <strong>Fetch libraries</strong> on its row so you can pick them here from the cached list.
+            <div class="pg-notice">
+              No Plex server added yet. Go to <strong>Connections → Plex</strong>, add a server, then click <strong>Fetch libraries</strong> on its row so you can pick them here from the cached list.
             </div>
           </template>
           <template x-if="plexInstances.length > 0 && instances.length === 0">
-            <div style="margin-bottom:14px;padding:10px 14px;background:var(--alpha-blue);border:1px solid var(--accent-blue-strong);border-radius:6px;font-size:13px;color:var(--accent-sky);line-height:1.5">
-              ℹ No Radarr or Sonarr added yet. Add one under <strong>Connections → Radarr &amp; Sonarr</strong> first.
+            <div class="pg-notice">
+              No Radarr or Sonarr added yet. Add one under <strong>Connections → Radarr &amp; Sonarr</strong> first.
             </div>
           </template>
 
@@ -6204,7 +6208,7 @@
          per-instance-type architectural model visible: tags, search and
          actions are scoped to one type at a time. The dropdown below is
          filtered to only show instances of the active type. -->
-    <div style="margin-bottom:18px;max-width:420px">
+    <div style="margin-bottom:18px">
       <div class="page-apptype-pills" style="display:flex;gap:14px;align-items:baseline;margin-bottom:10px">
         <button type="button"
                 class="apptype-pill"
@@ -6219,9 +6223,9 @@
                 :title="tagsAppTypeAvailable('sonarr') ? 'Show Sonarr tags' : 'No Sonarr instance yet. Add one under Connections → Radarr & Sonarr.'"
                 @click="setTagsAppType('sonarr')">Sonarr</button>
       </div>
-      <label style="display:block;font-size:14px;color:var(--text-body);margin-bottom:6px;font-weight:500">Instance</label>
-      <div style="display:flex;gap:8px;align-items:center">
-        <select class="input" style="flex:1" x-model="tagsInstanceId" @change="localStorage.setItem('tagarr-tags-instance', tagsInstanceId); resetTagSearchState(); compareCrossInstanceTarget = ''; closeCompare(); loadTags()"
+      <div class="pg-meta" style="margin-bottom:0">
+        <span class="pg-instance"><span x-text="(tagsAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ':'"></span>
+        <select class="input" x-model="tagsInstanceId" @change="localStorage.setItem('tagarr-tags-instance', tagsInstanceId); resetTagSearchState(); compareCrossInstanceTarget = ''; closeCompare(); loadTags()"
                 x-init="$nextTick(() => { if (tagsInstanceId) $el.value = tagsInstanceId })">
           <template x-if="tagsAvailableInstances().length === 0">
             <option value="" x-text="'No ' + (tagsAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instance added'"></option>
@@ -6232,9 +6236,9 @@
           <template x-for="inst in tagsAvailableInstances()" :key="inst.id">
             <option :value="inst.id" x-text="inst.name"></option>
           </template>
-        </select>
-        <button class="btn btn-sm" @click="loadTags()" :disabled="!tagsInstanceId || tagsLoading" style="white-space:nowrap">
-          <span x-show="!tagsLoading">Reload</span><span x-show="tagsLoading">…</span>
+        </select></span>
+        <button class="btn btn-sm" @click="loadTags()" :disabled="!tagsInstanceId || tagsLoading" style="white-space:nowrap" title="Read the tags from the instance again">
+          <span x-show="!tagsLoading">Refresh</span><span x-show="tagsLoading">…</span>
         </button>
       </div>
     </div>
@@ -6808,12 +6812,9 @@
 
         <!-- ===== Recent activity ===== -->
         <div x-show="webhookSection === 'activity'" x-cloak>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;flex-wrap:wrap">
-            <div>
-              <div class="settings-section-desc" style="margin:0">The last 100 events per instance are kept, also after a restart. Events only show here when <strong>Keep a log of events</strong> is on for the instance, under Connections. Blocked events and missing-password reminders show even with it off, at most once every 5 minutes.</div>
-            </div>
-            <div style="display:flex;gap:8px;align-items:center">
-              <select class="input" x-model="webhookActivityInstanceId" @change="loadWebhookEvents(webhookActivityInstanceId)" style="font-size:12px;height:30px;max-width:240px"
+          <div class="pg-meta" style="margin-bottom:8px">
+            <span class="pg-instance"><span x-text="(webhookAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ':'"></span>
+              <select class="input" x-model="webhookActivityInstanceId" @change="loadWebhookEvents(webhookActivityInstanceId)"
                       x-init="$nextTick(() => { if (webhookActivityInstanceId) $el.value = webhookActivityInstanceId })">
                 <option value="">Pick an instance</option>
                 <!-- Filtered to the page-level webhookAppType pill so
@@ -6823,11 +6824,11 @@
                 <template x-for="inst in webhookInstancesForAppType()" :key="inst.id">
                   <option :value="inst.id" x-text="inst.name"></option>
                 </template>
-              </select>
-              <button class="btn btn-sm" @click="loadWebhookEvents(webhookActivityInstanceId)" :disabled="!webhookActivityInstanceId" title="Refresh the list">↻</button>
-              <button class="btn btn-sm btn-danger" @click="confirmClearWebhookEvents(webhookActivityInstanceId)" :disabled="!webhookActivityInstanceId || (webhookEvents[webhookActivityInstanceId] || []).length === 0">Clear log</button>
-            </div>
+              </select></span>
+            <button class="btn btn-sm" @click="loadWebhookEvents(webhookActivityInstanceId)" :disabled="!webhookActivityInstanceId" title="Read the list again">Refresh</button>
+            <button class="btn btn-sm" @click="confirmClearWebhookEvents(webhookActivityInstanceId)" :disabled="!webhookActivityInstanceId || (webhookEvents[webhookActivityInstanceId] || []).length === 0" title="Remove every logged event for this instance">Clear log</button>
           </div>
+          <p class="pg-hint" style="margin:0 0 16px">The last 100 events per instance are kept, also after a restart. Events only show here when <strong>Keep a log of events</strong> is on for the instance, under Connections. Blocked events and missing-password reminders show even with it off, at most once every 5 minutes.</p>
 
           <!-- Filter row: event-type chips + outcome dropdown.
                Built dynamically from whatever event types arrived. -->
@@ -6886,12 +6887,12 @@
 
           <!-- Empty states -->
           <template x-if="!webhookActivityInstanceId">
-            <div style="background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:8px;padding:24px;text-align:center;color:var(--text-muted-secondary);font-size:13px">
+            <div class="pg-empty">
               Pick an instance above to see its received events.
             </div>
           </template>
           <template x-if="webhookActivityInstanceId && (webhookEvents[webhookActivityInstanceId] || []).length === 0 && !webhookEventsLoading">
-            <div style="background:var(--bg-card);border:1px dashed var(--border-subtle);border-radius:8px;padding:24px;text-align:center;color:var(--text-muted-secondary);font-size:13px">
+            <div class="pg-empty">
               No events logged yet for this instance.<br>
               <span style="display:inline-block;margin-top:6px">Check that <strong>Keep a log of events</strong> is on for the instance under Connections, then send a Test event from <strong>Sonarr/Radarr → Settings → Connect</strong>.</span>
             </div>
@@ -7041,22 +7042,22 @@
              from Connect events). Shows what each add did, why, and any
              error, with Run again on failures. -->
         <div x-show="webhookSection === 'qbit'" x-cloak>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-            <div style="flex:1"></div>
-            <select class="input" x-model="qbitActivityInstanceId" @change="loadQbitWebhookEvents(qbitActivityInstanceId)" style="font-size:12px;height:30px;max-width:240px">
+          <div class="pg-meta" x-show="(qbitInstances || []).length">
+            <span class="pg-instance">qBittorrent:
+            <select class="input" x-model="qbitActivityInstanceId" @change="loadQbitWebhookEvents(qbitActivityInstanceId)">
               <template x-for="qi in (qbitInstances || [])" :key="qi.id">
                 <option :value="qi.id" x-text="qi.name"></option>
               </template>
-            </select>
-            <button class="btn btn-sm" @click="loadQbitWebhookEvents(qbitActivityInstanceId)" :disabled="!qbitActivityInstanceId" title="Refresh">↻</button>
+            </select></span>
+            <button class="btn btn-sm" @click="loadQbitWebhookEvents(qbitActivityInstanceId)" :disabled="!qbitActivityInstanceId" title="Read the list again">Refresh</button>
           </div>
 
           <template x-if="(qbitInstances || []).length === 0">
-            <div style="font-size:13px;color:var(--text-secondary);padding:12px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px">No qBittorrent added yet. Add one under <strong>Connections → qBittorrent</strong> first.</div>
+            <div class="pg-empty">No qBittorrent added yet. Add one under <strong>Connections → qBittorrent</strong> first.</div>
           </template>
 
           <template x-if="qbitActivityInstanceId && !qbitWebhookEventsLoading && (qbitWebhookEvents[qbitActivityInstanceId] || []).length === 0">
-            <div style="font-size:13px;color:var(--text-secondary);padding:12px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px">
+            <div class="pg-empty">
               Nothing received yet for this instance. If torrents are being added but nothing shows here, the qBit webhook may not be set up (Connections → qBittorrent → Set up webhook) or qBit's "run on torrent added" command points somewhere other than resolvarr.
             </div>
           </template>
@@ -7132,8 +7133,8 @@
            banner so users don't fill in credentials thinking they're
            required. -->
       <template x-if="/\/proxy\/[a-f0-9*]{4,}/i.test(qbitInstanceModal.url || '')">
-        <div style="margin-bottom:14px;padding:8px 12px;background:var(--alpha-blue);border:1px solid var(--accent-blue-strong);border-radius:6px;font-size:12px;color:var(--accent-sky);line-height:1.5">
-          ℹ Looks like a <strong>qui client proxy URL</strong>. Leave Username + Password blank — qui authenticates against qBit on your behalf, the URL token is the only credential resolvarr needs.
+        <div class="pg-notice">
+          Looks like a <strong>qui client proxy URL</strong>. Leave Username + Password blank — qui authenticates against qBit on your behalf, the URL token is the only credential resolvarr needs.
         </div>
       </template>
       <div class="form-group">
@@ -11639,7 +11640,7 @@
        token re-arms the requirement. -->
   <div class="modal-overlay" x-show="showAgentModal" x-cloak @keydown.escape.window="if (showAgentModal) closeAgentModal()">
     <div class="modal" style="width:560px;max-height:90vh;overflow-y:auto" x-cloak>
-      <div class="modal-title" x-text="agentModal.id ? 'Edit notification agent' : 'Add notification agent'"></div>
+      <div class="modal-title" x-text="agentModal.id ? 'Edit notification' : 'Add notification'"></div>
 
       <!-- Name -->
       <div class="form-group">
@@ -11850,7 +11851,7 @@
   <!-- Delete agent confirm modal -->
   <div class="modal-overlay" x-show="deleteAgentTarget" x-cloak @click.self="deleteAgentTarget = null" @keydown.escape.window="deleteAgentTarget = null">
     <div class="modal" style="width:460px">
-      <div class="modal-title">Remove notification agent?</div>
+      <div class="modal-title">Remove notification?</div>
       <div style="font-size:13px;color:var(--text-body);line-height:1.55;margin-bottom:14px">
         <template x-if="deleteAgentTarget">
           <div>
@@ -11997,7 +11998,7 @@
        so it can reactively read this.version (loaded from /api/version
        on init). -->
   <div style="text-align:center;padding:24px 0 12px;font-size:13px;color:var(--text-muted-secondary)">
-    Resolvarr <span x-text="version || ''"></span> — Built by <a href="https://github.com/ProphetSe7en" target="_blank" rel="noopener" style="color:var(--text-muted-secondary);text-decoration:none">ProphetSe7en</a>
+    Resolvarr <span x-text="version || ''"></span> · Built by <a href="https://github.com/ProphetSe7en" target="_blank" rel="noopener" style="color:var(--text-muted-secondary);text-decoration:none">ProphetSe7en</a>
   </div>
 
 <!-- Stage 4 module split: js/modules/*.js define factory functions

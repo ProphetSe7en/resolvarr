@@ -922,6 +922,7 @@ function appState() {
     tagsInstanceId: '',
     tags: [],
     tagsLoading: false,
+    _tagsLoadedFor: null, // instance whose tags were last loaded
     tagsLoadError: '',
     tagsSelected: new Set(),
     tagsBusy: false,

@@ -831,7 +831,7 @@ function appWebhookConfigWizard() {
           return;
         }
         if (!r.ok) return;
-        this.dvTools = await r.json();
+        this.dvTools = Object.assign(await r.json(), { checked: true });
       } catch (e) {
         // Silent on poll failure; banner just stays as-is.
       }

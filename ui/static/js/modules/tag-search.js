@@ -402,8 +402,26 @@ function appTagSearch() {
       return this.deleteTargets.reduce((s, t) => s + (t.usageCount || 0), 0);
     },
 
+    // tagsEnsureLoaded: opening Tag inventory (sidebar, link, back/forward)
+    // loads the tags of the picked instance once, picking the first
+    // instance when none is set yet.
+    tagsEnsureLoaded() {
+      // An instance of the other app type (back/forward to #tags/sonarr
+      // from a Radarr page) or a deleted one is not used.
+      if (this.tagsInstanceId && !this.tagsAvailableInstances().some(i => i.id === this.tagsInstanceId)) {
+        this.tagsInstanceId = '';
+      }
+      if (!this.tagsInstanceId) {
+        const first = this.tagsAvailableInstances()[0];
+        if (!first) return;
+        this.tagsInstanceId = first.id;
+      }
+      if (this._tagsLoadedFor !== this.tagsInstanceId && !this.tagsLoading) this.loadTags();
+    },
+
     async loadTags() {
       if (!this.tagsInstanceId) return;
+      this._tagsLoadedFor = this.tagsInstanceId;
       this.tagsLoading = true;
       this.tagsLoadError = '';
       this.tagsSelected = new Set();
@@ -432,6 +450,7 @@ function appTagSearch() {
       } catch (e) {
         this.tagsLoadError = e.message;
         this.tags = [];
+        this._tagsLoadedFor = null; // try again next time the page opens
       } finally {
         this.tagsLoading = false;
       }

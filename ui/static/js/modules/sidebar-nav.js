@@ -243,10 +243,7 @@ function appSidebarNavModule() {
           if (t.to === 'groups') this.loadGroups();
         } else if (t.kind === 'tags') {
           this.setCurrentPage('tags');
-          if (!this.tagsInstanceId) {
-            const first = this.tagsAvailableInstances()[0];
-            if (first) { this.tagsInstanceId = first.id; this.loadTags(); }
-          }
+          this.tagsEnsureLoaded();
         } else if (t.kind === 'webhooks') {
           if (this.currentPage !== 'webhooks') this.setCurrentPage('webhooks');
           this.setWebhookSection(t.to);

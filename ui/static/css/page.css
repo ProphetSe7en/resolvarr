@@ -53,3 +53,20 @@
 /* Read-only value in a settings summary. */
 .pg-value { color: var(--text-body); }
 .pg-error { font-size: 13px; color: var(--accent-red); margin: 0 0 16px; }
+
+/* A short notice on a page (something to set up first, a tip). One
+   style for every page instead of coloured boxes with an icon. */
+.pg-notice { margin: 0 0 14px; padding: 10px 14px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); border-left: 3px solid var(--accent-sky); border-radius: 6px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
+.pg-notice strong { color: var(--text-body); }
+
+/* Technical details a page keeps out of the way until asked for. */
+.pg-details { margin-top: 14px; }
+.pg-details > summary { cursor: pointer; font-size: 12.5px; color: var(--text-muted-secondary); list-style: none; display: inline-flex; align-items: center; gap: 6px; }
+.pg-details > summary::-webkit-details-marker { display: none; }
+.pg-details > summary::before { content: '›'; display: inline-block; transition: transform .15s; }
+.pg-details[open] > summary::before { transform: rotate(90deg); }
+.pg-details > summary:hover { color: var(--text-secondary); }
+
+/* Nothing to show yet: one quiet box for every page. */
+.pg-empty { padding: 14px 16px; background: var(--bg-page); border: 1px dashed var(--border-subtle); border-radius: 8px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; text-align: left; }
+.pg-empty strong { color: var(--text-body); }

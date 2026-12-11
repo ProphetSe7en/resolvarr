@@ -143,6 +143,7 @@ function appTbaRefresh() {
     connErrorShort(msg) {
       if (!msg) return '';
       const m = String(msg).toLowerCase();
+      if (m.includes('failed to fetch') || m.includes('networkerror')) return 'resolvarr did not answer (reload the page)';
       if (m.includes('no such host') || m.includes('lookup'))         return 'Host not found (check the address)';
       if (m.includes('connection refused'))                           return 'Connection refused (running on that port?)';
       if (m.includes('no route to host') || m.includes('network is unreachable')) return 'Host unreachable (check the address/network)';

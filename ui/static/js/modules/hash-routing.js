@@ -110,6 +110,9 @@ function appHashRouting() {
         } else if (page === 'tags') {
           this.currentPage = 'tags';
           if (parts[1] === 'radarr' || parts[1] === 'sonarr') this.tagsAppType = parts[1];
+          // During start-up the instances are not loaded yet; init loads
+          // the tags itself once they are.
+          if ((this.instances || []).length) this.tagsEnsureLoaded();
         } else if (page === 'lists') {
           this.currentPage = 'lists';
         } else if (page === 'webhooks' && parts[2] === 'setup') {
