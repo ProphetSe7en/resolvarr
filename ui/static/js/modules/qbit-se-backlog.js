@@ -840,9 +840,10 @@ function appQbitSeBacklog() {
         // global template (which seeds new rules) or any saved rule.
         // overrideRule (Apply-after-preview) is exempt — re-running a
         // previous decision shouldn't re-save. See frontend-restructure-plan.md.
-        if (!overrideRule && this.ruleEditor && this.ruleEditor.fixedAction) {
+        // Runs from the Audio, Video and Dolby Vision pages use the saved
+        // defaults and remember nothing in the browser.
+        if (!overrideRule && !this.pgRunning && this.ruleEditor && this.ruleEditor.fixedAction) {
           this._savePerActionState(this.ruleEditor.fixedAction, this.ruleEditor.appType || 'radarr', r);
-          this.pgSettingsRev++;
         }
         // QFA proper (no fixedAction) saves to its own localStorage
         // bucket per Arr-type. Independent of globals — per-action

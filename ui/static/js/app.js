@@ -21,6 +21,7 @@ function app() {
     ...appPageTemplateModule(),
     ...appRulePageModule(),
     ...appReleaseGroupsPageModule(),
+    ...appTagDefaultsPageModule(),
     ...appRulesPageModule(),
     ...appLibraryOverview(),
     ...appState(),

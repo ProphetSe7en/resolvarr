@@ -1,0 +1,110 @@
+<!-- Settings on the Audio, Video and Dolby Vision pages: the saved
+     defaults, edited in place (js/modules/tag-defaults-page.js). The
+     wrapper sets act (audiotags | videotags | dvdetail) and sec (the
+     page's scanSection); counts load when the page opens or the
+     instance changes. -->
+<div class="td" x-effect="if (scanSection === sec) { const a = act; tdCountIds(a).join(); $nextTick(() => tdLoadCounts(a, true)); }">
+  <template x-if="tdLegacy(act)">
+    <div class="td-legacy">
+      <span>This browser kept its own choices for this page, and they differ from the defaults below. The page now uses the defaults.</span>
+      <span class="td-legacy-btns">
+        <button class="btn btn-sm" @click="tdUseLegacy(act)">Use this browser's choices</button>
+        <button class="btn btn-ghost btn-sm" @click="tdDropLegacy(act)">Keep the defaults</button>
+      </span>
+    </div>
+  </template>
+
+  <template x-for="bk in tdBuckets(act)" :key="bk.key">
+    <div class="td-bucket">
+      <div class="td-head">
+        <label class="wz-check">
+          <input type="checkbox" x-model="bk.b.enabled" @change="tdSave(act)">
+          <span x-text="bk.title"></span>
+        </label>
+        <input class="input wz-prefix" type="text" x-model="bk.b.prefix" @change="tdSave(act)" placeholder="Prefix, optional"
+               :disabled="!bk.b.enabled"
+               :class="!autoTagPrefixRule.test(bk.b.prefix || '') && 'input-invalid'"
+               title="Put in front of every tag here, for example x- gives x-truehd. Use a-z, 0-9 and dashes.">
+        <span class="td-allnone" x-show="bk.b.enabled">
+          <button type="button" class="wz-link wz-link-sm" @click="tdSetAll(act, bk)">Tick all</button>
+        </span>
+      </div>
+
+      <div class="td-values" :class="!bk.b.enabled && 'value-cluster-disabled'">
+        <template x-for="grp in bk.groups" :key="bk.key + '-' + grp.label">
+          <div class="value-cluster-section">
+            <div class="value-cluster-label" x-show="grp.label" x-text="grp.label"></div>
+            <div class="value-cluster">
+              <template x-for="v in grp.values" :key="bk.key + '-' + v">
+                <label class="value-check" :class="tdChecked(bk, v) && 'is-checked'" :title="tdCountTitle(act, bk, v)">
+                  <input type="checkbox" :checked="tdChecked(bk, v)" @change="tdToggle(act, bk, v)">
+                  <span x-text="tdTagName(bk, v)"></span>
+                  <span class="td-count" x-show="tdCount(act, bk, v) !== ''" x-text="tdCount(act, bk, v)"></span>
+                </label>
+              </template>
+            </div>
+          </div>
+        </template>
+
+        <div class="wz-hint" x-show="tdShowsNone(bk)">Nothing is ticked, so this is skipped when you run it here. Tick a value to use it.</div>
+        <template x-if="bk.optIn.length">
+          <div class="wz-hint"><code>dvprofile8-1</code> and <code>dvprofile8-4</code> are off unless you tick them. <code>dvprofile8</code> is tagged either way.</div>
+        </template>
+
+        <!-- Sonarr tags whole series. -->
+        <template x-if="_pgArrType() === 'sonarr' && act !== 'dvdetail'">
+          <div class="wz-agg td-agg">
+            <span class="wz-agg-label">Tag a series when</span>
+            <select class="input" x-model="bk.b.sonarrAggregation" @change="tdSave(act)" :disabled="!bk.b.enabled">
+              <option value="all-occurring">any episode has it</option>
+              <option value="strict">every episode has it</option>
+              <option value="highest" x-text="act === 'audiotags' ? 'only the most channels (codecs and Atmos as for any episode)'
+                : bk.key === 'resolution' ? 'only the highest resolution'
+                : bk.key === 'codec' ? 'only the best codec (10bit as for any episode)' : 'only the best HDR format'"></option>
+            </select>
+          </div>
+        </template>
+
+        <!-- Other tag names. Empty keeps the default. -->
+        <div x-data="{ open: false }" class="td-names">
+          <button type="button" class="wz-link wz-link-sm" @click="open = !open">
+            <span x-text="open ? 'Hide tag names' : 'Change tag names'"></span>
+            <template x-if="bucketLabelCount(bk.b) > 0">
+              <span x-text="' (' + bucketLabelCount(bk.b) + ' changed)'"></span>
+            </template>
+          </button>
+          <div x-show="open" x-cloak style="margin-top:8px">
+            <div class="wz-hint" style="margin:0 0 8px">Give a value another tag name. The prefix still goes in front. Leave it blank to keep the default. Tags with the old name stay until you remove them in Tag inventory.</div>
+            <div class="wz-rename-grid">
+              <template x-for="v in tdAllValues(bk)" :key="bk.key + '-name-' + v">
+                <label class="wz-rename-row">
+                  <span class="wz-rename-from" x-text="v"></span>
+                  <input class="input" type="text" :placeholder="v" maxlength="40"
+                         :value="bucketLabelValue(bk.b, v)"
+                         @input="setBucketLabel(bk.b, v, $event.target.value)"
+                         @change="tdSave(act)"
+                         :class="!bucketLabelValid(bk.b, v) && 'input-invalid'">
+                </label>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <div class="td-saved" :class="(tdError(act) || tdSaveState[act] === 'error') && 'td-saved-bad'" x-text="tdSaveText(act)"></div>
+  <template x-if="tdFollowers(act).length">
+    <div class="td-followers">
+      <span x-text="tdFollowers(act).length === 1 ? 'One rule has no settings of its own for this step and uses these too: ' : tdFollowers(act).length + ' rules have no settings of their own for this step and use these too: '"></span><span x-text="tdFollowers(act).join(', ')"></span>
+    </div>
+  </template>
+
+  <div class="td-run-opts">
+    <label class="wz-check">
+      <input type="checkbox" :checked="!!tdRemoveOld[act]" @change="tdRemoveOld = { ...tdRemoveOld, [act]: $event.target.checked }">
+      <span>Remove tags for unticked values</span>
+    </label>
+    <div class="wz-hint wz-indent">For the next run only. Preview shows which tags would go.</div>
+  </div>
+</div>

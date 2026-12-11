@@ -33,14 +33,9 @@ function appPageTemplateModule() {
       this.onGroupsInstanceChange();
     },
 
-    // ===== Settings summary, for pages with many options =====
-    // The page shows the settings a run will use as a few short lines,
-    // with Edit settings and the run button under them. Both open the
-    // existing single-action wizard: Edit shows only its settings step
-    // and saves the choices for next time; the run button skips that
-    // step. The values are the ones the wizard has always started from:
-    // the choices remembered for this action over the saved defaults.
-    pgSettingsRev: 0,
+    // ===== Settings, for pages with many options =====
+    // Audio, Video and Dolby Vision edit their saved defaults on the page
+    // (tag-defaults-page.js). The single-action wizard still runs them.
     _pgSettingsStep: { audiotags: 'audio', videotags: 'video', dvdetail: 'dvdetail' },
     _pgSettingsKey:  { audiotags: 'audioTags', videotags: 'videoTags', dvdetail: 'dvDetail' },
     _pgText: {
@@ -53,98 +48,6 @@ function appPageTemplateModule() {
 
     _pgArrType() { return this.scanAppType === 'sonarr' ? 'sonarr' : 'radarr'; },
 
-    pgSettingsFor(action) {
-      void this.pgSettingsRev;
-      const base = action === 'videotags' ? this.snapshotGlobalVideoTags()
-        : action === 'dvdetail' ? this.snapshotGlobalDvDetail()
-        : this.snapshotGlobalAudioTags();
-      const key = this._pgSettingsKey[action];
-      const saved = this._loadPerActionState(action, this._pgArrType());
-      return saved && saved[key] ? this._mergeBucketSnapshot(saved[key], base) : base;
-    },
-
-    pgAudioSettings() { return this.pgSettingsFor('audiotags'); },
-
-    _pgRenamed(bucket) {
-      return Object.values((bucket && bucket.labels) || {}).filter(v => v && String(v).trim()).length;
-    },
-
-    _pgPrefixText(pre, example) {
-      return pre ? pre + ' (tags like ' + pre + example + ')' : 'None (tags like ' + example + ')';
-    },
-
-    // An empty allow-list means every value.
-    _pgPicked(allowed, vocab) {
-      if (!allowed.length) return 'All';
-      const v = vocab.filter(x => allowed.includes(x));
-      if (!v.length) return 'None';
-      return v.length === vocab.length ? 'All' : v.join(', ');
-    },
-
-    // [label, value] rows, or null when audio tagging is off.
-    pgAudioSummary() {
-      const t = this.pgAudioSettings();
-      const a = t.audio || {};
-      if (!a.enabled) return null;
-      const av = a.allowedValues || [];
-      const pre = a.prefix || '';
-      const rows = [
-        ['Codecs', this._pgPicked(av, this.audioVocab.codecs)],
-        ['Channels', this._pgPicked(av, this.audioVocab.channels)],
-        ['Atmos', (!av.length || av.includes('atmos')) ? 'Yes' : 'No'],
-        ['Tag prefix', this._pgPrefixText(pre, 'truehd')],
-      ];
-      const renamed = this._pgRenamed(a);
-      if (renamed) rows.push(['Renamed tags', renamed + (renamed === 1 ? ' value' : ' values')]);
-      rows.push(['Remove old tags', t.removeOrphanedTags ? 'Yes, when you Apply' : 'No']);
-      return rows;
-    },
-
-    pgVideoSummary() {
-      const t = this.pgSettingsFor('videotags');
-      const rows = [];
-      let any = false, renamed = 0;
-      for (const [k, label] of [['resolution', 'Resolution'], ['codec', 'Codec'], ['hdr', 'HDR']]) {
-        const b = t[k] || {};
-        if (!b.enabled) { rows.push([label, 'Off']); continue; }
-        any = true;
-        renamed += this._pgRenamed(b);
-        let v = this._pgPicked(b.allowedValues || [], (this.videoVocab && this.videoVocab[k]) || []);
-        if (b.prefix) v += ' · prefix ' + b.prefix;
-        rows.push([label, v]);
-      }
-      if (!any) return null;
-      const on = ['resolution', 'codec', 'hdr'].filter(k => t[k] && t[k].enabled);
-      if (!on.some(k => t[k].prefix)) rows.push(['Tag prefix', this._pgPrefixText('', { resolution: '2160p', codec: 'h265', hdr: 'dv' }[on[0]])]);
-      if (renamed) rows.push(['Renamed tags', renamed + (renamed === 1 ? ' value' : ' values')]);
-      rows.push(['Remove old tags', t.removeOrphanedTags ? 'Yes, when you Apply' : 'No']);
-      return rows;
-    },
-
-    // Empty allow-list means every value except the opt-in ones
-    // (dvprofile8-1 / 8-4), as in the editor's checkboxes.
-    pgDvSummary() {
-      const d = this.pgSettingsFor('dvdetail');
-      if (!d.enabled) return null;
-      const av = d.allowedValues || [];
-      const vocab = this.dvDetailVocab || [];
-      const on = av.length ? vocab.filter(v => av.includes(v)) : vocab.filter(v => !this.dvDetailIsOptIn(v));
-      const rows = [
-        ['Tags', on.length ? on.join(', ') : 'None'],
-        ['Tag prefix', this._pgPrefixText(d.prefix || '', 'fel')],
-      ];
-      const renamed = this._pgRenamed(d);
-      if (renamed) rows.push(['Renamed tags', renamed + (renamed === 1 ? ' value' : ' values')]);
-      rows.push(['Remove old tags', d.removeOrphanedTags ? 'Yes, when you Apply' : 'No']);
-      return rows;
-    },
-
-    pgSummary(action) {
-      if (action === 'videotags') return this.pgVideoSummary();
-      if (action === 'dvdetail') return this.pgDvSummary();
-      return this.pgAudioSummary();
-    },
-
     pgSettingsTitle() {
       const t = this._pgText[(this.ruleEditor || {}).fixedAction];
       return t ? t.settings : 'Settings';
@@ -153,17 +56,6 @@ function appPageTemplateModule() {
     pgSettingsNote() {
       const t = this._pgText[(this.ruleEditor || {}).fixedAction];
       return t ? 'Used each time you click ' + t.run + ' on the ' + t.page + ' page. Rules keep their own settings.' : '';
-    },
-
-    pgHasSavedSettings(action) {
-      void this.pgSettingsRev;
-      return !!this._loadPerActionState(action, this._pgArrType());
-    },
-
-    pgResetSettings(action) {
-      try { localStorage.removeItem(this._perActionStateKey(action, this._pgArrType())); } catch (e) { /* ignore */ }
-      this.pgSettingsRev++;
-      this.showToast('Settings reset to your defaults', 'success');
     },
 
     // ===== Run straight from the page =====
@@ -215,6 +107,13 @@ function appPageTemplateModule() {
       return inst ? inst.name : '';
     },
 
+    pgRunTitle(action, mode) {
+      if (!this.pgRunPool().length) return 'Add an instance first';
+      if (!this.tdOn(action)) return 'Turn on tagging above first';
+      if (this.tdError(action)) return 'Fix the settings above first';
+      return mode === 'apply' ? 'Write the tags now' : 'See what would change. Nothing is written.';
+    },
+
     pgRunBusy() {
       return !!(this.pgRunning || (this.ruleEditor && this.ruleEditor.busy) || this.scanLoading);
     },
@@ -229,10 +128,25 @@ function appPageTemplateModule() {
         message:     'This writes ' + tx.what + ' in ' + this.pgTargetLabel(action) + '. Use Preview first if you want to see the changes before anything is written.',
         confirmText: tx.run,
       })) return;
+      // A change still being saved goes into this run.
+      if (this._tdQueue && this._tdQueue[action]) await this._tdQueue[action];
+      if (this.tdError(action)) { this.showToast(this.tdError(action), 'error'); return; }
+      if (this.tdSaveState[action] === 'error') { this.showToast('Your last change is not saved yet. Change it again, then run.', 'error'); return; }
       this.openSpecificActionWizard(action);
       const re = this.ruleEditor;
       if (!re || !re.open || re.fixedAction !== action) return;
       re.open = false;
+      // The page runs with the saved defaults it shows, plus Remove tags
+      // for unticked values when ticked for this run.
+      const snap = action === 'videotags' ? this.snapshotGlobalVideoTags()
+        : action === 'dvdetail' ? this.snapshotGlobalDvDetail()
+        : this.snapshotGlobalAudioTags();
+      snap.removeOrphanedTags = !!this.tdRemoveOld[action];
+      // On with nothing ticked would run as every value in a rule.
+      for (const b of action === 'videotags' ? [snap.resolution, snap.codec, snap.hdr] : action === 'dvdetail' ? [snap] : [snap.audio]) {
+        if (b && b.enabled && b.selectMode === 'select' && !(b.allowedValues || []).length) b.enabled = false;
+      }
+      this.editingRule[this._pgSettingsKey[action]] = snap;
       this.pgRunning = true;
       try {
         // Change the instance only when it differs from the one the wizard
@@ -249,16 +163,14 @@ function appPageTemplateModule() {
         // Reading every file again is for one run; the next one uses
         // the cache unless ticked again.
         if (action === 'dvdetail') this.pgDvFresh = false;
+        // Removing tags is for one run. Applying a preview's result
+        // uses that preview's settings.
+        this.tdRemoveOld = { ...this.tdRemoveOld, [action]: false };
       }
+      if (mode === 'apply') this.tdLoadCounts(action, true);
       if (re.error) this.showToast(re.error, 'error');
       // A run that stopped early leaves the hidden rule behind.
       if (this.ruleEditor === re && !re.open) this.editingRule = null;
-    },
-
-    pgEditSettings(action) {
-      this.openSpecificActionWizard(action);
-      const re = this.ruleEditor;
-      if (re && re.open && re.fixedAction === action) { re.settingsOnly = true; re.step = 0; }
     },
 
     // Why Save settings is blocked, or ''. Runs from the page skip the
@@ -285,7 +197,6 @@ function appPageTemplateModule() {
       const re = this.ruleEditor;
       if (!re || !re.settingsOnly || this.pgSettingsError()) return;
       this._savePerActionState(re.fixedAction, re.appType || 'radarr', this.editingRule);
-      this.pgSettingsRev++;
       this.closeRuleEditor();
       this.showToast('Settings saved', 'success');
     },

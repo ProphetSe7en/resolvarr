@@ -2967,85 +2967,36 @@
           <div class="help-panel" x-show="helpOpen.audio" x-cloak>
             <div class="help-section">
               <h4>What this does</h4>
-              <template x-if="scanAppType !== 'sonarr'">
-                <p>Adds tags to every movie that say what kind of audio the file has — codec (TrueHD, EAC3, DTS, etc.), how many channels (2.0, 5.1, 7.1) and whether it's Atmos. The info already sits in Radarr; this just turns it into tags so you can use them.</p>
-              </template>
-              <template x-if="scanAppType === 'sonarr'">
-                <p>Adds tags to every series that say what kind of audio its episodes have — codec (TrueHD, EAC3, DTS, etc.), how many channels (2.0, 5.1, 7.1) and whether they have Atmos. The info already sits in Sonarr per episode; this collapses it up to the series since Sonarr only allows tags on the series itself, not per episode.</p>
-              </template>
+              <p x-text="scanAppType === 'sonarr'
+                ? 'Tags each series with the audio its episodes have: codec (TrueHD, EAC3, DTS and more), channels (2.0, 5.1, 7.1) and Atmos. Sonarr already knows this per episode. The tags let you see it at a glance, filter on it in Sonarr, and group your library in Plex or Jellyfin.'
+                : 'Tags each movie with the audio its file has: codec (TrueHD, EAC3, DTS and more), channels (2.0, 5.1, 7.1) and Atmos. Radarr already knows this. The tags let you see it at a glance, filter on it in Radarr, and group your library in Plex or Jellyfin.'"></p>
             </div>
             <div class="help-section">
-              <h4>Why bother</h4>
-              <ul>
-                <template x-if="scanAppType !== 'sonarr'">
-                  <li>See at a glance which movies still need an Atmos or 7.1 upgrade.</li>
-                </template>
-                <template x-if="scanAppType === 'sonarr'">
-                  <li>See at a glance which series still need an Atmos or 7.1 upgrade.</li>
-                </template>
-                <li>Group your library in Plex or Jellyfin by tag — "all my Atmos titles", "everything in 7.1" — for cleaner shelves.</li>
-                <li>Filter Radarr's or Sonarr's own list view by tag to answer questions like "how many of my titles are still in stereo?"</li>
-                <li>If you also use Custom Formats to score audio quality, the same tags can feed into that. But the main point is just being able to <em>see</em> what you have.</li>
-              </ul>
+              <h4>Your settings</h4>
+              <p>What you set here is saved as your defaults straight away. <strong>Preview</strong> and <strong>Tag audio</strong> on this page use them, new rules start from them, and rules without settings of their own follow them. The number next to a value is how many <span x-text="scanAppType === 'sonarr' ? 'series' : 'movies'"></span> have that tag now.</p>
             </div>
             <div class="help-section">
-              <h4>"Remove orphaned audio tags" — what that toggle does</h4>
-              <p><strong>Edit settings</strong> has a <strong>Remove orphaned audio tags on Apply</strong> toggle:</p>
-              <ul>
-                <li><strong>Off</strong> (default): if you uncheck a value like <code>truehd</code>, new tags stop being added but existing <code>truehd</code> tags on your movies stay where they are.</li>
-                <li><strong>On</strong>: same uncheck, but the scan also removes <code>truehd</code> from movies that already have it. Use this when you want the checkbox list to be the truth — anything not ticked gets cleaned up.</li>
-              </ul>
-              <p>From this tab the cleanup walks every <span x-text="scanAppType === 'sonarr' ? 'series' : 'movie'"></span> in the picked instance. The same toggle exists on webhook rules too, but there it only touches the single file Sonarr/Radarr just imported or upgraded — webhook rules never go back and clean up the rest of your library.</p>
+              <h4>Remove tags for unticked values</h4>
+              <p>Off: when you untick a value, no new tags are added for it and the ones already there stay. On: the next Apply also removes them from every <span x-text="scanAppType === 'sonarr' ? 'series' : 'movie'"></span> in the picked instance. It is for one run only.</p>
             </div>
-            <div class="help-tip">
-              Channel counts show up as <code>5-1</code> and <code>7-1</code> instead of <code>5.1</code> / <code>7.1</code> because Radarr and Sonarr don't allow dots in tag names.
-            </div>
+            <div class="help-tip">Channels are written as <code>5-1</code> and <code>7-1</code>, since tag names can't have dots.</div>
             <template x-if="scanAppType === 'sonarr'">
-              <div class="help-tip">
-                <strong>What if a series has different audio in different episodes?</strong> By default, every value that appears in at least one episode becomes a tag on the series. So a show with both 5.1 and 7.1 episodes gets both tags. You can change this in Settings if you'd rather tag the highest-quality one only, or only tag values that every episode shares.
-              </div>
+              <div class="help-tip"><strong>Episodes with different audio:</strong> <strong>Tag a series when</strong> decides how episode values become series tags. With "any episode", a series with both 5.1 and 7.1 episodes gets both tags.</div>
             </template>
           </div>
 
-          <div class="pg-card">
-            <template x-if="pgAudioSummary()">
-              <div class="pg-fields">
-                <template x-for="row in pgAudioSummary()" :key="row[0]">
-                  <div style="display:contents">
-                    <label x-text="row[0]"></label>
-                    <div class="pg-field pg-value" x-text="row[1]"></div>
-                  </div>
-                </template>
-              </div>
-            </template>
-            <template x-if="!pgAudioSummary()">
-              <div class="pg-note" style="margin-top:0">Audio tagging is off. Click <strong>Edit settings</strong> to turn it on and pick what to tag.</div>
-            </template>
+          <div class="pg-card" x-data="{ act: 'audiotags', sec: 'audio' }">
+            {{template "tag-defaults.html" .}}
             <div class="pg-card-foot">
-              <button class="btn btn-primary btn-sm"
-                      :disabled="!pgRunPool().length || pgRunBusy() || !pgAudioSummary()"
-                      :title="!pgRunPool().length ? 'Add an instance first' : (!pgAudioSummary() ? 'Turn on audio tagging under Edit settings first' : 'See what would change. Nothing is written.')"
-                      @click="pgRun('audiotags', 'preview')">
+              <button class="btn btn-primary btn-sm" :disabled="!pgRunPool().length || pgRunBusy() || !tdOn(act) || !!tdError(act)"
+                      :title="pgRunTitle(act, 'preview')" @click="pgRun(act, 'preview')">
                 <span x-show="!pgRunBusy()">Preview</span>
                 <span x-show="pgRunBusy()">Running…</span>
               </button>
-              <button class="btn btn-sm"
-                      :disabled="!pgRunPool().length || pgRunBusy() || !pgAudioSummary()"
-                      :title="!pgRunPool().length ? 'Add an instance first' : (!pgAudioSummary() ? 'Turn on audio tagging under Edit settings first' : 'Write the tags now')"
-                      @click="pgRun('audiotags', 'apply')">Tag audio</button>
-              <button class="btn btn-ghost btn-sm"
-                      :disabled="!pgRunPool().length || pgRunBusy()"
-                      @click="pgEditSettings('audiotags')">Edit settings</button>
-              <template x-if="pgHasSavedSettings('audiotags')">
-                <button class="btn btn-ghost btn-sm" style="margin-left:auto" @click="pgResetSettings('audiotags')" :disabled="pgRunBusy()"
-                        title="Forget the choices made here and start from your defaults again">Reset to defaults</button>
-              </template>
+              <button class="btn btn-sm" :disabled="!pgRunPool().length || pgRunBusy() || !tdOn(act) || !!tdError(act)"
+                      :title="pgRunTitle(act, 'apply')" @click="pgRun(act, 'apply')">Tag audio</button>
             </div>
-            <ul class="pg-list pg-note" style="margin-top:12px">
-              <li><strong>Preview</strong> shows what would change and writes nothing. You can apply the result from there.</li>
-              <li><strong>Tag audio</strong> writes the tags straight away.</li>
-              <li>Your settings are remembered for next time.</li>
-            </ul>
+            <p class="pg-note" style="margin-top:10px">Preview shows what would change and writes nothing. You can apply the result from there.</p>
           </div>
 
           <!-- ===== Audio tags result panel =====
@@ -3097,96 +3048,46 @@
           <div class="help-panel" x-show="helpOpen.video" x-cloak>
             <div class="help-section">
               <h4>What this does</h4>
-              <template x-if="scanAppType !== 'sonarr'">
-                <p>Adds tags to every movie that say what kind of video the file has — resolution (1080p, 4K, etc.), codec (h264, h265, AV1) and HDR format (HDR10, Dolby Vision). The info already sits in Radarr; this just turns it into tags so you can use them.</p>
-              </template>
-              <template x-if="scanAppType === 'sonarr'">
-                <p>Adds tags to every series that say what kind of video its episodes have — resolution (1080p, 4K, etc.), codec (h264, h265, AV1) and HDR format (HDR10, Dolby Vision). The info already sits in Sonarr per episode; this collapses it up to the series since Sonarr only allows tags on the series itself, not per episode.</p>
-              </template>
+              <p x-text="scanAppType === 'sonarr'
+                ? 'Tags each series with the video its episodes have: resolution, codec and HDR format. Sonarr already knows this per episode. The tags let you see it at a glance, filter on it in Sonarr, and group your library in Plex or Jellyfin, for example a 4K or a Dolby Vision shelf.'
+                : 'Tags each movie with the video its file has: resolution, codec and HDR format. Radarr already knows this. The tags let you see it at a glance, filter on it in Radarr, and group your library in Plex or Jellyfin, for example a 4K or a Dolby Vision shelf.'"></p>
             </div>
             <div class="help-section">
               <h4>Tags you'll see</h4>
               <ul>
-                <li><strong>Resolution</strong> — <code>2160p</code> (4K), <code>1080p</code>, <code>720p</code>, <code>480p</code>, <code>sd</code></li>
-                <li><strong>Codec</strong> — <code>h264</code>, <code>h265</code>, <code>av1</code>, plus <code>10bit</code> if it's 10-bit colour depth</li>
-                <li><strong>HDR</strong> — <code>sdr</code> (no HDR), <code>hdr10</code>, <code>hdr10plus</code>, plus <code>dv</code> for any Dolby Vision file</li>
+                <li><strong>Resolution:</strong> <code>2160p</code> (4K), <code>1080p</code>, <code>720p</code>, <code>480p</code>, <code>sd</code></li>
+                <li><strong>Codec:</strong> <code>h264</code>, <code>h265</code>, <code>av1</code>, plus <code>10bit</code> for 10-bit colour</li>
+                <li><strong>HDR:</strong> <code>sdr</code> (no HDR), <code>hdr10</code>, <code>hdr10plus</code>, plus <code>dv</code> for any Dolby Vision file</li>
               </ul>
             </div>
             <div class="help-section">
-              <h4>Why bother</h4>
-              <ul>
-                <template x-if="scanAppType !== 'sonarr'">
-                  <li>See at a glance which movies are still 1080p, SDR or h264 — easy upgrade triage.</li>
-                </template>
-                <template x-if="scanAppType === 'sonarr'">
-                  <li>See at a glance which series are still mostly 1080p, SDR or h264 — easy upgrade triage.</li>
-                </template>
-                <li>Group your library in Plex or Jellyfin by tag — a "4K shelf", "HDR-only shelf", "Dolby Vision shelf".</li>
-                <li>Filter Radarr's or Sonarr's own list view by tag for quick reporting.</li>
-                <li>If you also use Custom Formats to score by quality, the same tags can feed into that. But the main point is being able to <em>see</em> what you have.</li>
-              </ul>
+              <h4>Your settings</h4>
+              <p>What you set here is saved as your defaults straight away. <strong>Preview</strong> and <strong>Tag video</strong> on this page use them, new rules start from them, and rules without settings of their own follow them. The number next to a value is how many <span x-text="scanAppType === 'sonarr' ? 'series' : 'movies'"></span> have that tag now.</p>
             </div>
             <div class="help-section">
-              <h4>"Remove orphaned video tags" — what that toggle does</h4>
-              <p><strong>Edit settings</strong> has a <strong>Remove orphaned video tags on Apply</strong> toggle:</p>
-              <ul>
-                <li><strong>Off</strong> (default): if you uncheck a value like <code>1080p</code>, new tags stop being added but existing <code>1080p</code> tags on your movies stay where they are.</li>
-                <li><strong>On</strong>: same uncheck, but the scan also removes <code>1080p</code> from movies that already have it. Use this when you want the checkbox list to be the truth — anything not ticked gets cleaned up.</li>
-              </ul>
-              <p>From this tab the cleanup walks every <span x-text="scanAppType === 'sonarr' ? 'series' : 'movie'"></span> in the picked instance. The same toggle exists on webhook rules too, but there it only touches the single file Sonarr/Radarr just imported or upgraded — webhook rules never go back and clean up the rest of your library.</p>
+              <h4>Remove tags for unticked values</h4>
+              <p>Off: when you untick a value, no new tags are added for it and the ones already there stay. On: the next Apply also removes them from every <span x-text="scanAppType === 'sonarr' ? 'series' : 'movie'"></span> in the picked instance. It is for one run only.</p>
             </div>
-            <div class="help-tip">
-              The <code>dv</code> tag here just says "this file is Dolby Vision". <span x-show="scanAppType !== 'sonarr'">If you want more detail about which kind of Dolby Vision (profile 5 vs 7 vs 8, FEL vs MEL, CM2 vs CM4), see the <strong>Dolby Vision</strong> page — that one digs into the file itself with extra tools.</span><span x-show="scanAppType === 'sonarr'">More-detailed Dolby Vision tags (profile, layer, CM version) aren't supported on Sonarr — they have to be read per file, and a series with mixed DV details across episodes can't sensibly be summarised in one tag.</span>
-            </div>
-            <div class="help-tip">
-              Tag names only allow letters, numbers and dashes (Radarr/Sonarr's rule), so <code>4K</code> shows up as <code>2160p</code>.
-            </div>
+            <div class="help-tip" x-text="scanAppType === 'sonarr'
+              ? 'The dv tag only says the file is Dolby Vision. More detailed Dolby Vision tags are for Radarr only, since they are read per file.'
+              : 'The dv tag only says the file is Dolby Vision. For the kind of Dolby Vision (profile, layer, CM version), see the Dolby Vision page.'"></div>
             <template x-if="scanAppType === 'sonarr'">
-              <div class="help-tip">
-                <strong>What if episodes have different video?</strong> Resolution and codec default to "tag every value that shows up in at least one episode" — so a show with both 4K and 1080p episodes gets both tags. HDR is stricter: a series only gets tagged <code>hdr10</code> if <em>every</em> episode is HDR10, because one HDR episode in fifty SDR ones isn't really "an HDR series". You can change either default in Settings.
-              </div>
+              <div class="help-tip"><strong>Episodes with different video:</strong> <strong>Tag a series when</strong> decides how episode values become series tags. Resolution and codec start with "any episode". HDR starts with "every episode", since one HDR episode among fifty SDR ones doesn't make an HDR series.</div>
             </template>
           </div>
 
-          <div class="pg-card">
-            <template x-if="pgSummary('videotags')">
-              <div class="pg-fields">
-                <template x-for="row in pgSummary('videotags')" :key="row[0]">
-                  <div style="display:contents">
-                    <label x-text="row[0]"></label>
-                    <div class="pg-field pg-value" x-text="row[1]"></div>
-                  </div>
-                </template>
-              </div>
-            </template>
-            <template x-if="!pgSummary('videotags')">
-              <div class="pg-note" style="margin-top:0">Video tagging is off. Click <strong>Edit settings</strong> to turn it on and pick what to tag.</div>
-            </template>
+          <div class="pg-card" x-data="{ act: 'videotags', sec: 'video' }">
+            {{template "tag-defaults.html" .}}
             <div class="pg-card-foot">
-              <button class="btn btn-primary btn-sm"
-                      :disabled="!pgRunPool().length || pgRunBusy() || !pgSummary('videotags')"
-                      :title="!pgRunPool().length ? 'Add an instance first' : (!pgSummary('videotags') ? 'Turn on video tagging under Edit settings first' : 'See what would change. Nothing is written.')"
-                      @click="pgRun('videotags', 'preview')">
+              <button class="btn btn-primary btn-sm" :disabled="!pgRunPool().length || pgRunBusy() || !tdOn(act) || !!tdError(act)"
+                      :title="pgRunTitle(act, 'preview')" @click="pgRun(act, 'preview')">
                 <span x-show="!pgRunBusy()">Preview</span>
                 <span x-show="pgRunBusy()">Running…</span>
               </button>
-              <button class="btn btn-sm"
-                      :disabled="!pgRunPool().length || pgRunBusy() || !pgSummary('videotags')"
-                      :title="!pgRunPool().length ? 'Add an instance first' : (!pgSummary('videotags') ? 'Turn on video tagging under Edit settings first' : 'Write the tags now')"
-                      @click="pgRun('videotags', 'apply')">Tag video</button>
-              <button class="btn btn-ghost btn-sm"
-                      :disabled="!pgRunPool().length || pgRunBusy()"
-                      @click="pgEditSettings('videotags')">Edit settings</button>
-              <template x-if="pgHasSavedSettings('videotags')">
-                <button class="btn btn-ghost btn-sm" style="margin-left:auto" @click="pgResetSettings('videotags')" :disabled="pgRunBusy()"
-                        title="Forget the choices made here and start from your defaults again">Reset to defaults</button>
-              </template>
+              <button class="btn btn-sm" :disabled="!pgRunPool().length || pgRunBusy() || !tdOn(act) || !!tdError(act)"
+                      :title="pgRunTitle(act, 'apply')" @click="pgRun(act, 'apply')">Tag video</button>
             </div>
-            <ul class="pg-list pg-note" style="margin-top:12px">
-              <li><strong>Preview</strong> shows what would change and writes nothing. You can apply the result from there.</li>
-              <li><strong>Tag video</strong> writes the tags straight away.</li>
-              <li>Your settings are remembered for next time.</li>
-            </ul>
+            <p class="pg-note" style="margin-top:10px">Preview shows what would change and writes nothing. You can apply the result from there.</p>
           </div>
 
         </div>
@@ -3229,100 +3130,51 @@
           </div>
           <div class="help-panel" x-show="helpOpen.dvdetail" x-cloak>
             <div class="help-section">
-              <h4>What Dolby Vision tags do</h4>
-              <p>The Video tags HDR bucket emits a single <code>dv</code> tag for any Dolby Vision release — read straight from Radarr's mediaInfo. That's enough for most users. <strong>Tag Dolby Vision</strong> goes one level deeper and identifies <em>which</em> flavour of Dolby Vision the file is, so custom formats can score them differently.</p>
+              <h4>What this does</h4>
+              <p>The Video page gives a single <code>dv</code> tag to any Dolby Vision file, read from Radarr. This page goes one step further and tags which kind of Dolby Vision the file is, so custom formats can score them differently.</p>
             </div>
             <div class="help-section">
               <h4>What gets tagged</h4>
               <ul>
-                <li><strong>Profile 8</strong>: <code>dvprofile8</code> for any Profile 8 file. Profile 7 is covered by the layer tags; Profile 5 gets no profile tag.</li>
-                <li><strong>Profile 8 type (opt-in)</strong>: <code>dvprofile8-1</code> (8.1, HDR10 base layer) and <code>dvprofile8-4</code> (8.4, HLG base layer). Off unless you tick them; <code>dvprofile8</code> is tagged either way.</li>
-                <li><strong>Layer</strong> — <code>fel</code> (Full Enhancement Layer) / <code>mel</code> (Minimal Enhancement Layer)</li>
-                <li><strong>CM version</strong> — <code>cm2</code> / <code>cm4</code> (the metadata generation embedded in the RPU)</li>
-                <li><strong>No-DV</strong>: <code>no-dv</code> on every file without confirmed Dolby Vision. That is a file Radarr doesn't report as DV, and a file Radarr flags as DV where extraction couldn't confirm it (no RPU found, or the extraction errored). Lets you write custom formats that prefer files with confirmed DV (profile/layer tags) over the rest. Untick it in the per-value list if you only want positive detections.</li>
+                <li><strong>Profile 8:</strong> <code>dvprofile8</code> for any Profile 8 file. Profile 7 is covered by the layer tags, and Profile 5 gets no profile tag.</li>
+                <li><strong>Profile 8 type (off unless ticked):</strong> <code>dvprofile8-1</code> (8.1, HDR10 base) and <code>dvprofile8-4</code> (8.4, HLG base). <code>dvprofile8</code> is tagged either way.</li>
+                <li><strong>Layer:</strong> <code>fel</code> (full enhancement layer) or <code>mel</code> (minimal enhancement layer).</li>
+                <li><strong>CM version:</strong> <code>cm2</code> or <code>cm4</code>.</li>
+                <li><strong>No Dolby Vision:</strong> <code>no-dv</code> on every file without confirmed Dolby Vision, including files Radarr marks as Dolby Vision where none could be found. Untick it if you only want the files that have it.</li>
               </ul>
             </div>
             <div class="help-section">
-              <h4>How it works</h4>
-              <p>Radarr's mediaInfo doesn't expose <strong>RPU</strong> detail (the embedded Dolby Vision metadata layer that carries profile / layer / CM-version), so Tag Dolby Vision has to read each file directly with <code>ffmpeg</code> + <code>dovi_tool</code>. Both tools ship baked into the image, so DV detail works zero-config out of the box. Results are cached to <code>/config/dv-cache.json</code> so re-scans only touch new or changed files. Dolby Vision tagging is off by default. Turn it on under <strong>Edit settings</strong> when you want these tags on top of the base <code>dv</code> tag from Video tags.</p>
+              <h4>Your settings</h4>
+              <p>What you set here is saved as your defaults straight away. <strong>Preview</strong> and <strong>Tag Dolby Vision</strong> on this page use them, new rules start from them, and rules without settings of their own follow them. The number next to a value is how many <span x-text="scanAppType === 'sonarr' ? 'series' : 'movies'"></span> have that tag now.</p>
             </div>
             <div class="help-section">
-              <h4>File access — the one DV-specific gotcha</h4>
-              <p>Reading the file means resolvarr needs to <strong>open it from inside its own container</strong>. Radarr/Sonarr report a path like <code>/movies/Title.2024.UHD.mkv</code> — that's the path Radarr's container sees. Two scenarios:</p>
-              <ol>
-                <li><strong>Same in-container path in both</strong> — if your Radarr template mounts <code>/mnt/user/movies → /movies</code> and you mount the same source as <code>/movies</code> in resolvarr, no extra config is needed. The path Radarr reports works as-is.</li>
-                <li><strong>Different in-container paths</strong> — if Radarr sees <code>/movies</code> but you mounted the share as <code>/media/movies</code> in resolvarr, you need a Path mapping. Go to <strong>Settings → Instances → click your Radarr → Path mappings</strong> (the section is collapsed by default) and add a row: <code>/movies</code> (Radarr's prefix) → <code>/media/movies</code> (in resolvarr).</li>
-              </ol>
-              <p>If a DV scan result shows <strong>Unreachable</strong> count &gt; 0, that means <code>os.Stat</code> couldn't open the path — usually scenario #2 unmapped. Open the failed row in the per-movie drill-in to see the exact path resolvarr tried.</p>
+              <h4>Remove tags for unticked values</h4>
+              <p>Off: when you untick a value, no new tags are added for it and the ones already there stay. On: the next Apply also removes them from every <span x-text="scanAppType === 'sonarr' ? 'series' : 'movie'"></span> in the picked instance. It is for one run only.</p>
             </div>
             <div class="help-section">
-              <h4>Cache — how it speeds things up</h4>
-              <p>Every successful DV extraction is saved to <code>/config/dv-cache.json</code> keyed by <strong>movie file ID + size</strong>. Re-scans skip files where both match — the <code>ffmpeg</code> + <code>dovi_tool</code> pipeline only runs once per file. Per-file extraction is actually fast on remux sources (tens of milliseconds once <code>dovi_tool</code> finds the RPU SEI in the first GOP), but cumulative + fork/exec/IO overhead across hundreds of files makes the cache worth having.</p>
-              <p>The <strong>size</strong> half of the key is the auto-invalidation: when Radarr re-imports an upgrade, the new file has the same movie file ID but a different size — the old cache entry is bypassed and the new file gets re-extracted. No manual refresh needed.</p>
-              <p>The <strong>Clear DV cache</strong> button under the Run scan controls forces a full re-extraction on the next scan. Useful when <code>dovi_tool</code> is upgraded (a new version may detect different layer or CM-version semantics on the same file). DV tags already on movies in Radarr are <strong>not</strong> touched by Clear — only the cached extraction results are wiped.</p>
+              <h4>Reading the files</h4>
+              <p>Radarr doesn't know these details, so resolvarr reads each file with <code>ffmpeg</code> and <code>dovi_tool</code>, which come with the image. What it finds is kept in a cache, so later runs only read new or changed files. A file is read again when its size changes, for example after an upgrade.</p>
+              <p>resolvarr has to open the file itself. If Radarr sees the files under another path than resolvarr does (for example <code>/movies</code> in Radarr and <code>/media/movies</code> here), add a path mapping on the Radarr card under <strong>Radarr &amp; Sonarr</strong>. Files that can't be opened show as <strong>Unreachable</strong> in the result.</p>
             </div>
-            <div class="help-section">
-              <h4>"Remove orphaned DV-detail tags" — what that toggle does</h4>
-              <p><strong>Edit settings</strong> has a <strong>Remove orphaned DV-detail tags on Apply</strong> toggle:</p>
-              <ul>
-                <li><strong>Off</strong> (default): if you uncheck a value like <code>fel</code>, new tags stop being added but existing <code>fel</code> tags on your movies stay where they are.</li>
-                <li><strong>On</strong>: same uncheck, but the scan also removes <code>fel</code> from movies that already have it. Use this when you want the checkbox list to be the truth — anything not ticked gets cleaned up.</li>
-              </ul>
-              <p>From this tab the cleanup walks every movie in the picked Radarr. The same toggle exists on webhook rules too, but there it only touches the single file Sonarr/Radarr just imported or upgraded — webhook rules never go back and clean up the rest of your library.</p>
-            </div>
-            <div class="help-tip">
-              <strong>Run order:</strong> Video tags first (so the base <code>dv</code> tag exists), then Tag Dolby Vision adds profile / layer / CM tags on top. Rules run them in this order for you.
-            </div>
-            <div class="help-tip">
-              <strong>Tag character limits:</strong> Radarr only accepts <code>a-z</code>, <code>0-9</code>, and <code>-</code> in tag labels. Stick to those when picking a custom prefix.
-            </div>
+            <div class="help-tip"><strong>Order:</strong> a rule with both steps tags video first and Dolby Vision after. This page reads the files itself, so it doesn't need the <code>dv</code> tag.</div>
           </div>
 
-          <div class="pg-card">
-            <template x-if="pgSummary('dvdetail')">
-              <div class="pg-fields">
-                <template x-for="row in pgSummary('dvdetail')" :key="row[0]">
-                  <div style="display:contents">
-                    <label x-text="row[0]"></label>
-                    <div class="pg-field pg-value" x-text="row[1]"></div>
-                  </div>
-                </template>
-              </div>
-            </template>
-            <template x-if="!pgSummary('dvdetail')">
-              <div class="pg-note" style="margin-top:0">Dolby Vision tagging is off. Click <strong>Edit settings</strong> to turn it on and pick what to tag.</div>
-            </template>
-            <label class="pg-checks" style="margin-top:14px;font-size:13px">
-              <span style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;color:var(--text-body)">
-                <input type="checkbox" x-model="pgDvFresh">
-                Read every file again instead of using the cache (slow)
-              </span>
+          <div class="pg-card" x-data="{ act: 'dvdetail', sec: 'dvdetail' }">
+            {{template "tag-defaults.html" .}}
+            <label class="wz-check" style="margin-top:6px">
+              <input type="checkbox" x-model="pgDvFresh">
+              <span>Read every file again instead of using the cache (slow)</span>
             </label>
             <div class="pg-card-foot">
-              <button class="btn btn-primary btn-sm"
-                      :disabled="!pgRunPool().length || pgRunBusy() || !pgSummary('dvdetail') || !dvTools.installed"
-                      :title="!pgRunPool().length ? 'Add an instance first' : (!dvTools.installed ? 'The Dolby Vision tools are not ready, see below' : (!pgSummary('dvdetail') ? 'Turn on Dolby Vision tagging under Edit settings first' : 'See what would change. Nothing is written.'))"
-                      @click="pgRun('dvdetail', 'preview')">
+              <button class="btn btn-primary btn-sm" :disabled="!pgRunPool().length || pgRunBusy() || !tdOn(act) || !!tdError(act) || !dvTools.installed"
+                      :title="!dvTools.installed ? 'The Dolby Vision tools are not ready, see below' : pgRunTitle(act, 'preview')" @click="pgRun(act, 'preview')">
                 <span x-show="!pgRunBusy()">Preview</span>
                 <span x-show="pgRunBusy()">Running…</span>
               </button>
-              <button class="btn btn-sm"
-                      :disabled="!pgRunPool().length || pgRunBusy() || !pgSummary('dvdetail') || !dvTools.installed"
-                      :title="!pgRunPool().length ? 'Add an instance first' : (!dvTools.installed ? 'The Dolby Vision tools are not ready, see below' : (!pgSummary('dvdetail') ? 'Turn on Dolby Vision tagging under Edit settings first' : 'Write the tags now'))"
-                      @click="pgRun('dvdetail', 'apply')">Tag Dolby Vision</button>
-              <button class="btn btn-ghost btn-sm"
-                      :disabled="!pgRunPool().length || pgRunBusy()"
-                      @click="pgEditSettings('dvdetail')">Edit settings</button>
-              <template x-if="pgHasSavedSettings('dvdetail')">
-                <button class="btn btn-ghost btn-sm" style="margin-left:auto" @click="pgResetSettings('dvdetail')" :disabled="pgRunBusy()"
-                        title="Forget the choices made here and start from your defaults again">Reset to defaults</button>
-              </template>
+              <button class="btn btn-sm" :disabled="!pgRunPool().length || pgRunBusy() || !tdOn(act) || !!tdError(act) || !dvTools.installed"
+                      :title="!dvTools.installed ? 'The Dolby Vision tools are not ready, see below' : pgRunTitle(act, 'apply')" @click="pgRun(act, 'apply')">Tag Dolby Vision</button>
             </div>
-            <ul class="pg-list pg-note" style="margin-top:12px">
-              <li><strong>Preview</strong> shows what would change and writes nothing. You can apply the result from there.</li>
-              <li><strong>Tag Dolby Vision</strong> writes the tags straight away.</li>
-              <li>Your settings are remembered for next time.</li>
-            </ul>
+            <p class="pg-note" style="margin-top:10px">Preview shows what would change and writes nothing. You can apply the result from there.</p>
           </div>
 
           <details class="pg-details" :open="dvTools.checked && !dvTools.installed">
@@ -12152,6 +12004,7 @@
 <script src="/js/modules/page-template.js"></script>
 <script src="/js/modules/rule-page.js"></script>
 <script src="/js/modules/release-groups-page.js"></script>
+<script src="/js/modules/tag-defaults-page.js"></script>
 <script src="/js/modules/rules-page.js"></script>
 <script src="/js/app.js"></script>
 </body>

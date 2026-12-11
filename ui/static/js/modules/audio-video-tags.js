@@ -213,7 +213,7 @@ function appAudioVideoTags() {
 
     async saveAudioTags() {
       if (this.audioTagPrefixInvalid()) {
-        this.showToast('Audio prefix has invalid characters — tag names only allow a-z, 0-9, and -', 'error');
+        this.showToast('The audio prefix can only use a-z, 0-9 and -.', 'error');
         return;
       }
       try {
@@ -476,7 +476,7 @@ function appAudioVideoTags() {
     async saveVideoTags() {
       const invalid = ['resolution', 'codec', 'hdr'].filter(b => this.videoTagPrefixInvalid(b));
       if (invalid.length > 0) {
-        this.showToast(invalid[0] + ' prefix has invalid characters — tag names only allow a-z, 0-9, and -', 'error');
+        this.showToast(invalid[0] + ' prefix can only use a-z, 0-9 and -.', 'error');
         return;
       }
       try {

@@ -95,3 +95,22 @@
 .rg-down { color: var(--accent-red); }
 .rg-none { padding: 16px; text-align: center; font-size: 13px; color: var(--text-secondary); }
 .rg-table { overflow: visible; }
+
+/* ===== Audio / Video / Dolby Vision settings (partials/tag-defaults.html) ===== */
+.td-bucket + .td-bucket { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border-subtle); }
+.td-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.td-head .wz-prefix { width: 180px; }
+.td-allnone { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted-secondary); margin-left: auto; }
+.td-values { margin-top: 10px; }
+.td-count { font-size: 11px; color: var(--text-secondary); font-variant-numeric: tabular-nums; margin-left: 2px; }
+.value-check.is-checked .td-count { color: var(--text-body); }
+.td-agg { margin-top: 10px; }
+.td-names { margin-top: 10px; }
+.td-saved { margin-top: 16px; font-size: 12px; color: var(--text-secondary); }
+.td-saved-bad { color: var(--accent-red); }
+.td-followers { margin-top: 4px; font-size: 12px; color: var(--text-secondary); }
+.td-run-opts { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+.td-legacy { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; padding: 10px 14px; border-radius: 8px;
+  background: var(--alpha-orange-soft); border: 1px solid var(--border-subtle); font-size: 13px; color: var(--text-body); }
+.td-legacy-btns { display: inline-flex; gap: 8px; margin-left: auto; }
+.td-agg .input { width: 340px; max-width: 100%; }
