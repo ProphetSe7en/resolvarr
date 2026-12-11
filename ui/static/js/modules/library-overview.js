@@ -222,6 +222,7 @@ function appLibraryOverview() {
     ovEditor: { index: null, advanced: false, tagsOpen: false, tagQuery: '', tagKeep: [], card: normCard({ id: '', name: '', base: 'disk', color: 'purple', detail: '' }) },
     ovPickerOpen: false,
     ovInfoOpen: null, // card whose "i" note is open by a tap
+    ovGridW: 0, // width of the card grid, kept by a ResizeObserver
     ovLogoBusy: false,
     ovLogoError: '',
     ovListOpen: false,
@@ -609,6 +610,29 @@ function appLibraryOverview() {
     ovIsNum(card) { return card.kind === 'num'; },
     ovNumCards() { return this.ovCards().filter(c => c.kind === 'num'); },
     ovGridCards() { return this.ovCards().filter(c => c.kind !== 'num'); },
+    // Columns for the card grid: as many as fit (cards at least 280px), then
+    // spread evenly, so 6 cards are 3 + 3 rather than 4 + 2. A bar card takes a
+    // full row and splits the cards into runs; the longest run decides. The +
+    // card in Customize is left out, so cards keep their size when editing.
+    ovGridStyle() {
+      const gap = 12, min = 280;
+      if (!this.ovGridW) return {};
+      const fit = Math.max(1, Math.floor((this.ovGridW + gap) / (min + gap)));
+      let run = 0, longest = 0;
+      for (const c of this.ovGridCards()) {
+        if (this.ovIsBars(c)) { run = 0; continue; }
+        longest = Math.max(longest, ++run);
+      }
+      if (!longest) return {};
+      const rows = Math.ceil(longest / fit);
+      const cols = Math.ceil(longest / rows);
+      return { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` };
+    },
+    ovWatchGrid(el) {
+      const set = () => { this.ovGridW = el.clientWidth; };
+      set();
+      if (window.ResizeObserver) new ResizeObserver(set).observe(el);
+    },
     ovIdx(card) { return this.ovCards().indexOf(card); },
     ovNumSets() { return NUM_SETS[this.ovApp()]; },
     ovNumSet(card) { return this.ovNumSets().find(x => x.key === card.set) || this.ovNumSets()[0]; },

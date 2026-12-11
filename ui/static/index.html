@@ -4544,7 +4544,7 @@
             </template>
           </div>
 
-          <div class="ov-grid">
+          <div class="ov-grid" x-init="ovWatchGrid($el)" :style="ovGridStyle()">
             <template x-for="card in ovGridCards()" :key="card.id">
               <div class="ov-card" :class="[ovEditing ? 'is-editing' : (ovIsBars(card) ? '' : 'is-clickable'), ovIsBars(card) && 'ov-card-wide', ovHasLogo(card) && 'has-logo', !ovEditing && ovDetail(card)?.note && 'has-info', ovDragIndex === ovIdx(card) && 'is-dragging', ovDropIndex === ovIdx(card) && ovDragIndex !== ovIdx(card) && 'is-drop']" :style="{ '--ov-c': ovColorVar(card.color) }"
                    :draggable="ovEditing ? 'true' : 'false'" @dragstart="ovEditing && ovDragStart(ovIdx(card), $event)" @dragover.prevent="ovDragOver(ovIdx(card))" @drop.prevent="ovDrop(ovIdx(card))" @dragend="ovDragEnd()"
