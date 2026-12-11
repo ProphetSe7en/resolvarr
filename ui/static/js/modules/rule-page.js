@@ -4,8 +4,9 @@
 // step-by-step wizard: "When and where" at the top, then one card per step
 // with a short summary. Edit opens that step's settings in place, "+ Add
 // steps" adds several at once, and the steps always show in the order the
-// server runs them. Run once and the Edit settings dialogs on the scan
-// pages keep the wizard.
+// server runs them. Run once uses the same page with a Run button and no
+// name or times. The Edit settings dialogs on the scan pages keep the
+// wizard.
 //
 // The step settings are the same blocks the wizard shows (index.html,
 // one per section); this module only decides which of them show and in
@@ -33,10 +34,10 @@ function appRulePageModule() {
     'fnTagAudio', 'fnTagVideo', 'fnTagDvDetail', 'fnPlexLabelSync', 'fnQbitCategoryFix', 'fnStuckReconcile'];
 
   return {
-    // The page layout is for saved rules only.
+    // The page layout is for saved rules and Run once.
     ruleEditorPageMode() {
       const re = this.ruleEditor || {};
-      return !!(re.open && this.editingRule && !re.isQuickFix && !re.settingsOnly && !re.fixedAction);
+      return !!(re.open && this.editingRule && !re.settingsOnly && !re.fixedAction);
     },
 
     // Every step this rule can have, in run order, with whether it is on.
@@ -199,7 +200,7 @@ function appRulePageModule() {
     rulePageError() {
       const r = this.editingRule;
       if (!r) return '';
-      if (!(r.name || '').trim()) return 'Pick a name for the rule.';
+      if (!this.ruleEditor.isQuickFix && !(r.name || '').trim()) return 'Pick a name for the rule.';
       if (this.rulePageOnActions().length === 0) return 'Add at least one step.';
       const b = this.rulePageFirstBlock();
       if (!b) return '';

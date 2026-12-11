@@ -1209,10 +1209,12 @@
     <template x-if="schedulesError">
       <div class="rl-error" x-text="schedulesError"></div>
     </template>
-    <!-- Grid: one card per rule, its buttons inside the card. -->
+    <!-- Cards: click a card to open the rule. The switch, last run,
+         Run now and the menu work on their own. -->
     <div class="rl-grid" x-show="rulesView === 'grid' && rulesRows().length > 0">
       <template x-for="row in rulesRows()" :key="'g' + row.key">
-        <article class="rl-card" :class="row.canToggle && !row.enabled && 'rl-off'">
+        <article class="rl-card" :class="row.canToggle && !row.enabled && 'rl-off'" tabindex="0"
+                 @click="ruleEdit(row)" @keydown.enter.self="ruleEdit(row)" :title="'Open ' + row.name">
           <div class="rl-card-head">
             <div class="rl-name" x-text="row.name"></div>
             <template x-if="row.canToggle">
@@ -1220,51 +1222,45 @@
                       :aria-checked="row.enabled ? 'true' : 'false'" :disabled="!!row.busy"
                       :aria-label="(row.enabled ? 'Pause ' : 'Turn on ') + row.name"
                       :title="row.enabled ? 'On. Click to pause.' : 'Paused. Click to turn on.'"
-                      @click="ruleToggle(row)"><span></span></button>
+                      @click.stop="ruleToggle(row)"><span></span></button>
             </template>
           </div>
           <div class="rl-what" x-text="row.what || 'No steps picked'"></div>
           <template x-if="row.extras.length > 0">
             <div class="rl-sub" x-text="'Also ' + row.extras.join(', ')"></div>
           </template>
-          <dl class="rl-facts">
-            <dt>Runs</dt>
-            <dd><span x-text="row.trigger"></span><template x-if="row.triggerSub"><span class="rl-sub" x-text="' · ' + row.triggerSub"></span></template></dd>
-            <dt>Instance</dt>
-            <dd x-text="row.instance"></dd>
-            <dt>Mode</dt>
-            <dd>
-              <template x-if="row.mode === 'apply'"><span class="rl-apply" title="Writes changes when it runs">Apply</span></template>
-              <template x-if="row.mode === 'preview'"><span title="Lists what would change. Writes nothing.">Preview</span></template>
-              <template x-if="!row.mode"><span class="rl-sub">-</span></template>
-            </dd>
-            <dt>Last run</dt>
-            <dd>
-              <template x-if="row.last">
-                <button type="button" class="rl-last-btn" :class="'rl-st-' + row.last.status" :disabled="!row.lastOpens"
-                        :title="row.lastTitle || (row.lastOpens ? 'Open the result' : 'No saved result for this run')"
-                        @click="ruleOpenLast(row)">
-                  <span class="rl-dot" aria-hidden="true"></span>
-                  <span x-text="formatDate(row.last.at)"></span>
-                  <template x-if="row.last.status && row.last.status !== 'ok'">
-                    <span class="rl-st-text" x-text="row.last.text"></span>
-                  </template>
-                </button>
-              </template>
-              <template x-if="!row.last"><span class="rl-sub">Never</span></template>
-            </dd>
-          </dl>
+          <div class="rl-meta">
+            <span x-text="row.trigger"></span><span class="rl-sep">·</span><span x-text="row.instance"></span><template x-if="row.mode"><span><span class="rl-sep">·</span><template x-if="row.mode === 'apply'"><span class="rl-apply" title="Writes changes when it runs">Apply</span></template><template x-if="row.mode === 'preview'"><span title="Lists what would change. Writes nothing.">Preview</span></template></span></template>
+          </div>
+          <template x-if="row.triggerSub">
+            <div class="rl-sub" x-text="row.triggerSub"></div>
+          </template>
           <div class="rl-card-foot">
-            <template x-if="row.kind === 'schedule'">
-              <button class="btn btn-sm" :disabled="!!row.busy" @click="ruleRun(row)" :title="'Run ' + row.name + ' now'">Run now</button>
+            <template x-if="row.last">
+              <button type="button" class="rl-last-btn" :class="'rl-st-' + row.last.status" :disabled="!row.lastOpens"
+                      :title="row.lastTitle || (row.lastOpens ? 'Open the result' : 'No saved result for this run')"
+                      @click.stop="ruleOpenLast(row)">
+                <span class="rl-dot" aria-hidden="true"></span>
+                <span x-text="formatDate(row.last.at)"></span>
+                <template x-if="row.last.status && row.last.status !== 'ok'">
+                  <span class="rl-st-text" x-text="row.last.text"></span>
+                </template>
+              </button>
             </template>
-            <button class="btn btn-ghost btn-sm" @click="ruleEdit(row)">Edit</button>
-            <div class="rl-pop" style="margin-left:auto" @click.outside="if (rulesMenuOpen === 'g' + row.key) rulesMenuOpen = ''" @keydown.escape="rulesMenuOpen = ''">
-              <button class="btn btn-ghost btn-sm rl-more-btn" @click="rulesMenuOpen = rulesMenuOpen === 'g' + row.key ? '' : 'g' + row.key"
-                      aria-haspopup="menu" :aria-expanded="rulesMenuOpen === 'g' + row.key ? 'true' : 'false'" :aria-label="'More for ' + row.name" title="More">
+            <template x-if="!row.last">
+              <span class="rl-never"><span class="rl-dot" aria-hidden="true"></span>Never</span>
+            </template>
+            <span style="flex:1"></span>
+            <template x-if="row.kind === 'schedule'">
+              <button class="btn btn-sm" :disabled="!!row.busy" @click.stop="ruleRun(row)" :title="'Run ' + row.name + ' now'">Run now</button>
+            </template>
+            <div class="rl-pop" @click.stop @click.outside="if (rulesMenuOpen === 'g:' + row.key) rulesMenuOpen = ''" @keydown.escape="rulesMenuOpen = ''">
+              <button class="btn btn-ghost btn-sm rl-more-btn" @click="rulesMenuOpen = rulesMenuOpen === 'g:' + row.key ? '' : 'g:' + row.key"
+                      aria-haspopup="menu" :aria-expanded="rulesMenuOpen === 'g:' + row.key ? 'true' : 'false'" :aria-label="'More for ' + row.name" title="More">
                 <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg>
               </button>
-              <div class="rl-menu rl-menu-right" x-show="rulesMenuOpen === 'g' + row.key" x-cloak role="menu">
+              <div class="rl-menu rl-menu-right" x-show="rulesMenuOpen === 'g:' + row.key" x-cloak role="menu">
+                <button type="button" class="rl-menu-item" role="menuitem" @click="rulesMenuOpen = ''; ruleEdit(row)">Edit</button>
                 <button type="button" class="rl-menu-item" role="menuitem" :disabled="!row.hasHistory" @click="ruleHistory(row)">History</button>
                 <template x-if="row.kind === 'webhook'">
                   <button type="button" class="rl-menu-item" role="menuitem" @click="rulesMenuOpen = ''; openPerRuleWebhookModal(row.src)">Webhook URL for this rule</button>
@@ -1281,26 +1277,16 @@
       </template>
     </div>
 
-    <!-- List: one row per rule. -->
+    <!-- List: one row per rule; click a row to open it. -->
     <div class="rl-list" x-show="rulesView === 'list' && rulesRows().length > 0">
-      <template x-if="rulesRows().length > 0">
-        <div class="rl-row rl-headrow" aria-hidden="true">
-          <div></div><div>Rule</div><div>Runs</div><div>Instance</div><div>Mode</div><div>Last run</div><div></div>
-        </div>
-      </template>
+      <div class="rl-row rl-headrow" aria-hidden="true">
+        <div>Name</div><div>Steps</div><div>Runs</div><div>Instance</div><div>Last run</div><div>On</div><div></div>
+      </div>
       <template x-for="row in rulesRows()" :key="row.key">
-        <div class="rl-row" :class="row.canToggle && !row.enabled && 'rl-off'">
-          <div class="rl-toggle">
-            <template x-if="row.canToggle">
-              <button type="button" class="rl-switch" role="switch" :class="row.enabled && 'is-on'"
-                      :aria-checked="row.enabled ? 'true' : 'false'" :disabled="!!row.busy"
-                      :aria-label="(row.enabled ? 'Pause ' : 'Turn on ') + row.name"
-                      :title="row.enabled ? 'On. Click to pause.' : 'Paused. Click to turn on.'"
-                      @click="ruleToggle(row)"><span></span></button>
-            </template>
-          </div>
+        <div class="rl-row rl-click" :class="row.canToggle && !row.enabled && 'rl-off'" tabindex="0"
+             @click="ruleEdit(row)" @keydown.enter.self="ruleEdit(row)" :title="'Open ' + row.name">
+          <div class="rl-name" x-text="row.name"></div>
           <div class="rl-main">
-            <div class="rl-name" x-text="row.name"></div>
             <div class="rl-what" x-text="row.what || 'No steps picked'"></div>
             <template x-if="row.extras.length > 0">
               <div class="rl-sub" x-text="'Also ' + row.extras.join(', ')"></div>
@@ -1308,24 +1294,14 @@
           </div>
           <div class="rl-trigger">
             <div x-text="row.trigger"></div>
-            <template x-if="row.triggerSub">
-              <div class="rl-sub" x-text="row.triggerSub"></div>
-            </template>
+            <div class="rl-sub"><template x-if="row.triggerSub"><span x-text="row.triggerSub + (row.mode ? ' · ' : '')"></span></template><template x-if="row.mode === 'apply'"><span class="rl-apply" title="Writes changes when it runs">Apply</span></template><template x-if="row.mode === 'preview'"><span title="Lists what would change. Writes nothing.">Preview</span></template></div>
           </div>
           <div class="rl-inst" x-text="row.instance"></div>
-          <div class="rl-mode">
-            <template x-if="row.mode === 'apply'">
-              <span class="rl-apply" title="Writes changes when it runs">Apply</span>
-            </template>
-            <template x-if="row.mode === 'preview'">
-              <span title="Lists what would change. Writes nothing.">Preview</span>
-            </template>
-          </div>
           <div class="rl-last">
             <template x-if="row.last">
               <button type="button" class="rl-last-btn" :class="'rl-st-' + row.last.status" :disabled="!row.lastOpens"
                       :title="row.lastTitle || (row.lastOpens ? 'Open the result' : 'No saved result for this run')"
-                      @click="ruleOpenLast(row)">
+                      @click.stop="ruleOpenLast(row)">
                 <span class="rl-dot" aria-hidden="true"></span>
                 <span x-text="formatDate(row.last.at)"></span>
                 <template x-if="row.last.status && row.last.status !== 'ok'">
@@ -1334,20 +1310,29 @@
               </button>
             </template>
             <template x-if="!row.last">
-              <span class="rl-sub">Never</span>
+              <span class="rl-never"><span class="rl-dot" aria-hidden="true"></span>Never</span>
+            </template>
+          </div>
+          <div class="rl-toggle">
+            <template x-if="row.canToggle">
+              <button type="button" class="rl-switch" role="switch" :class="row.enabled && 'is-on'"
+                      :aria-checked="row.enabled ? 'true' : 'false'" :disabled="!!row.busy"
+                      :aria-label="(row.enabled ? 'Pause ' : 'Turn on ') + row.name"
+                      :title="row.enabled ? 'On. Click to pause.' : 'Paused. Click to turn on.'"
+                      @click.stop="ruleToggle(row)"><span></span></button>
             </template>
           </div>
           <div class="rl-actions">
             <template x-if="row.kind === 'schedule'">
-              <button class="btn btn-sm" :disabled="!!row.busy" @click="ruleRun(row)" :title="'Run ' + row.name + ' now'">Run now</button>
+              <button class="btn btn-sm" :disabled="!!row.busy" @click.stop="ruleRun(row)" :title="'Run ' + row.name + ' now'">Run now</button>
             </template>
-            <button class="btn btn-ghost btn-sm" @click="ruleEdit(row)">Edit</button>
-            <div class="rl-pop" @click.outside="if (rulesMenuOpen === row.key) rulesMenuOpen = ''" @keydown.escape="rulesMenuOpen = ''">
-              <button class="btn btn-ghost btn-sm rl-more-btn" @click="rulesMenuOpen = rulesMenuOpen === row.key ? '' : row.key"
-                      aria-haspopup="menu" :aria-expanded="rulesMenuOpen === row.key ? 'true' : 'false'" :aria-label="'More for ' + row.name" title="More">
+            <div class="rl-pop" @click.stop @click.outside="if (rulesMenuOpen === 'l:' + row.key) rulesMenuOpen = ''" @keydown.escape="rulesMenuOpen = ''">
+              <button class="btn btn-ghost btn-sm rl-more-btn" @click="rulesMenuOpen = rulesMenuOpen === 'l:' + row.key ? '' : 'l:' + row.key"
+                      aria-haspopup="menu" :aria-expanded="rulesMenuOpen === 'l:' + row.key ? 'true' : 'false'" :aria-label="'More for ' + row.name" title="More">
                 <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg>
               </button>
-              <div class="rl-menu rl-menu-right" x-show="rulesMenuOpen === row.key" x-cloak role="menu">
+              <div class="rl-menu rl-menu-right" x-show="rulesMenuOpen === 'l:' + row.key" x-cloak role="menu">
+                <button type="button" class="rl-menu-item" role="menuitem" @click="rulesMenuOpen = ''; ruleEdit(row)">Edit</button>
                 <button type="button" class="rl-menu-item" role="menuitem" :disabled="!row.hasHistory" @click="ruleHistory(row)">History</button>
                 <template x-if="row.kind === 'webhook'">
                   <button type="button" class="rl-menu-item" role="menuitem" @click="rulesMenuOpen = ''; openPerRuleWebhookModal(row.src)">Webhook URL for this rule</button>
@@ -7623,7 +7608,7 @@
           <div class="wz-title" x-text="
             ruleEditor.settingsOnly ? pgSettingsTitle() :
             ruleEditor.fixedAction ? actionLabel(ruleEditor.fixedAction) :
-            ruleEditorPageMode() ? ((ruleEditor.isCreate ? 'New rule' : (editingRule.name || 'Rule'))) :
+            ruleEditorPageMode() ? (ruleEditor.isQuickFix ? 'Run once' : (ruleEditor.isCreate ? 'New rule' : (editingRule.name || 'Rule'))) :
             (ruleEditor.isQuickFix ? 'Quick fix-all' : (ruleEditor.isCreate ? ('New ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule') : ('Edit ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule')))
           "></div>
           <div x-show="ruleEditor.isQuickFix && !ruleEditor.settingsOnly" class="wz-tag">One-off run, not saved</div>
@@ -7672,7 +7657,7 @@
            reuse the schedule-mode UI 1:1 — only Basics differs. -->
       <template x-if="ruleEditor.open && editingRule && ruleSectionShown('basics') && ruleEditorIsWebhook()">
         <div :style="ruleSectionStyle('basics')">
-          <div class="rp-h" x-show="ruleEditorPageMode()">When and where</div>
+          <div class="rp-h" x-show="ruleEditorPageMode()" x-text="ruleEditor.isQuickFix ? 'Where' : 'When and where'"></div>
           <button class="help-toggle" :class="helpOpen.ruleBasics && 'is-open'" @click="helpOpen.ruleBasics = !helpOpen.ruleBasics">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleBasics ? 'Hide help' : 'How it works'"></span>
@@ -7804,7 +7789,7 @@
 
       <template x-if="ruleEditor.open && editingRule && ruleSectionShown('basics') && !ruleEditorIsWebhook()">
         <div :style="ruleSectionStyle('basics')">
-          <div class="rp-h" x-show="ruleEditorPageMode()">When and where</div>
+          <div class="rp-h" x-show="ruleEditorPageMode()" x-text="ruleEditor.isQuickFix ? 'Where' : 'When and where'"></div>
           <button class="help-toggle" :class="helpOpen.ruleBasics && 'is-open'" @click="helpOpen.ruleBasics = !helpOpen.ruleBasics">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleBasics ? 'Hide help' : 'How it works'"></span>
@@ -10151,8 +10136,8 @@
           </template>
           <template x-if="ruleEditorPageMode()">
             <button class="btn btn-primary" @click="rulePageSave()" :disabled="ruleEditor.busy || !!rulePageError() && !rulePageFirstBlock()" :title="rulePageError() || ''">
-              <span x-show="!ruleEditor.busy" x-text="ruleEditor.isCreate ? 'Create rule' : 'Save changes'"></span>
-              <span x-show="ruleEditor.busy">Saving…</span>
+              <span x-show="!ruleEditor.busy" x-text="ruleEditor.isQuickFix ? 'Run now' : (ruleEditor.isCreate ? 'Create rule' : 'Save changes')"></span>
+              <span x-show="ruleEditor.busy" x-text="ruleEditor.isQuickFix ? 'Running…' : 'Saving…'"></span>
             </button>
           </template>
           <template x-if="!ruleEditorPageMode() && ruleEditor.isCreate && !ruleEditor.settingsOnly">
