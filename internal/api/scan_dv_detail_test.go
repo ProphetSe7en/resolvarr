@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"resolvarr/internal/arr"
 	"strings"
 	"testing"
 
@@ -80,7 +81,7 @@ func TestRunDvDetail_DisabledReturns400(t *testing.T) {
 	if apiErr.Status != 400 {
 		t.Errorf("status = %d, want 400", apiErr.Status)
 	}
-	if !strings.Contains(apiErr.Message,"not enabled") {
+	if !strings.Contains(apiErr.Message, "not enabled") {
 		t.Errorf("message = %q, want substring 'not enabled'", apiErr.Message)
 	}
 }
@@ -99,7 +100,7 @@ func TestRunDvDetail_ToolsNotWiredReturns400(t *testing.T) {
 	if apiErr.Status != 400 {
 		t.Errorf("status = %d, want 400", apiErr.Status)
 	}
-	if !strings.Contains(apiErr.Message,"not configured") {
+	if !strings.Contains(apiErr.Message, "not configured") {
 		t.Errorf("message = %q, want substring 'not configured'", apiErr.Message)
 	}
 }
@@ -131,3 +132,32 @@ func TestRunDvDetail_ToolsNotInstalledReturns400(t *testing.T) {
 	}
 }
 
+func TestIsDvCandidate(t *testing.T) {
+	item := func(hdr, codec string, withMI bool) arr.Item {
+		mf := &arr.MovieFile{}
+		if withMI {
+			mf.MediaInfo = &arr.MediaInfo{VideoDynamicRangeType: hdr, VideoCodec: codec}
+		}
+		return arr.Item{MovieFile: mf}
+	}
+	cases := []struct {
+		name    string
+		it      arr.Item
+		readAll bool
+		want    bool
+	}{
+		{"DV per Radarr", item("DV HDR10", "x265", true), false, true},
+		{"HDR10 HEVC, default", item("HDR10", "x265", true), false, false},
+		{"HDR10 HEVC, read all", item("HDR10", "x265", true), true, true},
+		{"SDR HEVC name, read all", item("", "HEVC", true), true, true},
+		{"x264, read all", item("", "x264", true), true, false},
+		{"AV1, read all", item("HDR10", "AV1", true), true, false},
+		{"no mediaInfo, read all", item("", "", false), true, false},
+		{"no file", arr.Item{}, true, false},
+	}
+	for _, c := range cases {
+		if got := isDvCandidate(c.it, c.readAll); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+}

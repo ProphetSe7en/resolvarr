@@ -2448,7 +2448,7 @@
             </div>
             <div class="help-section">
               <h4>Reading the files</h4>
-              <p>Radarr doesn't know these details, so resolvarr reads each file with <code>ffmpeg</code> and <code>dovi_tool</code>, which come with the image. What it finds is kept in a cache, so later runs only read new or changed files. A file is read again when its size changes, for example after an upgrade.</p>
+              <p>Radarr doesn't know these details, so resolvarr reads each file with <code>ffmpeg</code> and <code>dovi_tool</code>, which come with the image, four files at a time. What it finds is kept in a cache, so later runs only read new or changed files. By default it only reads files Radarr marks as Dolby Vision; tick <strong>Also read files Radarr doesn't mark as Dolby Vision</strong> to read every HEVC file. A file is read again when its size changes, for example after an upgrade.</p>
               <p>resolvarr has to open the file itself. If Radarr sees the files under another path than resolvarr does (for example <code>/movies</code> in Radarr and <code>/media/movies</code> here), add a path mapping on the Radarr card under <strong>Radarr &amp; Sonarr</strong>. Files that can't be opened show as <strong>Unreachable</strong> in the result.</p>
             </div>
             <div class="help-tip"><strong>Order:</strong> a rule with both steps tags video first and Dolby Vision after. This page reads the files itself, so it doesn't need the <code>dv</code> tag.</div>
@@ -2456,6 +2456,11 @@
 
           <div class="pg-card" x-data="{ act: 'dvdetail', sec: 'dvdetail' }">
             {{template "tag-defaults.html" .}}
+            <label class="wz-check" style="margin-top:6px">
+              <input type="checkbox" x-model="dvDetail.readAllFiles" @change="saveDvDetail()">
+              <span>Also read files Radarr doesn't mark as Dolby Vision</span>
+            </label>
+            <div class="wz-hint wz-indent">Finds Dolby Vision that Radarr missed. Reads every 4K and other HEVC file, so the first run takes longer; later runs use the cache.</div>
             <label class="wz-check" style="margin-top:6px">
               <input type="checkbox" x-model="pgDvFresh">
               <span>Read every file again instead of using the cache (slow)</span>
@@ -8462,6 +8467,13 @@
                      : (ruleHasSecondary() && (editingRule.options.dvDetailTarget || 'primary') === 'both'
                        ? 'Apply removes the tags for values you untick, on both instances. Off: those tags stay.'
                        : 'Apply removes the tags for values you untick. Off: those tags stay.')"></div>
+              <div style="margin-top:12px">
+                <label class="wz-check">
+                  <input type="checkbox" x-model="editingRule.dvDetail.readAllFiles">
+                  <span>Also read files Radarr doesn't mark as Dolby Vision</span>
+                </label>
+                <div class="wz-hint wz-indent">Finds Dolby Vision that Radarr missed. Reads every HEVC file, so it takes longer.</div>
+              </div>
               <template x-if="ruleEditorIsWebhook()">
                 <div style="margin-top:12px">
                   <label class="wz-check">
@@ -9687,6 +9699,8 @@
                 <dd x-text="reviewBucketSummary(editingRule.dvDetail, dvDetailVocab.length, dvDetailOptIn.length ? 'all values except the Profile 8 types you turn on yourself' : '')"></dd>
                 <dt>Remove old tags</dt>
                 <dd x-text="editingRule.dvDetail && editingRule.dvDetail.removeOrphanedTags ? 'Yes: DV tags no file matches are removed' : 'No'"></dd>
+                <dt>Files read</dt>
+                <dd x-text="editingRule.dvDetail && editingRule.dvDetail.readAllFiles ? 'Every HEVC file' : 'Only files Radarr marks as Dolby Vision'"></dd>
                 <template x-if="ruleHasSecondary() && !isPerActionAutoTag()">
                   <dt>Runs on</dt>
                 </template>

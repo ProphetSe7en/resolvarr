@@ -33,7 +33,7 @@ function appConfigSnapshots() {
       };
     },
     defaultRuleDvDetail() {
-      return { enabled: false, prefix: '', allowedValues: [], removeOrphanedTags: false };
+      return { enabled: false, prefix: '', allowedValues: [], removeOrphanedTags: false, readAllFiles: false };
     },
     // Snapshot the live global Filters block (Radarr-side — UI only
     // edits that side today) into the per-rule wire shape.

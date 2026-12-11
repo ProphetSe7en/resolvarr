@@ -717,6 +717,7 @@ function appWebhookConfigWizard() {
           this.dvDetail.selectMode = data.config.selectMode || '';
           this.dvDetail.labels = (data.config.labels && typeof data.config.labels === 'object') ? { ...data.config.labels } : {};
           this.dvDetail.removeOrphanedTags = !!data.config.removeOrphanedTags;
+          this.dvDetail.readAllFiles = !!data.config.readAllFiles;
         }
         if (Array.isArray(data && data.vocabulary)) {
           this.dvDetailVocab = data.vocabulary;
@@ -747,6 +748,7 @@ function appWebhookConfigWizard() {
             selectMode: this.dvDetail.selectMode || '',
             labels: this.dvDetail.labels || {},
             removeOrphanedTags: !!this.dvDetail.removeOrphanedTags,
+            readAllFiles: !!this.dvDetail.readAllFiles,
           }),
         });
         if (!r.ok) {

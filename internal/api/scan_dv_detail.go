@@ -8,8 +8,10 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
+	"resolvarr/internal/arr"
 	"resolvarr/internal/core"
 	"resolvarr/internal/core/dvdetect"
 	"resolvarr/internal/core/engine"
@@ -240,16 +242,10 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 	// Pre-pass: count DV candidates so the progress endpoint can report
 	// a meaningful Total before any heavy work starts. The actual loop
 	// re-walks; this is two passes over a 200-movie list, microseconds.
+	readAll := cfg.DvDetail.ReadAllFiles
 	total := 0
 	for _, item := range items {
-		if item.MovieFile == nil {
-			continue
-		}
-		var t string
-		if item.MovieFile.MediaInfo != nil {
-			t = item.MovieFile.MediaInfo.VideoDynamicRangeType
-		}
-		if engine.HdrTypeIndicatesDv(t) {
+		if isDvCandidate(item, readAll) {
 			total++
 		}
 	}
@@ -258,7 +254,111 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 	s.dvScanMu.Unlock()
 	reportRunTotal(ctx, total)
 
-	for _, item := range items {
+	// resolve finds the DV detail of one candidate file: from the cache
+	// when the file is unchanged, otherwise by reading it. Safe to call
+	// from several goroutines (the cache and st are locked).
+	resolve := func(item arr.Item) dvOutcome {
+		s.dvScanMu.Lock()
+		st.CurrentTitle = item.Title
+		processed := st.Processed
+		s.dvScanMu.Unlock()
+		reportRunItem(ctx, processed, item.Title)
+
+		var out dvOutcome
+		movieFileID := item.MovieFile.ID
+		size := item.MovieFile.Size
+		// req.BypassDvCache skips the cache lookup, so every file is read
+		// again; what it finds still refreshes the cache for later runs. The cache key (file id + size + mtime) already
+		// catches a replaced file, and the stored tool version catches
+		// a dovi_tool upgrade.
+		containerPath := inst.TranslatePath(item.MovieFile.Path)
+		if containerPath == "" {
+			out = dvOutcome{status: "failed", reason: "Radarr returned no path for this movie file", pathIssue: true}
+		} else if statInfo, statErr := os.Stat(containerPath); statErr != nil {
+			out = dvOutcome{status: "failed", reason: "media file unreachable: " + containerPath + " (check path mappings)", pathIssue: true, unreachable: true}
+		} else {
+			mtime := statInfo.ModTime().Unix()
+			var hit bool
+			var entry dvdetect.Entry
+			if !req.BypassDvCache {
+				entry, hit = s.DvCache.Get(movieFileID, size, mtime, state.DvVersion)
+			}
+			if hit {
+				out = dvOutcome{detail: entry.Detail, found: entry.Found, status: "cached"}
+			} else {
+				d, found, runErr := runner.Detect(ctx, containerPath)
+				switch {
+				case errors.Is(runErr, dvdetect.ErrToolsMissing):
+					out = dvOutcome{status: "tools-missing", reason: runErr.Error()}
+				case runErr != nil:
+					// Real extraction errors are not cached, so a
+					// passing problem heals on the next scan.
+					out = dvOutcome{status: "failed", reason: runErr.Error()}
+				case !found:
+					// Read fine, no RPU: cache the negative result too.
+					out = dvOutcome{detail: d, status: "no-rpu"}
+					s.DvCache.Put(movieFileID, size, mtime, state.DvVersion, d, false)
+				default:
+					out = dvOutcome{detail: d, found: true, status: "extracted"}
+					s.DvCache.Put(movieFileID, size, mtime, state.DvVersion, d, true)
+				}
+			}
+		}
+
+		s.dvScanMu.Lock()
+		st.Processed++
+		switch out.status {
+		case "cached":
+			st.CacheHits++
+		case "extracted", "no-rpu":
+			st.Extracted++
+		case "failed", "tools-missing":
+			st.Failed++
+		}
+		counts := []runCount{{"cached", st.CacheHits}, {"extracted", st.Extracted}, {"failed", st.Failed}}
+		s.dvScanMu.Unlock()
+		reportRunCounts(ctx, counts...)
+		return out
+	}
+
+	// Read the candidate files dvScanWorkers at a time. Most of the time
+	// goes to waiting on the disk, so a few files at once finish far
+	// sooner than one after another. Results are kept per item and used
+	// in library order below, so the result list and tags come out the
+	// same as a one-at-a-time run.
+	outcomes := make(map[int]dvOutcome, total)
+	{
+		var mu sync.Mutex
+		jobs := make(chan int)
+		var wg sync.WaitGroup
+		for w := 0; w < dvScanWorkers; w++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for idx := range jobs {
+					out := resolve(items[idx])
+					mu.Lock()
+					outcomes[idx] = out
+					mu.Unlock()
+				}
+			}()
+		}
+	feed:
+		for idx, item := range items {
+			if !isDvCandidate(item, readAll) {
+				continue
+			}
+			select {
+			case <-ctx.Done():
+				break feed
+			case jobs <- idx:
+			}
+		}
+		close(jobs)
+		wg.Wait()
+	}
+
+	for idx, item := range items {
 		// Cancel check — if the user clicked Cancel, the dvScanMu-stored
 		// cancel func has been called and ctx.Err() returns non-nil.
 		// Returns the partial response with the items processed so far;
@@ -296,8 +396,7 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 		// Not a DV file per Radarr: no extraction. It gets the no-dv tag
 		// (when that value is selected) and loses DV detail tags left
 		// from an earlier file, the same as the webhook does on import.
-		hdrType := item.MovieFile.MediaInfo.VideoDynamicRangeType
-		if !engine.HdrTypeIndicatesDv(hdrType) {
+		if !isDvCandidate(item, readAll) {
 			resp.Totals.DvNonCandidates++
 			baseRow.DvStatus = "skipped"
 			baseRow.DvDecisions = diffDv(item.ID, item.Tags, engine.EmitNoDvTag(engineCfg), "skipped")
@@ -320,126 +419,27 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 		}
 		resp.Totals.DvCandidates++
 
-		// Update progress before processing this candidate so the UI
-		// can show "currently extracting Movie Title (132/487)" while
-		// the ffmpeg+dovi_tool pipeline runs. Locked write —
-		// the progress endpoint reads the same struct under-lock.
-		s.dvScanMu.Lock()
-		st.CurrentTitle = item.Title
-		processed := st.Processed
-		s.dvScanMu.Unlock()
-		reportRunItem(ctx, processed, item.Title)
-
-		// File-identity resolution comes BEFORE the cache lookup
-		// (v2 cache key = movieFileId + size + mtime; need mtime).
-		// req.BypassDvCache skips both Get and Put — every file is
-		// re-extracted, nothing is memoised. Available as a per-scan
-		// checkbox + per-rule JobOptions field for users who want
-		// to force fresh extraction (e.g. paranoid debugging) — but
-		// the v2 cache key already catches in-place file replacement
-		// (mtime) and dovi_tool upgrades (version field on the
-		// stored Entry), so day-to-day there's rarely a reason to.
-		var detail engine.DvDetail
-		var foundRPU bool
-		var status string
-		var reason string
-		// pathIssue: set to true in the two path-resolution failure
-		// branches below (no-path / unreachable). Read further down
-		// to decide whether to emit no-dv (extraction failures emit
-		// it, path issues do NOT — operational vs file-content fail).
-		// Bool flag instead of substring-matching reason text — the
-		// reason strings are user-facing copy that's likely to change.
-		var pathIssue bool
-
-		movieFileID := item.MovieFile.ID
-		size := item.MovieFile.Size
-
-		containerPath := inst.TranslatePath(item.MovieFile.Path)
-		if containerPath == "" {
-			status = "failed"
-			reason = "Radarr returned no path for this movie file"
-			pathIssue = true
-			resp.Totals.DvExtractFailed++
-			s.dvScanMu.Lock()
-			st.Processed++
-			st.Failed++
-			s.dvScanMu.Unlock()
-		} else if statInfo, statErr := os.Stat(containerPath); statErr != nil {
-			status = "failed"
-			reason = "media file unreachable: " + containerPath + " (check path mappings)"
-			pathIssue = true
-			resp.Totals.DvFileUnreachable++
-			s.dvScanMu.Lock()
-			st.Processed++
-			st.Failed++
-			s.dvScanMu.Unlock()
-		} else {
-			// File reachable. Cache key uses size + mtime so an
-			// in-place replacement that happens to keep size constant
-			// invalidates the entry via mtime. dovi_tool version is
-			// validated separately inside Cache.Get.
-			mtime := statInfo.ModTime().Unix()
-			var hit bool
-			var entry dvdetect.Entry
-			if !req.BypassDvCache {
-				entry, hit = s.DvCache.Get(movieFileID, size, mtime, state.DvVersion)
-			}
-			if hit {
-				detail = entry.Detail
-				foundRPU = entry.Found
-				status = "cached"
-				resp.Totals.DvCacheHits++
-				s.dvScanMu.Lock()
-				st.CacheHits++
-				st.Processed++
-				s.dvScanMu.Unlock()
+		out, ok := outcomes[idx]
+		if !ok {
+			// Not read because the run was cancelled.
+			break
+		}
+		detail, foundRPU, status, reason, pathIssue := out.detail, out.found, out.status, out.reason, out.pathIssue
+		switch status {
+		case "cached":
+			resp.Totals.DvCacheHits++
+		case "tools-missing":
+			resp.Totals.DvToolsMissing++
+		case "no-rpu":
+			resp.Totals.DvExtracted++
+			resp.Totals.DvExtractedNoRpu++
+		case "extracted":
+			resp.Totals.DvExtracted++
+		case "failed":
+			if out.unreachable {
+				resp.Totals.DvFileUnreachable++
 			} else {
-				// Cache miss → run the extraction pipeline.
-				d, ok, runErr := runner.Detect(ctx, containerPath)
-				switch {
-				case errors.Is(runErr, dvdetect.ErrToolsMissing):
-					status = "tools-missing"
-					reason = runErr.Error()
-					resp.Totals.DvToolsMissing++
-				case runErr != nil:
-					status = "failed"
-					reason = runErr.Error()
-					resp.Totals.DvExtractFailed++
-				case !ok:
-					// Extraction succeeded; file had no RPU.
-					detail = d
-					foundRPU = false
-					status = "no-rpu"
-					resp.Totals.DvExtracted++
-					resp.Totals.DvExtractedNoRpu++
-					// Cache the negative result so we don't re-run
-					// the extraction every scan for the same file.
-					if !req.BypassDvCache {
-						s.DvCache.Put(movieFileID, size, mtime, state.DvVersion, d, false)
-					}
-				default:
-					detail = d
-					foundRPU = true
-					status = "extracted"
-					resp.Totals.DvExtracted++
-					if !req.BypassDvCache {
-						s.DvCache.Put(movieFileID, size, mtime, state.DvVersion, d, true)
-					}
-				}
-				// Slow-path candidate finished — bump processed regardless
-				// of outcome (extract OK, no RPU, failed, tools missing).
-				// Extracted counter only bumps when we actually ran tools
-				// (status != "failed" && != "tools-missing"); failed counter
-				// catches the rest so totals reconcile.
-				s.dvScanMu.Lock()
-				st.Processed++
-				if status == "extracted" || status == "no-rpu" {
-					st.Extracted++
-				}
-				if status == "failed" || status == "tools-missing" {
-					st.Failed++
-				}
-				s.dvScanMu.Unlock()
+				resp.Totals.DvExtractFailed++
 			}
 		}
 
@@ -533,7 +533,6 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 			s.App.RunLog.Audit("scan-dvdetail-row", "", fields...)
 		}
 	}
-
 
 	// Flatten rollup counts. Sort key is (action ASC, tag ASC) so the
 	// "add" rows appear before "keep" / "remove" — matches the
@@ -727,3 +726,30 @@ func flattenDvDetailRollup(m map[string]int) []scanDvDetailRollup {
 // reuses this constant rather than picking its own divergent
 // timeout.
 const DvDetailScanTimeout = 30 * time.Minute
+
+// dvScanWorkers is how many files a DV scan reads at the same time.
+const dvScanWorkers = 4
+
+// dvOutcome is what resolving one candidate file found.
+type dvOutcome struct {
+	detail      engine.DvDetail
+	found       bool
+	status      string
+	reason      string
+	pathIssue   bool
+	unreachable bool
+}
+
+// isDvCandidate reports whether a DV scan reads this item's file: when
+// Radarr says the file has Dolby Vision, or, with "read every file" on,
+// any file Radarr has analysed whose video can carry Dolby Vision.
+func isDvCandidate(item arr.Item, readAll bool) bool {
+	if item.MovieFile == nil || item.MovieFile.MediaInfo == nil {
+		return false
+	}
+	mi := item.MovieFile.MediaInfo
+	if engine.HdrTypeIndicatesDv(mi.VideoDynamicRangeType) {
+		return true
+	}
+	return readAll && engine.CodecMayCarryDv(mi.VideoCodec)
+}

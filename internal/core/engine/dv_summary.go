@@ -3,6 +3,7 @@ package engine
 import (
 	"regexp"
 	"strconv"
+	"strings"
 )
 
 // DvDetail captures the three Dolby Vision facts we care about, parsed
@@ -18,9 +19,11 @@ import (
 //   - Profile is the DV profile number. The script only branches on 7
 //     and 8; 5 is theoretical (Apple iTunes-exclusive) and rare in the
 //     wild. 0 means "summary didn't surface a profile we recognise".
+//
 //   - Layer is FEL or MEL — meaningful for Profile 7 only. Profile 8
 //     is single-layer; Profile 5 is single-layer (and base-layer, no
 //     enhancement). Empty when not applicable or unknown.
+//
 //   - CMVersion is 2 or 4 — the Content Mapping metadata version.
 //     Defaults to 2 when the summary mentions any CM but not v4
 //     (script's behaviour).
@@ -175,6 +178,15 @@ func HdrTypeIndicatesDv(hdrType string) bool {
 }
 
 var reDvHint = regexp.MustCompile(`(?i)\b(DV|dolby)\b`)
+
+// CodecMayCarryDv reports whether a file with this video codec (Radarr's
+// mediaInfo videoCodec, e.g. "x265", "HEVC", "x264") can hold Dolby
+// Vision that the extraction pipeline reads. Only HEVC qualifies: the
+// pipeline reads an HEVC stream, and an empty codec is not guessed at.
+func CodecMayCarryDv(codec string) bool {
+	c := strings.ToLower(codec)
+	return strings.Contains(c, "265") || strings.Contains(c, "hevc")
+}
 
 // vocabDvDetail is the closed set of values M4b's DV-detail emits.
 // Three logical groups:

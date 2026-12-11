@@ -451,7 +451,9 @@ func (s *Server) dispatchTagDvDetail(
 	// Early-skip BEFORE the tools/Status() exec — non-DV files don't
 	// need dovi_tool, so we save the per-event subprocess cost on the
 	// 80%+ of imports that are SDR or non-DV HDR.
-	if !engine.HdrTypeIndicatesDv(ed.MediaInfo.VideoDynamicRangeType) {
+	// With "read every file" on, an HEVC file Radarr does not mark as
+	// DV is read too, the same as in a scan.
+	if !engine.HdrTypeIndicatesDv(ed.MediaInfo.VideoDynamicRangeType) && !(dvCfg.ReadAllFiles && engine.CodecMayCarryDv(ed.MediaInfo.VideoCodec)) {
 		desired := engine.EmitNoDvTag(engineCfg)
 		res, added, removed := applyAutoTagDiff(ctx, client, rule.AppType, ed.ItemID, desired, managed, tagDetails)
 		res.Function = core.WebhookFnTagDvDetail

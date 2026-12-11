@@ -135,7 +135,7 @@ type LoggingConfig struct {
 //
 // TimeFormat controls how the frontend renders timestamps:
 //   - ""     | "auto" — use the locale derived from container TZ
-//                       (or LANG when set). Norwegian TZ → 24h, US TZ → 12h.
+//     (or LANG when set). Norwegian TZ → 24h, US TZ → 12h.
 //   - "24h"           — force 24-hour clock regardless of locale
 //   - "12h"           — force 12-hour AM/PM clock regardless of locale
 //
@@ -299,6 +299,7 @@ type DvDetailConfig struct {
 	AllowedValues      []string          `json:"allowedValues,omitempty"`      // nil/empty = all 5 values allowed (when SelectMode != "select")
 	SelectMode         string            `json:"selectMode,omitempty"`         // "" or "all" (default) | "select" (exact list)
 	RemoveOrphanedTags bool              `json:"removeOrphanedTags,omitempty"` // off by default — opt-in destructive cleanup
+	ReadAllFiles       bool              `json:"readAllFiles,omitempty"`       // also read files Radarr does not mark as DV (HEVC only); off by default
 	StripOnFileDelete  bool              `json:"stripOnFileDelete,omitempty"`  // strip DV-detail tags from the item on file-delete events; same scope rules as AudioTagsConfig.StripOnFileDelete
 	Labels             map[string]string `json:"labels,omitempty"`             // per-value override (canonical → user label); see TagBucket.Labels for full semantics
 }
@@ -318,10 +319,10 @@ type Config struct {
 	Overview      OverviewConfig  `json:"overview"`
 	ReleaseGroups []ReleaseGroup  `json:"releaseGroups"`
 	Filters       FilterSet       `json:"filters"`
-	AudioTags     AudioTagsConfig `json:"audioTags"`           // M4 Audio tags — informative auto-tags from audio mediaInfo
-	VideoTags     VideoTagsConfig `json:"videoTags"`           // M4 Video tags — resolution / codec / HDR from mediaInfo (rask, ingen install)
-	DvDetail      DvDetailConfig  `json:"dvDetail"`            // M4b DV detail — opt-in Dolby Vision profile/CM tags, requires ffmpeg+dovi_tool
-	Schedules     []ScheduledJob  `json:"schedules,omitempty"` // saved Scan workflows — cron + options snapshots
+	AudioTags     AudioTagsConfig `json:"audioTags"`              // M4 Audio tags — informative auto-tags from audio mediaInfo
+	VideoTags     VideoTagsConfig `json:"videoTags"`              // M4 Video tags — resolution / codec / HDR from mediaInfo (rask, ingen install)
+	DvDetail      DvDetailConfig  `json:"dvDetail"`               // M4b DV detail — opt-in Dolby Vision profile/CM tags, requires ffmpeg+dovi_tool
+	Schedules     []ScheduledJob  `json:"schedules,omitempty"`    // saved Scan workflows — cron + options snapshots
 	WebhookRules  []WebhookRule   `json:"webhookRules,omitempty"` // saved M-Webhook rules — fired by Connect events on the per-instance webhook URL
 
 	// NotificationAgents is the multi-agent config replacing the legacy
