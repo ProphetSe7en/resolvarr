@@ -56,7 +56,9 @@ function appPageTemplateModule() {
       const section = this._resultPages[phase];
       const inst = instanceId && (this.instances || []).find(i => i.id === instanceId);
       const type = inst ? inst.type : (this.scanAppType || 'radarr');
-      if (!section) { show(); return false; }
+      // Unknown page, or the user already went to the result's page.
+      const onIt = this.currentPage === 'scan' && this.scanSection === section && this.scanAppType === type;
+      if (!section || onIt) { show(); return false; }
       this._resultsWaiting = { ...this._resultsWaiting, [type + '|' + section]: show };
       const app = type === 'sonarr' ? 'Sonarr' : 'Radarr';
       this.showToast('The result is ready. Open ' + (this._resultPageNames[section] || 'its page') + ' under ' + app + ' to see it.', 'success');

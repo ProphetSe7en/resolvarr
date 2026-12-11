@@ -553,7 +553,8 @@ function appCleanupWizard() {
           // is for ad-hoc selective Search / Tag after the chain run.
           this.missingEpisodesPreview = p.response;
           this.missingEpisodesError = '';
-          const snap = (this.quickFixResults && this.quickFixResults.ruleSnapshot) || null;
+          // A result that waited keeps its own run's settings.
+          const snap = p.ruleSnapshot || (this.quickFixResults && this.quickFixResults.ruleSnapshot) || null;
           if (snap) {
             this.scanInstanceId = snap.instanceId || this.scanInstanceId;
             if (snap.missingEpisodes) {

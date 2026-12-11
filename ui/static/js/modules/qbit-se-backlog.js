@@ -832,7 +832,7 @@ function appQbitSeBacklog() {
             // Open first, then set the variants: opening closes the other
             // result modals, and for Recover that also clears the list.
             this._resultWaitsIfMoved(startPlace, fixedAction, variants[0].instanceId, () => {
-              this.viewPhaseDetails({ phase: fixedAction, response: variants[0].response });
+              this.viewPhaseDetails({ phase: fixedAction, response: variants[0].response, ruleSnapshot: results.ruleSnapshot });
               this.qfaDetailVariants = variants;
               this.qfaDetailVariantIdx = 0;
             });
