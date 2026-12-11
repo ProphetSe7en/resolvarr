@@ -13,12 +13,21 @@ on:
         required: false
         default: true
         type: boolean
+      # Filled in: only creates or updates the GitHub Release for that
+      # existing tag (for example one that predates the release job). No
+      # image is built.
+      release_tag:
+        description: 'Existing version tag to create the GitHub Release for (e.g. v1.0.0). Leave empty to build.'
+        required: false
+        default: ''
+        type: string
 
 env:
   IMAGE_NAME: resolvarr
 
 jobs:
   build:
+    if: github.event_name == 'push' || inputs.release_tag == ''
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -97,3 +106,64 @@ jobs:
           cache-to: type=gha,mode=max
           provenance: false
           sbom: false
+
+  # Creates the GitHub Release for a clean vX.Y.Z tag once the image build
+  # succeeded, so "Releases only" watchers get notified. The body is the
+  # tag's "## vX.Y.Z" section of CHANGELOG.md (the heading may go on with
+  # ": title (date)"), so the Release page never drifts from the changelog.
+  # -dev and -rc tags get no Release.
+  #
+  # Uses only the short-lived, repo-scoped GITHUB_TOKEN that Actions issues
+  # for this run (no personal access token anywhere) and the gh CLI that is
+  # preinstalled on the runner (no third-party action with write access).
+  release:
+    needs: build
+    if: >-
+      always() && (
+        (github.event_name == 'workflow_dispatch' && inputs.release_tag != '') ||
+        (github.event_name == 'push' &&
+         needs.build.result == 'success' &&
+         startsWith(github.ref, 'refs/tags/v') &&
+         !contains(github.ref, '-'))
+      )
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || github.ref_name }}
+    steps:
+      - name: Validate tag
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a vX.Y.Z tag"
+            exit 1
+          fi
+
+      - name: Checkout tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Extract CHANGELOG section
+        run: |
+          awk -v ver="## ${TAG}" '
+            !found && ($0 == ver || index($0, ver ":") == 1 || index($0, ver " ") == 1) { found=1; next }
+            found && /^## v/ { exit }
+            found { print }
+          ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
+          if [[ ! -s "$RUNNER_TEMP/release-notes.md" ]]; then
+            echo "::error::No '## ${TAG}' section found in CHANGELOG.md"
+            exit 1
+          fi
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release edit "$TAG" --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+          else
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$RUNNER_TEMP/release-notes.md"
+          fi
