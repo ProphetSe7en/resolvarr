@@ -87,7 +87,7 @@ jobs:
           # short SHA on main-pushes so testers can pin a bug to the exact
           # build (visible in the UI header + Settings → About + startup log).
           DOCKER_VERSION=$(grep '^ARG VERSION=' Dockerfile | head -1 | cut -d= -f2)
-          if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "value=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
           else
             echo "value=${DOCKER_VERSION}+sha-${GITHUB_SHA::7}" >> $GITHUB_OUTPUT
