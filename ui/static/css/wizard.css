@@ -127,3 +127,34 @@ label.wz-inline-field, .form-group label.wz-inline-field { display: flex; align-
 .wz-agg { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; font-size: 13px; color: var(--text-secondary); }
 .wz-agg-label { color: var(--text-body); }
 .wz-agg .input { width: auto; min-width: 220px; }
+
+/* Rule page (rule-page.js): saved rules open as a page, not a wizard.
+   The overlay covers the content area only, the sidebar stays. */
+.modal-overlay.wz-pagemode { background: var(--bg-page); align-items: stretch; justify-content: center; padding: 0; }
+body.has-sidebar .modal-overlay.wz-pagemode { left: var(--sidebar-w); }
+body.has-sidebar.sidebar-is-collapsed .modal-overlay.wz-pagemode { left: var(--sidebar-w-collapsed); }
+.wz-pagemode .modal { width: min(1040px, 100%) !important; max-width: 100% !important; height: 100% !important; border-radius: 0; border-top: 0; border-bottom: 0; box-shadow: none; }
+.wz-pagemode .wz-head { padding: 22px 28px 14px; }
+.wz-pagemode .wz-title { font-size: 20px; }
+.wz-pagemode .wz-body { display: flex; flex-direction: column; gap: 12px; padding: 18px 28px 28px; }
+.wz-pagemode .wz-body > div:not(.rp-card):not(.rp-h):not(.rp-empty) { border: 1px solid var(--border-subtle); border-radius: 8px; padding: 16px 18px; background: var(--bg-card); }
+.wz-pagemode .wz-body > div[style*="order: 900"], .wz-pagemode .wz-body > div[style*="order:900"] { border: 0 !important; padding: 0 !important; background: none !important; }
+.wz-pagemode .wz-foot { padding: 12px 28px; }
+.rp-h { font-size: 14px; font-weight: 600; color: var(--text-body); margin: 6px 0 0; }
+.wz-pagemode .wz-body > div > .rp-h { margin: 0 0 12px; }
+.rp-sub { font-weight: 400; font-size: 12px; color: var(--text-muted-secondary); margin-left: 6px; }
+.rp-card { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--bg-card); }
+.rp-card.is-open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; margin-bottom: -13px; }
+.rp-num { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; background: var(--bg-elevated); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+.rp-card-main { flex: 1; min-width: 0; }
+.rp-card-title { font-weight: 600; font-size: 14px; color: var(--text-body); }
+.rp-card-sum { font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-remove { padding: 2px 9px; }
+.rp-add { border: 1px dashed var(--border-subtle); border-radius: 8px; padding: 12px; }
+.rp-add-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 12px; }
+.rp-add-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 4px; cursor: pointer; font-size: 13.5px; }
+.rp-add-item input { margin-top: 3px; }
+.rp-add-item.is-disabled { opacity: .55; cursor: default; }
+.rp-add-note { display: block; font-size: 12px; color: var(--text-muted-secondary); }
+/* The sidebar waits while the rule page is open: Save or Cancel first. */
+body:has(.modal-overlay.wz-pagemode:not([style*="display: none"])) .sidebar { pointer-events: none; opacity: .55; }

@@ -134,10 +134,12 @@ function appGrabRenameEditor() {
     // sent back when the run dispatches and errors. Validates only
     // the auto-tags steps for now — Basics/Filters/RG already gate
     // through other paths (cron parse, RG count, etc.).
-    ruleEditorStepBlockedReason() {
+    // stepArg: check that step instead of the current one (the rule page
+    // checks every step's settings before Save).
+    ruleEditorStepBlockedReason(stepArg) {
       const r = this.editingRule;
       if (!r) return null;
-      const step = this.ruleEditorCurrentStep();
+      const step = stepArg || this.ruleEditorCurrentStep();
       if (step === 'basics') {
         // Name is required for saved rules (Create flow) — saving with
         // an empty name produces an unidentifiable card later. QFA is

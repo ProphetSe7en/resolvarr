@@ -1082,7 +1082,7 @@
         <span class="rl-count" x-text="rulesRows().length + (rulesRows().length === 1 ? ' rule' : ' rules')"></span>
       </template>
       <div class="rl-view-toggle" role="group" aria-label="View" x-show="rulesRows().length > 0">
-        <button type="button" class="rl-view-btn" :class="{ active: rulesView === 'grid' }" :aria-pressed="rulesView === 'grid' ? 'true' : 'false'" @click="rulesSetView('grid')">Grid</button>
+        <button type="button" class="rl-view-btn" :class="{ active: rulesView === 'grid' }" :aria-pressed="rulesView === 'grid' ? 'true' : 'false'" @click="rulesSetView('grid')">Cards</button>
         <button type="button" class="rl-view-btn" :class="{ active: rulesView === 'list' }" :aria-pressed="rulesView === 'list' ? 'true' : 'false'" @click="rulesSetView('list')">List</button>
       </div>
     </div>
@@ -8546,22 +8546,23 @@
        config never affects already-saved schedules. See app.js
        openCreateRuleWizard / openEditRuleModal for the two entry points
        and saveRuleEditor for the persistence path. -->
-  <div class="modal-overlay" x-show="ruleEditor.open" x-cloak @keydown.escape.window="if (ruleEditor.open && !ruleEditor.busy) closeRuleEditor()">
+  <div class="modal-overlay" :class="ruleEditorPageMode() && 'wz-pagemode'" x-show="ruleEditor.open" x-cloak @keydown.escape.window="if (ruleEditor.open && !ruleEditor.busy && !ruleEditorPageMode()) closeRuleEditor()">
     <div class="modal" style="width:760px;max-width:95vw;height:min(760px, 92vh);display:flex;flex-direction:column;padding:0">
 
       <!-- Header: title + step indicator + tab/step strip. Pinned, never scrolls. -->
-      <div class="wz-head" :style="{ paddingBottom: ruleEditor.isCreate ? '14px' : '0', borderBottom: ruleEditor.isCreate ? '' : '0' }">
+      <div class="wz-head" :style="ruleEditorPageMode() ? {} : { paddingBottom: ruleEditor.isCreate ? '14px' : '0', borderBottom: ruleEditor.isCreate ? '' : '0' }">
         <div class="wz-title-row">
           <div class="wz-title" x-text="
             ruleEditor.settingsOnly ? pgSettingsTitle() :
             ruleEditor.fixedAction ? actionLabel(ruleEditor.fixedAction) :
+            ruleEditorPageMode() ? ((ruleEditor.isCreate ? 'New rule' : (editingRule.name || 'Rule'))) :
             (ruleEditor.isQuickFix ? 'Quick fix-all' : (ruleEditor.isCreate ? ('New ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule') : ('Edit ' + (ruleEditorIsWebhook() ? 'webhook' : 'schedule') + ' rule')))
           "></div>
           <div x-show="ruleEditor.isQuickFix && !ruleEditor.settingsOnly" class="wz-tag">One-off run, not saved</div>
         </div>
 
         <!-- Edit-mode: tab strip (jump between sections freely). -->
-        <template x-if="!ruleEditor.isCreate">
+        <template x-if="!ruleEditor.isCreate && !ruleEditorPageMode()">
           <div class="wz-tabs">
             <template x-for="t in ruleEditorVisibleTabs()" :key="t.id">
               <button type="button"
@@ -8574,7 +8575,7 @@
         </template>
 
         <!-- Wizard-mode: numbered steps. -->
-        <template x-if="ruleEditor.isCreate && !ruleEditor.settingsOnly">
+        <template x-if="ruleEditor.isCreate && !ruleEditor.settingsOnly && !ruleEditorPageMode()">
           <div class="wz-steps">
             <template x-for="(s, idx) in ruleEditorVisibleSteps()" :key="s">
               <button type="button" class="wz-step"
@@ -8601,8 +8602,9 @@
            has function checkboxes + per-instance Connect-events
            trigger. Steps RG/Filters/Audio/Video/DV/grabrename/qbitse
            reuse the schedule-mode UI 1:1 — only Basics differs. -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'basics' && ruleEditorIsWebhook()">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('basics') && ruleEditorIsWebhook()">
+        <div :style="ruleSectionStyle('basics')">
+          <div class="rp-h" x-show="ruleEditorPageMode()">When and where</div>
           <button class="help-toggle" :class="helpOpen.ruleBasics && 'is-open'" @click="helpOpen.ruleBasics = !helpOpen.ruleBasics">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleBasics ? 'Hide help' : 'How it works'"></span>
@@ -8643,7 +8645,7 @@
             <input type="text" class="input" x-model="editingRule.name" placeholder="For example: Tag new imports" autocomplete="off">
           </div>
 
-          <div class="form-group">
+          <div class="form-group" x-show="!ruleEditorPageMode()">
             <label class="label">What it does</label>
             <!-- webhookFnToggle keeps dependent choices in step, the same
                  way Run once does. -->
@@ -8732,8 +8734,9 @@
         </div>
       </template>
 
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'basics' && !ruleEditorIsWebhook()">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('basics') && !ruleEditorIsWebhook()">
+        <div :style="ruleSectionStyle('basics')">
+          <div class="rp-h" x-show="ruleEditorPageMode()">When and where</div>
           <button class="help-toggle" :class="helpOpen.ruleBasics && 'is-open'" @click="helpOpen.ruleBasics = !helpOpen.ruleBasics">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleBasics ? 'Hide help' : 'How it works'"></span>
@@ -8781,7 +8784,7 @@
 
           <!-- The steps to run. A per-action wizard (opened from a scan
                page) has its one step fixed, so it shows that instead. -->
-          <template x-if="!ruleEditor.fixedAction">
+          <template x-if="!ruleEditor.fixedAction && !ruleEditorPageMode()">
             <div class="form-group">
               <label class="label">What it does</label>
               <div class="wz-checklist">
@@ -8885,7 +8888,7 @@
                 <input type="radio" name="rule-runas" :checked="!editingRule.manualOnly" @change="editingRule.manualOnly = false">
                 <span>
                   <span class="wz-radio-label">On a schedule</span>
-                  <span class="wz-hint">You pick the times on the next step.</span>
+                  <span class="wz-hint" x-text="ruleEditorPageMode() ? 'You pick the times below.' : 'You pick the times on the next step.'"></span>
                 </span>
               </label>
               <label class="wz-radio">
@@ -8929,8 +8932,8 @@
       </template>
 
       <!-- ===== Release Groups ===== -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'rg'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('rg')">
+        <div :style="ruleSectionStyle('rg')">
           <button class="help-toggle" :class="helpOpen.ruleRG && 'is-open'" @click="helpOpen.ruleRG = !helpOpen.ruleRG">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleRG ? 'Hide help' : 'How it works'"></span>
@@ -9140,8 +9143,8 @@
       </template>
 
       <!-- ===== Filters ===== -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'filters'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('filters')">
+        <div :style="ruleSectionStyle('filters')">
           <button class="help-toggle" :class="helpOpen.ruleFilters && 'is-open'" @click="helpOpen.ruleFilters = !helpOpen.ruleFilters">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleFilters ? 'Hide help' : 'How it works'"></span>
@@ -9219,8 +9222,8 @@
       <!-- ===== Audio tags step =====
            Visible only when the rule's steps include 'audiotags'.
            Bound to editingRule.audioTags. -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'audio'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('audio')">
+        <div :style="ruleSectionStyle('audio')">
           <button class="help-toggle" :class="helpOpen.ruleAudio && 'is-open'" @click="helpOpen.ruleAudio = !helpOpen.ruleAudio">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleAudio ? 'Hide help' : 'How it works'"></span>
@@ -9409,8 +9412,8 @@
       <!-- ===== Video tags step =====
            Visible when the rule's steps include 'videotags'. Three
            buckets: resolution, codec, HDR. -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'video'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('video')">
+        <div :style="ruleSectionStyle('video')">
           <button class="help-toggle" :class="helpOpen.ruleVideo && 'is-open'" @click="helpOpen.ruleVideo = !helpOpen.ruleVideo">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleVideo ? 'Hide help' : 'How it works'"></span>
@@ -9581,8 +9584,8 @@
       <!-- ===== DV detail (wizard step) =====
            Visible only when the rule's steps include 'dvdetail'. Its
            own step because it reads each file and most users skip it. -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'dvdetail'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('dvdetail')">
+        <div :style="ruleSectionStyle('dvdetail')">
           <button class="help-toggle" :class="helpOpen.ruleDvDetail && 'is-open'" @click="helpOpen.ruleDvDetail = !helpOpen.ruleDvDetail">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleDvDetail ? 'Hide help' : 'How it works'"></span>
@@ -9736,8 +9739,8 @@
       </template>
 
       <!-- ===== Missing episodes (wizard step), Sonarr only ===== -->
-      <template x-if="ruleEditor.open && editingRule && editingRule.missingEpisodes && ruleEditorCurrentSection() === 'missingepisodes'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && editingRule.missingEpisodes && ruleSectionShown('missingepisodes')">
+        <div :style="ruleSectionStyle('missingepisodes')">
           <p class="wz-text" style="margin:0 0 16px">Finds aired seasons that are still missing episodes. On Apply it can tag the series, search for the episodes, or both.</p>
 
           <div class="wz-group">
@@ -9781,8 +9784,8 @@
       </template>
 
       <!-- ===== TBA refresh (wizard step), Sonarr only ===== -->
-      <template x-if="ruleEditor.open && editingRule && editingRule.tbaRefresh && ruleEditorCurrentSection() === 'tbarefresh'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && editingRule.tbaRefresh && ruleSectionShown('tbarefresh')">
+        <div :style="ruleSectionStyle('tbarefresh')">
           <p class="wz-text" style="margin:0 0 16px">Renames episode files that were imported as "TBA" once Sonarr knows the real title. Preview counts them; Apply renames every one it finds.</p>
           <div class="wz-group">
             <div class="wz-sec-title">Which series to check</div>
@@ -9799,8 +9802,8 @@
            Schedule + QFA rules (combined phase 'plexsync'). Bound to
            editingRule.plexSync through the wizardPlex* helpers. Runs
            last in the rule so Plex gets the final tags. -->
-      <template x-if="ruleEditor.open && editingRule && editingRule.plexSync && ruleEditorCurrentSection() === 'plexsync'">
-        <div x-init="wizardPlexLoadTags()">
+      <template x-if="ruleEditor.open && editingRule && editingRule.plexSync && ruleSectionShown('plexsync')">
+        <div :style="ruleSectionStyle('plexsync')" x-init="wizardPlexLoadTags()">
           <p class="wz-text" style="margin:0 0 16px">Copies the tags you pick to the matching movies or series in Plex, as labels or collections. It runs last, so Plex gets the final tags. Labels you added in Plex yourself are left alone.</p>
 
           <template x-if="plexInstances.length === 0">
@@ -9915,8 +9918,8 @@
       <!-- ===== qBit Grab Rename step (webhook rules) =====
            Per-rule GrabRenameCriteria (internal/core/webhook_rules.go).
            Runs on Grab events; renames the torrent in the picked qBit. -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'grabrename'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('grabrename')">
+        <div :style="ruleSectionStyle('grabrename')">
           <button class="help-toggle" :class="helpOpen.ruleGrabRename && 'is-open'" @click="helpOpen.ruleGrabRename = !helpOpen.ruleGrabRename">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleGrabRename ? 'Hide help' : 'How it works'"></span>
@@ -10101,8 +10104,8 @@
            Per-rule QbitSeRules (internal/core/webhook_rules.go). One tag
            per torrent; a class whose rule is off gets no tag (no
            fall-through, see engine.DetermineQbitTagFromClass). -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'qbitse'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('qbitse')">
+        <div :style="ruleSectionStyle('qbitse')">
           <button class="help-toggle" :class="helpOpen.ruleQbitSe && 'is-open'" @click="helpOpen.ruleQbitSe = !helpOpen.ruleQbitSe">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleQbitSe ? 'Hide help' : 'How it works'"></span>
@@ -10238,8 +10241,8 @@
            sometimes fails to apply. Categories are read live from the
            Arr's download client at fire time; the snapshot is the
            fallback when the Arr can't be reached. -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'qbitcategoryfix'">
-        <div x-init="if (editingRule && editingRule.instanceId) loadArrDownloadClients(editingRule.instanceId)">
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('qbitcategoryfix')">
+        <div :style="ruleSectionStyle('qbitcategoryfix')" x-init="if (editingRule && editingRule.instanceId) loadArrDownloadClients(editingRule.instanceId)">
           <button class="help-toggle" :class="helpOpen.ruleQbitCategoryFix && 'is-open'" @click="helpOpen.ruleQbitCategoryFix = !helpOpen.ruleQbitCategoryFix">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleQbitCategoryFix ? 'Hide help' : 'How it works'"></span>
@@ -10367,8 +10370,8 @@
 
       <!-- ===== Stuck downloads step (WebhookFnStuckReconcile and the
            schedule reconcile options) ===== -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'stuckreconcile'">
-        <div x-init="$nextTick(() => stuckReconcileSeedStep())">
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('stuckreconcile')">
+        <div :style="ruleSectionStyle('stuckreconcile')" x-init="$nextTick(() => stuckReconcileSeedStep())">
           <template x-if="ruleEditorIsWebhook()">
             <div>
               <button class="help-toggle" :class="helpOpen.ruleStuckReconcile && 'is-open'" @click="helpOpen.ruleStuckReconcile = !helpOpen.ruleStuckReconcile">
@@ -10500,8 +10503,8 @@
       <!-- ===== Plex label sync step (webhook rules) =====
            Inline config for WebhookFnPlexLabelSync: Plex server,
            libraries, tags and target types, for the imported item only. -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'plexlabelsync'">
-        <div x-init="if (editingRule && editingRule.instanceId) plexLabelSyncWizardLoadTags()">
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('plexlabelsync')">
+        <div :style="ruleSectionStyle('plexlabelsync')" x-init="if (editingRule && editingRule.instanceId) plexLabelSyncWizardLoadTags()">
           <button class="help-toggle" :class="helpOpen.rulePlexLabelSync && 'is-open'" @click="helpOpen.rulePlexLabelSync = !helpOpen.rulePlexLabelSync">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.rulePlexLabelSync ? 'Hide help' : 'How it works'"></span>
@@ -10658,8 +10661,9 @@
       <!-- ===== Schedule step =====
            Hidden when "Only when I click Run now" is picked on Basics.
            Presets, time pickers, a custom cron box and the next runs. -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'schedule'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('schedule')">
+        <div :style="ruleSectionStyle('schedule')">
+          <div class="rp-h" x-show="ruleEditorPageMode()">Schedule</div>
           <button class="help-toggle" :class="helpOpen.ruleSchedule && 'is-open'" @click="helpOpen.ruleSchedule = !helpOpen.ruleSchedule">
             <span class="help-icon">i</span>
             <span x-text="helpOpen.ruleSchedule ? 'Hide help' : 'How it works'"></span>
@@ -10755,8 +10759,8 @@
            Structured into clear sections so a long review still
            reads easily; each section is a card with its own
            header. -->
-      <template x-if="ruleEditor.open && editingRule && ruleEditorCurrentSection() === 'review'">
-        <div>
+      <template x-if="ruleEditor.open && editingRule && ruleSectionShown('review')">
+        <div :style="ruleSectionStyle('review')">
           <p class="wz-intro"
              x-text="!ruleEditor.isCreate ? 'Everything this rule is set to do. Use the tabs above to change something, then Save changes.'
                : (ruleEditor.isQuickFix ? 'Check the steps, then run them. Nothing is saved as a rule.'
@@ -10988,7 +10992,53 @@
         </div>
       </template>
 
-      </div><!-- /scrollable content area -->
+            <!-- Rule page: the step cards and + Add steps (rule-page.js).
+           The open step's settings block sits right under its card
+           through flex order. -->
+      <template x-if="ruleEditorPageMode()">
+        <div class="rp-h" style="order:5">Steps <span class="rp-sub">run in this order, whatever order you add them in</span></div>
+      </template>
+      <template x-if="ruleEditorPageMode()">
+        <div class="rp-empty pg-empty" style="order:6" x-show="rulePageOnActions().length === 0">No steps yet. Add the steps this rule should do.</div>
+      </template>
+      <template x-for="(a, i) in (ruleEditorPageMode() ? rulePageOnActions() : [])" :key="a.key">
+          <div class="rp-card" :class="ruleEditor.pageOpen === a.key && 'is-open'" :style="rulePageCardStyle(i)">
+            <span class="rp-num" x-text="i + 1"></span>
+            <div class="rp-card-main">
+              <div class="rp-card-title" x-text="a.label"></div>
+              <div class="rp-card-sum" x-text="rulePageSummary(a)"></div>
+            </div>
+            <template x-if="rulePageSections(a).length > 0">
+              <button type="button" class="btn btn-sm" @click="rulePageToggleOpen(a)" x-text="ruleEditor.pageOpen === a.key ? 'Done' : 'Edit'"></button>
+            </template>
+            <button type="button" class="btn btn-sm rp-remove" @click="rulePageRemove(a)" :title="'Remove ' + a.label" :aria-label="'Remove ' + a.label">&times;</button>
+          </div>
+      </template>
+      <template x-if="ruleEditorPageMode()">
+        <div style="order:900">
+          <template x-if="!ruleEditor.pageAdding && rulePageOffActions().length > 0">
+            <button type="button" class="btn" @click="rulePageStartAdd()">+ Add steps</button>
+          </template>
+          <template x-if="ruleEditor.pageAdding">
+            <div class="rp-add">
+              <div class="rp-add-list">
+                <template x-for="a in rulePageOffActions()" :key="a.key">
+                  <label class="rp-add-item" :class="a.disabledReason && 'is-disabled'" :title="a.disabledReason">
+                    <input type="checkbox" :checked="(ruleEditor.pagePick || []).includes(a.key)" :disabled="!!a.disabledReason" @change="rulePagePickToggle(a.key)">
+                    <span><span x-text="a.label"></span><span class="rp-add-note" x-text="a.disabledReason"></span></span>
+                  </label>
+                </template>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:10px">
+                <button type="button" class="btn btn-primary" @click="rulePageAddPicked()" :disabled="(ruleEditor.pagePick || []).length === 0"
+                        x-text="'Add ' + ((ruleEditor.pagePick || []).length || '') + ' step' + ((ruleEditor.pagePick || []).length === 1 ? '' : 's')"></button>
+                <button type="button" class="btn" @click="rulePageCancelAdd()">Cancel</button>
+              </div>
+            </div>
+          </template>
+        </div>
+      </template>
+</div><!-- /scrollable content area -->
 
       <!-- ===== Footer (error + actions) — pinned, never scrolls ===== -->
       <div class="wz-foot" style="display:block">
@@ -10999,7 +11049,13 @@
              buttons so the user sees the reason before clicking the
              greyed-out Next. Only renders during create-flow steps
              (not in tabbed-edit, where the validation is per-save). -->
-        <template x-if="ruleEditor.isCreate && (!ruleEditorIsLastStep() || ruleEditor.settingsOnly) && (ruleEditor.settingsOnly ? pgSettingsError() : ruleEditorStepBlockedReason())">
+        <template x-if="ruleEditorPageMode() && rulePageError()">
+          <div style="display:flex;align-items:flex-start;gap:8px;color:var(--accent-orange);font-size:12px;margin-bottom:10px;line-height:1.5">
+            <span style="font-size:14px">⚠</span>
+            <span x-text="rulePageError()"></span>
+          </div>
+        </template>
+        <template x-if="!ruleEditorPageMode() && ruleEditor.isCreate && (!ruleEditorIsLastStep() || ruleEditor.settingsOnly) && (ruleEditor.settingsOnly ? pgSettingsError() : ruleEditorStepBlockedReason())">
           <div style="display:flex;align-items:flex-start;gap:8px;color:var(--accent-orange);font-size:12px;margin-bottom:10px;line-height:1.5">
             <span style="font-size:14px">⚠</span>
             <span x-text="ruleEditor.settingsOnly ? pgSettingsError() : ruleEditorStepBlockedReason()"></span>
@@ -11014,7 +11070,13 @@
                     :disabled="!!pgSettingsError()"
                     :title="pgSettingsError() || ''">Save settings</button>
           </template>
-          <template x-if="ruleEditor.isCreate && !ruleEditor.settingsOnly">
+          <template x-if="ruleEditorPageMode()">
+            <button class="btn btn-primary" @click="rulePageSave()" :disabled="ruleEditor.busy || !!rulePageError() && !rulePageFirstBlock()" :title="rulePageError() || ''">
+              <span x-show="!ruleEditor.busy" x-text="ruleEditor.isCreate ? 'Create rule' : 'Save changes'"></span>
+              <span x-show="ruleEditor.busy">Saving…</span>
+            </button>
+          </template>
+          <template x-if="!ruleEditorPageMode() && ruleEditor.isCreate && !ruleEditor.settingsOnly">
             <div style="display:flex;gap:8px">
               <button class="btn" @click="ruleEditorPrev()" :disabled="ruleEditor.step === 0">Back</button>
               <template x-if="!ruleEditorIsLastStep()">
@@ -11031,7 +11093,7 @@
               </template>
             </div>
           </template>
-          <template x-if="!ruleEditor.isCreate">
+          <template x-if="!ruleEditor.isCreate && !ruleEditorPageMode()">
             <button class="btn btn-primary" @click="saveRuleEditor()" :disabled="ruleEditor.busy">
               <span x-show="!ruleEditor.busy">Save changes</span>
               <span x-show="ruleEditor.busy">Saving…</span>
@@ -12067,6 +12129,7 @@
 <script src="/js/modules/sidebar-nav.js"></script>
 <script src="/js/modules/connections.js"></script>
 <script src="/js/modules/page-template.js"></script>
+<script src="/js/modules/rule-page.js"></script>
 <script src="/js/modules/rules-page.js"></script>
 <script src="/js/app.js"></script>
 </body>
