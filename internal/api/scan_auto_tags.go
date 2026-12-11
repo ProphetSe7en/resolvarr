@@ -330,7 +330,7 @@ func (s *Server) handleScanVideoTags(w http.ResponseWriter, r *http.Request, cfg
 
 // isDev reports whether this is a development build (Version contains
 // "-dev"). Gates the scanResponse.Debug block so release builds emit
-// byte-identical responses. See docs/resolvarr/ui-section-map.md.
+// byte-identical responses.
 func (s *Server) isDev() bool {
 	return strings.Contains(s.Version, "-dev")
 }

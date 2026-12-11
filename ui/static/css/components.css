@@ -145,7 +145,7 @@
 .qfa-row-odd  { background: var(--bg-card); }
 .qfa-rollup-alt { background: var(--bg-page); }
 
-/* ===== Card grid (shared by Library scan sub-tabs since 2026-04-28) =====
+/* ===== Card grid (shared by Library scan sub-tabs) =====
    .card-grid is an auto-fitting grid that turns into 1 column on narrow
    viewports and as many columns as fit at the 320px-min breakpoint
    otherwise. Each .card is a self-contained unit with optional left

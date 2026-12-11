@@ -527,7 +527,7 @@ func pickColor(event core.WebhookConnectEvent, instType string) int {
 	return appColor(instType)
 }
 
-// (composeFooterSuffix deleted 2026-05-24 — rule name now lives in
+// (composeFooterSuffix was removed: rule name now lives in
 // the embed body's "Rule" field instead of crammed onto the footer
 // line. The footer is reserved for "Resolvarr {version} by
 // ProphetSe7en" + the locale-aware embed timestamp on the right.

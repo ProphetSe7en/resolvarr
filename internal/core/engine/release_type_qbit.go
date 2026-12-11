@@ -6,9 +6,8 @@ package engine
 // byte-identical files, so a size match proves the on-disk file came from
 // that torrent; the torrent's non-sample video-file count then settles the
 // type (more than one = season pack, one = single episode). This is ground
-// truth and overrides the grab-history cascade (Tier 1/3). See
-// docs/resolvarr/release-type-recovery-design.md §5.2 and the Whiskey
-// Cavalier case (§10), where the grab history alone pointed the wrong way.
+// truth and overrides the grab-history cascade (Tier 1/3), which alone
+// can point the wrong way.
 //
 // Pure logic — the live qBit I/O (fetch torrents + file lists) is in the
 // API handler, same split as the rest of the cascade.

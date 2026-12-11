@@ -720,9 +720,8 @@ func flattenDvDetailRollup(m map[string]int) []scanDvDetailRollup {
 // Subsequent runs hit the cache and complete in seconds. The first
 // run on a large all-DV library WILL hit the timeout and need to
 // be re-kicked (cache picks up where it left off, since each Put
-// persists when Save() runs at end). Worker-pool parallelism is a
-// follow-up task tracked in CLAUDE.md if real-world feedback shows
-// the serial ceiling biting users.
+// persists when Save() runs at end). Worker-pool parallelism can
+// follow if the serial ceiling turns out to bite users.
 //
 // Exported because the scheduler invokes runDvDetail directly and
 // reuses this constant rather than picking its own divergent

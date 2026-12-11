@@ -114,7 +114,7 @@ function appDvScan() {
     // Recover (lives on Run mode) + History. Tag library / Discover /
     // Sub-tab visibility per active app-type.
     //
-    // Restructure 2026-05-05: Tag library + Release Groups + Recover
+    // An earlier restructure: Tag library + Release Groups + Recover
     // (Sonarr) all merged into one "Tag quality releases" sub-tab
     // (internal id 'groups'). Standalone 'tag' and 'recover' sub-tabs
     // are unreachable from sidebar — kept in markup as legacy x-show
@@ -126,7 +126,7 @@ function appDvScan() {
     // Filters + DV detail remain Radarr-only.
     scanSectionVisible(section) {
       // Standalone tag + recover + filters sub-tabs were folded into
-      // 'groups' / wizardent during the 2026-05-05 restructure. Hide
+      // 'groups' / wizardent during an earlier restructure. Hide
       // their sidebar entries on every app type. Filter persistence
       // moves to the wizard; Cleanup moves under Active groups.
       if (section === 'tag' || section === 'recover' || section === 'filters') return false;

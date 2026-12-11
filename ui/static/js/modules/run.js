@@ -10,15 +10,14 @@
 // use `this` = the Alpine component (bound when the spread merges them onto
 // the component), so they call peers (this.apiFetch, this.quickFixResults,
 // this._perActionStateKey, ...) exactly as before — moving them to this file
-// changes nothing at runtime. First module of the Stage 4 split; see
-// docs/resolvarr/frontend-restructure-plan.md.
+// changes nothing at runtime.
 function appRunModule() {
   return {
     // runAction is the SINGLE builder for /api/scan/run requests. Every
     // chain phase (fetchPhase) and every standalone Apply (audio / video /
     // dv / tag) routes through here, so the request shape lives in ONE
-    // place and can't drift between contexts — the drift that caused the
-    // 2026-06-03 apply-now bug (one builder carried the overlay, the others
+    // place and can't drift between contexts — the drift that caused an
+    // earlier apply-now bug (one builder carried the overlay, the others
     // didn't). It builds the body + POSTs + returns the parsed response. It
     // does NOT do side-effects (DV poll, modal, toast, result routing) —
     // those stay in the callers. Throws Error("<action>: ...") on a non-ok
@@ -105,7 +104,7 @@ function appRunModule() {
     // must not mutate the global template that seeds NEW rules, nor any
     // saved rule (Stage 0). Replaced persistRuleSnapshotsToGlobals, which
     // PUT the wizard's config to /api/audio-tags etc. after every run — the
-    // global-pollution source behind the 2026-06-03 apply-now bug.
+    // global-pollution source behind an earlier apply-now bug.
     _perActionStateKey(action, arrType) {
       return 'resolvarr-scan-' + action + '-' + (arrType === 'sonarr' ? 'sonarr' : 'radarr');
     },

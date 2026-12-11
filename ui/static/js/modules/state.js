@@ -11,7 +11,7 @@ function appState() {
     // Dev-build flag — true when the version string carries "-dev".
     // Gates dev-only diagnostics in the UI (section-id badge + the
     // scan-result Debug strip). Mirrors the backend's s.isDev() gate so
-    // the two stay in lockstep. See docs/resolvarr/ui-section-map.md.
+    // the two stay in lockstep.
     isDevBuild: false,
     // Dev-build banner. Shown whenever this is a -dev build and the user
     // hasn't dismissed THIS exact version (the dismissed version is stored
@@ -309,7 +309,7 @@ function appState() {
     },
     scanInstanceId: '',           // primary instance for a run; picked per-run, not persistent
     // Tag is always-on for the Run scan button on the Tag library card
-    // (the checkbox was removed 2026-04-29 — clicking Run scan implies tag).
+    // (the checkbox was removed: clicking Run scan implies tag).
     // Discover and Recover stay false-by-default; they have their own
     // dedicated entry points (Discover lives on Release Groups → Find new
     // groups, Recover has its own card with Find missing groups button)
@@ -1237,9 +1237,9 @@ function appState() {
     qfaDetailDvTagFilter: null,  // {tag, action} narrowing from a clicked breakdown row; null = no tag filter
     qfaDetailDvStatusHelpOpen: false, // collapse state for "what do these mean?" explainer next to the status chips
     qfaDetailExpanded: {},       // per-row expand state inside the modal
-    // Per-tag breakdown collapse — default closed per user request, that
-    // table can grow tall on a many-bucket scan and the user usually
-    // wants the per-movie list first. Toggled by the breakdown header.
+    // Per-tag breakdown collapse, closed by default: that table can
+    // grow tall on a many-bucket scan and the per-movie list matters
+    // more. Toggled by the breakdown header.
     qfaDetailBreakdownOpen: false,
     // Tag-filter narrows the per-movie list to only items whose decisions
     // include the chosen (bucket, tag) pair. Set by clicking a row in

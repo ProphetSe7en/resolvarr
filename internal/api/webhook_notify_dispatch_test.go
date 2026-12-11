@@ -172,7 +172,7 @@ func TestBuildNotificationPayload(t *testing.T) {
 		if payload.Color != embedColorRadarr {
 			t.Errorf("color = %#x, want Radarr gold %#x (app colour, not function/filter)", payload.Color, embedColorRadarr)
 		}
-		// Post-2026-05-24: payload includes universal Tagged-in lead +
+		// Current layout: payload includes universal Tagged-in lead +
 		// Rule + Event suffix in addition to per-section fields. The
 		// agent-filter check here verifies that the Discover-only
 		// filtered fire surfaces ONLY "New group" as its detail field
@@ -494,7 +494,7 @@ func TestFireWebhookNotificationsEndToEnd(t *testing.T) {
 	if e.Color != embedColorRadarr {
 		t.Errorf("color = %#x, want Radarr gold %#x", e.Color, embedColorRadarr)
 	}
-	// Fields (post-2026-05-24 layout): Tagged in + Quality tag + Audio
+	// Fields (current layout): Tagged in + Quality tag + Audio
 	// from the detail sections, then Rule + Event from the universal
 	// suffix. NO "New group" since Discover was filtered.
 	wantFields := []string{"Tagged in", "Quality tag", "Audio", "Rule", "Event"}

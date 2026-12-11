@@ -28,12 +28,12 @@
 </head>
 <body x-data="app()" x-init="init()" class="has-sidebar" :data-app="appTheme()" :class="{ 'sidebar-is-collapsed': sidebarIsCollapsed() }">
   <!-- Dev-only section-id badge — shows the stable section-id of the
-       active page/sub-tab (docs/resolvarr/ui-section-map.md) so a bug
+       active page/sub-tab so a bug
        report names the same section we read in the code. Fixed corner,
        non-interactive, dev builds only. -->
   <template x-if="isDevBuild">
     <div x-text="currentSectionId()"
-         title="Section id (dev build). See docs/resolvarr/ui-section-map.md"
+         title="Section id (dev build). Mention it when you report a bug."
          style="position:fixed;bottom:8px;right:8px;z-index:9999;pointer-events:none;font-family:monospace;font-size:10px;font-weight:700;letter-spacing:0.5px;padding:2px 7px;border-radius:6px;background:var(--accent-orange-bg, #3a2a10);color:var(--accent-orange, #e0a030);border:1px solid var(--accent-orange, #e0a030);pointer-events:none;opacity:0.85"></div>
   </template>
   <!-- Dev-build banner. Visible on every -dev build until the user dismisses
@@ -927,7 +927,7 @@
               @click="setScanAppType('sonarr')">Sonarr</button>
     </div>
 
-    <!-- Page-level instance picker REMOVED 2026-05-06.
+    <!-- Page-level instance picker removed.
          Action wizards (Tag quality releases, Run Discover, QFA, Create
          rule, Tag Audio / Video / DV Details, Run Recover, Cleanup
          unused tags) all carry their own instance picker on Step 1
@@ -966,7 +966,7 @@
             <template x-if="scanAppType !== 'sonarr' && groups.length > 0"><span class="count" x-text="groups.filter(g => g.enabled).length"></span></template>
           </a>
         </template>
-        <!-- Filters sub-tab REMOVED 2026-05-05.
+        <!-- Filters sub-tab removed.
              Filter persistence moved into the Tag quality releases
              wizard (each toggle calls saveFilters() on change) and
              the standalone "Find unused tags" action moved under
@@ -1460,7 +1460,7 @@
                structuring the markup tree. -->
 
 
-    <!-- Setup-readiness + status banners removed 2026-05-05.
+    <!-- Setup-readiness + status banners removed.
          Their copy referenced "Release Groups tab" + "Tag library tab"
          as separate surfaces — both folded into Tag quality releases
          after the restructure. The 0-active-groups failguard moved

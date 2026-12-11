@@ -52,10 +52,10 @@ function appQfaDrillin() {
     },
 
     // currentSectionId resolves the active page (+ sub-tab) to the
-    // stable section-id from docs/resolvarr/ui-section-map.md. Rendered
+    // stable section-id. Rendered
     // as a dev-only corner badge so a bug report can name the exact
-    // section both of us read in the code. Keep this switch in lockstep
-    // with the doc when adding/renaming sub-tabs.
+    // section in the code. Update this switch when adding or renaming
+    // sub-tabs.
     currentSectionId() {
       const scanMap = {
         overview: 'SCAN-OVERVIEW', run: 'SCAN-RUN', groups: 'SCAN-GROUPS', filters: 'SCAN-FILTERS',

@@ -760,7 +760,7 @@ var publicExact = map[string]struct{}{
 var publicPrefixes = []string{
 	"/static/",
 	"/setup/", // for any setup-wizard sub-resources (e.g. form POSTs)
-	"/css/",   // CSS bundle — base/layout/components/features (frontend extraction 2026-04-28)
+	"/css/",   // CSS bundle — base/layout/components/features
 	"/js/",    // JS bundle — Alpine app.js
 	"/icons/", // PNG icons (radarr/sonarr instance icons)
 	// CONTAINER-LOCAL — Sonarr/Radarr Connect can't carry a session

@@ -12,8 +12,7 @@ import (
 // dev builds (config-source overlay vs global + the resolved per-bucket
 // SelectMode / AllowedValues). It rides on the scan-*.json dump too, so
 // historical runs stay self-describing. These tests guard the shape so a
-// future bucket/field change can't silently blank the strip. See
-// docs/resolvarr/ui-section-map.md.
+// future bucket/field change can't silently blank the strip.
 
 func TestAudioScanDebug_SonarrCarriesAggregation(t *testing.T) {
 	cfg := core.Config{}

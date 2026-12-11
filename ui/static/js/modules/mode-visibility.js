@@ -44,7 +44,7 @@ function appModeVisibility() {
       const tagSource = (this.editingRule && this.editingRule.options && this.editingRule.options.tagSource) || '';
       if (tagSource === 'filter-only') return false;
       // Discover-in-chain bypasses the requirement entirely.
-      // Rationale (2026-05-05): if user picks "Add + leave disabled"
+      // Rationale: if user picks "Add + leave disabled"
       // Discover still augments the Active list (just with Enabled
       // off). Tag phase then runs against whatever's currently
       // enabled; if that's empty, the result is a no-op (0 movies

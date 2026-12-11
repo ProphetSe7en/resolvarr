@@ -209,7 +209,7 @@ function appAudioVideoTags() {
     // NOTE: runAction + overlayFromRule + buildSnapshotOverlay + the
     // scan-local per-action memory (_perActionState*) moved to
     // js/modules/run.js, composed via { ...appRunModule() } in app()'s
-    // return. See docs/resolvarr/frontend-restructure-plan.md (Stage 4).
+    // return.
 
     async saveAudioTags() {
       if (this.audioTagPrefixInvalid()) {

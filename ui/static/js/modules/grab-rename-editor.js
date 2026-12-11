@@ -181,8 +181,8 @@ function appGrabRenameEditor() {
         }
       }
       if (step === 'filters' && this.ruleAffectsTag()) {
-        // Filter is mandatory for Tag quality releases runs after the
-        // 2026-05-05 restructure. At least one master (Quality or
+        // Filter is mandatory for Tag quality releases runs after an
+        // earlier restructure. At least one master (Quality or
         // Audio) must be on. Per-group filtered/simple flag still
         // exists as override but globally we require a filter.
         const f = r.filters || {};

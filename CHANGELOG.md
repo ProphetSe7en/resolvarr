@@ -2,14 +2,29 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
-## v0.6.90-dev: Updated guide and clearer hints (2026-12-12)
+## v0.6.91-dev: Sorting and up-to-date counts on Release groups (2026-12-11)
+
+### Added
+
+- **Sort the Release groups list** by name, or by how many movies carry each tag in an instance. Click a column heading to sort, and click again to turn the order around. The page remembers your choice.
+
+### Fixed
+
+- **Counts update after a run.** After Apply on Release groups, Audio, Video or Dolby Vision, the counts on the page showed the numbers from before the run until you left the page. They now update as soon as the run is done.
+- **No more 0 when the tags can't be read.** If resolvarr can't read the tags from Radarr, Release groups now says why and offers **Try again**, and shows `?` instead of 0.
+
+### Changed
+
+- **Plainer punctuation** in the interface, notifications and messages.
+
+## v0.6.90-dev: Updated guide and clearer hints (2026-12-11)
 
 ### Changed
 
 - **The how-to guide matches the new interface**, with new sections on Rules and on Loop Guard for looping downloads.
 - **Hints in the Stuck downloads and qBittorrent steps** point to the pages as they are called now (Connections → qBittorrent, Find stuck downloads).
 
-## v0.6.89-dev: The new interface (2026-12-12)
+## v0.6.89-dev: The new interface (2026-12-11)
 
 This version brings the new interface to `:dev`. Everything you set up before carries over: your rules, tags and settings work as they did, and nothing is changed in Sonarr, Radarr, qBittorrent or Plex by updating. Please report anything that looks wrong or works differently than before.
 

@@ -889,7 +889,7 @@ function appReconcile() {
     },
 
     // filteredRecoverItems narrows the per-row list by the chip filter.
-    // Each status maps to its own chip (UI agent review 2026-04-27 split
+    // Each status maps to its own chip (a review split
     // the previous "would-fix / fixed" merged chip — they have different
     // colors and meanings, so merging broke the chip↔badge color story).
     filteredRecoverItems() {

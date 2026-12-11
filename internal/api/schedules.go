@@ -153,7 +153,7 @@ func (req *scheduleRequest) validate(cfg core.Config) *apiError {
 	// global PUT handlers. Without this, an overlay can persist a
 	// snapshot the global handlers would have rejected (bad prefix,
 	// unknown allowed-value, malformed Labels override). The Labels
-	// feature added 2026-05-16 surfaces this gap by letting users
+	// feature surfaces this gap by letting users
 	// configure per-value renames — the overlay path must enforce the
 	// same closed-vocab + collision + regex rules as the global.
 	if req.AudioTags != nil {

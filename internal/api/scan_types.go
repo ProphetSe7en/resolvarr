@@ -635,8 +635,8 @@ type scanDiscoveredSample struct {
 }
 
 // discoveredMaxSamples caps the per-group sample list. Bumped from 10 to
-// 100 on 2026-04-26 after smoke-test feedback — first-10 was useful for
-// quick spot-checks but a group like the user's TheFarm (76 movies) lost
+// 100 after testing — first-10 was useful for
+// quick spot-checks but a group like TheFarm (76 movies) lost
 // 66 entries the user wanted to see. 100 covers every realistic group
 // size in a homelab; truly enormous groups (>100) still get truncated
 // with a "showing first N of M" notice in the UI.
@@ -821,13 +821,11 @@ type scanResponse struct {
 // nil on release builds so production responses are byte-identical.
 // Because it rides on scanResponse it also lands in the scan-*.json
 // dump, making historical runs self-describing. The frontend renders
-// it as the dev "Debug strip" on auto-tag result panels. The canonical
-// vocabulary (trigger-ids, section-ids) lives in
-// docs/resolvarr/ui-section-map.md.
+// it as the dev "Debug strip" on auto-tag result panels.
 type scanDebug struct {
 	// ConfigSource is "overlay" when this run carried a per-request
 	// wizard snapshot (QFA / QFA-apply-now / schedule), or "global"
-	// when it fell back to cfg.* (Tag Library one-off). The 2026-06-03
+	// when it fell back to cfg.* (Tag Library one-off). An earlier
 	// apply-now audio bug is exactly a run that should be "overlay"
 	// resolving as "global".
 	ConfigSource string            `json:"configSource"`
@@ -854,7 +852,7 @@ type scanDebugBucket struct {
 // error-heavy library the whole pass can run past a minute and hit a
 // "context deadline exceeded" on whichever request is in flight. 180s
 // gives those a realistic budget. Interim measure: the proper fix is a
-// cancellable live-progress scan (see docs/resolvarr/live-scan-design.md)
+// cancellable live-progress scan
 // so a long scan streams results + can be cancelled instead of blocking
 // the HTTP response on one deadline.
 const scanTimeout = 180 * time.Second

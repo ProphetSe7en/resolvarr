@@ -268,8 +268,7 @@ function appQbitSeBacklog() {
     },
 
     // runAction (the single /api/scan/run request builder) moved to
-    // js/modules/run.js, composed via { ...appRunModule() } in app(). See
-    // Stage 4 in docs/resolvarr/frontend-restructure-plan.md.
+    // js/modules/run.js, composed via { ...appRunModule() } in app().
 
     // Quick fix-all chain dispatcher. Fires the rule's chain phases
     // sequentially through /api/scan/run with per-request overlays
@@ -963,7 +962,7 @@ function appQbitSeBacklog() {
       // with the RULE's config instead of the global Library-scan config.
       // Schedule runs land here (activityResults), not in
       // quickFixResults — without this stamp apply-now silently fell back
-      // to globals (the 2026-06-03 saved-rule bug). See ui-section-map.md.
+      // to globals (an earlier saved-rule bug).
       const schedOverlay = this.overlayFromRule(schedule);
       for (const p of phases) {
         if (p && p.response) p.response.__overlay = schedOverlay;

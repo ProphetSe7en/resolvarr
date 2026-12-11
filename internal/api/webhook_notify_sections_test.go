@@ -153,7 +153,7 @@ func TestAppendRecoverSection(t *testing.T) {
 
 // TestAppendGrabRenameSection covers the qBit torrent-rename
 // section. Mirrors bash tagarr_import.sh:452-489's "Torrent Name /
-// Restored to Release Name" field shape (post-2026-05-24 rewrite —
+// Restored to Release Name" field shape (current layout —
 // dropped the earlier compact "Was / Now" naming).
 func TestAppendGrabRenameSection(t *testing.T) {
 	cases := []struct {

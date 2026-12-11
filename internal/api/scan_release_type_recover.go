@@ -21,8 +21,8 @@ import (
 // the candidates as a preview only — no write happens here.
 //
 // Tier 2 (qBit content verification, opt-in via ReleaseTypeQbitInstanceID)
-// is layered in here over the engine verdict; Apply (ManualImport) lands in
-// Stage C. See docs/resolvarr/release-type-recovery-design.md.
+// is layered in here over the engine verdict; Apply goes through
+// ManualImport.
 
 func (s *Server) handleScanReleaseTypeRecover(w http.ResponseWriter, r *http.Request, cfg core.Config, inst *core.Instance, appType string, req scanRunRequest) {
 	ctx, cancel := context.WithTimeout(r.Context(), scanTimeout)

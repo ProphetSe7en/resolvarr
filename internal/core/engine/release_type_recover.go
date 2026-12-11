@@ -8,7 +8,7 @@ import (
 // release_type_recover.go — pure decision logic for the Sonarr-only
 // "Recover release type" feature. The API handler adapts arr history +
 // episode-file data into these inputs and applies the verdict via
-// ManualImport. See docs/resolvarr/release-type-recovery-design.md §5.
+// ManualImport.
 //
 // This file covers the durable tiers of the cascade (Tier 1 stored field
 // + Tier 3 sourceTitle inference). The optional Tier 2 (downloadId -> qBit
@@ -83,8 +83,7 @@ type ReleaseTypeRecoverInput struct {
 // only from a grab's sourceTitle (no stored field): a season pack produces
 // byte-identical per-episode files on disk and can exist with no grab at all
 // (cross-seed), so without qBit we cannot prove the file isn't actually from
-// a pack. These are shown but never auto-applied. (See the Whiskey Cavalier
-// case in docs/resolvarr/release-type-recovery-design.md.)
+// a pack. These are shown but never auto-applied.
 const (
 	ReleaseTypeConfHigh        = "high"
 	ReleaseTypeConfMedium      = "medium"

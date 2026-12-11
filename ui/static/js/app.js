@@ -163,7 +163,7 @@ function app() {
         this.scanSection = 'history';
         localStorage.setItem('resolvarr-scan-section', 'history');
       } else if (savedScanSection === 'tag' || savedScanSection === 'recover' || savedScanSection === 'filters') {
-        // 2026-05-05 restructure folded standalone Tag library / Recover /
+        // An earlier restructure folded standalone Tag library / Recover /
         // Filters sub-tabs into one 'groups' (Tag quality releases) tab.
         // Testers persisting any of those stale ids would land on a
         // hidden section with no nav back. Migrate forward.
@@ -175,7 +175,7 @@ function app() {
       this.ovFirstLanding();
       const savedGroupsSection = localStorage.getItem('resolvarr-groups-section');
       // 'filters' was briefly persisted as a groups-sidebar item before
-      // the 2026-05-05 fold. Same forward-migration target as above —
+      // the earlier fold. Same forward-migration target as above —
       // route legacy testers to 'groups' so the page renders.
       if (savedGroupsSection === 'filters') {
         this.scanSection = 'groups';

@@ -48,7 +48,7 @@ type Cache struct {
 //   v1 — original (key: movieFileId:size, no tool-version validation)
 //   v2 — file-identity triplet key (movieFileId:size:mtime) plus
 //        per-entry DoviToolVersion; mismatch on either bypasses the
-//        cache. Bumped 2026-05-03 to make cache trustworthy enough
+//        cache. Bumped to make cache trustworthy enough
 //        to default Skip cache OFF: file replacements that keep size
 //        (mtime catches them) and dovi_tool upgrades (per-entry
 //        version field catches them) no longer return stale detail.

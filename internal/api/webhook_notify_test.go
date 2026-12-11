@@ -357,7 +357,7 @@ func TestPickColor(t *testing.T) {
 }
 
 // TestAppendRuleSection verifies the Rule field — replaces the
-// pre-2026-05-24 FooterSuffix that put rule name on the footer
+// old FooterSuffix that put rule name on the footer
 // alongside the version string. Rule now has its own embed body
 // field; the footer is reserved for "Resolvarr {version} by
 // ProphetSe7en" + the locale-aware embed timestamp.

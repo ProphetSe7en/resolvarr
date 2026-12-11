@@ -3,7 +3,7 @@ package engine
 import "testing"
 
 // productionTests are one representative per unique structural pattern
-// observed in the user's live Radarr library on 2026-04-18 (from
+// observed in a real Radarr library (from
 // tagarr_discovery_report.log). The original 190 report rows collapsed to
 // 36 distinct structures differing in source (ma / play), audio codec and
 // channel layout, HDR flag (dv / hdr10 / hdr10plus / pq), codec tag
@@ -86,8 +86,8 @@ var productionTests = []testCase{
 }
 
 // TestFiltersProductionSnapshot is the real-world regression suite: every
-// case is a structural pattern the bash script tagged in production on
-// 2026-04-18. If any flips to "-", the Go port has diverged from bash
+// case is a structural pattern the bash script tagged in production.
+// If any flips to "-", the Go port has diverged from bash
 // semantics and must be fixed before shipping.
 func TestFiltersProductionSnapshot(t *testing.T) {
 	runSuite(t, "production", DefaultFilterConfig(), productionTests)

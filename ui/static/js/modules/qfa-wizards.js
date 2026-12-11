@@ -74,7 +74,7 @@ function appQfaWizards() {
     // primary/secondary/both picker. Auto-tag phases (audiotags /
     // videotags / dvdetail) walk per-instance media independently —
     // primary vs secondary has no semantic meaning. Recover joined
-    // 2026-05-09 because each instance has its own movie/episode files
+    // because each instance has its own movie/episode files
     // with their own missing-releaseGroup history; "primary only" was
     // an artificial restriction. Used to gate the unified-picker markup
     // vs the legacy primary-instance-only picker on Basics step.

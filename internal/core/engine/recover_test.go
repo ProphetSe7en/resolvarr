@@ -254,7 +254,7 @@ func TestParseReleaseGroupFromFilename_RejectionReasons(t *testing.T) {
 		// ".../H" + LastIndex of '-' landing in WEB-DL → candidate
 		// "DL.TrueHD..." → multi-token reject. Fix uses mediaExtRE so
 		// only real media extensions get stripped. Thor's exact qBit
-		// .Name on 2026-05-13:
+		// .Name:
 		{"Thor.2011.2160p.MA.WEB-DL.TrueHD.Atmos.7.1.HDR.H.265-APEX", "APEX", true, ""},
 		// Same pattern with .mkv extension behaves identically.
 		{"Thor.2011.2160p.MA.WEB-DL.TrueHD.Atmos.7.1.HDR.H.265-APEX.mkv", "APEX", true, ""},

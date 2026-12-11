@@ -144,8 +144,8 @@ function appDvDetailDrillin() {
 
     // dvStatus pill colour. Returns object form (not a string) so
     // Alpine merges with the static pill style instead of replacing
-    // it. The string-form trap documented in CLAUDE.md (M4 results-
-    // table grid bug) bites the per-row pill markup that pairs a
+    // it. The string form would drop the static font-size, padding and
+    // border-radius on the per-row pill markup that pairs a
     // static font-size/padding/border-radius style with this binding.
     qfaDvStatusStyle(status) {
       const s = (status || '').toLowerCase();

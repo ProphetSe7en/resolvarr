@@ -226,8 +226,7 @@ function appCleanupWizard() {
       return 'Re-fires the chain in apply mode. Writes to ' + primaryName + ' + ' + secondaryName + '.';
     },
     // overlayFromRule + buildSnapshotOverlay moved to js/modules/run.js
-    // (composed via { ...appRunModule() }). See Stage 4 in
-    // docs/resolvarr/frontend-restructure-plan.md.
+    // (composed via { ...appRunModule() }).
     async applyQuickFixFromPreview() {
       const q = this.quickFixResults;
       if (!q || !q.ruleSnapshot) return;

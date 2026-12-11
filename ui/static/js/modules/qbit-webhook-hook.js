@@ -319,7 +319,7 @@ function appQbitWebhookHook() {
 
     setScanSection(section) {
       // Migrate legacy section IDs that were folded into 'groups'
-      // during the 2026-05-05 restructure (Tag library + Release
+      // during an earlier restructure (Tag library + Release
       // Groups + Sonarr Recover all live on one tab now). Old
       // localStorage values + any code path that still passes 'tag'
       // / 'recover' lands cleanly on the unified tab instead of a

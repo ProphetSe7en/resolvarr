@@ -339,7 +339,7 @@ func (req *webhookRuleRequest) validate(cfg core.Config) *apiError {
 	// PUT handlers. Without this, a rule overlay can persist a snapshot
 	// the global handlers would have rejected (bad prefix, unknown
 	// allowed-value, malformed Labels override). The Labels feature
-	// added 2026-05-16 surfaces this gap by letting users configure
+	// surfaces this gap by letting users configure
 	// per-value renames — the overlay path must enforce the same
 	// closed-vocab + collision + regex rules as the global.
 	if req.AudioTags != nil {

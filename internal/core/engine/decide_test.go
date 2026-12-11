@@ -339,7 +339,7 @@ var reGroupFromFilename = regexp.MustCompile(`-([A-Za-z0-9_]+)\.mkv$`)
 // TestDecideTag_filterSuitesEndToEnd runs every standardTests /
 // bracketTests / falsePosTests / productionTests case (from
 // filter_test.go + filter_production_test.go, last refreshed
-// 2026-04-19 in commit 887df49) through the full DecideTag pipeline.
+// in commit 887df49) through the full DecideTag pipeline.
 // The filter-level tests in those files verify CheckQuality /
 // CheckAudio in isolation; this test verifies that the same decisions
 // propagate through DecideTag's match + filter + decision wrapper.
