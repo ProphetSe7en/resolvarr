@@ -756,6 +756,8 @@ function appState() {
     // add/edit/delete that could shift counts (lazy invalidation).
     tagsByLabel: { primary: {}, secondary: {} },
     tagCountsLoading: { primary: false, secondary: false },
+    // Why the counts could not be read, per side ('' when they were).
+    tagCountsError: { primary: '', secondary: '' },
 
     // Group-items drill-down modal — opens when the user clicks an
     // In-primary or In-secondary count. groupItemsTarget carries which

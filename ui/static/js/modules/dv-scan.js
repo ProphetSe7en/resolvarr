@@ -229,11 +229,10 @@ function appDvScan() {
 
     // Fetches /api/instances/{id}/tags for the active instance (and its
     // same-type sibling, if any), collapsing the response to a
-    // label→{id,count} lookup keyed by lowercased label. Errors are
-    // swallowed silently — the count column gracefully falls back to 0
-    // when a fetch fails. The Tags tab will surface the underlying error
-    // if it's a real auth/conn issue. Loading flags drive the "…"
-    // placeholder in the table cells.
+    // label→{id,count} lookup keyed by lowercased label. When a fetch
+    // fails, tagCountsError says why and the cells show "?" instead of
+    // a 0 that would look like a real count. Loading flags drive the
+    // "…" placeholder in the table cells.
     async loadGroupTagCounts() {
       const primary = this.activeInstance();
       const secondary = this.secondaryInstanceForGroups();
@@ -246,11 +245,17 @@ function appDvScan() {
       if (primary) this.tagCountsLoading.primary = true;
       if (secondary) this.tagCountsLoading.secondary = true;
       this.tagsByLabel = { primary: {}, secondary: {} };
+      this.tagCountsError = { primary: '', secondary: '' };
       const fetchFor = async (inst, slot) => {
         if (!inst) return;
         try {
           const r = await this.apiFetch('/api/instances/' + inst.id + '/tags');
-          if (!r.ok) return;
+          if (!r.ok) {
+            let why = 'HTTP ' + r.status;
+            try { const j = await r.json(); if (j && j.error) why = j.error; } catch (e) { /* keep the status */ }
+            this.tagCountsError[slot] = why;
+            return;
+          }
           const list = await r.json();
           const map = {};
           for (const t of (list || [])) {
@@ -258,7 +263,7 @@ function appDvScan() {
           }
           this.tagsByLabel[slot] = map;
         } catch (e) {
-          // Silent — count column shows 0; Tags tab surfaces real errors.
+          this.tagCountsError[slot] = (e && e.message) || 'no answer';
         } finally {
           this.tagCountsLoading[slot] = false;
         }

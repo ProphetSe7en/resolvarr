@@ -1682,13 +1682,19 @@
                 <div class="rg-stat"><b x-text="groupsFilteredByInstanceType().length"></b><span>groups</span></div>
                 <div class="rg-stat"><b x-text="rgFilterCount('on')"></b><span>on</span></div>
                 <template x-if="activeInstance()">
-                  <div class="rg-stat"><b x-text="tagCountsLoading.primary ? '…' : rgTotalTagged('primary')"></b><span x-text="'tagged in ' + activeInstance().name"></span></div>
+                  <div class="rg-stat"><b x-text="tagCountsLoading.primary ? '…' : (tagCountsError.primary ? '?' : rgTotalTagged('primary'))"></b><span x-text="'tagged in ' + activeInstance().name"></span></div>
                 </template>
                 <template x-if="secondaryInstanceForGroups()">
-                  <div class="rg-stat"><b x-text="tagCountsLoading.secondary ? '…' : rgTotalTagged('secondary')"></b><span x-text="'tagged in ' + secondaryInstanceForGroups().name"></span></div>
+                  <div class="rg-stat"><b x-text="tagCountsLoading.secondary ? '…' : (tagCountsError.secondary ? '?' : rgTotalTagged('secondary'))"></b><span x-text="'tagged in ' + secondaryInstanceForGroups().name"></span></div>
                 </template>
                 <div class="rg-lastrun" x-text="rgLastRunText()"></div>
               </div>
+              <template x-if="tagCountsError.primary || tagCountsError.secondary">
+                <div class="rg-count-error" role="alert">
+                  <span x-text="rgCountErrorText()"></span>
+                  <button type="button" class="btn btn-sm" @click="loadGroupTagCounts()">Try again</button>
+                </div>
+              </template>
 
               <div class="rg-toolbar">
                 <input type="search" class="input rg-search" placeholder="Search groups or tags" x-model="rgQuery" aria-label="Search groups or tags">
@@ -1739,7 +1745,8 @@
                       <div class="rg-num cell-num" :class="groupTagCount(g, side) === 0 && 'cell-num-zero'">
                         <span x-show="tagCountsLoading[side]" class="rg-muted">…</span>
                         <span x-show="!tagCountsLoading[side] && side === 'primary' && !scanInstanceId" class="rg-muted" title="Pick an instance to see tag counts">-</span>
-                        <span x-show="!tagCountsLoading[side] && (side === 'secondary' || scanInstanceId)">
+                        <span x-show="!tagCountsLoading[side] && tagCountsError[side]" class="rg-muted" title="Couldn't read the tags from this instance">?</span>
+                        <span x-show="!tagCountsLoading[side] && !tagCountsError[side] && (side === 'secondary' || scanInstanceId)">
                           <button x-show="groupTagCount(g, side) > 0" class="count-link" @click="openGroupItems(g, side)"
                                   :title="'Show the movies tagged ' + g.tag" x-text="groupTagCount(g, side)"></button>
                           <span x-show="groupTagCount(g, side) === 0">0</span>

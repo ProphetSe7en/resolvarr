@@ -111,7 +111,26 @@ function appRunsModule() {
       if (res.cancelled && res.ok && !chain) {
         this.showToast('Cancelled. Showing what was done before it stopped.', 'info');
       }
+      if (body && !this._runIsPreview(body)) this._tagCountsChanged();
       return res;
+    },
+
+    _runIsPreview(body) {
+      const o = body.options || {};
+      return body.mode === 'preview' || body.runMode === 'preview' || o.runMode === 'preview';
+    },
+
+    // A run that may have written tags makes the counts on the page
+    // stale (Release groups, Audio, Video, Dolby Vision). Reload them
+    // once the writes settle; a chain of steps reloads once at the end.
+    _tagCountsChanged() {
+      clearTimeout(this._tagCountsTimer);
+      this._tagCountsTimer = setTimeout(() => {
+        if (this.currentPage !== 'scan') return;
+        if (this.scanSection === 'groups') this.loadGroupTagCounts();
+        const action = { audio: 'audiotags', video: 'videotags', dvdetail: 'dvdetail' }[this.scanSection];
+        if (action) this.tdLoadCounts(action, true);
+      }, 800);
     },
 
     // cancelChainRuns stops the server runs a chain is waiting for, so

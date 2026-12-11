@@ -70,12 +70,21 @@ function appReleaseGroupsPageModule() {
         if (q && ![g.display, g.search, g.tag].some(v => (v || '').toLowerCase().includes(q))) return false;
         if (f === 'on') return g.enabled;
         if (f === 'off') return !g.enabled;
-        if (f === 'empty') return g.enabled && this.scanInstanceId && !this.tagCountsLoading.primary && this.groupTagCount(g, 'primary') === 0;
+        if (f === 'empty') return g.enabled && this.scanInstanceId && !this.tagCountsLoading.primary && !this.tagCountsError.primary && this.groupTagCount(g, 'primary') === 0;
         if (f === 'changed') return this.rgHasChange(g);
         return true;
       });
     },
     rgFilterCount(f) { return this.rgRowsFor(f, '').length; },
+
+    // Shown when the tag counts could not be read, so a 0 is never a guess.
+    rgCountErrorText() {
+      const parts = [];
+      const p = this.activeInstance(), s = this.secondaryInstanceForGroups();
+      if (this.tagCountsError.primary && p) parts.push(p.name + ' (' + this.tagCountsError.primary + ')');
+      if (this.tagCountsError.secondary && s) parts.push(s.name + ' (' + this.tagCountsError.secondary + ')');
+      return "Couldn't read the tags from " + parts.join(' and ') + ', so the counts are unknown.';
+    },
 
     // Movies with a group tag, per instance. A tag two groups share is
     // counted once.
