@@ -309,7 +309,7 @@ function appWebhookSubsystem() {
       if (!cfg || !cfg.url) return;
       const ok = await this.copyToClipboard(cfg.url);
       this.showToast(
-        ok ? 'Webhook URL copied' : 'Copy failed — your browser blocked clipboard access',
+        ok ? 'Webhook URL copied' : 'Copy failed: your browser blocked clipboard access',
         ok ? 'success' : 'error',
       );
     },
@@ -363,7 +363,7 @@ function appWebhookSubsystem() {
         this.webhookConfigs = { ...this.webhookConfigs, [instanceId]: d };
         if (d.requireSignature) {
           this.showToast(
-            'New URL + Secret generated. Require-signature is ON — re-paste the new Secret into your Webhook password field in Sonarr/Radarr or events will be rejected.',
+            'New URL + Secret generated. Require-signature is ON, so re-paste the new Secret into your Webhook password field in Sonarr/Radarr or events will be rejected.',
             'success',
           );
         } else {

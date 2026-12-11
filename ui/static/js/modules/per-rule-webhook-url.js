@@ -55,7 +55,7 @@ function appPerRuleWebhookUrl() {
       if (alreadyConfigured) {
         if (!await this.confirmDialog({
           title:       'Rotate the webhook URL?',
-          message:     'The old URL stops working immediately — Sonarr/Radarr will start getting 404s until you paste the new URL into Connect. Use this only if you suspect the URL has leaked.',
+          message:     'The old URL stops working immediately. Sonarr/Radarr will start getting 404s until you paste the new URL into Connect. Use this only if you suspect the URL has leaked.',
           confirmText: 'Rotate',
           kind:        'warning',
         })) return;
@@ -66,7 +66,7 @@ function appPerRuleWebhookUrl() {
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
         this.perRuleWebhookData = d;
-        this.showToast(alreadyConfigured ? 'URL rotated — paste the new one into Sonarr/Radarr' : 'URL generated — paste it into Sonarr/Radarr Connect', 'success');
+        this.showToast(alreadyConfigured ? 'URL rotated. Paste the new one into Sonarr/Radarr' : 'URL generated. Paste it into Sonarr/Radarr Connect', 'success');
         await this.loadWebhookRules(); // refresh the card badge
       } catch (e) {
         this.showToast('Generate failed: ' + e.message, 'error');
@@ -112,7 +112,7 @@ function appPerRuleWebhookUrl() {
         });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
-        this.showToast(enabled ? 'Strict mode on — events without the Secret will be rejected' : 'Strict mode off — unsigned events accepted with a warning', 'success');
+        this.showToast(enabled ? 'Strict mode on: events without the Secret will be rejected' : 'Strict mode off: unsigned events accepted with a warning', 'success');
         await this.loadPerRuleWebhookConfig();
       } catch (e) {
         this.showToast('Setting failed: ' + e.message, 'error');
@@ -136,7 +136,7 @@ function appPerRuleWebhookUrl() {
         const r = await this.apiFetch('/api/webhook-rules/' + this.perRuleWebhookRule.id + '/webhook', { method: 'DELETE' });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
-        this.showToast('Per-rule URL disabled — rule fires via the instance URL again', 'success');
+        this.showToast('Per-rule URL disabled. The rule fires via the instance URL again', 'success');
         await this.loadPerRuleWebhookConfig();
         await this.loadWebhookRules();
         this.perRuleWebhookConfirmDisable = false;
@@ -154,7 +154,7 @@ function appPerRuleWebhookUrl() {
       const d = this.perRuleWebhookData;
       if (!d) return { text: 'Loading…', color: 'var(--text-muted)' };
       if (!d.token) return { text: 'Not configured (rule uses the instance URL)', color: 'var(--text-secondary)' };
-      return { text: 'Active — Sonarr/Radarr Connect should point at this URL', color: 'var(--accent-green)' };
+      return { text: 'Active: Sonarr/Radarr Connect should point at this URL', color: 'var(--accent-green)' };
     },
 
     // Build the curl-style example for the rule. Same shape as the
@@ -173,14 +173,14 @@ function appPerRuleWebhookUrl() {
       const d = this.perRuleWebhookData;
       if (!d || !d.url) return;
       const ok = await this.copyToClipboard(d.url);
-      this.showToast(ok ? 'URL copied — paste into Sonarr/Radarr Connect → Webhook URL' : 'Copy failed — select and copy manually', ok ? 'success' : 'error');
+      this.showToast(ok ? 'URL copied. Paste it into Sonarr/Radarr Connect → Webhook URL' : 'Copy failed. Select and copy manually', ok ? 'success' : 'error');
     },
 
     async copyPerRuleWebhookSecret() {
       const d = this.perRuleWebhookData;
       if (!d || !d.secret) return;
       const ok = await this.copyToClipboard(d.secret);
-      this.showToast(ok ? 'Secret copied — paste as the Webhook password in Sonarr/Radarr' : 'Copy failed — select and copy manually', ok ? 'success' : 'error');
+      this.showToast(ok ? 'Secret copied. Paste it as the Webhook password in Sonarr/Radarr' : 'Copy failed. Select and copy manually', ok ? 'success' : 'error');
     },
 
   };

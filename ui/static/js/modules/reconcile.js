@@ -1031,7 +1031,7 @@ function appReconcile() {
     recoverFilenameRejectLabel(reason) {
       switch (reason) {
         case 'no-hyphen':
-          return 'no hyphen in filename — no group separator to split on';
+          return 'no hyphen in filename, so no group separator to split on';
         case 'empty':
           return 'filename ends with a hyphen but nothing after it';
         case 'multi-token':
@@ -1039,7 +1039,7 @@ function appReconcile() {
         case 'codec':
           return 'filename ends with a codec (h265/x264/etc.), not a group name';
         case 'split-fragment':
-          return 'filename ends with "DL" or "HD" — leftover from WEB-DL / DTS-HD splits';
+          return 'filename ends with "DL" or "HD" (leftover from WEB-DL / DTS-HD splits)';
         case 'resolution':
           return 'filename ends with a resolution (1080p/2160p), not a group name';
         default:

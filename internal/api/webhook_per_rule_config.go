@@ -164,7 +164,7 @@ func (s *Server) handleRotatePerRuleWebhookSecret(w http.ResponseWriter, r *http
 		return
 	}
 	if rule.Webhook == nil || rule.Webhook.Token == "" {
-		writeError(w, 409, "per-rule webhook not configured — call /generate first")
+		writeError(w, 409, "per-rule webhook not configured; call /generate first")
 		return
 	}
 	secret, err := generateWebhookSecret()
@@ -207,7 +207,7 @@ func (s *Server) handleSetPerRuleWebhookRequireSignature(w http.ResponseWriter, 
 		return
 	}
 	if rule.Webhook == nil || rule.Webhook.Token == "" {
-		writeError(w, 409, "per-rule webhook not configured — call /generate first")
+		writeError(w, 409, "per-rule webhook not configured; call /generate first")
 		return
 	}
 	var req struct {
@@ -218,7 +218,7 @@ func (s *Server) handleSetPerRuleWebhookRequireSignature(w http.ResponseWriter, 
 		return
 	}
 	if req.Enabled && rule.Webhook.Secret == "" {
-		writeError(w, 400, "cannot enable strict mode — generate a Secret first via /rotate-secret")
+		writeError(w, 400, "cannot enable strict mode; generate a Secret first via /rotate-secret")
 		return
 	}
 	if err := s.App.Config.Update(func(c *core.Config) {

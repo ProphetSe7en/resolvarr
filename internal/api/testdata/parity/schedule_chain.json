@@ -1,7 +1,7 @@
 {
   "r1/combined/all+dv/apply": {
     "status": "error",
-    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "err": "DV detail tools not configured; re-deploy with /config writeable",
     "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed",
     "slots": [
       "audioTags",
@@ -25,7 +25,7 @@
   },
   "r1/combined/all/": {
     "status": "ok",
-    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "audioTags",
       "discover",
@@ -50,7 +50,7 @@
   },
   "r1/combined/all/apply": {
     "status": "ok",
-    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "audioTags",
       "discover",
@@ -75,7 +75,7 @@
   },
   "r1/combined/all/fail_api_v2_": {
     "status": "ok",
-    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "audioTags",
       "discover",
@@ -100,7 +100,7 @@
   },
   "r1/combined/all/fail_api_v3_episode": {
     "status": "ok",
-    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "audioTags",
       "discover",
@@ -125,7 +125,7 @@
   },
   "r1/combined/all/fail_api_v3_history": {
     "status": "ok",
-    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "audioTags",
       "discover",
@@ -168,7 +168,7 @@
   },
   "r1/combined/all/fail_library": {
     "status": "ok",
-    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "discover: 0; no movies needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "audioTags",
       "discover",
@@ -215,7 +215,7 @@
   },
   "r1/combined/all/preview": {
     "status": "ok",
-    "summary": "discover: 0; no movies needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "discover: 0; no movies needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; plexsync: Preview: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "audioTags",
       "discover",
@@ -240,7 +240,7 @@
   },
   "r1/combined/all/reversed": {
     "status": "ok",
-    "summary": "discover: 0; no movies needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "discover: 0; no movies needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; plexsync: Preview: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "audioTags",
       "discover",
@@ -405,7 +405,7 @@
   },
   "r1/combined/dvdetail/apply": {
     "status": "error",
-    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "err": "DV detail tools not configured; re-deploy with /config writeable",
     "summary": "",
     "phases": [
       "scan-dvdetail instance=Radarr mode=apply ERROR"
@@ -414,7 +414,7 @@
   },
   "r1/combined/dvdetail/preview": {
     "status": "error",
-    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "err": "DV detail tools not configured; re-deploy with /config writeable",
     "summary": "",
     "phases": [
       "scan-dvdetail instance=Radarr mode=preview ERROR"
@@ -444,7 +444,7 @@
   },
   "r1/combined/plexsync/apply": {
     "status": "ok",
-    "summary": "plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "plexSync"
     ],
@@ -459,7 +459,7 @@
   },
   "r1/combined/plexsync/preview": {
     "status": "ok",
-    "summary": "plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "plexsync: Preview: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "plexSync"
     ],
@@ -737,7 +737,7 @@
   },
   "r1/discover-standalone/apply-writeback-enabled": {
     "status": "ok",
-    "summary": "1 new release-group candidate — 1 added + enabled",
+    "summary": "1 new release-group candidate. 1 added + enabled",
     "slots": [
       "action",
       "discovered",
@@ -873,7 +873,7 @@
   },
   "r1/standalone/dvdetail/apply": {
     "status": "",
-    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "err": "DV detail tools not configured; re-deploy with /config writeable",
     "summary": "",
     "phases": [
       "scan-dvdetail instance=Radarr mode=apply ERROR"
@@ -882,7 +882,7 @@
   },
   "r1/standalone/dvdetail/preview": {
     "status": "",
-    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "err": "DV detail tools not configured; re-deploy with /config writeable",
     "summary": "",
     "phases": [
       "scan-dvdetail instance=Radarr mode=preview ERROR"
@@ -905,7 +905,7 @@
   },
   "r1/standalone/plexsync/apply": {
     "status": "ok",
-    "summary": "No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "durationMs",
       "itemsTotal",
@@ -928,7 +928,7 @@
   },
   "r1/standalone/plexsync/preview": {
     "status": "ok",
-    "summary": "Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "Preview: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "durationMs",
       "itemsTotal",
@@ -1117,7 +1117,7 @@
   },
   "s1/combined/all+dv/apply": {
     "status": "error",
-    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "err": "DV detail tools not configured; re-deploy with /config writeable",
     "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed",
     "slots": [
       "audioTags",
@@ -1141,7 +1141,7 @@
   },
   "s1/combined/all/": {
     "status": "ok",
-    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
     "slots": [
       "audioTags",
       "discover",
@@ -1175,7 +1175,7 @@
   },
   "s1/combined/all/apply": {
     "status": "ok",
-    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
     "slots": [
       "audioTags",
       "discover",
@@ -1210,7 +1210,7 @@
   "s1/combined/all/fail_api_v2_": {
     "status": "error",
     "err": "qbit listTorrents: qbit login HTTP 500: boom",
-    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series",
     "slots": [
       "audioTags",
       "discover",
@@ -1241,7 +1241,7 @@
   },
   "s1/combined/all/fail_api_v3_episode": {
     "status": "ok",
-    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
     "slots": [
       "audioTags",
       "discover",
@@ -1275,7 +1275,7 @@
   },
   "s1/combined/all/fail_api_v3_history": {
     "status": "ok",
-    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
     "slots": [
       "audioTags",
       "discover",
@@ -1327,7 +1327,7 @@
   },
   "s1/combined/all/fail_library": {
     "status": "ok",
-    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
+    "summary": "discover: 0; no episode files needed recovery; 0 added, 0 removed; audio tags: 0 added, 0 removed; video tags: 0 added, 0 removed; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; missingepisodes tag: applied 0 / removed 0; plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: tagged 0 torrent(s)",
     "slots": [
       "audioTags",
       "discover",
@@ -1387,7 +1387,7 @@
   },
   "s1/combined/all/preview": {
     "status": "ok",
-    "summary": "discover: 0; no episode files needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: 0 taggable, 0 already tagged (preview)",
+    "summary": "discover: 0; no episode files needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; plexsync: Preview: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: 0 taggable, 0 already tagged (preview)",
     "slots": [
       "audioTags",
       "discover",
@@ -1421,7 +1421,7 @@
   },
   "s1/combined/all/reversed": {
     "status": "ok",
-    "summary": "discover: 0; no episode files needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: 0 taggable, 0 already tagged (preview)",
+    "summary": "discover: 0; no episode files needed recovery; preview: 0 add, 0 remove; audio tags preview: 0 add, 0 remove; video tags preview: 0 add, 0 remove; missingepisodes: scanned 0 / 0 with gaps / 0 episodes; plexsync: Preview: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k); tbarefresh: 0 TBA files across 0 series; qbitsetag: 0 taggable, 0 already tagged (preview)",
     "slots": [
       "audioTags",
       "discover",
@@ -1595,7 +1595,7 @@
   },
   "s1/combined/dvdetail/apply": {
     "status": "error",
-    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "err": "DV detail tools not configured; re-deploy with /config writeable",
     "summary": "",
     "phases": [
       "scan-dvdetail instance=Sonarr mode=apply ERROR"
@@ -1604,7 +1604,7 @@
   },
   "s1/combined/dvdetail/preview": {
     "status": "error",
-    "err": "DV detail tools not configured — re-deploy with /config writeable",
+    "err": "DV detail tools not configured; re-deploy with /config writeable",
     "summary": "",
     "phases": [
       "scan-dvdetail instance=Sonarr mode=preview ERROR"
@@ -1640,7 +1640,7 @@
   },
   "s1/combined/plexsync/apply": {
     "status": "ok",
-    "summary": "plexsync: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "plexsync: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "plexSync"
     ],
@@ -1655,7 +1655,7 @@
   },
   "s1/combined/plexsync/preview": {
     "status": "ok",
-    "summary": "plexsync: Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "plexsync: Preview: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "plexSync"
     ],
@@ -1975,7 +1975,7 @@
   },
   "s1/standalone/plexsync/apply": {
     "status": "ok",
-    "summary": "No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "durationMs",
       "itemsTotal",
@@ -1998,7 +1998,7 @@
   },
   "s1/standalone/plexsync/preview": {
     "status": "ok",
-    "summary": "Preview: No changes (every item already in sync, 0 items scanned) — 1 whitelist label not in Arr (4k)",
+    "summary": "Preview: No changes (every item already in sync, 0 items scanned), 1 whitelist label not in Arr (4k)",
     "slots": [
       "durationMs",
       "itemsTotal",

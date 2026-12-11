@@ -156,7 +156,7 @@ func (s *Server) dispatchGrabRename(
 	}
 	hash := strings.TrimSpace(payload.DownloadID)
 	if hash == "" {
-		return functionResult{Function: core.WebhookFnGrabRename, OK: true, Summary: "skipped (no downloadId on event — manual grab?)"}
+		return functionResult{Function: core.WebhookFnGrabRename, OK: true, Summary: "skipped (no downloadId on event; manual grab?)"}
 	}
 
 	// Resolve releaseGroup. ResolveReleaseGroup trusts Arr's pre-parsed
@@ -207,7 +207,7 @@ func (s *Server) dispatchGrabRename(
 	if !found {
 		return functionResult{
 			Function: core.WebhookFnGrabRename, OK: true,
-			Summary: fmt.Sprintf("skipped (torrent hash %s not in qbit after retries — already removed?)", hash),
+			Summary: fmt.Sprintf("skipped (torrent hash %s not in qbit after retries; already removed?)", hash),
 		}
 	}
 	// Season-pack files mode (Sonarr): rename each episode file inside

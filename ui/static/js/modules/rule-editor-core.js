@@ -535,7 +535,7 @@ function appRuleEditorCore() {
         const r = await this.apiFetch('/api/instances/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
-        this.instFormTestResult = 'OK — v' + d.version;
+        this.instFormTestResult = 'OK (v' + d.version + ')';
         this.instFormTestedOK = true;
         this.instFormTestedKey = this.instForm.url + '|' + this.instForm.apiKey;
         this.instFormTestedVersion = d.version;

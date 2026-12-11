@@ -85,7 +85,7 @@ func (s *Server) dispatchQbitCategoryFix(
 	if !ed.OK {
 		return functionResult{
 			Function: core.WebhookFnQbitCategoryFix, OK: true,
-			Summary: "skipped (no movieFile/episodeFile on event — not an import)",
+			Summary: "skipped (no movieFile/episodeFile on event, not an import)",
 		}
 	}
 	if msg, skip := nonQbitClientSkip(payload.DownloadClientType); skip {
@@ -94,7 +94,7 @@ func (s *Server) dispatchQbitCategoryFix(
 	if ed.DownloadID == "" {
 		return functionResult{
 			Function: core.WebhookFnQbitCategoryFix, OK: true,
-			Summary: "skipped (no downloadId on event — manual import?)",
+			Summary: "skipped (no downloadId on event; manual import?)",
 		}
 	}
 
@@ -227,13 +227,13 @@ func (s *Server) dispatchQbitCategoryFix(
 	if strings.EqualFold(currentCat, postCat) {
 		return functionResult{
 			Function: core.WebhookFnQbitCategoryFix, OK: true,
-			Summary: fmt.Sprintf("skipped (category already %q — Arr completed the swap)", currentCat),
+			Summary: fmt.Sprintf("skipped (category already %q, Arr completed the swap)", currentCat),
 		}
 	}
 	if !strings.EqualFold(currentCat, preCat) {
 		return functionResult{
 			Function: core.WebhookFnQbitCategoryFix, OK: true,
-			Summary: fmt.Sprintf("skipped (category %q matches neither pre %q nor post %q — leaving user-set value alone)", currentCat, preCat, postCat),
+			Summary: fmt.Sprintf("skipped (category %q matches neither pre %q nor post %q, leaving user-set value alone)", currentCat, preCat, postCat),
 		}
 	}
 	// Pre-import category but no history confirmation. Skip with a
@@ -245,7 +245,7 @@ func (s *Server) dispatchQbitCategoryFix(
 	if !historyConfirmed {
 		return functionResult{
 			Function: core.WebhookFnQbitCategoryFix, OK: true,
-			Summary: fmt.Sprintf("skipped (qBit still on pre-import category %q but Arr history-walk didn't confirm the downloadFolderImported event within 10s — likely Arr-history-lag, re-check qBit manually if this persists)", currentCat),
+			Summary: fmt.Sprintf("skipped (qBit still on pre-import category %q but Arr history-walk didn't confirm the downloadFolderImported event within 10s; likely Arr-history-lag, re-check qBit manually if this persists)", currentCat),
 		}
 	}
 
@@ -289,13 +289,13 @@ func (s *Server) dispatchQbitCategoryFix(
 		if strings.EqualFold(recheckCat, postCat) {
 			return functionResult{
 				Function: core.WebhookFnQbitCategoryFix, OK: true,
-				Summary: fmt.Sprintf("skipped (category became %q during grace window — Arr completed the swap)", recheckCat),
+				Summary: fmt.Sprintf("skipped (category became %q during grace window, Arr completed the swap)", recheckCat),
 			}
 		}
 		if !strings.EqualFold(recheckCat, preCat) {
 			return functionResult{
 				Function: core.WebhookFnQbitCategoryFix, OK: true,
-				Summary: fmt.Sprintf("skipped (category changed to %q during grace window — user customised manually)", recheckCat),
+				Summary: fmt.Sprintf("skipped (category changed to %q during grace window, user customised manually)", recheckCat),
 			}
 		}
 		// Still on pre — continue polling.

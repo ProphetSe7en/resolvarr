@@ -260,7 +260,7 @@ func (s *Server) handleRemoveRecoverExclusions(w http.ResponseWriter, r *http.Re
 // disk + memory bloat).
 func validateExclusionBody(instType string, body recoverExclusionRequestBody) *apiError {
 	if len(body.Movies) == 0 && len(body.Series) == 0 && len(body.Seasons) == 0 {
-		return newAPIError(400, "body has no items — set at least one of movies / series / seasons")
+		return newAPIError(400, "body has no items; set at least one of movies / series / seasons")
 	}
 	switch instType {
 	case "radarr":
@@ -303,7 +303,7 @@ func validateExclusionBody(instType string, body recoverExclusionRequestBody) *a
 		}
 		for _, ss := range body.Seasons {
 			if _, ok := seriesSet[ss.SeriesID]; ok {
-				return newAPIError(400, "cannot exclude both a whole series and one of its seasons in the same request — pick one")
+				return newAPIError(400, "cannot exclude both a whole series and one of its seasons in the same request; pick one")
 			}
 		}
 	}

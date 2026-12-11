@@ -233,7 +233,7 @@ function appDiscoverWizard() {
       if (this.scanLoading) return;
       // Defense in depth — same reasoning as runRecoverApply.
       if (this.isHistoricalForAction('tag')) {
-        this.showToast('Run a fresh Tag preview before applying — current panel is a snapshot.', 'error');
+        this.showToast('Run a fresh Tag preview before applying. The current panel is a snapshot.', 'error');
         return;
       }
       // Promote-to-apply runs against the live instance — clear any
@@ -379,7 +379,7 @@ function appDiscoverWizard() {
       // Defense in depth — Add buttons are :disabled when viewing a
       // snapshot, but refuse here too in case anything bypasses them.
       if (this.isHistoricalForAction('discover')) {
-        this.showToast('Run a fresh Discover before adding — current panel is a snapshot.', 'error');
+        this.showToast('Run a fresh Discover before adding. The current panel is a snapshot.', 'error');
         return;
       }
       const instType = this.scanResults.discover.instance.type;
@@ -474,15 +474,15 @@ function appDiscoverWizard() {
         // Toast — combines added + skipped counts so the user sees
         // the full picture in one message.
         if (added > 0 && skipped > 0) {
-          this.showToast(`Added ${added} group${added === 1 ? '' : 's'} (${skipped} already in Active list — skipped)`, 'success');
+          this.showToast(`Added ${added} group${added === 1 ? '' : 's'} (${skipped} already in Active list, skipped)`, 'success');
         } else if (added > 0) {
           this.showToast(`Added ${added} group${added === 1 ? '' : 's'}`, 'success');
         } else if (skipped > 0 && !failed) {
-          this.showToast(`All ${skipped} group${skipped === 1 ? ' was' : 's were'} already in Active list — nothing to add`, '');
+          this.showToast(`All ${skipped} group${skipped === 1 ? ' was' : 's were'} already in Active list. Nothing to add`, '');
         }
         if (failed) {
           this.scanError = `Add failed: ${failed}`;
-          this.showToast(`Stopped after ${added} added — ${failed}`, 'error');
+          this.showToast(`Stopped after ${added} added: ${failed}`, 'error');
         }
       } finally {
         this.scanDiscoverAdding = false;

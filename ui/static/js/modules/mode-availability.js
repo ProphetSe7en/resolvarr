@@ -12,13 +12,13 @@ function appModeAvailability() {
     // users on a Sonarr instance never see Radarr-only options that
     // would 501 at scan time.
     ruleModeCatalog: [
-      { value: 'tag',       label: 'Tag quality releases — tag movies whose release group passes your filters',      appliesTo: ['radarr'] },
-      { value: 'discover',  label: 'Discover — find new release-groups in your library',                            appliesTo: ['radarr'] },
-      { value: 'recover',   label: 'Recover — fill missing release-group fields from grab history',                 appliesTo: ['radarr', 'sonarr'] },
-      { value: 'audiotags', label: 'Tag audio — informative tags from audio mediaInfo (codec / channels / atmos)',  appliesTo: ['radarr', 'sonarr'] },
-      { value: 'videotags', label: 'Tag video — informative tags from video mediaInfo (resolution / codec / HDR)',  appliesTo: ['radarr', 'sonarr'] },
-      { value: 'dvdetail',  label: 'Tag Dolby Vision — profile / CM tags (requires ffmpeg + dovi_tool)', appliesTo: ['radarr'] },
-      { value: 'combined',  label: 'Combined — chain several of the above in one run',                              appliesTo: ['radarr', 'sonarr'] },
+      { value: 'tag',       label: 'Tag quality releases: tag movies whose release group passes your filters',      appliesTo: ['radarr'] },
+      { value: 'discover',  label: 'Discover: find new release-groups in your library',                            appliesTo: ['radarr'] },
+      { value: 'recover',   label: 'Recover: fill missing release-group fields from grab history',                 appliesTo: ['radarr', 'sonarr'] },
+      { value: 'audiotags', label: 'Tag audio: informative tags from audio mediaInfo (codec / channels / atmos)',  appliesTo: ['radarr', 'sonarr'] },
+      { value: 'videotags', label: 'Tag video: informative tags from video mediaInfo (resolution / codec / HDR)',  appliesTo: ['radarr', 'sonarr'] },
+      { value: 'dvdetail',  label: 'Tag Dolby Vision: profile / CM tags (requires ffmpeg + dovi_tool)', appliesTo: ['radarr'] },
+      { value: 'combined',  label: 'Combined: chain several of the above in one run',                              appliesTo: ['radarr', 'sonarr'] },
     ],
     // ruleCombinedSubstepCatalog drives the chain-step checkboxes on
     // Basics. M-Sonarr extension contract: when Sonarr support lands

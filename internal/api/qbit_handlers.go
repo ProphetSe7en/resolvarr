@@ -156,11 +156,11 @@ func (s *Server) handleCreateQbitInstance(w http.ResponseWriter, r *http.Request
 	// so a masked URL or password here is always a UI bug or
 	// copy-paste mistake.
 	if isMaskedQbitURL(req.URL) {
-		writeError(w, 400, "URL contains a masked token placeholder — paste the real qui proxy URL")
+		writeError(w, 400, "URL contains a masked token placeholder; paste the real qui proxy URL")
 		return
 	}
 	if req.Password == maskSentinel {
-		writeError(w, 400, "password cannot be the masked placeholder — supply the real password or leave blank for qui proxy / no-auth setups")
+		writeError(w, 400, "password cannot be the masked placeholder; supply the real password or leave blank for qui proxy / no-auth setups")
 		return
 	}
 	if err := validateQbitInstanceBody(req, cfg.QbitInstances, ""); err != nil {
@@ -411,10 +411,10 @@ func (s *Server) handleTestQbitInline(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	} else if urlMasked {
-		writeError(w, 400, "URL contains a masked token — paste the real qui proxy URL or include the instance id")
+		writeError(w, 400, "URL contains a masked token; paste the real qui proxy URL or include the instance id")
 		return
 	} else if pwMasked {
-		writeError(w, 400, "password is masked — supply the real password or include the instance id")
+		writeError(w, 400, "password is masked; supply the real password or include the instance id")
 		return
 	}
 	s.runQbitTest(w, r, qbit.Config{
@@ -440,5 +440,5 @@ func (s *Server) runQbitTest(w http.ResponseWriter, r *http.Request, cfg qbit.Co
 		writeJSON(w, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}
-	writeJSON(w, map[string]any{"ok": true, "message": "Connected — qBit accepted the credentials."})
+	writeJSON(w, map[string]any{"ok": true, "message": "Connected. qBit accepted the credentials."})
 }

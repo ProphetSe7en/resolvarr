@@ -85,7 +85,7 @@ func (s *Server) handleCreatePlexInstance(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if req.Token == maskSentinel {
-		writeError(w, 400, "token cannot be the masked placeholder — paste the real X-Plex-Token")
+		writeError(w, 400, "token cannot be the masked placeholder; paste the real X-Plex-Token")
 		return
 	}
 	if strings.TrimSpace(req.Token) == "" {
@@ -258,7 +258,7 @@ func (s *Server) handleTestPlexInline(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	} else if tokenMasked {
-		writeError(w, 400, "token is masked — supply the real X-Plex-Token or include the instance id")
+		writeError(w, 400, "token is masked; supply the real X-Plex-Token or include the instance id")
 		return
 	}
 	if strings.TrimSpace(token) == "" {
@@ -477,9 +477,9 @@ func (s *Server) runPlexTest(w http.ResponseWriter, r *http.Request, cfg plex.Co
 		writeJSON(w, map[string]any{"ok": false, "error": err.Error()})
 		return
 	}
-	msg := "Connected — Plex accepted the X-Plex-Token."
+	msg := "Connected. Plex accepted the X-Plex-Token."
 	if friendly != "" {
-		msg = fmt.Sprintf("Connected — server reports %q.", friendly)
+		msg = fmt.Sprintf("Connected. Server reports %q.", friendly)
 	}
 	writeJSON(w, map[string]any{
 		"ok":      true,

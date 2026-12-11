@@ -56,7 +56,7 @@ func (gotifyProvider) Validate(agent Agent) error {
 		return fmt.Errorf("gotify URL and token are required")
 	}
 	if isLiteralPlaceholder(agent.Config.GotifyToken) {
-		return fmt.Errorf("gotify token is the masked placeholder — re-enter the real token")
+		return fmt.Errorf("gotify token is the masked placeholder; re-enter the real token")
 	}
 	return nil
 }

@@ -176,7 +176,7 @@ func (s *Server) runQbitSeScanWithRules(ctx context.Context, cfg core.Config, ru
 		return nil, newAPIError(400, "no QbitSe criteria")
 	}
 	if !rules.EpisodeEnabled && !rules.SeasonEnabled && !rules.UnmatchedEnabled {
-		return nil, newAPIError(400, "every tag rule disabled — enable Episode, Season, or Unmatched before running")
+		return nil, newAPIError(400, "every tag rule disabled; enable Episode, Season, or Unmatched before running")
 	}
 
 	// Resolve qBit instance.

@@ -123,7 +123,7 @@ func (s *Server) validateMissingEpisodesInstance(w http.ResponseWriter, instance
 		return nil, false
 	}
 	if inst.Type != "sonarr" {
-		writeError(w, 400, "missing-episodes scan is Sonarr-only — pick a Sonarr instance")
+		writeError(w, 400, "missing-episodes scan is Sonarr-only; pick a Sonarr instance")
 		return nil, false
 	}
 	return inst, true

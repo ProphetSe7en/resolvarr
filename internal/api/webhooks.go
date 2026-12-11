@@ -624,7 +624,7 @@ func (s *Server) handleWebhookEventsStream(w http.ResponseWriter, r *http.Reques
 		// Subscriber cap hit — too many active streams on this
 		// instance. Headers already sent (200 OK), so we can't
 		// switch to 503; write a final SSE error event + close.
-		fmt.Fprint(w, "event: error\ndata: {\"error\":\"subscriber cap reached — close some browser tabs and retry\"}\n\n")
+		fmt.Fprint(w, "event: error\ndata: {\"error\":\"subscriber cap reached; close some browser tabs and retry\"}\n\n")
 		flusher.Flush()
 		return
 	}
@@ -822,7 +822,7 @@ func (s *Server) handleWebhookRotateSecret(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if inst.Webhook.Token == "" {
-		writeError(w, 400, "instance has no token — use /webhook/rotate to set up the URL + Secret in one step")
+		writeError(w, 400, "instance has no token; use /webhook/rotate to set up the URL + Secret in one step")
 		return
 	}
 	secret, err := generateWebhookSecret()
@@ -933,7 +933,7 @@ func (s *Server) handleWebhookSetRequireSignature(w http.ResponseWriter, r *http
 		return
 	}
 	if inst.Webhook.Token == "" {
-		writeError(w, 409, "webhook not configured for this instance — generate a token first")
+		writeError(w, 409, "webhook not configured for this instance; generate a token first")
 		return
 	}
 	var req struct {
@@ -975,7 +975,7 @@ func (s *Server) handleWebhookSetLogging(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if inst.Webhook.Token == "" {
-		writeError(w, 409, "webhook not configured for this instance — generate a token first")
+		writeError(w, 409, "webhook not configured for this instance; generate a token first")
 		return
 	}
 	var req struct {

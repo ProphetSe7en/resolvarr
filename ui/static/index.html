@@ -33,7 +33,7 @@
        non-interactive, dev builds only. -->
   <template x-if="isDevBuild">
     <div x-text="currentSectionId()"
-         title="Section id (dev build) — see docs/resolvarr/ui-section-map.md"
+         title="Section id (dev build). See docs/resolvarr/ui-section-map.md"
          style="position:fixed;bottom:8px;right:8px;z-index:9999;pointer-events:none;font-family:monospace;font-size:10px;font-weight:700;letter-spacing:0.5px;padding:2px 7px;border-radius:6px;background:var(--accent-orange-bg, #3a2a10);color:var(--accent-orange, #e0a030);border:1px solid var(--accent-orange, #e0a030);pointer-events:none;opacity:0.85"></div>
   </template>
   <!-- Dev-build banner. Visible on every -dev build until the user dismisses
@@ -843,14 +843,14 @@
         <!-- Logging -->
         <div x-show="section === 'logging'">
           <div class="settings-section-title">Logging</div>
-          <div class="settings-section-desc">Resolvarr writes a one-line summary to a log file every time a scan runs (by hand or by schedule), so you can look back later and see exactly what happened — useful when you're troubleshooting why a movie did or didn't get tagged. Debug logging adds one extra line per call to Radarr / Sonarr (method, path, response code, latency) — leave it off in normal use, turn it on when you're chasing a specific problem.</div>
+          <div class="settings-section-desc">Resolvarr writes a one-line summary to a log file every time a scan runs (by hand or by schedule), so you can look back later and see exactly what happened. Useful when you're troubleshooting why a movie did or didn't get tagged. Debug logging adds one extra line per call to Radarr / Sonarr (method, path, response code, latency). Leave it off in normal use and turn it on when you're chasing a specific problem.</div>
 
           <div class="setting-row" style="margin-top:14px">
             <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
               <input type="checkbox" x-model="loggingDebug" @change="saveLogging()" style="accent-color:var(--accent-blue)">
               <span style="color:var(--text-body);font-size:14px;font-weight:500">Debug logging</span>
             </label>
-            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;margin-left:24px">When on, every Arr API request gets logged. Files grow faster — turn off again once you've captured what you need.</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;margin-left:24px">When on, every Arr API request gets logged. Files grow faster, so turn it off again once you've captured what you need.</div>
           </div>
 
           <div class="setting-row" style="margin-top:14px">
@@ -961,7 +961,7 @@
           <a class="settings-nav" :class="scanSection === 'run' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'run' })" @click="setScanSection('run')">Run mode</a>
         </template>
         <template x-if="scanSectionVisible('groups')">
-          <a class="settings-nav" :class="scanSection === 'groups' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'groups' })" @click="setScanSection('groups'); loadGroups()" :title="scanAppType === 'sonarr' ? 'Sonarr only offers Recover here today — Discover + Tag quality releases come with M-Sonarr Phase 2.' : 'Tag movies that pass your quality bar — by release group, by filter, or both. Active list + Discover + Recover + Tag run all live here.'">
+          <a class="settings-nav" :class="scanSection === 'groups' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'groups' })" @click="setScanSection('groups'); loadGroups()" :title="scanAppType === 'sonarr' ? 'Sonarr only offers Recover here today. Discover + Tag quality releases come with M-Sonarr Phase 2.' : 'Tag movies that pass your quality bar: by release group, by filter, or both. Active list + Discover + Recover + Tag run all live here.'">
             <span x-text="scanAppType === 'sonarr' ? 'Recover release groups' : 'Tag quality releases'"></span>
             <template x-if="scanAppType !== 'sonarr' && groups.length > 0"><span class="count" x-text="groups.filter(g => g.enabled).length"></span></template>
           </a>
@@ -974,20 +974,20 @@
              reachable from the sidebar. -->
 
         <template x-if="scanSectionVisible('audio')">
-          <a class="settings-nav" :class="scanSection === 'audio' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'audio' })" @click="setScanSection('audio')" title="Tag audio — codec / channels / atmos from mediaInfo">Tag audio</a>
+          <a class="settings-nav" :class="scanSection === 'audio' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'audio' })" @click="setScanSection('audio')" title="Tag audio: codec / channels / atmos from mediaInfo">Tag audio</a>
         </template>
         <template x-if="scanSectionVisible('video')">
-          <a class="settings-nav" :class="scanSection === 'video' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'video' })" @click="setScanSection('video')" title="Tag video — resolution / codec / HDR from mediaInfo">Tag video</a>
+          <a class="settings-nav" :class="scanSection === 'video' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'video' })" @click="setScanSection('video')" title="Tag video: resolution / codec / HDR from mediaInfo">Tag video</a>
         </template>
         <template x-if="scanSectionVisible('dvdetail')">
-          <a class="settings-nav" :class="scanSection === 'dvdetail' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'dvdetail' })" @click="setScanSection('dvdetail')" title="Tag Dolby Vision — profile + CM-version tags via ffmpeg + dovi_tool">Tag Dolby Vision</a>
+          <a class="settings-nav" :class="scanSection === 'dvdetail' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'dvdetail' })" @click="setScanSection('dvdetail')" title="Tag Dolby Vision: profile + CM-version tags via ffmpeg + dovi_tool">Tag Dolby Vision</a>
         </template>
         <template x-if="scanSectionVisible('missing-episodes')">
           <a class="settings-nav"
              :class="scanSection === 'missing-episodes' && 'settings-nav-active'"
              :href="navHref('scan', { scanSection: 'missing-episodes' })"
              @click="setScanSection('missing-episodes')"
-             title="Find seasons with missing episodes — fully aired but incomplete">Missing episodes</a>
+             title="Find seasons with missing episodes (fully aired but incomplete)">Missing episodes</a>
         </template>
         <template x-if="scanSectionVisible('tba-refresh')">
           <a class="settings-nav"
@@ -997,7 +997,7 @@
              title="Rename episode files imported as TBA now that Sonarr knows the real title">Fix TBA titles</a>
         </template>
         <template x-if="scanSectionVisible('plex-sync')">
-          <a class="settings-nav" :class="scanSection === 'plex-sync' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'plex-sync' })" @click="setScanSection('plex-sync')" title="Sync Arr tags to Plex labels — per-rule label whitelist + library scope">Plex label sync</a>
+          <a class="settings-nav" :class="scanSection === 'plex-sync' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'plex-sync' })" @click="setScanSection('plex-sync')" title="Sync Arr tags to Plex labels, with a per-rule label whitelist and library scope">Plex label sync</a>
         </template>
         <template x-if="scanSectionVisible('qbit-se')">
           <a class="settings-nav" :class="scanSection === 'qbit-se' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'qbit-se' })" @click="setScanSection('qbit-se')" title="Tag qBittorrent torrents by Season / Episode / Unmatched, one-off sweep of the backlog">qBit Season/Episode tags</a>
@@ -1175,7 +1175,7 @@
         <button class="btn btn-sm" @click="dismissActivityResults()">Dismiss</button>
       </div>
       <template x-if="activityResults && activityResults.pending">
-        <div style="padding:14px 16px;color:var(--text-secondary);font-size:13px;font-style:italic">Run is in flight — waiting for the result to land in this rule's history…</div>
+        <div style="padding:14px 16px;color:var(--text-secondary);font-size:13px;font-style:italic">Run is in flight. Waiting for the result to land in this rule's history…</div>
       </template>
       <template x-if="activityResults && !activityResults.pending && activityResults.phases && activityResults.phases.length > 0">
         <div style="display:flex;flex-direction:column;gap:6px">
@@ -1529,7 +1529,7 @@
         <div style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text-body)">
           <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer">
             <input type="checkbox" x-model="scanCleanupUnusedTags" style="accent-color:var(--accent-blue);margin-top:3px">
-            <span>Also delete release-group tags that end up with 0 movies <span style="color:var(--text-secondary)">— after the tag pass, any label from your Release Groups list that no movie carries gets deleted from Radarr's tag list. Affects primary + secondary the same way when sync is on. Off by default — destructive, opt-in.</span></span>
+            <span>Also delete release-group tags that end up with 0 movies: <span style="color:var(--text-secondary)">after the tag pass, any label from your Release Groups list that no movie carries gets deleted from Radarr's tag list. Affects primary + secondary the same way when sync is on. Off by default (destructive, opt-in).</span></span>
           </label>
         </div>
       </div>
@@ -2085,20 +2085,20 @@
           <div class="help-panel" x-show="helpOpen.filters" x-cloak>
             <div class="help-section">
               <h4>What filters do</h4>
-              <p>These rules decide which releases are "good enough" to get tagged. They apply <strong>only</strong> to Release Groups in <span class="mode-chip mode-filtered">filtered</span> mode — <span class="mode-chip mode-simple">simple</span> groups skip filters entirely and tag every release. <strong>Extra tags</strong> also ignore filters — they tag straight from media-info regardless of source.</p>
+              <p>These rules decide which releases are "good enough" to get tagged. They apply <strong>only</strong> to Release Groups in <span class="mode-chip mode-filtered">filtered</span> mode; <span class="mode-chip mode-simple">simple</span> groups skip filters entirely and tag every release. <strong>Extra tags</strong> also ignore filters: they tag straight from media-info regardless of source.</p>
             </div>
             <div class="help-section">
               <h4>Quality rules</h4>
-              <p>Check where the release came from. <strong>MA</strong> (Movies Anywhere) and <strong>Play</strong> (Google Play) WEB-DLs preserve the original studio master audio — unlike AMZN, NF, DSNP, and HMAX, which typically compress to lossy formats. If you only want premium audio sources, leave both on.</p>
+              <p>Check where the release came from. <strong>MA</strong> (Movies Anywhere) and <strong>Play</strong> (Google Play) WEB-DLs preserve the original studio master audio. AMZN, NF, DSNP, and HMAX typically compress to lossy formats. If you only want premium audio sources, leave both on.</p>
             </div>
             <div class="help-section">
               <h4>Audio rules</h4>
               <p>Check the audio codec. Lossless formats (<strong>TrueHD</strong>, <strong>DTS:X</strong>, <strong>DTS-HD MA</strong>) preserve every detail of the original mix. Lossy formats (EAC3, AAC, AC3) compress audio to a lower bitrate, which means noticeably lower quality on a good speaker setup.</p>
-              <p>Releases flagged as <em>upmixed</em>, <em>transcoded</em>, or <em>re-encoded</em> are rejected even if they claim a lossless codec — so your filter doesn't get fooled by a fake.</p>
+              <p>Releases flagged as <em>upmixed</em>, <em>transcoded</em>, or <em>re-encoded</em> are rejected even if they claim a lossless codec, so your filter doesn't get fooled by a fake.</p>
             </div>
             <div class="help-section">
               <h4>Cleanup unused tags</h4>
-              <p>The bottom card on this tab finds release-group tags in your <span x-text="(activeInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr')"></span> with 0 movies attached — leftovers from removed groups, tightened filters, or rejected releases. Lives here because tightening filters is the most common reason tags become orphaned.</p>
+              <p>The bottom card on this tab finds release-group tags in your <span x-text="(activeInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr')"></span> with 0 movies attached: leftovers from removed groups, tightened filters, or rejected releases. Lives here because tightening filters is the most common reason tags become orphaned.</p>
               <p><strong>Safety:</strong> only iterates labels from your Active groups list. Quality-profile, custom-format, and manually-created tags are never touched.</p>
             </div>
             <div class="help-tip">
@@ -2107,7 +2107,7 @@
           </div>
 
           <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-top:6px;padding:12px 16px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
-            These rules gate which releases get tagged. They apply to Release Groups in <em>filtered</em> mode (a group only adds its tag when the file passes both quality and audio rules below). <em>Simple</em> Release Groups skip filters entirely and always tag on a name match. Extra tags ignore filters too — they tag straight from <code>mediaInfo</code>.
+            These rules gate which releases get tagged. They apply to Release Groups in <em>filtered</em> mode (a group only adds its tag when the file passes both quality and audio rules below). <em>Simple</em> Release Groups skip filters entirely and always tag on a name match. Extra tags ignore filters too. They tag straight from <code>mediaInfo</code>.
           </div>
 
           <!-- Quality -->
@@ -2116,7 +2116,7 @@
               <input type="checkbox" x-model="filters.quality" @change="saveFilters()" style="accent-color:var(--accent-blue)">
               Require a trusted WEB-DL source
             </label>
-            <div style="color:var(--text-secondary);font-size:12px;margin:4px 0 12px 26px">Only releases from one of the enabled sources pass. Streaming services like AMZN, NF, DSNP, HMAX compress audio — they're excluded by default.</div>
+            <div style="color:var(--text-secondary);font-size:12px;margin:4px 0 12px 26px">Only releases from one of the enabled sources pass. Streaming services like AMZN, NF, DSNP, HMAX compress audio, so they're excluded by default.</div>
             <div style="margin-left:26px;display:flex;flex-direction:column;gap:6px">
               <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--text-primary)" :class="!filters.quality && 'is-disabled'">
                 <input type="checkbox" x-model="filters.maWebDL" @change="saveFilters()" style="accent-color:var(--accent-blue)">
@@ -2157,7 +2157,7 @@
           </div>
 
       <div style="color:var(--text-secondary);font-size:12px;margin-top:16px;padding:12px 16px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:8px">
-        <b style="color:var(--text-primary)">Tip:</b> Turn off a whole category (the bold checkbox at the top) and every release passes that check. This is handy for groups you trust unconditionally — but remember that quality and audio are independent: the release must still pass the other category.
+        <b style="color:var(--text-primary)">Tip:</b> Turn off a whole category (the bold checkbox at the top) and every release passes that check. This is handy for groups you trust unconditionally, but remember that quality and audio are independent: the release must still pass the other category.
       </div>
     </div>
 
@@ -2174,9 +2174,9 @@
           <div style="margin-top:32px;padding-top:24px;border-top:1px solid var(--border-subtle)">
             <div style="margin-bottom:12px">
               <div class="settings-section-title">Cleanup unused tags</div>
-              <div class="settings-section-desc">Some of your release-group tags in Radarr may end up with 0 movies attached — usually because you removed a group from the Active list, tightened your <strong>Filters</strong>, or every release got rejected. This finds those empty tags so you can delete them. Only touches tags from your Active groups list — quality-profile tags, custom-format tags, and anything you created manually in Radarr are never touched.</div>
+              <div class="settings-section-desc">Some of your release-group tags in Radarr may end up with 0 movies attached, usually because you removed a group from the Active list, tightened your <strong>Filters</strong>, or every release got rejected. This finds those empty tags so you can delete them. Only touches tags from your Active groups list. Quality-profile tags, custom-format tags, and anything you created manually in Radarr are never touched.</div>
               <div style="font-size:12px;color:var(--text-secondary);margin-top:8px;padding:10px 12px;background:var(--bg-page);border:1px solid var(--bg-muted);border-radius:6px;line-height:1.5">
-                <strong style="color:var(--text-body)">Safety:</strong> only touches tags whose label appears in your Active groups list. Quality-profile tags, custom-format tags, and manually-created Radarr tags are never iterated — even when their usage count is 0.
+                <strong style="color:var(--text-body)">Safety:</strong> only touches tags whose label appears in your Active groups list. Quality-profile tags, custom-format tags, and manually-created Radarr tags are never iterated, even when their usage count is 0.
               </div>
             </div>
 
@@ -4269,7 +4269,7 @@
                  dropdown they can't change. -->
             <template x-if="scanAvailableInstances().length === 1 && activeInstance()">
               <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;padding:8px 12px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px">
-                Targeting <strong x-text="activeInstance().name"></strong> — your only configured <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instance.
+                Targeting <strong x-text="activeInstance().name"></strong>, your only configured <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instance.
               </div>
             </template>
 
@@ -4283,11 +4283,11 @@
               <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
                   <input type="radio" name="tagrg-mode" value="preview" x-model="tagRgWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Preview</strong> <span style="color:var(--text-secondary)">— show what would change, write nothing. Recommended for first run.</span></span>
+                  <span><strong>Preview:</strong> <span style="color:var(--text-secondary)">show what would change, write nothing. Recommended for first run.</span></span>
                 </label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
                   <input type="radio" name="tagrg-mode" value="apply" x-model="tagRgWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Apply</strong> <span style="color:var(--text-secondary)" x-text="'— write tags to ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' immediately.'"></span></span>
+                  <span><strong>Apply:</strong> <span style="color:var(--text-secondary)" x-text="'write tags to ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' immediately.'"></span></span>
                 </label>
               </div>
             </div>
@@ -4298,22 +4298,22 @@
                 <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
                   <input type="radio" name="tagrg-source" value="active" x-model="tagRgWizard.source" @change="tagRgWizardClampStep()" style="accent-color:var(--accent-blue);margin-top:3px">
                   <span>
-                    <strong>Use active groups</strong>
-                    <span style="color:var(--text-secondary)">— tag movies whose release group is on the Active list (you'll review the list in a later step).</span>
+                    <strong>Use active groups:</strong>
+                    <span style="color:var(--text-secondary)">tag movies whose release group is on the Active list (you'll review the list in a later step).</span>
                   </span>
                 </label>
                 <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
                   <input type="radio" name="tagrg-source" value="discover" x-model="tagRgWizard.source" @change="tagRgWizardClampStep()" style="accent-color:var(--accent-blue);margin-top:3px">
                   <span>
-                    <strong>Use Discover</strong>
-                    <span style="color:var(--text-secondary)">— find new release groups passing the filter, add them to the Active list, then tag. Augments the curated list before the tag pass.</span>
+                    <strong>Use Discover:</strong>
+                    <span style="color:var(--text-secondary)">find new release groups passing the filter, add them to the Active list, then tag. Augments the curated list before the tag pass.</span>
                   </span>
                 </label>
                 <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
                   <input type="radio" name="tagrg-source" value="filter-only" x-model="tagRgWizard.source" @change="tagRgWizardClampStep()" style="accent-color:var(--accent-blue);margin-top:3px">
                   <span>
-                    <strong>Use filter only</strong>
-                    <span style="color:var(--text-secondary)">— tag every movie passing the quality + audio filter (release group ignored). One tag for everything that meets your bar — no per-group bookkeeping.</span>
+                    <strong>Use filter only:</strong>
+                    <span style="color:var(--text-secondary)">tag every movie passing the quality + audio filter (release group ignored). One tag for everything that meets your bar, with no per-group bookkeeping.</span>
                   </span>
                 </label>
               </div>
@@ -4330,8 +4330,8 @@
                   <div style="color:var(--accent-orange);font-weight:600;margin-bottom:4px">⚠ No active release groups configured</div>
                   This instance has no release groups on the Active list yet, so <strong>Use active groups</strong> would tag nothing. Pick one:
                   <ul style="margin:6px 0 0 0;padding-left:20px">
-                    <li><strong>Use filter only</strong> — tag every movie passing the quality + audio filter (release group ignored).</li>
-                    <li><strong>Use Discover</strong> — auto-find filter-passing groups, add them, then tag.</li>
+                    <li><strong>Use filter only:</strong> tag every movie passing the quality + audio filter (release group ignored).</li>
+                    <li><strong>Use Discover:</strong> auto-find filter-passing groups, add them, then tag.</li>
                     <li>Or close the wizard and add some manually with <strong>+ Add</strong> on the Active groups list.</li>
                   </ul>
                   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
@@ -4350,7 +4350,7 @@
                        placeholder="lossless-web"
                        style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;max-width:320px">
                 <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.5">
-                  Default <code>lossless-web</code> reflects the out-of-the-box filter (MA/Play WEB-DL + lossless audio). Rename to fit your filter set if you customise it. Lowercase letters, digits, dashes, or underscores — same rules as Active group tag names.
+                  Default <code>lossless-web</code> reflects the out-of-the-box filter (MA/Play WEB-DL + lossless audio). Rename to fit your filter set if you customise it. Lowercase letters, digits, dashes, or underscores (same rules as Active group tag names).
                 </div>
                 <!-- Collision warning when the chosen tag matches any
                      existing Active-group's tag for this instance type.
@@ -4373,15 +4373,15 @@
                   <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
                     <input type="radio" name="tagrg-discover-add" value="disabled" x-model="tagRgWizard.discoverAdd" style="accent-color:var(--accent-blue);margin-top:3px">
                     <span>
-                      <strong>Add to Active list — leave disabled</strong>
-                      <span style="color:var(--text-secondary)">— new groups land on the Active list with Enabled off. Tag pass skips them until you turn them on. Safer first run.</span>
+                      <strong>Add to Active list but leave disabled:</strong>
+                      <span style="color:var(--text-secondary)">new groups land on the Active list with Enabled off. Tag pass skips them until you turn them on. Safer first run.</span>
                     </span>
                   </label>
                   <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
                     <input type="radio" name="tagrg-discover-add" value="enabled" x-model="tagRgWizard.discoverAdd" style="accent-color:var(--accent-blue);margin-top:3px">
                     <span>
-                      <strong>Add to Active list and enable</strong>
-                      <span style="color:var(--text-secondary)">— new groups land active. Tag pass right after will tag movies in those groups in this same run.</span>
+                      <strong>Add to Active list and enable:</strong>
+                      <span style="color:var(--text-secondary)">new groups land active. Tag pass right after will tag movies in those groups in this same run.</span>
                     </span>
                   </label>
                 </div>
@@ -4406,14 +4406,14 @@
                 <input type="checkbox" x-model="tagRgWizard.cleanupUnusedTags" style="accent-color:var(--accent-blue);margin-top:3px">
                 <span>
                   Remove release-group tags that no longer match any movie
-                  <span style="color:var(--accent-red);font-weight:600">— destructive</span>
-                  <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;line-height:1.5">After the tag pass, any label from the Active list whose final usage drops to 0 gets deleted from <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>'s tag list. Only touches tags from the Active list — never manual / custom-format / quality-profile tags.</div>
+                  <span style="color:var(--accent-red);font-weight:600">(destructive)</span>
+                  <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;line-height:1.5">After the tag pass, any label from the Active list whose final usage drops to 0 gets deleted from <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>'s tag list. Only touches tags from the Active list, never manual / custom-format / quality-profile tags.</div>
                 </span>
               </label>
             </div>
             <div class="form-group" x-show="tagRgWizard.source === 'discover'">
               <div style="font-size:12px;color:var(--text-muted-secondary);padding:10px 14px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px;line-height:1.5">
-                Cleanup is only available with <strong>Use active groups</strong>. With Discover the Active list is being augmented this run — there's no curated boundary to scope cleanup against safely.
+                Cleanup is only available with <strong>Use active groups</strong>. With Discover the Active list is being augmented this run, so there's no curated boundary to scope cleanup against safely.
               </div>
             </div>
           </div>
@@ -4423,7 +4423,7 @@
         <template x-if="tagRgWizardVisibleSteps()[tagRgWizard.step] === 'Filter'">
           <div>
             <div class="wz-intro">
-              At least one filter must be enabled to continue. Filters gate which releases earn a tag — only releases passing Quality + Audio rules qualify. The toggles below are the live filter config; changes save on each click and stay set as your defaults for next run.
+              At least one filter must be enabled to continue. Filters gate which releases earn a tag: only releases passing Quality + Audio rules qualify. The toggles below are the live filter config; changes save on each click and stay set as your defaults for next run.
             </div>
 
             <!-- All filter checkboxes call saveFilters() on change so
@@ -4482,7 +4482,7 @@
         <template x-if="tagRgWizardVisibleSteps()[tagRgWizard.step] === 'Active groups'">
           <div>
             <div class="wz-intro">
-              Toggle <strong>Enabled</strong> per row to control which groups participate in this run. Disabled groups stay on the list for later — they just won't tag anything this round.
+              Toggle <strong>Enabled</strong> per row to control which groups participate in this run. Disabled groups stay on the list for later. They just won't tag anything this round.
             </div>
 
             <template x-if="groupsFilteredByInstanceType().length === 0">
@@ -4511,7 +4511,7 @@
         <template x-if="tagRgWizardVisibleSteps()[tagRgWizard.step] === 'Review'">
           <div>
             <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px">
-              Review your choices below. The Run-mode pick on Step 1 controls whether this scan writes — the action button bottom-right will say <strong>Run preview</strong> or <strong>Apply</strong> depending on that choice.
+              Review your choices below. The Run-mode pick on Step 1 controls whether this scan writes. The action button bottom-right will say <strong>Run preview</strong> or <strong>Apply</strong> depending on that choice.
             </div>
 
             <div style="display:flex;flex-direction:column;gap:8px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--text-body);margin-bottom:14px">
@@ -4522,13 +4522,13 @@
               </div>
               <div><strong>Source:</strong>
                 <template x-if="tagRgWizard.source === 'filter-only'">
-                  <span><span style="color:var(--accent-blue);font-weight:600">Use filter only</span> — every movie passing the filter gets tagged <code style="color:var(--accent-sky)" x-text="'&quot;' + (tagRgWizard.filterOnlyTag || 'lossless-web') + '&quot;'"></code>; release groups ignored.</span>
+                  <span><span style="color:var(--accent-blue);font-weight:600">Use filter only:</span> every movie passing the filter gets tagged <code style="color:var(--accent-sky)" x-text="'&quot;' + (tagRgWizard.filterOnlyTag || 'lossless-web') + '&quot;'"></code>; release groups ignored.</span>
                 </template>
                 <template x-if="tagRgWizard.source === 'discover'">
-                  <span><span style="color:var(--accent-blue);font-weight:600">Use Discover</span> — find new groups passing the filter, add them <span x-text="tagRgWizard.discoverAdd === 'enabled' ? '(enabled)' : '(disabled)'"></span>, then tag.</span>
+                  <span><span style="color:var(--accent-blue);font-weight:600">Use Discover:</span> find new groups passing the filter, add them <span x-text="tagRgWizard.discoverAdd === 'enabled' ? '(enabled)' : '(disabled)'"></span>, then tag.</span>
                 </template>
                 <template x-if="!tagRgWizard.source || tagRgWizard.source === 'active'">
-                  <span><span style="color:var(--accent-blue);font-weight:600">Use active groups</span> — only movies whose release group is on the Active list get tagged.</span>
+                  <span><span style="color:var(--accent-blue);font-weight:600">Use active groups:</span> only movies whose release group is on the Active list get tagged.</span>
                 </template>
               </div>
               <div><strong>Filter:</strong> <span x-text="(filters.quality ? 'Quality on' : '') + (filters.quality && filters.audio ? ' · ' : '') + (filters.audio ? 'Audio on' : '')"></span></div>
@@ -4585,7 +4585,7 @@
         <template x-if="discoverWizardVisibleSteps()[discoverWizard.step] === 'Choices'">
           <div>
             <div class="wz-intro">
-              Discover walks your library and surfaces release groups that pass your filter but aren't on the Active list yet. After the scan you'll see a list of candidates — tick the ones you want and click <strong>Add Selected</strong> to add them.
+              Discover walks your library and surfaces release groups that pass your filter but aren't on the Active list yet. After the scan you'll see a list of candidates. Tick the ones you want and click <strong>Add Selected</strong> to add them.
             </div>
 
             <!-- Instance picker (when 2+ of current Arr type). -->
@@ -4604,7 +4604,7 @@
             </template>
             <template x-if="scanAvailableInstances().length === 1 && activeInstance()">
               <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;padding:8px 12px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px">
-                Targeting <strong x-text="activeInstance().name"></strong> — your only configured <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instance.
+                Targeting <strong x-text="activeInstance().name"></strong>, your only configured <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instance.
               </div>
             </template>
 
@@ -4616,11 +4616,11 @@
               <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
                   <input type="radio" name="discover-wiz-mode" value="preview" x-model="discoverWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Preview</strong> <span style="color:var(--text-secondary)">— show every candidate in a modal so I can tick which to add. Recommended for first run.</span></span>
+                  <span><strong>Preview:</strong> <span style="color:var(--text-secondary)">show every candidate in a modal so I can tick which to add. Recommended for first run.</span></span>
                 </label>
                 <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
                   <input type="radio" name="discover-wiz-mode" value="apply" x-model="discoverWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Apply</strong> <span style="color:var(--text-secondary)">adds every candidate with the add-behavior below, with no review. Use it when you trust your filter. Names that may be a message are not added; mark them in a preview.</span></span>
+                  <span><strong>Apply:</strong> <span style="color:var(--text-secondary)">adds every candidate with the add-behavior below, with no review. Use it when you trust your filter. Names that may be a message are not added; mark them in a preview.</span></span>
                 </label>
               </div>
             </div>
@@ -4635,15 +4635,15 @@
                 <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
                   <input type="radio" name="discover-wiz-add" value="enabled" x-model="discoverWizard.addBehavior" style="accent-color:var(--accent-blue);margin-top:3px">
                   <span>
-                    <strong>Add to Active list and enable</strong>
-                    <span style="color:var(--text-secondary)">— groups land active. Tag quality releases will tag movies in those groups on the next run.</span>
+                    <strong>Add to Active list and enable:</strong>
+                    <span style="color:var(--text-secondary)">groups land active. Tag quality releases will tag movies in those groups on the next run.</span>
                   </span>
                 </label>
                 <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
                   <input type="radio" name="discover-wiz-add" value="disabled" x-model="discoverWizard.addBehavior" style="accent-color:var(--accent-blue);margin-top:3px">
                   <span>
-                    <strong>Add to Active list — leave disabled</strong>
-                    <span style="color:var(--text-secondary)">— groups land with Enabled off. Tag quality releases skips them until you turn them on. Safer first run.</span>
+                    <strong>Add to Active list but leave disabled:</strong>
+                    <span style="color:var(--text-secondary)">groups land with Enabled off. Tag quality releases skips them until you turn them on. Safer first run.</span>
                   </span>
                 </label>
               </div>
@@ -4666,7 +4666,7 @@
         <template x-if="discoverWizardVisibleSteps()[discoverWizard.step] === 'Filter'">
           <div>
             <div class="wz-intro">
-              At least one filter must be enabled to continue. Discover uses these to decide which release groups qualify — running with no filter would surface every group in the library. The toggles below are the live filter config; changes save on each click and stay set as your defaults.
+              At least one filter must be enabled to continue. Discover uses these to decide which release groups qualify. Running with no filter would surface every group in the library. The toggles below are the live filter config; changes save on each click and stay set as your defaults.
             </div>
 
             <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px;margin-bottom:10px">
@@ -4719,7 +4719,7 @@
         <template x-if="discoverWizardVisibleSteps()[discoverWizard.step] === 'Review'">
           <div>
             <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px">
-              Review your choices below. The Run-mode pick on Step 1 controls whether candidates auto-land or wait for your tick — the action button bottom-right reflects that.
+              Review your choices below. The Run-mode pick on Step 1 controls whether candidates auto-land or wait for your tick. The action button bottom-right reflects that.
             </div>
 
             <div style="display:flex;flex-direction:column;gap:8px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--text-body);margin-bottom:14px">
@@ -4858,7 +4858,7 @@
           <span>This will write <strong x-text="audioTagsPendingChangeCount()"></strong> tag change<span x-show="audioTagsPendingChangeCount() !== 1">s</span> to <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> based on the Preview above. New tags will be created automatically.</span>
         </template>
         <template x-if="audioTagsPendingChangeCount() === 0">
-          <span>This will scan your library and write Audio tags to <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> in one step (no Preview to compare against — pick Preview first if you'd rather see the changes before they land). New tags will be created automatically.</span>
+          <span>This will scan your library and write Audio tags to <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> in one step (no Preview to compare against, so pick Preview first if you'd rather see the changes before they land). New tags will be created automatically.</span>
         </template>
         <!-- Both-instance clarifier — only shown when the wizard ran
              with target=both (qfaDetailVariants > 1). The count above
@@ -4926,7 +4926,7 @@
           <span>This will write <strong x-text="videoTagsPendingChangeCount()"></strong> tag change<span x-show="videoTagsPendingChangeCount() !== 1">s</span> to <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> based on the Preview above. New tags will be created automatically.</span>
         </template>
         <template x-if="videoTagsPendingChangeCount() === 0">
-          <span>This will scan your library and write Video tags to <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> in one step (no Preview to compare against — pick Preview first if you'd rather see the changes before they land). New tags will be created automatically.</span>
+          <span>This will scan your library and write Video tags to <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> in one step (no Preview to compare against, so pick Preview first if you'd rather see the changes before they land). New tags will be created automatically.</span>
         </template>
         <template x-if="applyNowMultiInstanceLabel()">
           <div style="margin-top:10px;padding:8px 12px;background:var(--alpha-blue-soft);border:1px solid var(--alpha-blue-border-strong);border-radius:6px;color:var(--accent-sky);font-size:12px;line-height:1.5"
@@ -4962,7 +4962,7 @@
       </template>
       <template x-if="dvDetailPendingChangeCount() === 0">
         <div style="font-size:13px;color:var(--text-body);line-height:1.5;margin-bottom:16px">
-          No preview run yet — Apply will scan the library, read the Dolby Vision details, and write the resulting tags to Radarr in one pass. <strong>Tip:</strong> run Preview first to see the diff before committing.
+          No preview run yet. Apply will scan the library, read the Dolby Vision details, and write the resulting tags to Radarr in one pass. <strong>Tip:</strong> run Preview first to see the diff before committing.
         </div>
       </template>
       <div style="display:flex;gap:8px;justify-content:flex-end">
@@ -4985,14 +4985,13 @@
       <div class="modal-title">Clear the Dolby Vision cache?</div>
       <div style="font-size:13px;color:var(--text-body);line-height:1.6;margin-bottom:16px">
         <p style="margin-top:0">
-          Deletes <code>/config/dv-cache.json</code> —
-          <template x-if="dvCacheStats">
-            <span><strong x-text="dvCacheStats.entryCount"></strong> cached file<span x-show="dvCacheStats.entryCount !== 1">s</span>, <strong x-text="formatBytes(dvCacheStats.fileSizeBytes)"></strong></span>
+          Deletes <code>/config/dv-cache.json</code><template x-if="dvCacheStats">
+            <span> (<strong x-text="dvCacheStats.entryCount"></strong> cached file<span x-show="dvCacheStats.entryCount !== 1">s</span>, <strong x-text="formatBytes(dvCacheStats.fileSizeBytes)"></strong>)</span>
           </template>.
         </p>
         <p><strong style="color:var(--accent-green)">Untouched:</strong> DV tags already on movies in Radarr, your Dolby Vision settings (allowed values, prefix), filter rules, saved rules.</p>
-        <p><strong style="color:var(--accent-orange)">What happens next:</strong> the next DV scan re-runs <code>ffmpeg</code> + <code>dovi_tool</code> on every file. Fast on modern remux sources but adds up — expect noticeably longer scan time depending on library size and disk speed.</p>
-        <p style="margin-bottom:0;color:var(--text-secondary);font-size:12px"><strong>Useful when:</strong> dovi_tool gets upgraded (a new version may detect different layer/CM-version semantics), or files were re-encoded with the same Radarr movie file ID (rare — the size key normally catches that).</p>
+        <p><strong style="color:var(--accent-orange)">What happens next:</strong> the next DV scan re-runs <code>ffmpeg</code> + <code>dovi_tool</code> on every file. Fast on modern remux sources but adds up, so expect noticeably longer scan time depending on library size and disk speed.</p>
+        <p style="margin-bottom:0;color:var(--text-secondary);font-size:12px"><strong>Useful when:</strong> dovi_tool gets upgraded (a new version may detect different layer/CM-version semantics), or files were re-encoded with the same Radarr movie file ID (rare, since the size key normally catches that).</p>
       </div>
       <div style="display:flex;gap:8px;justify-content:flex-end">
         <button class="btn" @click="showClearDvCacheConfirm = false" :disabled="clearingDvCache">Cancel</button>
@@ -5168,9 +5167,9 @@
               <ul style="margin:4px 0 0 18px;padding:0">
                 <li>Movies / series that already have this tag <strong>keep it</strong>.</li>
                 <li>The tag itself <strong>stays in Radarr / Sonarr's tag list</strong>.</li>
-                <li>Resolvarr just stops managing it — future scans won't add or remove this tag.</li>
+                <li>Resolvarr just stops managing it. Future scans won't add or remove this tag.</li>
               </ul>
-              <div style="margin-top:8px">If you want to also strip the tag from movies / series and delete it entirely, do that yourself in <strong>Radarr / Sonarr → Settings → Tags</strong> — deleting a tag there auto-removes it from every item that had it.</div>
+              <div style="margin-top:8px">If you want to also strip the tag from movies / series and delete it entirely, do that yourself in <strong>Radarr / Sonarr → Settings → Tags</strong>. Deleting a tag there auto-removes it from every item that had it.</div>
             </div>
           </div>
         </template>
@@ -5209,7 +5208,7 @@
                 </ul>
               </div>
             </template>
-            <div style="margin-top:10px;font-size:12px">Missing tag labels will be created automatically. This cannot be undone from the UI — you would need to re-run a preview with different groups/filters to reverse it.</div>
+            <div style="margin-top:10px;font-size:12px">Missing tag labels will be created automatically. This cannot be undone from the UI. You would need to re-run a preview with different groups/filters to reverse it.</div>
           </div>
         </template>
       </div>
@@ -5702,7 +5701,7 @@
         <div style="font-size:14px;font-weight:600;color:var(--text-body)">Blocklist conflict view</div>
         <span style="font-size:10px;color:var(--accent-sky);background:#0a1f3d;padding:2px 7px;border-radius:8px;font-weight:500">container-only feature</span>
       </div>
-      <div style="font-size:13px;color:var(--text-secondary);line-height:1.5">For every configured list, surface movies that are on the list AND blocklisted in Radarr (their previous releases were rejected). Per-row actions: <strong>remove from blocklist</strong> (re-search welcome), <strong>remove from list</strong> (drop the tag), or <strong>keep both</strong> (blocklist is per-release, tag is per-movie — both can coexist). Bash <code style="background:var(--bg-page);padding:1px 6px;border-radius:3px">tagarr_list.sh</code> doesn't have this — pure container addition.</div>
+      <div style="font-size:13px;color:var(--text-secondary);line-height:1.5">For every configured list, surface movies that are on the list AND blocklisted in Radarr (their previous releases were rejected). Per-row actions: <strong>remove from blocklist</strong> (re-search welcome), <strong>remove from list</strong> (drop the tag), or <strong>keep both</strong> (blocklist is per-release, tag is per-movie, so both can coexist). Bash <code style="background:var(--bg-page);padding:1px 6px;border-radius:3px">tagarr_list.sh</code> doesn't have this (pure container addition).</div>
     </div>
   </div>
 
@@ -6074,7 +6073,7 @@
       <div class="form-group">
         <label class="label">Name</label>
         <input class="input" x-model="qbitInstanceModal.name" placeholder="qbt-main" autocomplete="off">
-        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Whatever helps you identify this connection — used in webhook configs and the backlog scan picker.</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Whatever helps you identify this connection (used in webhook configs and the backlog scan picker).</div>
       </div>
       <div class="form-group">
         <label class="label">URL</label>
@@ -6083,7 +6082,7 @@
           Three URL forms accepted:<br>
           • Direct: <code>http://192.168.1.100:8080</code><br>
           • Reverse-proxied: <code>https://qbit.example.com/qbit</code><br>
-          • <strong>qui client proxy</strong>: <code>http://qui-host:7476/proxy/&lt;long-hex-token&gt;</code> — leave Username + Password blank below; qui handles qBit auth downstream.
+          • <strong>qui client proxy</strong>: <code>http://qui-host:7476/proxy/&lt;long-hex-token&gt;</code>. Leave Username + Password blank below; qui handles qBit auth downstream.
         </div>
       </div>
       <!-- qui-proxy detection — when URL looks like
@@ -6093,28 +6092,28 @@
            required. -->
       <template x-if="/\/proxy\/[a-f0-9*]{4,}/i.test(qbitInstanceModal.url || '')">
         <div class="pg-notice">
-          Looks like a <strong>qui client proxy URL</strong>. Leave Username + Password blank — qui authenticates against qBit on your behalf, the URL token is the only credential resolvarr needs.
+          Looks like a <strong>qui client proxy URL</strong>. Leave Username + Password blank. qui authenticates against qBit on your behalf, and the URL token is the only credential resolvarr needs.
         </div>
       </template>
       <div class="form-group">
-        <label class="label">Username <span style="color:var(--text-secondary);font-weight:400">— leave blank for qui proxy or LocalHostAuth-disabled setups</span></label>
+        <label class="label">Username <span style="color:var(--text-secondary);font-weight:400">(leave blank for qui proxy or LocalHostAuth-disabled setups)</span></label>
         <input class="input" x-model="qbitInstanceModal.username" placeholder="admin" autocomplete="off">
       </div>
       <div class="form-group">
         <label class="label">Password</label>
-        <input class="input" x-model="qbitInstanceModal.password" :placeholder="qbitInstanceModal.id ? '•••••••• (saved — leave blank to keep)' : 'qBit password'" type="password" autocomplete="off">
+        <input class="input" x-model="qbitInstanceModal.password" :placeholder="qbitInstanceModal.id ? '•••••••• (saved, leave blank to keep)' : 'qBit password'" type="password" autocomplete="off">
       </div>
       <div class="form-group">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
           <input type="checkbox" x-model="qbitInstanceModal.trustedCerts" style="accent-color:var(--accent-blue)">
-          <span>Skip TLS verification <span style="color:var(--text-secondary)">— only for self-signed reverse-proxy setups</span></span>
+          <span>Skip TLS verification: <span style="color:var(--text-secondary)">only for self-signed reverse-proxy setups</span></span>
         </label>
         <!-- MITM warning when TLS verification is disabled. Reads only
              on https:// targets — http:// has no TLS to skip, so the
              checkbox is a no-op there and the warning would be noise. -->
         <template x-if="qbitInstanceModal.trustedCerts && /^https:/i.test(qbitInstanceModal.url || '')">
           <div style="margin-top:8px;padding:8px 12px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;font-size:12px;color:var(--accent-red);line-height:1.5">
-            ⚠ <strong>Man-in-the-middle risk.</strong> With TLS verification off, anyone on the network path between this container and qBit can intercept or modify the connection — including the password and the qui token. Only safe when qBit is on the same host (loopback) or a trusted LAN segment you fully control. Prefer fixing the cert chain over disabling verification.
+            ⚠ <strong>Man-in-the-middle risk.</strong> With TLS verification off, anyone on the network path between this container and qBit can intercept or modify the connection, including the password and the qui token. Only safe when qBit is on the same host (loopback) or a trusted LAN segment you fully control. Prefer fixing the cert chain over disabling verification.
           </div>
         </template>
       </div>
@@ -6163,7 +6162,7 @@
             <div class="modal-title" style="margin:0;flex:1" x-text="qbitWebhookInstance.name || ''"></div>
           </div>
           <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;line-height:1.5">
-            qBit calls resolvarr per torrent added — catches cross-seed adds and manual qBit adds that don't trigger Sonarr Connect. Per-rule debounce buffer aggregates burst events into ONE history entry per window.
+            qBit calls resolvarr per torrent added, which catches cross-seed adds and manual qBit adds that don't trigger Sonarr Connect. Per-rule debounce buffer aggregates burst events into ONE history entry per window.
           </div>
 
           <!-- Loading state -->
@@ -6202,7 +6201,7 @@
               <template x-if="qbitWebhookData.qbitState && qbitWebhookData.qbitState.fetchError">
                 <div style="margin-bottom:14px;padding:10px 14px;background:var(--alpha-orange);border:1px solid var(--accent-orange);border-radius:6px;font-size:12px;color:var(--accent-orange);line-height:1.5">
                   <strong>Could not read qBit's current autorun state:</strong> <span x-text="qbitWebhookData.qbitState.fetchError"></span><br>
-                  Auto-Configure won't work — use <strong>Show command</strong> below to copy the curl, then paste it into qBit's WebUI yourself (Settings → Downloads → "Run external program on torrent added"). Most common cause: qui-proxy URL where qui blocks writes to qBit's preferences.
+                  Auto-Configure won't work. Use <strong>Show command</strong> below to copy the curl, then paste it into qBit's WebUI yourself (Settings → Downloads → "Run external program on torrent added"). Most common cause: qui-proxy URL where qui blocks writes to qBit's preferences.
                 </div>
               </template>
 
@@ -6230,7 +6229,7 @@
 
               <!-- Generated secret + rotate -->
               <div style="margin-bottom:14px">
-                <label class="label" style="font-size:12px;color:var(--text-secondary)">Webhook secret (X-API-Key) — qBit needs this to authenticate to resolvarr</label>
+                <label class="label" style="font-size:12px;color:var(--text-secondary)">Webhook secret (X-API-Key): qBit needs this to authenticate to resolvarr</label>
                 <div style="display:flex;gap:6px;align-items:stretch">
                   <input class="input" readonly :value="qbitWebhookData.secret" style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:11px;flex:1">
                   <button class="btn btn-sm" @click="copyQbitWebhookSecret()" style="white-space:nowrap">Copy</button>
@@ -6293,15 +6292,15 @@
                 <div style="border:2px solid var(--accent-orange);border-radius:6px;padding:14px;background:var(--alpha-orange);margin-bottom:14px">
                   <div style="font-size:14px;font-weight:600;color:var(--accent-orange);margin-bottom:8px">⚠ qBit's autorun field already has content</div>
                   <div style="font-size:12px;color:var(--text-body);margin-bottom:10px;line-height:1.5">
-                    Choose how to combine our curl with the existing script. Append runs both (semicolon-separated, neither blocks the other). Replace overwrites — we'll save your existing value as a backup so you can restore via Reset later.
+                    Choose how to combine our curl with the existing script. Append runs both (semicolon-separated, neither blocks the other). Replace overwrites, but we'll save your existing value as a backup so you can restore via Reset later.
                   </div>
                   <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-bottom:6px">
                     <input type="radio" value="append" x-model="qbitWebhookConflictMode" :disabled="qbitWebhookActionInFlight" style="accent-color:var(--accent-blue)">
-                    <span><strong>Append</strong> — keep existing script, add our curl after it</span>
+                    <span><strong>Append:</strong> keep existing script, add our curl after it</span>
                   </label>
                   <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;margin-bottom:10px">
                     <input type="radio" value="replace" x-model="qbitWebhookConflictMode" :disabled="qbitWebhookActionInFlight" style="accent-color:var(--accent-blue)">
-                    <span><strong>Replace</strong> — overwrite existing (saved as backup, restorable via Reset)</span>
+                    <span><strong>Replace:</strong> overwrite existing (saved as backup, restorable via Reset)</span>
                   </label>
                   <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px">Preview of resulting qBit autorun field:</div>
                   <pre style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:10px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:4px;padding:8px;word-break:break-all;white-space:pre-wrap;max-height:160px;overflow-y:auto;color:var(--text-body);margin:0" x-text="qbitWebhookConflictPreview()"></pre>
@@ -6359,7 +6358,7 @@
       <div class="form-group">
         <label class="label">Name</label>
         <input class="input" x-model="plexInstanceModal.name" placeholder="Main Plex" autocomplete="off">
-        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Whatever helps you identify this server — used in the rule editor's picker.</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">Whatever helps you identify this server (used in the rule editor's picker).</div>
       </div>
       <div class="form-group">
         <label class="label">URL</label>
@@ -6372,7 +6371,7 @@
       </div>
       <div class="form-group">
         <label class="label">X-Plex-Token</label>
-        <input class="input" x-model="plexInstanceModal.token" :placeholder="plexInstanceModal.id ? '•••••••• (saved — leave blank to keep)' : 'paste from Plex Web → ⋮ on any item → Get Info → View XML'" type="password" autocomplete="off">
+        <input class="input" x-model="plexInstanceModal.token" :placeholder="plexInstanceModal.id ? '•••••••• (saved, leave blank to keep)' : 'paste from Plex Web → ⋮ on any item → Get Info → View XML'" type="password" autocomplete="off">
         <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;line-height:1.5">
           Get it from Plex Web: open any item, click the <strong>⋮</strong> menu → <strong>Get Info</strong> → <strong>View XML</strong>. The <code>X-Plex-Token=&hellip;</code> parameter in the URL bar is your token.
         </div>
@@ -6380,14 +6379,14 @@
       <div class="form-group">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
           <input type="checkbox" x-model="plexInstanceModal.trustedCerts" style="accent-color:var(--accent-blue)">
-          <span>Skip TLS verification <span style="color:var(--text-secondary)">— only for self-signed reverse-proxy setups</span></span>
+          <span>Skip TLS verification: <span style="color:var(--text-secondary)">only for self-signed reverse-proxy setups</span></span>
         </label>
         <!-- Same MITM warning as qBit — surface only on https:// URLs
              since http:// has no TLS to skip and the checkbox is a no-op
              there. -->
         <template x-if="plexInstanceModal.trustedCerts && /^https:/i.test(plexInstanceModal.url || '')">
           <div style="margin-top:8px;padding:8px 12px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;font-size:12px;color:var(--accent-red);line-height:1.5">
-            ⚠ <strong>Man-in-the-middle risk.</strong> With TLS verification off, anyone on the network path between this container and Plex can intercept or modify the connection — including the X-Plex-Token. Only safe when Plex is on the same host (loopback) or a trusted LAN segment you fully control. Prefer fixing the cert chain over disabling verification.
+            ⚠ <strong>Man-in-the-middle risk.</strong> With TLS verification off, anyone on the network path between this container and Plex can intercept or modify the connection, including the X-Plex-Token. Only safe when Plex is on the same host (loopback) or a trusted LAN segment you fully control. Prefer fixing the cert chain over disabling verification.
           </div>
         </template>
       </div>
@@ -6674,7 +6673,7 @@
       <div class="modal-title">Delete Plex instance</div>
       <div style="font-size:13px;color:var(--text-body);line-height:1.5;margin-bottom:14px">
         Remove <code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="deletePlexTarget && deletePlexTarget.name"></code>?
-        <div style="margin-top:6px;color:var(--text-secondary)">Any label-sync rule that points at this Plex server is removed too — a half-broken rule is worse than no rule. The Plex server itself is untouched (this just removes resolvarr's record of it).</div>
+        <div style="margin-top:6px;color:var(--text-secondary)">Any label-sync rule that points at this Plex server is removed too. A half-broken rule is worse than no rule. The Plex server itself is untouched (this just removes resolvarr's record of it).</div>
       </div>
       <div class="modal-actions">
         <div style="flex:1"></div>
@@ -6765,7 +6764,7 @@
                 <input class="input" readonly :value="webhookWizard.generatedUrl" style="flex:1;font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:12px" @click="$event.target.select()">
                 <button class="btn btn-sm" @click="copyWebhookWizardUrl()">Copy</button>
               </div>
-              <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:4px;line-height:1.5">Treat this URL like a credential — anyone with it can post fake events. Use the <em>Regenerate URL</em> button on the Setup tab to rotate the token if it leaks.</div>
+              <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:4px;line-height:1.5">Treat this URL like a credential: anyone with it can post fake events. Use the <em>Regenerate URL</em> button on the Setup tab to rotate the token if it leaks.</div>
             </div>
 
             <!-- Secret — shared password Sonarr/Radarr sends in the
@@ -6783,7 +6782,7 @@
               </div>
               <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:4px;line-height:1.5">
                 Paste this Secret into <strong x-text="webhookWizard.appType === 'sonarr' ? 'Sonarr' : 'Radarr'"></strong> → <strong>Settings → Connect → your Webhook → password</strong>.
-                Use any non-empty username (e.g. <code style="background:var(--bg-muted);padding:1px 5px;border-radius:3px">resolvarr</code>) — only the password is checked.
+                Use any non-empty username (e.g. <code style="background:var(--bg-muted);padding:1px 5px;border-radius:3px">resolvarr</code>). Only the password is checked.
                 Until you flip <em>Require signature</em> below, requests without the matching Secret still go through (we log a warning).
               </div>
             </div>
@@ -6799,7 +6798,7 @@
                 <span style="flex:1">
                   <span style="font-weight:500;color:var(--text-body)">Require signature</span>
                   <span style="display:block;font-size:11px;color:var(--text-secondary);margin-top:2px;line-height:1.5">
-                    Only accept events that include the Secret you set above. <span x-text="webhookWizard.appType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> sends it on every event as the Webhook password — if it's missing or wrong, resolvarr rejects the event. Without this on, anyone who knows your webhook URL could send fake events that look real.
+                    Only accept events that include the Secret you set above. <span x-text="webhookWizard.appType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> sends it on every event as the Webhook password. If it's missing or wrong, resolvarr rejects the event. Without this on, anyone who knows your webhook URL could send fake events that look real.
                     <br><br>
                     Turn this on <strong>after</strong> you've pasted the Secret into <span x-text="webhookWizard.appType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> → Connect and confirmed a Test event arrived.
                   </span>
@@ -6831,7 +6830,7 @@
                 <li>Come back here and turn on <strong>Require signature</strong> above.</li>
               </ol>
               <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:10px;line-height:1.5">
-                Don't toggle on any specific notification triggers yet — leave them all off. The rule editor will tell you which to enable based on the functions you pick (e.g. <code>On File Import</code> + <code>On File Upgrade</code> for <strong>Tag audio</strong>, <code>On Grab</code> for <strong>Grab rename</strong>).
+                Don't toggle on any specific notification triggers yet. Leave them all off. The rule editor will tell you which to enable based on the functions you pick (e.g. <code>On File Import</code> + <code>On File Upgrade</code> for <strong>Tag audio</strong>, <code>On Grab</code> for <strong>Grab rename</strong>).
               </div>
             </div>
 
@@ -6872,13 +6871,13 @@
         <span>Renaming </span>
         <code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="renameTarget.label"></code>
         <template x-if="renameTarget.usageCount === 0">
-          <span> — the tag isn't in use, just its name changes.</span>
+          <span>. The tag isn't in use, just its name changes.</span>
         </template>
         <template x-if="renameTarget.usageCount > 0 && !renameMergeTarget()">
-          <span x-text="' — the ' + renameTarget.usageCount + ' ' + itemLabel(renameTarget.usageCount) + ' using this tag will keep it, just with the new name.'"></span>
+          <span x-text="'. The ' + renameTarget.usageCount + ' ' + itemLabel(renameTarget.usageCount) + ' using this tag will keep it, just with the new name.'"></span>
         </template>
         <template x-if="renameTarget.usageCount > 0 && renameMergeTarget()">
-          <span x-text="' — see the merge details below.'"></span>
+          <span x-text="'. See the merge details below.'"></span>
         </template>
       </div>
       <div class="form-group">
@@ -6907,7 +6906,7 @@
       <!-- Merge indicator -->
       <template x-if="renameMergeTarget()">
         <div style="font-size:12px;color:var(--accent-orange);background:#2a2414;border:1px solid #3d2f0a;border-radius:6px;padding:8px 10px;margin-bottom:12px;line-height:1.4">
-          <b>Merge:</b> the new name is already a tag (<code style="background:var(--bg-muted);padding:1px 4px;border-radius:3px" x-text="renameMergeTarget().label"></code> —
+          <b>Merge:</b> the new name is already a tag (<code style="background:var(--bg-muted);padding:1px 4px;border-radius:3px" x-text="renameMergeTarget().label"></code>,
           <span x-text="renameMergeTarget().usageCount + ' ' + itemLabel(renameMergeTarget().usageCount)"></span>).
           Items from the old tag will get the existing tag.
         </div>
@@ -6942,7 +6941,7 @@
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text-body)">
           <input type="checkbox" x-model="renameKeepOldDefinition" style="accent-color:var(--accent-blue)">
           Keep the old tag after renaming
-          <span style="color:var(--text-secondary);font-size:12px">(normally deleted — check to leave an empty tag behind)</span>
+          <span style="color:var(--text-secondary);font-size:12px">(normally deleted; check to leave an empty tag behind)</span>
         </label>
       </div>
 
@@ -6963,7 +6962,7 @@
     <div class="modal" style="width:760px;max-height:88vh;display:flex;flex-direction:column">
       <div class="modal-title" x-text="'Batch rename ' + batchRenameTargets.length + ' tags'"></div>
       <div style="font-size:13px;color:var(--text-muted);margin-bottom:14px;line-height:1.5">
-        Pick a template — every selected tag gets the same transform. Tags that
+        Pick a template. Every selected tag gets the same transform. Tags that
         end up matching an existing tag will <b>merge</b> into it (items move
         over). Tags that collide with each other inside the batch are blocked
         until you change the template.
@@ -6992,7 +6991,7 @@
                  @input="batchRenamePrefix = sanitizeTagInput($event.target.value, currentInstanceType())">
           <div style="font-size:12px;color:var(--text-secondary);margin-top:4px"
                x-text="currentInstanceType() === 'radarr'
-                       ? 'Prepended to every selected tag. Radarr accepts a-z, 0-9 and hyphens only — other characters are stripped as you type.'
+                       ? 'Prepended to every selected tag. Radarr accepts a-z, 0-9 and hyphens only. Other characters are stripped as you type.'
                        : 'Prepended to every selected tag. Sonarr accepts any characters; uppercase is lowercased as you type.'"></div>
         </div>
       </template>
@@ -7003,7 +7002,7 @@
                  @input="batchRenameSuffix = sanitizeTagInput($event.target.value, currentInstanceType())">
           <div style="font-size:12px;color:var(--text-secondary);margin-top:4px"
                x-text="currentInstanceType() === 'radarr'
-                       ? 'Appended to every selected tag. Radarr accepts a-z, 0-9 and hyphens only — other characters are stripped as you type.'
+                       ? 'Appended to every selected tag. Radarr accepts a-z, 0-9 and hyphens only. Other characters are stripped as you type.'
                        : 'Appended to every selected tag. Sonarr accepts any characters; uppercase is lowercased as you type.'"></div>
         </div>
       </template>
@@ -7012,7 +7011,7 @@
           <div class="form-group" style="margin-bottom:0">
             <label>Find</label>
             <input class="input" x-model="batchRenameFind" placeholder="text to find" autocomplete="off">
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;line-height:1.5">Search pattern — case-sensitive substring against existing tag labels. Any character is allowed here.</div>
+            <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;line-height:1.5">Search pattern: case-sensitive substring against existing tag labels. Any character is allowed here.</div>
           </div>
           <div class="form-group" style="margin-bottom:0">
             <label>Replace with</label>
@@ -7020,7 +7019,7 @@
                    @input="batchRenameReplace = sanitizeTagInput($event.target.value, currentInstanceType())">
             <div style="font-size:11px;color:var(--text-secondary);margin-top:4px;line-height:1.5"
                  x-text="currentInstanceType() === 'radarr'
-                         ? 'Radarr-safe characters only — invalid characters are stripped as you type.'
+                         ? 'Radarr-safe characters only. Invalid characters are stripped as you type.'
                          : 'Any characters allowed; uppercase is lowercased as you type.'"></div>
           </div>
         </div>
@@ -7060,7 +7059,7 @@
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text-body)">
           <input type="checkbox" x-model="batchRenameKeepOldDefinition" style="accent-color:var(--accent-blue)">
           Keep the old tag labels after renaming
-          <span style="color:var(--text-secondary);font-size:12px">(normally deleted — check to leave empty tag definitions behind)</span>
+          <span style="color:var(--text-secondary);font-size:12px">(normally deleted; check to leave empty tag definitions behind)</span>
         </label>
       </div>
 
@@ -7090,11 +7089,11 @@
           <div>
             <span>Delete </span>
             <code style="background:var(--bg-muted);padding:1px 6px;border-radius:3px" x-text="deleteTargets[0].label"></code>
-            <span x-text="' — the tag will be removed from ' + deleteTargets[0].usageCount + ' ' + itemLabel(deleteTargets[0].usageCount) + '.'"></span>
+            <span x-text="'. The tag will be removed from ' + deleteTargets[0].usageCount + ' ' + itemLabel(deleteTargets[0].usageCount) + '.'"></span>
           </div>
         </template>
         <template x-if="deleteTargets.length > 1">
-          <div x-text="'Deleting ' + deleteTargets.length + ' tags — a total of ' + deleteTargetsTotalUsage() + ' ' + itemLabel(deleteTargetsTotalUsage()) + ' will lose their tag.'"></div>
+          <div x-text="'Deleting ' + deleteTargets.length + ' tags. A total of ' + deleteTargetsTotalUsage() + ' ' + itemLabel(deleteTargetsTotalUsage()) + ' will lose their tag.'"></div>
         </template>
       </div>
 
@@ -7114,7 +7113,7 @@
             <template x-for="t in deleteBlockedTargets()" :key="t.id">
               <li>
                 <code style="color:var(--text-body);background:var(--bg-page);padding:1px 5px;border-radius:3px" x-text="t.label"></code>
-                <span x-text="' — used in: ' + deleteBlockedSummary(t)"></span>
+                <span x-text="' (used in: ' + deleteBlockedSummary(t) + ')'"></span>
               </li>
             </template>
           </ul>
@@ -7127,7 +7126,7 @@
         <div style="color:var(--text-muted);font-size:12px;padding:8px 0">Loading…</div>
       </template>
       <template x-if="!deletePreviewLoading && deletePreviewRows().length === 0">
-        <div style="color:var(--text-muted);font-size:12px;padding:8px 0">No items have these tags — only the tag definitions will be removed.</div>
+        <div style="color:var(--text-muted);font-size:12px;padding:8px 0">No items have these tags, so only the tag definitions will be removed.</div>
       </template>
       <template x-if="!deletePreviewLoading && deletePreviewRows().length > 0">
         <div style="max-height:260px;overflow-y:auto;border:1px solid var(--border-subtle);border-radius:6px;background:var(--bg-page)">
@@ -7150,7 +7149,7 @@
         <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text-body)">
           <input type="checkbox" x-model="deleteKeepDefinition" style="accent-color:var(--accent-blue)">
           Keep the tag <span x-text="deleteTargets.length === 1 ? 'definition' : 'definitions'"></span>
-          <span style="color:var(--text-secondary);font-size:12px">(normally deleted — check to leave an empty tag behind)</span>
+          <span style="color:var(--text-secondary);font-size:12px">(normally deleted; check to leave an empty tag behind)</span>
         </label>
       </div>
 
@@ -7161,7 +7160,7 @@
         <button class="btn" @click="showDeleteModal = false" :disabled="deleteBusy">Cancel</button>
         <button class="btn btn-danger" @click="submitDelete()"
                 :disabled="deleteBusy || deleteBlockedTargets().length > 0"
-                :title="deleteBlockedTargets().length > 0 ? 'Resolve the references in Radarr/Sonarr first — see the warning above' : ''">
+                :title="deleteBlockedTargets().length > 0 ? 'Resolve the references in Radarr/Sonarr first. See the warning above' : ''">
           <span x-show="!deleteBusy">Delete</span><span x-show="deleteBusy">Working…</span>
         </button>
       </div>
@@ -7226,14 +7225,14 @@
              @click="instFormPathMappingsOpen = !instFormPathMappingsOpen">
           <span style="color:var(--text-secondary);font-size:11px;width:10px" x-text="instFormPathMappingsOpen ? '▼' : '▶'"></span>
           <span>Path mappings</span>
-          <span style="font-size:11px;color:var(--text-muted-secondary);font-weight:400" x-text="(instForm.pathMappings && instForm.pathMappings.length) ? '(' + instForm.pathMappings.length + ' configured)' : '(none — pass-through)'"></span>
+          <span style="font-size:11px;color:var(--text-muted-secondary);font-weight:400" x-text="(instForm.pathMappings && instForm.pathMappings.length) ? '(' + instForm.pathMappings.length + ' configured)' : '(none, pass-through)'"></span>
           <div style="flex:1"></div>
           <span x-show="!instFormPathMappingsOpen" style="font-size:11px;color:var(--text-muted-secondary)">click to expand</span>
         </div>
         <template x-if="instFormPathMappingsOpen">
           <div style="margin-top:8px">
             <div style="font-size:12px;color:var(--text-secondary);line-height:1.5;margin-bottom:10px">
-              Translates paths reported by Arr's API into paths reachable inside the tagarr container. <strong>Only Tag Dolby Vision needs this</strong> — release-group tagging works off the API alone. Most users with the <strong>Unraid TRaSH</strong> setup (both containers see <code>/data/media/...</code>) leave this empty. Add a mapping when your tagarr container mounts the media library at a different path than Radarr/Sonarr does.
+              Translates paths reported by Arr's API into paths reachable inside the tagarr container. <strong>Only Tag Dolby Vision needs this</strong>. Release-group tagging works off the API alone. Most users with the <strong>Unraid TRaSH</strong> setup (both containers see <code>/data/media/...</code>) leave this empty. Add a mapping when your tagarr container mounts the media library at a different path than Radarr/Sonarr does.
             </div>
             <template x-for="(m, idx) in (instForm.pathMappings || [])" :key="idx">
               <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
@@ -9846,7 +9845,7 @@
     <div class="modal" style="width:680px;max-height:90vh;overflow-y:auto" x-cloak>
       <template x-if="historyTarget">
         <div>
-          <div class="modal-title">History — <span x-text="historyTarget.name"></span></div>
+          <div class="modal-title">History: <span x-text="historyTarget.name"></span></div>
           <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">
             <span x-text="(historyTarget.history || []).length"></span> run<span x-show="(historyTarget.history || []).length !== 1">s</span> recorded · cron <code style="color:var(--accent-sky);font-family:ui-monospace,monospace" x-text="historyTarget.cron"></code> · <span x-text="historyTarget.mode" style="text-transform:capitalize"></span> mode
           </div>
@@ -9940,7 +9939,7 @@
             <div class="modal-title" style="margin:0;flex:1" x-text="perRuleWebhookRule.name || ''"></div>
           </div>
           <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;line-height:1.5">
-            Give this rule its own dedicated webhook URL. Sonarr/Radarr Connect points at this URL and only this rule fires from it — useful when you want two rules on the same Sonarr/Radarr to react to different Connect-webhooks. Without a per-rule URL, the rule shares the instance URL with sibling rules.
+            Give this rule its own dedicated webhook URL. Sonarr/Radarr Connect points at this URL and only this rule fires from it. That is useful when you want two rules on the same Sonarr/Radarr to react to different Connect-webhooks. Without a per-rule URL, the rule shares the instance URL with sibling rules.
           </div>
 
           <template x-if="perRuleWebhookLoading">
@@ -9966,7 +9965,7 @@
               <template x-if="!perRuleWebhookData.token">
                 <div>
                   <div style="font-size:13px;color:var(--text-body);margin-bottom:14px;line-height:1.6">
-                    Click below to generate a unique URL + Secret for this rule. After generating you'll get the URL to paste into Sonarr/Radarr → Settings → Connect → Webhook (add a NEW Connect entry — don't replace your existing instance webhook unless you want this rule to be the only one firing for this Sonarr/Radarr).
+                    Click below to generate a unique URL + Secret for this rule. After generating you'll get the URL to paste into Sonarr/Radarr → Settings → Connect → Webhook (add a NEW Connect entry; don't replace your existing instance webhook unless you want this rule to be the only one firing for this Sonarr/Radarr).
                   </div>
                   <button class="btn btn-primary" @click="doGeneratePerRuleWebhook()" :disabled="perRuleWebhookActionInFlight">
                     <span x-show="!perRuleWebhookActionInFlight">Generate URL</span>
@@ -9990,7 +9989,7 @@
 
                   <!-- URL field -->
                   <div style="margin-bottom:14px">
-                    <label class="label" style="font-size:12px;color:var(--text-secondary)">Webhook URL — paste into Sonarr/Radarr → Settings → Connect → Webhook URL</label>
+                    <label class="label" style="font-size:12px;color:var(--text-secondary)">Webhook URL: paste into Sonarr/Radarr → Settings → Connect → Webhook URL</label>
                     <div style="display:flex;gap:6px;align-items:stretch">
                       <input class="input" readonly :value="perRuleWebhookData.url" style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:11px;flex:1">
                       <button class="btn btn-sm" @click="copyPerRuleWebhookURL()" style="white-space:nowrap">Copy</button>
@@ -9999,7 +9998,7 @@
 
                   <!-- Secret field -->
                   <div style="margin-bottom:14px">
-                    <label class="label" style="font-size:12px;color:var(--text-secondary)">Webhook Secret — paste as the Webhook PASSWORD in Sonarr/Radarr (any non-empty username works, e.g. "resolvarr")</label>
+                    <label class="label" style="font-size:12px;color:var(--text-secondary)">Webhook Secret: paste as the Webhook PASSWORD in Sonarr/Radarr (any non-empty username works, e.g. "resolvarr")</label>
                     <div style="display:flex;gap:6px;align-items:stretch">
                       <input class="input" readonly :value="perRuleWebhookData.secret" style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:11px;flex:1">
                       <button class="btn btn-sm" @click="copyPerRuleWebhookSecret()" style="white-space:nowrap">Copy</button>
@@ -10362,7 +10361,7 @@
               </template>
 
               <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px">
-                Applied tags are now persisted in qBit. The preview below reflects pre-apply state — re-run preview to see the freshly-tagged torrents move into "Already OK".
+                Applied tags are now persisted in qBit. The preview below reflects pre-apply state. Re-run preview to see the freshly-tagged torrents move into "Already OK".
               </div>
 
               <div class="modal-actions" style="margin-top:14px">

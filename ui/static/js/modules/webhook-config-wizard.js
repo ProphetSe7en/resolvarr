@@ -221,7 +221,7 @@ function appWebhookConfigWizard() {
       if (!this.webhookWizard.generatedUrl) return;
       const ok = await this.copyToClipboard(this.webhookWizard.generatedUrl);
       this.showToast(
-        ok ? 'URL copied' : 'Copy failed — your browser blocked clipboard access',
+        ok ? 'URL copied' : 'Copy failed: your browser blocked clipboard access',
         ok ? 'success' : 'error',
       );
     },
@@ -234,7 +234,7 @@ function appWebhookConfigWizard() {
       if (!this.webhookWizard.generatedSecret) return;
       const ok = await this.copyToClipboard(this.webhookWizard.generatedSecret);
       this.showToast(
-        ok ? 'Secret copied' : 'Copy failed — your browser blocked clipboard access',
+        ok ? 'Secret copied' : 'Copy failed: your browser blocked clipboard access',
         ok ? 'success' : 'error',
       );
     },
@@ -273,8 +273,8 @@ function appWebhookConfigWizard() {
         };
         this.showToast(
           enabled
-            ? 'Require signature on — events without the Secret will be rejected'
-            : 'Require signature off — events without the Secret pass with a warning',
+            ? 'Require signature on: events without the Secret will be rejected'
+            : 'Require signature off: events without the Secret pass with a warning',
           'success',
         );
       } catch (e) {
@@ -827,7 +827,7 @@ function appWebhookConfigWizard() {
           // endpoint with a clear "DV tools not configured" message.
           // Console.warn so a dev running locally sees the wiring gap.
           // eslint-disable-next-line no-console
-          console.warn('DV tools status endpoint returned 503 — AttachDV likely not wired in main; install button will fail with 503 too.');
+          console.warn('DV tools status endpoint returned 503. AttachDV is likely not wired in main, so the install button will fail with 503 too.');
           return;
         }
         if (!r.ok) return;
@@ -877,7 +877,7 @@ function appWebhookConfigWizard() {
           throw new Error(msg);
         }
         this.dvCacheStats = await r.json();
-        this.showToast('DV cache cleared — next scan will re-extract from scratch', 'success');
+        this.showToast('DV cache cleared. The next scan will re-extract from scratch', 'success');
         this.showClearDvCacheConfirm = false;
       } catch (e) {
         this.showToast('Clear DV cache failed: ' + e.message, 'error');

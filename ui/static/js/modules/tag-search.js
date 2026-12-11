@@ -94,10 +94,10 @@ function appTagSearch() {
           if (!t.bucket) throw new Error("'bucket:' needs a name (e.g. bucket:dv-detail)");
           if (validBuckets && !validBuckets.has(t.bucket)) {
             const list = validBuckets ? [...validBuckets].sort().join(', ') : '';
-            throw new Error("unknown bucket '" + t.bucket + "' — valid: " + list);
+            throw new Error("unknown bucket '" + t.bucket + "'. Valid: " + list);
           }
         } else if (t.wildcard && !t.value) {
-          throw new Error("'*' on its own matches every tag — narrow it (e.g. rg-*)");
+          throw new Error("'*' on its own matches every tag. Narrow it (e.g. rg-*)");
         }
       }
       let pos = 0;
@@ -513,12 +513,12 @@ function appTagSearch() {
       if (this.compareLoading) return 'Comparing…';
       if (this.compareCrossInstanceTarget) {
         if (this.tagsSelected.size === 0) return 'Pick the tag you want to compare across instances';
-        if (this.tagsSelected.size > 1)   return 'Cross-instance compare uses one tag — uncheck the extras';
+        if (this.tagsSelected.size > 1)   return 'Cross-instance compare uses one tag. Uncheck the extras';
         return 'Compare this tag against the same name on the other instance';
       }
       if (this.tagsSelected.size === 0) return 'Pick 2 tags to compare, or pick another instance to compare across';
       if (this.tagsSelected.size === 1) return 'Pick a 2nd tag, or pick another instance to compare across';
-      if (this.tagsSelected.size > 2)   return 'Same-instance compare uses exactly 2 tags — uncheck the extras';
+      if (this.tagsSelected.size > 2)   return 'Same-instance compare uses exactly 2 tags. Uncheck the extras';
       return 'Compare the two selected tags';
     },
 
@@ -729,7 +729,7 @@ function appTagSearch() {
           return;
         }
         if (instA.type !== instB.type) {
-          if (!stale()) this.compareError = 'Cross-Arr-type compare (Radarr vs Sonarr) is not supported — different content types';
+          if (!stale()) this.compareError = 'Cross-Arr-type compare (Radarr vs Sonarr) is not supported (different content types)';
           return;
         }
         const joinKey = instA.type === 'sonarr' ? 'tvdbId' : 'tmdbId';
@@ -1088,7 +1088,7 @@ function appTagSearch() {
         case 'ok': return { text: 'Rename', color: 'var(--accent-green)', bg: '#0e3318' };
         case 'merge-existing': return { text: 'Merge into existing', color: 'var(--accent-orange)', bg: '#2a2414' };
         case 'merge-batch': return { text: 'Conflicts within batch', color: 'var(--accent-red)', bg: '#3d0e0a' };
-        case 'unchanged': return { text: 'No change — skipped', color: 'var(--text-secondary)', bg: 'var(--bg-card)' };
+        case 'unchanged': return { text: 'No change, skipped', color: 'var(--text-secondary)', bg: 'var(--bg-card)' };
         case 'invalid': return { text: 'Invalid name', color: 'var(--accent-red)', bg: '#3d0e0a' };
         default: return { text: status, color: 'var(--text-secondary)', bg: 'var(--bg-card)' };
       }
@@ -1105,7 +1105,7 @@ function appTagSearch() {
       const failures = [];
       for (let i = 0; i < rows.length; i++) {
         const row = rows[i];
-        this.batchRenameProgress = `${i + 1} of ${rows.length} — ${row.oldLabel} → ${row.newLabel}`;
+        this.batchRenameProgress = `${i + 1} of ${rows.length}: ${row.oldLabel} → ${row.newLabel}`;
         try {
           const r = await this.apiFetch(`/api/instances/${this.tagsInstanceId}/tags/rename`, {
             method: 'POST',
@@ -1305,7 +1305,7 @@ function appTagSearch() {
                          : last.status === 'error' ? 'error'
                          : last.status === 'cancelled' ? 'info'
                          : 'success';
-              const summary = last.summary ? ' — ' + last.summary : '';
+              const summary = last.summary ? ': ' + last.summary : '';
               this.showToast(`Rule "${sj.name}" finished${summary}`, tone);
             }
             this.lastSeenScheduleRuns[sj.id] = last.startedAt;

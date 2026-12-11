@@ -254,7 +254,7 @@ func ValidatePlexLabelSyncConfig(c *PlexLabelSyncConfig, plexes []PlexInstance, 
 		seenKeys[key] = struct{}{}
 		libType, ok := cached[key]
 		if !ok {
-			return fmt.Errorf("Plex library key %q not in cache — refresh libraries on the Plex instance and pick again", key)
+			return fmt.Errorf("Plex library key %q not in cache; refresh libraries on the Plex instance and pick again", key)
 		}
 		if wantType != "" && libType != wantType {
 			return fmt.Errorf("library %q is type %q but rule uses %s (need %s libraries)",
@@ -435,7 +435,7 @@ func (r *PlexLabelRuleRun) AppendUnmatched(u PlexUnmatchedItem) {
 // marker so the reader knows there were more).
 func (r *PlexLabelRuleRun) AppendError(s string) {
 	if len(r.Errors) >= PlexLabelRunErrorCap {
-		r.Errors[PlexLabelRunErrorCap-1] = "(more errors omitted — run hit the error cap)"
+		r.Errors[PlexLabelRunErrorCap-1] = "(more errors omitted, run hit the error cap)"
 		return
 	}
 	r.Errors = append(r.Errors, s)

@@ -470,7 +470,7 @@ func (s *Server) handleQbitTestWebhookEndpoint(w http.ResponseWriter, r *http.Re
 		return
 	}
 	if inst.WebhookSecret == "" {
-		writeError(w, 409, "instance has no webhook secret — visit GET /webhook to generate one")
+		writeError(w, 409, "instance has no webhook secret; visit GET /webhook to generate one")
 		return
 	}
 
@@ -488,13 +488,13 @@ func (s *Server) handleQbitTestWebhookEndpoint(w http.ResponseWriter, r *http.Re
 	s.handleQbitTorrentAdded(rr, req)
 
 	if rr.Code != http.StatusAccepted {
-		writeError(w, 502, fmt.Sprintf("synthetic test failed: handler returned %d — %s", rr.Code, strings.TrimSpace(rr.Body.String())))
+		writeError(w, 502, fmt.Sprintf("synthetic test failed: handler returned %d: %s", rr.Code, strings.TrimSpace(rr.Body.String())))
 		return
 	}
 	writeJSON(w, map[string]any{
 		"success":         true,
 		"handlerResponse": json.RawMessage(rr.Body.Bytes()),
-		"note":            "Resolvarr's receiver is reachable. This does NOT verify qBit can reach resolvarr — only an actual qBit add proves end-to-end connectivity.",
+		"note":            "Resolvarr's receiver is reachable. This does NOT verify qBit can reach resolvarr. Only an actual qBit add proves end-to-end connectivity.",
 	})
 }
 

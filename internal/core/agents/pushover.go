@@ -61,7 +61,7 @@ func (pushoverProvider) Validate(agent Agent) error {
 		return fmt.Errorf("pushover user key and app token are required")
 	}
 	if isLiteralPlaceholder(agent.Config.PushoverUserKey) || isLiteralPlaceholder(agent.Config.PushoverAppToken) {
-		return fmt.Errorf("pushover credentials are the masked placeholder — re-enter the real user key + app token")
+		return fmt.Errorf("pushover credentials are the masked placeholder; re-enter the real user key + app token")
 	}
 	return nil
 }

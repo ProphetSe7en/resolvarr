@@ -262,13 +262,13 @@ func (r *schedulerRunner) runDiscoverSchedule(ctx context.Context, cfg core.Conf
 	if job.Options.DiscoverWriteBack && chainMode == "apply" && len(resp.Discovered) > 0 {
 		added, persistErr := r.persistDiscoveredGroups(resp.Discovered, inst.Type, job.Options.AutoActivateDiscovered)
 		if persistErr != nil {
-			summary += fmt.Sprintf(" — write-back failed: %s", persistErr.Error())
+			summary += fmt.Sprintf(". Write-back failed: %s", persistErr.Error())
 		} else {
 			verb := "added (disabled)"
 			if job.Options.AutoActivateDiscovered {
 				verb = "added + enabled"
 			}
-			summary += fmt.Sprintf(" — %d %s", len(added), verb)
+			summary += fmt.Sprintf(". %d %s", len(added), verb)
 			if job.Options.AutoActivateDiscovered {
 				if _, tickErr := r.tickAddedGroupsInRule(job.ID, added); tickErr != nil {
 					summary += fmt.Sprintf(". Could not tick them in this rule: %s", tickErr.Error())

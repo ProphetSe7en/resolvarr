@@ -228,7 +228,7 @@ func (c *Client) loginLocked(ctx context.Context) error {
 		// qBit returns 403 when auth is locked due to too many
 		// failures (default: 1 hour ban after N bad attempts).
 		c.cookieReady = false
-		return errors.New("qbit login forbidden — auth might be temporarily banned (qBit's 'too many failed attempts' lockout)")
+		return errors.New("qbit login forbidden; auth might be temporarily banned (qBit's 'too many failed attempts' lockout)")
 	}
 	if resp.StatusCode == 204 {
 		// Auth is bypassed for this client: qBit's "bypass authentication

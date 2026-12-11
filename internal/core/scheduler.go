@@ -171,7 +171,7 @@ func (s *Scheduler) Reload() {
 		// expression is malformed (e.g., user edited resolvarr.json by
 		// hand), log + skip rather than crash the scheduler.
 		if _, err := cron.ParseStandard(sj.Cron); err != nil {
-			s.logger.Printf("schedule %s: invalid cron %q: %v — skipped", sj.ID, sj.Cron, err)
+			s.logger.Printf("schedule %s: invalid cron %q: %v (skipped)", sj.ID, sj.Cron, err)
 			continue
 		}
 		wanted[sj.ID] = sj
@@ -364,7 +364,7 @@ func (s *Scheduler) fire(scheduleID string, manualTrigger bool) {
 	}
 
 	if run.Status != "ok" {
-		s.logger.Printf("schedule %s (%s): %s — %s", scheduleID, sj.Name, run.Status, run.Summary)
+		s.logger.Printf("schedule %s (%s): %s, %s", scheduleID, sj.Name, run.Status, run.Summary)
 	}
 }
 

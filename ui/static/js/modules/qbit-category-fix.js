@@ -330,7 +330,7 @@ function appQbitCategoryFix() {
       }
       if (!sr) return '';
       if ((this.qbitInstances || []).length === 0) {
-        return 'Add a qBittorrent instance under Settings first — this action moves downloads inside qBittorrent.';
+        return 'Add a qBittorrent instance under Settings first. This action moves downloads inside qBittorrent.';
       }
       const rows = (sr.targets || []).filter(t => (t.qbitInstanceId || '').trim() || (t.postCategory || '').trim());
       if (rows.length === 0) return 'Pick at least one download client and the category redundant downloads should move to.';
@@ -338,7 +338,7 @@ function appQbitCategoryFix() {
       for (let i = 0; i < rows.length; i++) {
         const t = rows[i];
         if (!(t.qbitInstanceId || '').trim()) return 'Row ' + (i + 1) + ': pick a download client.';
-        if (seen.has(t.qbitInstanceId)) return 'The same download client is listed twice — one target category per client.';
+        if (seen.has(t.qbitInstanceId)) return 'The same download client is listed twice (one target category per client).';
         seen.add(t.qbitInstanceId);
         if (!(t.postCategory || '').trim()) return 'Row ' + (i + 1) + ': enter the category redundant downloads should move to.';
       }

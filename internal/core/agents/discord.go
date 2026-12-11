@@ -62,14 +62,14 @@ func (discordProvider) Validate(agent Agent) error {
 	}
 	webhook := strings.TrimSpace(agent.Config.DiscordWebhook)
 	if isLiteralPlaceholder(webhook) {
-		return fmt.Errorf("discord webhook is the masked placeholder — re-enter the real webhook URL (Server Settings → Integrations → Webhooks in Discord)")
+		return fmt.Errorf("discord webhook is the masked placeholder; re-enter the real webhook URL (Server Settings → Integrations → Webhooks in Discord)")
 	}
 	if !isDiscordWebhookURL(webhook) {
 		return fmt.Errorf("discord webhook must start with https://discord.com/api/webhooks/ or https://discordapp.com/api/webhooks/")
 	}
 	if u := strings.TrimSpace(agent.Config.DiscordWebhookUpdates); u != "" {
 		if isLiteralPlaceholder(u) {
-			return fmt.Errorf("discord updates webhook is the masked placeholder — re-enter the real webhook URL")
+			return fmt.Errorf("discord updates webhook is the masked placeholder; re-enter the real webhook URL")
 		}
 		if !isDiscordWebhookURL(u) {
 			return fmt.Errorf("discord updates webhook must start with https://discord.com/api/webhooks/ or https://discordapp.com/api/webhooks/")
@@ -236,7 +236,7 @@ func (discordProvider) sendWebhook(ctx context.Context, runtime Runtime, webhook
 
 	webhook = strings.TrimSpace(webhook)
 	if isLiteralPlaceholder(webhook) {
-		return fmt.Errorf("discord webhook is the masked placeholder — open Settings → Notifications → Edit and re-enter the real webhook URL")
+		return fmt.Errorf("discord webhook is the masked placeholder; open Settings → Notifications → Edit and re-enter the real webhook URL")
 	}
 	if !isDiscordWebhookURL(webhook) {
 		return fmt.Errorf("discord webhook must start with https://discord.com/api/webhooks/ or https://discordapp.com/api/webhooks/")

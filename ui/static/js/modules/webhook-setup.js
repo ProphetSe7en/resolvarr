@@ -47,7 +47,7 @@ function appWebhookSetup() {
       if (hadSecret) {
         const ok = await this.confirmDialog({
           title:       'Rotate webhook Secret?',
-          message:     "A new Secret will be generated. The URL in Sonarr/Radarr stays the same, but you must paste the new Secret into the Connect → Password field — until you do, events with the old Secret will be rejected if Require signature is on.",
+          message:     "A new Secret will be generated. The URL in Sonarr/Radarr stays the same, but you must paste the new Secret into the Connect → Password field. Until you do, events with the old Secret will be rejected if Require signature is on.",
           confirmText: 'Rotate',
           kind:        'warning',
         });
@@ -62,7 +62,7 @@ function appWebhookSetup() {
         this.webhookConfigs = { ...this.webhookConfigs, [instanceId]: { ...cfg, secret: d.secret, url: d.url } };
         // Auto-reveal so user can immediately copy it.
         this.webhookSecretRevealed = { ...this.webhookSecretRevealed, [instanceId]: true };
-        this.showToast(hadSecret ? 'Secret rotated — paste the new one into Sonarr/Radarr' : 'Secret generated — paste it into Sonarr/Radarr → Connect → Password', 'success');
+        this.showToast(hadSecret ? 'Secret rotated. Paste the new one into Sonarr/Radarr' : 'Secret generated. Paste it into Sonarr/Radarr → Connect → Password', 'success');
       } catch (e) {
         this.showToast('Rotate failed: ' + e.message, 'error');
       }
@@ -76,7 +76,7 @@ function appWebhookSetup() {
         return;
       }
       const ok = await this.copyToClipboard(secret);
-      this.showToast(ok ? 'Secret copied' : 'Copy failed — reveal + select manually', ok ? 'success' : 'error');
+      this.showToast(ok ? 'Secret copied' : 'Copy failed. Reveal + select manually', ok ? 'success' : 'error');
     },
 
   };

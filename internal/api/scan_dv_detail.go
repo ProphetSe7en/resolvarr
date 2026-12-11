@@ -69,7 +69,7 @@ import (
 func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *core.Instance, appType string, req scanRunRequest) (*scanResponse, *apiError) {
 	engineCfg := core.DvDetailToEngine(cfg.DvDetail)
 	if !engineCfg.Enabled {
-		return nil, newAPIError(400, "DV detail is not enabled — turn it on in Library scan → DV detail")
+		return nil, newAPIError(400, "Dolby Vision tagging is not enabled; turn it on on the Dolby Vision page")
 	}
 
 	// Tools-availability gate. Surface the install banner's actionable
@@ -79,13 +79,13 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 	// concurrent install/uninstall here. If tools disappear during the
 	// scan, individual files surface as "tools-missing" rows.
 	if s.DvTools.Dir == "" {
-		return nil, newAPIError(400, "DV detail tools not configured — re-deploy with /config writeable")
+		return nil, newAPIError(400, "DV detail tools not configured; re-deploy with /config writeable")
 	}
 	toolsCtx, toolsCancel := context.WithTimeout(parentCtx, 5*time.Second)
 	state := s.DvTools.Status(toolsCtx)
 	toolsCancel()
 	if !state.Installed {
-		return nil, newAPIError(400, "DV detail tools not reachable on PATH — ffmpeg + dovi_tool ship baked into the image, so this means the image build is broken. Check docker logs and report the issue with the image SHA.")
+		return nil, newAPIError(400, "DV detail tools not reachable on PATH. ffmpeg + dovi_tool ship baked into the image, so this means the image build is broken. Check docker logs and report the issue with the image SHA.")
 	}
 
 	// Reserve the global single-in-flight slot. Wrap parentCtx with the
@@ -98,7 +98,7 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 	if s.DvScanState != nil {
 		s.dvScanMu.Unlock()
 		cancel()
-		return nil, newAPIError(429, "another DV detail scan is already running — cancel it first or wait for it to finish")
+		return nil, newAPIError(429, "another DV detail scan is already running; cancel it first or wait for it to finish")
 	}
 	s.DvScanState = st
 	s.dvScanMu.Unlock()
@@ -366,7 +366,7 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 			s.dvScanMu.Unlock()
 		} else if statInfo, statErr := os.Stat(containerPath); statErr != nil {
 			status = "failed"
-			reason = "media file unreachable: " + containerPath + " — check path mappings"
+			reason = "media file unreachable: " + containerPath + " (check path mappings)"
 			pathIssue = true
 			resp.Totals.DvFileUnreachable++
 			s.dvScanMu.Lock()

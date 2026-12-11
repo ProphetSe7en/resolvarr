@@ -488,7 +488,7 @@ func (s *Server) dispatchTagDvDetail(
 	}
 	statInfo, statErr := os.Stat(containerPath)
 	if statErr != nil {
-		return functionResult{Function: core.WebhookFnTagDvDetail, OK: false, Summary: "media file unreachable: " + containerPath + " — check path mappings"}
+		return functionResult{Function: core.WebhookFnTagDvDetail, OK: false, Summary: "media file unreachable: " + containerPath + " (check path mappings)"}
 	}
 	size := statInfo.Size()
 	mtime := statInfo.ModTime().Unix()
@@ -765,7 +765,7 @@ func (s *Server) dispatchDiscover(
 			// notification silently drops a real state change.
 			return functionResult{
 				Function: core.WebhookFnDiscover, OK: true, Changed: true,
-				Summary: fmt.Sprintf("discovered %s — added as %s (auto-apply skipped: instance vanished)", rg, state),
+				Summary: fmt.Sprintf("discovered %s, added as %s (auto-apply skipped: instance vanished)", rg, state),
 				Detail:  DiscoverDetail{NewGroup: rg, AutoEnabled: true},
 			}
 		}
@@ -805,14 +805,14 @@ func (s *Server) dispatchDiscover(
 		}
 		return functionResult{
 			Function: core.WebhookFnDiscover, OK: true, Changed: true,
-			Summary: fmt.Sprintf("discovered %s — added as active + applied tag to current movie", rg),
+			Summary: fmt.Sprintf("discovered %s, added as active + applied tag to current movie", rg),
 			Detail:  DiscoverDetail{NewGroup: rg, AutoEnabled: true},
 		}
 	}
 
 	return functionResult{
 		Function: core.WebhookFnDiscover, OK: true, Changed: true,
-		Summary: fmt.Sprintf("discovered %s — added as %s", rg, state),
+		Summary: fmt.Sprintf("discovered %s, added as %s", rg, state),
 		Detail:  DiscoverDetail{NewGroup: rg, AutoEnabled: rule.DiscoverAutoEnable},
 	}
 }
@@ -893,7 +893,7 @@ func (s *Server) dispatchRecover(
 	}
 
 	if ed.DownloadID == "" {
-		return functionResult{Function: core.WebhookFnRecover, OK: true, Summary: "skipped (no downloadId on event — manual import?)"}
+		return functionResult{Function: core.WebhookFnRecover, OK: true, Summary: "skipped (no downloadId on event; manual import?)"}
 	}
 
 	if ed.FileID == 0 {
@@ -1146,7 +1146,7 @@ func (s *Server) dispatchSyncToSecondary(
 		return functionResult{Function: core.WebhookFnSyncToSecondary, OK: true, Summary: "skipped (no movieFile on event payload)"}
 	}
 	if ed.TmdbID == 0 {
-		return functionResult{Function: core.WebhookFnSyncToSecondary, OK: true, Summary: "skipped (no tmdbId — can't cross-match)"}
+		return functionResult{Function: core.WebhookFnSyncToSecondary, OK: true, Summary: "skipped (no tmdbId, can't cross-match)"}
 	}
 
 	// Resolve secondary instance.
@@ -1155,7 +1155,7 @@ func (s *Server) dispatchSyncToSecondary(
 		return functionResult{Function: core.WebhookFnSyncToSecondary, OK: true, Summary: "skipped (no secondary " + rule.AppType + " instance configured)"}
 	}
 	if secondary.ID == rule.InstanceID {
-		return functionResult{Function: core.WebhookFnSyncToSecondary, OK: false, Summary: "syncToInstanceId points at the rule's primary — invalid config"}
+		return functionResult{Function: core.WebhookFnSyncToSecondary, OK: false, Summary: "syncToInstanceId points at the rule's primary (invalid config)"}
 	}
 
 	secClient := s.arrClientFor(secondary)
@@ -1898,7 +1898,7 @@ func (s *Server) dispatchPlexLabelSync(
 	if syncCfg == nil {
 		return functionResult{
 			Function: core.WebhookFnPlexLabelSync, OK: false,
-			Summary: "Plex sync config missing — re-edit the rule to configure target Plex + libraries + labels",
+			Summary: "Plex sync config missing. Re-edit the rule to configure target Plex + libraries + labels",
 		}
 	}
 
@@ -1950,7 +1950,7 @@ func (s *Server) dispatchPlexLabelSync(
 	if !plexFound {
 		return functionResult{
 			Function: core.WebhookFnPlexLabelSync, OK: false,
-			Summary: fmt.Sprintf("Plex instance %q not found — re-configure the rule's Plex target", syncCfg.PlexInstanceID),
+			Summary: fmt.Sprintf("Plex instance %q not found. Re-configure the rule's Plex target", syncCfg.PlexInstanceID),
 		}
 	}
 	plexClient, err := plex.New(plex.Config{

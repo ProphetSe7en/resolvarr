@@ -1055,7 +1055,7 @@ func summarisePlexLabelRun(run core.PlexLabelRuleRun, missingFromArr []string) s
 			run.Matched, run.ItemsTotal, strings.Join(parts, ", ")))
 	}
 	if len(missingFromArr) > 0 {
-		b.WriteString(fmt.Sprintf(" — %d whitelist %s not in Arr (%s)",
+		b.WriteString(fmt.Sprintf(", %d whitelist %s not in Arr (%s)",
 			len(missingFromArr),
 			pluralise("label", len(missingFromArr)),
 			strings.Join(missingFromArr, ", ")))

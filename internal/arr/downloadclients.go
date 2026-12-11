@@ -177,7 +177,7 @@ func (c *Client) ListDownloadClients(ctx context.Context) ([]ArrDownloadClient, 
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == 401 {
-		return nil, fmt.Errorf("list download clients: unauthorized — check API key")
+		return nil, fmt.Errorf("list download clients: unauthorized (check API key)")
 	}
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("list download clients: HTTP %d", resp.StatusCode)
@@ -217,7 +217,7 @@ func (c *Client) ListHistoryByDownloadID(ctx context.Context, downloadID string)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode == 401 {
-		return nil, fmt.Errorf("list history by downloadId: unauthorized — check API key")
+		return nil, fmt.Errorf("list history by downloadId: unauthorized (check API key)")
 	}
 	if resp.StatusCode != 200 {
 		return nil, fmt.Errorf("list history by downloadId: HTTP %d", resp.StatusCode)

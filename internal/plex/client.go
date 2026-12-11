@@ -483,7 +483,7 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body, target a
 	defer drainAndClose(resp)
 
 	if resp.StatusCode == http.StatusUnauthorized {
-		return fmt.Errorf("plex: 401 unauthorized — check X-Plex-Token")
+		return fmt.Errorf("plex: 401 unauthorized (check X-Plex-Token)")
 	}
 	if resp.StatusCode == http.StatusNotFound {
 		return fmt.Errorf("plex: 404 not found at %s", path)

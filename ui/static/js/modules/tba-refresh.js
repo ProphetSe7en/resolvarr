@@ -98,7 +98,7 @@ function appTbaRefresh() {
         const data = await res.json();
         const failed = (data.errors || []).length;
         let msg = 'Queued ' + (data.queued || 0) + ' rename' + ((data.queued === 1) ? '' : 's') + ' across ' + (data.seriesCount || 0) + ' series';
-        if (failed > 0) msg += ' — ' + failed + ' series failed';
+        if (failed > 0) msg += ', ' + failed + ' series failed';
         this.showToast(msg, failed > 0 ? 'error' : 'success');
         // Clear — Sonarr renames async; re-run Preview to confirm.
         this.tbaRefreshPreview = null;

@@ -182,7 +182,7 @@ func AuthRateLimitMiddleware(store *Store) func(http.Handler) http.Handler {
 					secs = 1
 				}
 				w.Header().Set("Retry-After", itoa(secs))
-				http.Error(w, "rate limit exceeded — try again later", http.StatusTooManyRequests)
+				http.Error(w, "rate limit exceeded; try again later", http.StatusTooManyRequests)
 				return
 			}
 			next.ServeHTTP(w, r)

@@ -60,7 +60,7 @@ func (s *Server) QbitEventBuffer() *qbitEventBuffer {
 func (s *Server) handleQbitTorrentAdded(w http.ResponseWriter, r *http.Request) {
 	instanceID := strings.TrimSpace(r.PathValue("instanceId"))
 	if instanceID == "" {
-		fmt.Fprintf(os.Stderr, "resolvarr: qbit-add 400 — missing instanceId in URL path\n")
+		fmt.Fprintf(os.Stderr, "resolvarr: qbit-add 400: missing instanceId in URL path\n")
 		writeError(w, 400, "missing instanceId in URL path")
 		return
 	}
@@ -92,14 +92,14 @@ func (s *Server) handleQbitTorrentAdded(w http.ResponseWriter, r *http.Request) 
 		case suppliedKey == "":
 			reason = "missing X-API-Key header"
 		}
-		fmt.Fprintf(os.Stderr, "resolvarr: qbit-add 401 unauthorized for instance %q — %s\n", instanceID, reason)
+		fmt.Fprintf(os.Stderr, "resolvarr: qbit-add 401 unauthorized for instance %q: %s\n", instanceID, reason)
 		writeError(w, 401, "unauthorized")
 		return
 	}
 
 	// Body parse — qBit sends form-encoded body via curl --data-urlencode.
 	if err := r.ParseForm(); err != nil {
-		fmt.Fprintf(os.Stderr, "resolvarr: qbit-add 400 for instance %q — invalid form body: %v\n", instanceID, err)
+		fmt.Fprintf(os.Stderr, "resolvarr: qbit-add 400 for instance %q: invalid form body: %v\n", instanceID, err)
 		writeError(w, 400, "invalid form body")
 		return
 	}
@@ -107,7 +107,7 @@ func (s *Server) handleQbitTorrentAdded(w http.ResponseWriter, r *http.Request) 
 	name := strings.TrimSpace(r.Form.Get("name"))
 	category := strings.TrimSpace(r.Form.Get("category"))
 	if infoHash == "" {
-		fmt.Fprintf(os.Stderr, "resolvarr: qbit-add 400 for instance %q — missing infoHash\n", instanceID)
+		fmt.Fprintf(os.Stderr, "resolvarr: qbit-add 400 for instance %q: missing infoHash\n", instanceID)
 		writeError(w, 400, "missing infoHash")
 		return
 	}
@@ -123,7 +123,7 @@ func (s *Server) handleQbitTorrentAdded(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if name == "" {
-		fmt.Fprintf(os.Stderr, "resolvarr: qbit-add 400 for instance %q — missing name (hash=%s)\n", instanceID, shortInfoHash(infoHash))
+		fmt.Fprintf(os.Stderr, "resolvarr: qbit-add 400 for instance %q: missing name (hash=%s)\n", instanceID, shortInfoHash(infoHash))
 		writeError(w, 400, "missing name")
 		return
 	}

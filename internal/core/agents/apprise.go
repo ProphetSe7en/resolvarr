@@ -98,11 +98,11 @@ func (appriseProvider) Validate(agent Agent) error {
 		return fmt.Errorf("at least one Apprise notification URL is required")
 	}
 	if t := strings.TrimSpace(agent.Config.AppriseToken); t != "" && isLiteralPlaceholder(t) {
-		return fmt.Errorf("apprise token is the masked placeholder — re-enter the real token, or leave empty for unauthenticated")
+		return fmt.Errorf("apprise token is the masked placeholder; re-enter the real token, or leave empty for unauthenticated")
 	}
 	for _, u := range agent.Config.AppriseURLs {
 		if isLiteralPlaceholder(u) {
-			return fmt.Errorf("one of the Apprise notification URLs is the masked placeholder — re-enter real URLs")
+			return fmt.Errorf("one of the Apprise notification URLs is the masked placeholder; re-enter real URLs")
 		}
 	}
 	return nil

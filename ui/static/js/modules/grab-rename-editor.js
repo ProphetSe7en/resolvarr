@@ -187,13 +187,13 @@ function appGrabRenameEditor() {
         // exists as override but globally we require a filter.
         const f = r.filters || {};
         if (!f.Quality && !f.Audio) {
-          return 'Tag quality releases requires at least one filter — enable Quality or Audio above to continue.';
+          return 'Tag quality releases requires at least one filter. Enable Quality or Audio above to continue.';
         }
       }
       if (step === 'audio' && this.ruleAffectsAudio()) {
         const a = r.audioTags && r.audioTags.audio;
         if (!a || !a.enabled) {
-          return 'Enable the Audio bucket above before continuing — this rule includes the Audio tags phase.';
+          return 'Enable the Audio bucket above before continuing. This rule includes the Audio tags phase.';
         }
         const av = a.allowedValues || [];
         // Empty AllowedValues = "all allowed" (engine convention) so
@@ -205,7 +205,7 @@ function appGrabRenameEditor() {
         const v = r.videoTags || {};
         const anyOn = ['resolution', 'codec', 'hdr'].some(k => v[k] && v[k].enabled);
         if (!anyOn) {
-          return 'Enable Resolution, Codec, or HDR before continuing — this rule includes the Video tags phase.';
+          return 'Enable Resolution, Codec, or HDR before continuing. This rule includes the Video tags phase.';
         }
       }
       if (step === 'dvdetail' && this.ruleAffectsDvDetail()) {

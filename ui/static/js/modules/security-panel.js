@@ -57,7 +57,7 @@ function appSecurityPanel() {
         this.securityApiKeyCopied = true;
         setTimeout(() => { this.securityApiKeyCopied = false; }, 2000);
       } else {
-        this.showToast('Copy failed — your browser blocked clipboard access', 'error');
+        this.showToast('Copy failed: your browser blocked clipboard access', 'error');
       }
     },
 
@@ -73,7 +73,7 @@ function appSecurityPanel() {
         this.securityApiKey = d.api_key || d.apiKey || '';
         this.securityApiKeyVisible = true;
         this.securityRegenConfirm = false;
-        this.showToast('API key regenerated — old key invalid immediately', 'success');
+        this.showToast('API key regenerated. The old key is invalid immediately', 'success');
       } catch (e) {
         this.showToast('Regenerate failed: ' + e.message, 'error');
       } finally {

@@ -387,10 +387,10 @@ func initAuth(ctx context.Context, configDir string, configStore *core.ConfigSto
 	if store.IsConfigured() {
 		log.Printf("auth: mode=%s required=%s user=%s", cfg.Mode, cfg.Requirement, store.Username())
 	} else {
-		log.Printf("auth: no credentials yet — first run, /setup wizard will prompt for admin user")
+		log.Printf("auth: no credentials yet (first run), /setup wizard will prompt for admin user")
 	}
 	if cfg.Mode == auth.ModeNone {
-		log.Printf("auth: WARNING — authentication is DISABLED via authentication=none. Do not expose this container to untrusted networks.")
+		log.Printf("auth: WARNING. Authentication is DISABLED via authentication=none. Do not expose this container to untrusted networks.")
 	}
 
 	// Reap expired sessions every 5 minutes. utils.SafeGo recovers
@@ -420,7 +420,7 @@ func initAuth(ctx context.Context, configDir string, configStore *core.ConfigSto
 				return
 			case <-t.C:
 				if store.Config().Mode == auth.ModeNone {
-					log.Printf("auth: WARNING — authentication is still DISABLED. Every request is admin. Re-enable auth or restrict to 127.0.0.1.")
+					log.Printf("auth: WARNING. Authentication is still DISABLED. Every request is admin. Re-enable auth or restrict to 127.0.0.1.")
 				}
 			}
 		}

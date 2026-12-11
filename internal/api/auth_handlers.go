@@ -27,7 +27,7 @@ var setupTmpl = template.Must(template.New("setup").Parse(`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Resolvarr — First-run setup</title>
+<title>Resolvarr: First-run setup</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png?v=3">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -49,7 +49,7 @@ var setupTmpl = template.Must(template.New("setup").Parse(`<!DOCTYPE html>
 <body>
 <div class="card">
   <h1>Welcome to Resolvarr</h1>
-  <p class="sub">Authentication is now required. Create the admin account to continue — you'll use this login every time you access Resolvarr from outside your local network.</p>
+  <p class="sub">Authentication is now required. Create the admin account to continue. You'll use this login every time you access Resolvarr from outside your local network.</p>
   {{if .Error}}<div class="err">{{.Error}}</div>{{end}}
   <form method="POST" action="/setup">
     <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
@@ -137,7 +137,7 @@ var loginTmpl = template.Must(template.New("login").Parse(`<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Resolvarr — Login</title>
+<title>Resolvarr: Login</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png?v=3">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=3">
 <meta name="viewport" content="width=device-width,initial-scale=1">

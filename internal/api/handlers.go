@@ -500,7 +500,7 @@ func (s *Server) handleUpdateAuth(w http.ResponseWriter, r *http.Request) {
 		// On the next container restart, initAuth will re-apply from
 		// resolvarr.json, catching up. Return 500 so the UI knows
 		// something went wrong mid-transition.
-		log.Printf("auth: UpdateConfig failed AFTER resolvarr.json persisted — runtime policy unchanged, restart will reconcile: %v", err)
+		log.Printf("auth: UpdateConfig failed AFTER resolvarr.json persisted (runtime policy unchanged, restart will reconcile): %v", err)
 		writeError(w, 500, "policy saved but in-memory apply failed; restart container to take effect")
 		return
 	}
@@ -725,7 +725,7 @@ func (s *Server) handleTestInstance(w http.ResponseWriter, r *http.Request) {
 		// Test with a masked-placeholder key would hit Arr with a bad auth
 		// header and return a misleading error. Require a real key.
 		if isMasked(req.APIKey) {
-			writeError(w, 400, "API key is required to test — the masked placeholder is not a real key")
+			writeError(w, 400, "API key is required to test; the masked placeholder is not a real key")
 			return
 		}
 		reqURL = req.URL

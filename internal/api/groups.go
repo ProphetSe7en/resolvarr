@@ -285,7 +285,7 @@ var validSonarrAggregations = map[string]bool{
 // value can't slip into the audio bucket and vice versa.
 func validateBucket(name string, b core.TagBucket, knownValues map[string]bool) error {
 	if !core.ExtraTagPrefixValid.MatchString(b.Prefix) {
-		return fmt.Errorf("%s prefix has invalid characters — Radarr only allows a-z, 0-9, and `-`", name)
+		return fmt.Errorf("%s prefix has invalid characters (Radarr only allows a-z, 0-9, and `-`)", name)
 	}
 	if !validSonarrAggregations[b.SonarrAggregation] {
 		return fmt.Errorf("%s sonarrAggregation must be one of: all-occurring, strict, highest", name)
@@ -324,13 +324,13 @@ func validateLabelsMap(name string, labels map[string]string, knownValues map[st
 			return fmt.Errorf("%s labels: %q is not a recognised value for this bucket", name, k)
 		}
 		if v == "" {
-			return fmt.Errorf("%s labels: %q maps to an empty override — remove the entry to use the engine default", name, k)
+			return fmt.Errorf("%s labels: %q maps to an empty override; remove the entry to use the engine default", name, k)
 		}
 		if !core.ExtraTagPrefixValid.MatchString(v) {
-			return fmt.Errorf("%s labels: override %q for %q has invalid characters — Radarr only allows a-z, 0-9, and `-`", name, v, k)
+			return fmt.Errorf("%s labels: override %q for %q has invalid characters (Radarr only allows a-z, 0-9, and `-`)", name, v, k)
 		}
 		if dup, exists := seen[v]; exists {
-			return fmt.Errorf("%s labels: %q and %q both map to %q — pick distinct override labels", name, dup, k, v)
+			return fmt.Errorf("%s labels: %q and %q both map to %q; pick distinct override labels", name, dup, k, v)
 		}
 		seen[v] = k
 	}
@@ -506,7 +506,7 @@ func scheduleFilterOnlyCollision(cfg core.Config, tag, instanceType string) stri
 		if schedType != "" && instanceType != "" && !strings.EqualFold(schedType, instanceType) {
 			continue
 		}
-		return "tag name " + tag + " is already reserved by filter-only schedule " + sj.Name + " — pick a different tag or remove that schedule first"
+		return "tag name " + tag + " is already reserved by filter-only schedule " + sj.Name + "; pick a different tag or remove that schedule first"
 	}
 	return ""
 }

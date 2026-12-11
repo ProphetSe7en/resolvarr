@@ -106,7 +106,7 @@ var dvDetailKnownValues = func() map[string]bool {
 // pattern — both surfaces validate AllowedValues identically.
 func validateDvDetailConfig(cfg core.DvDetailConfig) error {
 	if !core.ExtraTagPrefixValid.MatchString(cfg.Prefix) {
-		return fmt.Errorf("prefix has invalid characters — Radarr only allows a-z, 0-9, and `-`")
+		return fmt.Errorf("prefix has invalid characters (Radarr only allows a-z, 0-9, and `-`)")
 	}
 	for _, v := range cfg.AllowedValues {
 		if !dvDetailKnownValues[v] {

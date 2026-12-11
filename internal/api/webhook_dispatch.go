@@ -332,7 +332,7 @@ func (s *Server) executeWebhookRule(
 		// stuck state.
 		if fn == core.WebhookFnStuckReconcile {
 			queued := s.scheduleDeferredStuckReconcile(rule, inst, env, body)
-			summary := "already scheduled for this item by an earlier event in the same batch — one sweep covers them all"
+			summary := "already scheduled for this item by an earlier event in the same batch; one sweep covers them all"
 			if queued {
 				secs := int(stuckReconcileDeferDelay(rule) / time.Second)
 				summary = fmt.Sprintf("scheduled, sweeps this item's stuck downloads in the background ~%ds after import so it does not delay Sonarr/Radarr", secs)

@@ -75,7 +75,7 @@ func (s *Server) dispatchQbitSeTag(
 	}
 	hash := strings.TrimSpace(payload.DownloadID)
 	if hash == "" {
-		return functionResult{Function: core.WebhookFnQbitSeTag, OK: true, Summary: "skipped (no downloadId on event — manual grab?)"}
+		return functionResult{Function: core.WebhookFnQbitSeTag, OK: true, Summary: "skipped (no downloadId on event; manual grab?)"}
 	}
 
 	// Source torrent name for classification — release.releaseTitle is
@@ -144,7 +144,7 @@ func (s *Server) dispatchQbitSeTag(
 	if tag == "" {
 		return functionResult{
 			Function: core.WebhookFnQbitSeTag, OK: true,
-			Summary: "skipped (no rule matched — toggle Episode / Season / Unmatched)",
+			Summary: "skipped (no rule matched; toggle Episode / Season / Unmatched)",
 		}
 	}
 	// There is a tag to apply — now surface any qBit reachability problem.

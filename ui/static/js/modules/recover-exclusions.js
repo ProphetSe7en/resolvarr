@@ -91,7 +91,7 @@ function appRecoverExclusions() {
         });
         if (!resp.ok) throw new Error(await resp.text());
         this.recoverExclusions = await resp.json();
-        this.showToast('Excluded "' + title + '" — won\'t scan it next time.', 'success');
+        this.showToast('Excluded "' + title + '". It won\'t be scanned next time.', 'success');
       } catch (e) {
         this.showToast('Exclude failed: ' + e.message, 'error');
       }
@@ -107,7 +107,7 @@ function appRecoverExclusions() {
         });
         if (!resp.ok) throw new Error(await resp.text());
         this.recoverExclusions = await resp.json();
-        this.showToast('Excluded "' + title + '" — series will be skipped in future scans.', 'success');
+        this.showToast('Excluded "' + title + '". The series will be skipped in future scans.', 'success');
       } catch (e) {
         this.showToast('Exclude failed: ' + e.message, 'error');
       }
@@ -124,7 +124,7 @@ function appRecoverExclusions() {
         if (!resp.ok) throw new Error(await resp.text());
         this.recoverExclusions = await resp.json();
         const lbl = seasonNumber === 0 ? 'Specials' : ('Season ' + seasonNumber);
-        this.showToast('Excluded ' + lbl + ' of "' + seriesTitle + '" — will be skipped in future scans.', 'success');
+        this.showToast('Excluded ' + lbl + ' of "' + seriesTitle + '". It will be skipped in future scans.', 'success');
       } catch (e) {
         this.showToast('Exclude failed: ' + e.message, 'error');
       }
@@ -142,7 +142,7 @@ function appRecoverExclusions() {
         });
         if (!resp.ok) throw new Error(await resp.text());
         this.recoverExclusions = await resp.json();
-        this.showToast('Included "' + (title || 'movie') + '" again — back in next scan.', 'success');
+        this.showToast('Included "' + (title || 'movie') + '" again. It\'s back in the next scan.', 'success');
       } catch (e) {
         this.showToast('Include failed: ' + e.message, 'error');
       }
@@ -158,7 +158,7 @@ function appRecoverExclusions() {
         });
         if (!resp.ok) throw new Error(await resp.text());
         this.recoverExclusions = await resp.json();
-        this.showToast('Included "' + (title || 'series') + '" again — back in next scan.', 'success');
+        this.showToast('Included "' + (title || 'series') + '" again. It\'s back in the next scan.', 'success');
       } catch (e) {
         this.showToast('Include failed: ' + e.message, 'error');
       }
@@ -175,7 +175,7 @@ function appRecoverExclusions() {
         if (!resp.ok) throw new Error(await resp.text());
         this.recoverExclusions = await resp.json();
         const lbl = seasonNumber === 0 ? 'Specials' : ('Season ' + seasonNumber);
-        this.showToast('Included ' + lbl + ' of "' + (seriesTitle || 'series') + '" again — back in next scan.', 'success');
+        this.showToast('Included ' + lbl + ' of "' + (seriesTitle || 'series') + '" again. It\'s back in the next scan.', 'success');
       } catch (e) {
         this.showToast('Include failed: ' + e.message, 'error');
       }

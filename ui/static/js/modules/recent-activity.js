@@ -342,7 +342,7 @@ function appRecentActivity() {
     activeWebhookContentShapes() {
       const all = [
         {id: 'episode',     label: '🎬 Episode',      help: 'Single-episode events (1 entry in episodes[])',     appType: 'sonarr'},
-        {id: 'season-pack', label: '📚 Season pack',  help: 'Multi-episode grab — covers a full season',          appType: 'sonarr'},
+        {id: 'season-pack', label: '📚 Season pack',  help: 'Multi-episode grab that covers a full season',          appType: 'sonarr'},
         {id: 'movie',       label: '🎞 Movie',        help: 'Radarr events (movie field present)',                appType: 'radarr'},
         {id: 'system',      label: 'ⓘ System',         help: 'Test / Health / Manual / qBit-add / other',          appType: 'any'},
       ];

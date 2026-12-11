@@ -153,7 +153,7 @@ function appPlexWizardSteps() {
       }
       const inst = (this.instances || []).find(i => i.id === instanceId);
       if (!inst) {
-        this.showToast('Instance not found — refresh the page', 'error');
+        this.showToast('Instance not found. Refresh the page', 'error');
         return;
       }
       // Webhook rules don't have a mode-string the way schedule rules
@@ -268,7 +268,7 @@ function appPlexWizardSteps() {
       }
       const inst = (this.instances || []).find(i => i.id === rule.instanceId);
       if (!inst) {
-        this.showToast('Rule references a missing instance — refresh the page or fix the instance under Settings', 'error');
+        this.showToast('Rule references a missing instance. Refresh the page or fix the instance under Settings', 'error');
         return;
       }
       // Deep-copy so wizard edits don't mutate the cached

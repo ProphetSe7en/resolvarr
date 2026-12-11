@@ -981,7 +981,7 @@ func (s *ConfigStore) Load() error {
 			}
 		}
 		if corrupted {
-			fmt.Fprintf(os.Stderr, "tagarr: notification agent %q (%s) has masked-placeholder credentials in storage — re-enter the real credential via Settings → Notifications. Notifications from this agent will fail until fixed.\n", a.Name, a.Type)
+			fmt.Fprintf(os.Stderr, "tagarr: notification agent %q (%s) has masked-placeholder credentials in storage; re-enter the real credential via Settings → Notifications. Notifications from this agent will fail until fixed.\n", a.Name, a.Type)
 		}
 	}
 

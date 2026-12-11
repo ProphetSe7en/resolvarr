@@ -215,7 +215,7 @@ func (req *webhookRuleRequest) validate(cfg core.Config) *apiError {
 		preCat := strings.TrimSpace(req.QbitCategoryFix.PreImportCategorySnapshot)
 		postCat := strings.TrimSpace(req.QbitCategoryFix.PostImportCategorySnapshot)
 		if preCat == "" || postCat == "" {
-			return newAPIError(400, "qbitCategoryFix requires both preImportCategorySnapshot and postImportCategorySnapshot — Sonarr/Radarr's download-client config doesn't have both fields set, edit it there first")
+			return newAPIError(400, "qbitCategoryFix requires both preImportCategorySnapshot and postImportCategorySnapshot, but Sonarr/Radarr's download-client config doesn't have both fields set. Edit it there first")
 		}
 		if strings.EqualFold(preCat, postCat) {
 			return newAPIError(400, "qbitCategoryFix pre-import and post-import categories must differ")
@@ -398,10 +398,10 @@ func validateGrabRenameCriteria(c *core.GrabRenameCriteria, appType string) *api
 	// parses each file by its own name). Reject it on Radarr, where it
 	// isn't wired. "both" isn't wired anywhere yet.
 	if c.RenameTarget == core.GrabRenameTargetFile && !strings.EqualFold(appType, "sonarr") {
-		return newAPIError(400, "grabRename.renameTarget 'file' is Sonarr-only — it renames each episode file inside a season pack so Sonarr scores it correctly at import")
+		return newAPIError(400, "grabRename.renameTarget 'file' is Sonarr-only: it renames each episode file inside a season pack so Sonarr scores it correctly at import")
 	}
 	if c.RenameTarget == core.GrabRenameTargetBoth {
-		return newAPIError(400, "grabRename.renameTarget 'both' not yet supported — use 'torrent', or 'file' on a Sonarr rule")
+		return newAPIError(400, "grabRename.renameTarget 'both' not yet supported; use 'torrent', or 'file' on a Sonarr rule")
 	}
 	// Movie-version trigger is Radarr-only — applies to movie versions
 	// like Director's Cut / IMAX / Theatrical that TV releases don't use.
@@ -410,7 +410,7 @@ func validateGrabRenameCriteria(c *core.GrabRenameCriteria, appType string) *api
 	// it would silently never match. Reject up-front so the user knows
 	// the trigger is misconfigured.
 	if !strings.EqualFold(appType, "radarr") && c.TriggerOnMovieVersionMismatch {
-		return newAPIError(400, "grabRename.triggerOnMovieVersionMismatch is Radarr-only — movie versions like Director's Cut / IMAX don't apply to TV releases")
+		return newAPIError(400, "grabRename.triggerOnMovieVersionMismatch is Radarr-only: movie versions like Director's Cut / IMAX don't apply to TV releases")
 	}
 	// At least one trigger must be active — otherwise the rule fires
 	// every Grab event but always skips with "no enabled trigger
@@ -431,7 +431,7 @@ func validateGrabRenameCriteria(c *core.GrabRenameCriteria, appType string) *api
 		!c.TriggerOnTitleMismatch &&
 		!c.TriggerAlways &&
 		len(c.CustomTokens) == 0 {
-		return newAPIError(400, "grabRename must enable at least one trigger (or define custom tokens) — otherwise the rule never fires")
+		return newAPIError(400, "grabRename must enable at least one trigger (or define custom tokens), otherwise the rule never fires")
 	}
 	if len(c.SourceTokens) > webhookRuleTokenListMaxLen {
 		return newAPIError(400, "grabRename.sourceTokens too many entries (max 200)")

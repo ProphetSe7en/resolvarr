@@ -82,7 +82,7 @@ function appCleanupGroups() {
       if (!labels || labels.length === 0) return;
       // Defense in depth — same reasoning as runRecoverApply / Discover.
       if (this.isHistoricalForAction('cleanup')) {
-        this.showToast('Run a fresh Cleanup check before deleting — current panel is a snapshot.', 'error');
+        this.showToast('Run a fresh Cleanup check before deleting. The current panel is a snapshot.', 'error');
         return;
       }
       this.cleanupDeleting = true;

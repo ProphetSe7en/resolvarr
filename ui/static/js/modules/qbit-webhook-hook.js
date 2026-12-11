@@ -115,13 +115,13 @@ function appQbitWebhookHook() {
       if (!d) return { text: 'Loading…', color: 'var(--text-muted)' };
       const st = d.qbitState || {};
       if (st.fetchError) {
-        return { text: 'qBit unreachable — manual paste only', color: 'var(--accent-orange)' };
+        return { text: 'qBit unreachable, manual paste only', color: 'var(--accent-orange)' };
       }
       if (st.configuredByUs) {
         return { text: 'Configured (resolvarr is wired into qBit)', color: 'var(--accent-green)' };
       }
       if (st.thirdPartyContent) {
-        return { text: 'qBit autorun has third-party content — Configure will prompt', color: 'var(--accent-orange)' };
+        return { text: 'qBit autorun has third-party content. Configure will prompt', color: 'var(--accent-orange)' };
       }
       return { text: 'Not configured (qBit autorun is empty)', color: 'var(--text-secondary)' };
     },
@@ -143,7 +143,7 @@ function appQbitWebhookHook() {
     async doConfigureQbitWebhook(mode) {
       if (!this.qbitWebhookInstance) return;
       if (this.qbitWebhookOverrideInvalid()) {
-        this.showToast('Fix the Resolvarr URL — must be http:// or https:// with a host, no path', 'error');
+        this.showToast('Fix the Resolvarr URL: it must be http:// or https:// with a host, no path', 'error');
         return;
       }
       this.qbitWebhookActionInFlight = true;
@@ -164,12 +164,12 @@ function appQbitWebhookHook() {
           throw new Error(d.error || 'HTTP ' + r.status);
         }
         this.qbitWebhookConflictOpen = false;
-        this.showToast('qBit autorun configured — hook should fire on next add', 'success');
+        this.showToast('qBit autorun configured. The hook should fire on the next add', 'success');
         await this.loadQbitWebhookConfig();
       } catch (e) {
         // Surface the qBit-side error verbatim (often "qui blocked
         // this") so user knows manual paste is the workaround.
-        this.showToast('Configure failed: ' + e.message + ' — try Show command for manual paste', 'error');
+        this.showToast('Configure failed: ' + e.message + '. Try Show command for manual paste', 'error');
       } finally {
         this.qbitWebhookActionInFlight = false;
       }
@@ -179,7 +179,7 @@ function appQbitWebhookHook() {
       if (!this.qbitWebhookInstance) return;
       if (!await this.confirmDialog({
         title:       'Rotate the webhook secret?',
-        message:     'The old secret stops working immediately. If qBit was auto-configured, the new secret is pushed there too — but if that push fails (qui block / network), you will need to manually update qBit\'s autorun field with the new curl.',
+        message:     'The old secret stops working immediately. If qBit was auto-configured, the new secret is pushed there too, but if that push fails (qui block / network), you will need to manually update qBit\'s autorun field with the new curl.',
         confirmText: 'Rotate',
         kind:        'warning',
       })) return;
@@ -189,7 +189,7 @@ function appQbitWebhookHook() {
         const d = await r.json();
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
         if (d.qbitOutOfSync) {
-          this.showToast('Secret rotated locally, but qBit update failed: ' + (d.qbitUpdateError || 'unknown') + ' — re-run Configure to fix qBit', 'error');
+          this.showToast('Secret rotated locally, but qBit update failed: ' + (d.qbitUpdateError || 'unknown') + '. Re-run Configure to fix qBit', 'error');
         } else {
           this.showToast('Secret rotated', 'success');
         }
@@ -268,7 +268,7 @@ function appQbitWebhookHook() {
       const d = this.qbitWebhookData;
       if (!d) return;
       const ok = await this.copyToClipboard(d.secret || '');
-      this.showToast(ok ? 'Secret copied' : 'Copy failed — select and copy manually', ok ? 'success' : 'error');
+      this.showToast(ok ? 'Secret copied' : 'Copy failed. Select and copy manually', ok ? 'success' : 'error');
     },
 
     async copyQbitWebhookCurl() {
@@ -279,7 +279,7 @@ function appQbitWebhookHook() {
       // last load.
       const curl = this.qbitWebhookCurlPreview() || d.curlCommand || '';
       const ok = await this.copyToClipboard(curl);
-      this.showToast(ok ? 'Curl command copied' : 'Copy failed — select and copy manually', ok ? 'success' : 'error');
+      this.showToast(ok ? 'Curl command copied' : 'Copy failed. Select and copy manually', ok ? 'success' : 'error');
     },
 
     async loadLogging() {

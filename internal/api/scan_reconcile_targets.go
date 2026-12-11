@@ -67,7 +67,7 @@ func newReconcileClients(cfg core.Config, targets []scanReconcileTarget) (*recon
 	seen := map[string]bool{}
 	for _, t := range targets {
 		if seen[t.QbitInstanceID] {
-			return nil, newAPIError(400, fmt.Sprintf("qBittorrent instance %q is listed twice — one target category per client", t.QbitInstanceID))
+			return nil, newAPIError(400, fmt.Sprintf("qBittorrent instance %q is listed twice (one target category per client)", t.QbitInstanceID))
 		}
 		seen[t.QbitInstanceID] = true
 		if t.PostCategory == "" {

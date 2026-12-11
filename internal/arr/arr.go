@@ -187,7 +187,7 @@ func unwrap(resp *http.Response) error {
 		return nil
 	}
 	if resp.StatusCode == 401 {
-		return fmt.Errorf("unauthorized — check API key")
+		return fmt.Errorf("unauthorized (check API key)")
 	}
 	bodyBytes, _ := io.ReadAll(io.LimitReader(resp.Body, 512))
 	snippet := strings.TrimSpace(string(bodyBytes))
@@ -208,7 +208,7 @@ func (c *Client) TestConnection() (string, error) {
 	defer resp.Body.Close()
 
 	if resp.StatusCode == 401 {
-		return "", fmt.Errorf("unauthorized — check API key")
+		return "", fmt.Errorf("unauthorized (check API key)")
 	}
 	if resp.StatusCode != 200 {
 		return "", fmt.Errorf("HTTP %d", resp.StatusCode)
@@ -218,7 +218,7 @@ func (c *Client) TestConnection() (string, error) {
 		return "", fmt.Errorf("parse response: %w", err)
 	}
 	if s.Version == "" {
-		return "", fmt.Errorf("empty version in response — URL may not be an Arr instance")
+		return "", fmt.Errorf("empty version in response; URL may not be an Arr instance")
 	}
 	return s.Version, nil
 }

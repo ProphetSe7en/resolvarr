@@ -114,7 +114,7 @@ func (s *Server) handleWebhookReceivePerRule(w http.ResponseWriter, r *http.Requ
 			InstanceID: inst.ID,
 			ReceivedAt: time.Now().UTC(),
 			EventType:  "(unsigned)",
-			Title:      "Rule \"" + rule.Name + "\" received without Authorization header — paste the Secret into Sonarr/Radarr's Webhook password field and turn on 'Require signature'",
+			Title:      "Rule \"" + rule.Name + "\" received without Authorization header. Paste the Secret into Sonarr/Radarr's Webhook password field and turn on 'Require signature'",
 			Raw:        json.RawMessage(`null`),
 		})
 	}

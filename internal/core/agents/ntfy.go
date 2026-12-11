@@ -68,7 +68,7 @@ func (ntfyProvider) Validate(agent Agent) error {
 		return fmt.Errorf("ntfy topic is required")
 	}
 	if t := strings.TrimSpace(agent.Config.NtfyToken); t != "" && isLiteralPlaceholder(t) {
-		return fmt.Errorf("ntfy token is the masked placeholder — re-enter the real token, or leave empty for unauthenticated")
+		return fmt.Errorf("ntfy token is the masked placeholder; re-enter the real token, or leave empty for unauthenticated")
 	}
 	return nil
 }

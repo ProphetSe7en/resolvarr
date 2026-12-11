@@ -311,7 +311,7 @@ function appAudioVideoTags() {
           // only to the instance whose result is currently displayed.
           // Switch variant to apply on the other one. This differs
           // from audio/video/dv which fan-out across every variant.
-          return 'Applies to the currently-viewed instance only. Switch variant above to apply on the other one — Recover selections are per-instance.';
+          return 'Applies to the currently-viewed instance only. Switch variant above to apply on the other one. Recover selections are per-instance.';
         }
         const names = variants.map(v => v.label || (v.instanceId === this.scanInstanceId ? 'Primary' : 'Secondary')).join(' + ');
         return 'Writes to ' + names + '.';

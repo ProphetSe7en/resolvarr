@@ -127,7 +127,7 @@ func (s *Store) CSRFMiddleware(next http.Handler) http.Handler {
 		// Double-submit verification.
 		cookie, err := r.Cookie(CSRFCookieName)
 		if err != nil || cookie.Value == "" {
-			http.Error(w, "CSRF cookie missing — refresh the page and try again", http.StatusForbidden)
+			http.Error(w, "CSRF cookie missing; refresh the page and try again", http.StatusForbidden)
 			return
 		}
 		var submitted string

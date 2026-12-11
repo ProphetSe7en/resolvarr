@@ -145,7 +145,7 @@ func (req *scheduleRequest) validate(cfg core.Config) *apiError {
 			}
 		}
 		if instType != "" && instType != "sonarr" {
-			return newAPIError(400, "missingEpisodes is Sonarr-only — pick a Sonarr instance")
+			return newAPIError(400, "missingEpisodes is Sonarr-only; pick a Sonarr instance")
 		}
 	}
 
@@ -199,7 +199,7 @@ func (req *scheduleRequest) validate(cfg core.Config) *apiError {
 			}
 		}
 		if instType != "" && instType != "sonarr" {
-			return newAPIError(400, "tbaRefresh is Sonarr-only — pick a Sonarr instance")
+			return newAPIError(400, "tbaRefresh is Sonarr-only; pick a Sonarr instance")
 		}
 	}
 	// QbitSe snapshot — Sonarr-only qBit-tagging phase. Validate via the
@@ -214,7 +214,7 @@ func (req *scheduleRequest) validate(cfg core.Config) *apiError {
 			}
 		}
 		if instType != "" && instType != "sonarr" {
-			return newAPIError(400, "qbitSe is Sonarr-only — pick a Sonarr instance")
+			return newAPIError(400, "qbitSe is Sonarr-only; pick a Sonarr instance")
 		}
 		if e := validateQbitSeConfig(req.QbitSe, cfg); e != nil {
 			return e
@@ -284,7 +284,7 @@ func validateReconcileTargets(field string, targets []core.StuckReconcileTarget,
 		case !qbitInstanceExists(cfg, t.QbitInstanceID):
 			return newAPIError(400, field+".targets[].qbitInstanceId not found")
 		case seen[t.QbitInstanceID]:
-			return newAPIError(400, field+" lists the same download client twice — one target category per client")
+			return newAPIError(400, field+" lists the same download client twice (one target category per client)")
 		case requireTargets && t.PostCategory == "":
 			return newAPIError(400, field+".targets[].postCategory is required (where redundant downloads get moved)")
 		case t.PostCategory != "" && !reQbitCategoryName.MatchString(t.PostCategory):
