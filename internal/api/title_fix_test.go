@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -21,6 +22,9 @@ import (
 type fakeTitleArr struct {
 	mu     sync.Mutex
 	series bool
+	// years: a movie name only matches with the movie's own year, the
+	// way Radarr matches (off by default for the title-only cases).
+	years  bool
 	items  map[int]arr.ItemTitles
 	parses int
 }
@@ -35,7 +39,11 @@ func (f *fakeTitleArr) match(name string) (int, string) {
 		return 0, ""
 	}
 	part := name[:end]
+	rest := strings.TrimLeft(name[end:], " ._-([")
 	for id, it := range f.items {
+		if f.years && !strings.HasPrefix(rest, strconv.Itoa(it.Year)) {
+			continue
+		}
 		for _, t := range append([]string{it.Title}, it.Alternates...) {
 			if cleanTitle(t) == cleanTitle(part) {
 				return id, part
@@ -135,6 +143,41 @@ func TestSuggestMatchingName(t *testing.T) {
 	strict.items[2] = arr.ItemTitles{Title: "Other", Year: 2020}
 	res := suggestMatchingName(context.Background(), &neverMatches{strict}, "radarr", 1, "Local.Title.2020.1080p-GRP")
 	if res.Outcome != titleFixNone || res.Suggested != "" {
+		t.Errorf("unconfirmed: got %s %q", res.Outcome, res.Suggested)
+	}
+}
+
+// A movie whose name carries the wrong year gets Radarr's year, with its
+// own title when that is enough and a known title when it is not.
+func TestSuggestMatchingName_WrongYear(t *testing.T) {
+	movies := &fakeTitleArr{years: true, items: map[int]arr.ItemTitles{
+		1348: {Title: "Two Buddies and a Badger 2: The Great Big Beast", Year: 2020, Alternates: []string{"Two Buddies and a Badger - The Great Big Beast"}},
+		1024: {Title: "Kurt Turns Evil", Year: 2009, Alternates: []string{"Kurt blir grusom"}},
+		960:  {Title: "Two Buddies and a Badger", Year: 2015},
+		5:    {Title: "Local Film", Year: 2011, Alternates: []string{"English Film"}},
+	}}
+	cases := []struct {
+		id       int
+		in, want string
+	}{
+		{1348, "Two.Buddies.and.a.Badger.-.The.Great.Big.Beast.2022.1080p.WEB-DL.DD5.1.H.264-EVO", "Two.Buddies.and.a.Badger.-.The.Great.Big.Beast.2020.1080p.WEB-DL.DD5.1.H.264-EVO"},
+		{1024, "Kurt.blir.grusom.2008.NORDiC.1080p.WEB-DL.H.264.DD5.1-TWA", "Kurt.blir.grusom.2009.NORDiC.1080p.WEB-DL.H.264.DD5.1-TWA"},
+		{960, "Two.Buddies.and.a.Badger.2017.1080p.PCOK.WEB-DL.AAC2.0.H.264-GPRS", "Two.Buddies.and.a.Badger.2015.1080p.PCOK.WEB-DL.AAC2.0.H.264-GPRS"},
+		// Wrong title and wrong year: both are fixed.
+		{5, "Lokal.Film.2010.1080p.WEB-DL-GRP", "Local.Film.2011.1080p.WEB-DL-GRP"},
+	}
+	for _, c := range cases {
+		res := suggestMatchingName(context.Background(), movies, "radarr", c.id, c.in)
+		if res.Outcome != titleFixFound || res.Suggested != c.want || !res.YearFixed {
+			t.Errorf("%d: got %s %q yearFixed=%v, want %q", c.id, res.Outcome, res.Suggested, res.YearFixed, c.want)
+		}
+	}
+	// A right year is never changed: the title fix alone answers.
+	if res := suggestMatchingName(context.Background(), movies, "radarr", 1024, "Kurt.Turns.Evil.2009.1080p-GRP"); res.Outcome != titleFixMatches {
+		t.Errorf("right year: got %s %q", res.Outcome, res.Suggested)
+	}
+	// Not confirmed by the parser: no suggestion, even with the year.
+	if res := suggestMatchingName(context.Background(), &neverMatches{movies}, "radarr", 960, "Two.Buddies.and.a.Badger.2017.1080p-GRP"); res.Outcome != titleFixNone || res.Suggested != "" {
 		t.Errorf("unconfirmed: got %s %q", res.Outcome, res.Suggested)
 	}
 }

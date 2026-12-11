@@ -96,3 +96,29 @@ func TestTitleFixCandidates_KeepsSpacesAndSkipsSameName(t *testing.T) {
 		t.Errorf("got %v", got)
 	}
 }
+
+func TestYearFixName(t *testing.T) {
+	cases := []struct {
+		in   string
+		year int
+		want string
+		ok   bool
+	}{
+		{"Kurt.blir.grusom.2008.NORDiC.1080p.WEB-DL-TWA", 2009, "Kurt.blir.grusom.2009.NORDiC.1080p.WEB-DL-TWA", true},
+		{"Some Film (2017) 1080p WEB-DL-GRP", 2015, "Some Film (2015) 1080p WEB-DL-GRP", true},
+		// A title that is a year keeps it; the release year changes.
+		{"Blade.Runner.2049.2016.2160p-GRP", 2017, "Blade.Runner.2049.2017.2160p-GRP", true},
+		{"1917.2018.1080p-GRP", 2019, "1917.2019.1080p-GRP", true},
+		{"[Site] Film.2010.1080p-GRP", 2011, "[Site] Film.2011.1080p-GRP", true},
+		// Same year, no year, or no sensible year: nothing to do.
+		{"Film.2010.1080p-GRP", 2010, "Film.2010.1080p-GRP", false},
+		{"Film.1080p.WEB-DL-GRP", 2010, "Film.1080p.WEB-DL-GRP", false},
+		{"Film.2010.1080p-GRP", 0, "Film.2010.1080p-GRP", false},
+	}
+	for _, c := range cases {
+		got, ok := YearFixName(c.in, c.year)
+		if got != c.want || ok != c.ok {
+			t.Errorf("YearFixName(%q, %d) = %q %v, want %q %v", c.in, c.year, got, ok, c.want, c.ok)
+		}
+	}
+}

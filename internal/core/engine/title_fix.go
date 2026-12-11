@@ -199,3 +199,35 @@ func TitleFixCandidates(name string, series bool, title string, alternates []str
 	}
 	return out, true
 }
+
+// YearFixName returns a movie release name with its year (the one right
+// after the title part) replaced by year, keeping every other character.
+// Some trackers and indexers carry the wrong year (a festival or local
+// release year), and Radarr then will not tie the name to the movie.
+// ok is false when the name has no year there or already has this one.
+// Whether the new name is right is decided by Radarr's parser, never here.
+func YearFixName(name string, year int) (string, bool) {
+	if year < 1900 || year > 2099 {
+		return name, false
+	}
+	_, end, ok := titlePart(name, false)
+	if !ok {
+		return name, false
+	}
+	i := end
+	for i < len(name) && strings.ContainsRune(" ._-([", rune(name[i])) {
+		i++
+	}
+	if i+4 > len(name) {
+		return name, false
+	}
+	cur := name[i : i+4]
+	if _, err := strconv.Atoi(cur); err != nil || (i+4 < len(name) && name[i+4] >= '0' && name[i+4] <= '9') {
+		return name, false
+	}
+	want := strconv.Itoa(year)
+	if cur == want {
+		return name, false
+	}
+	return name[:i] + want + name[i+4:], true
+}

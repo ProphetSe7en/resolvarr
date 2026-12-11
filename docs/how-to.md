@@ -285,6 +285,14 @@ Everything left alone shows on the Stuck downloads page. **Nothing is ever delet
 
 It only compares the two names. It never looks at the year Sonarr/Radarr have for the movie or series.
 
+### Fixing torrents named with a title the Arr does not know
+
+**What it does:** the **Uses a title Radarr/Sonarr does not know** trigger on Grab Rename swaps the title part of a torrent name for a title Radarr or Sonarr has for that movie or show, for example a Norwegian title when Radarr knows the movie by its English title. For a movie, when the year is wrong too (also in the release name), Radarr's year is tried as well. **Stuck downloads** finds downloads already sitting in the queue for this reason and offers **Fix name**.
+
+**Why:** Radarr and Sonarr grab the release for the right item by its ID, but when the download finishes they read the name, do not recognise the title or year, and stop with "Manual Import required". The download sits in the queue.
+
+**What is left alone:** a new name is only used when Radarr or Sonarr's own parser confirms it points to the same movie or show. Everything after the title and year (resolution, source, audio, release group) is kept as it was.
+
 ### One Sonarr/Radarr feeding several qBittorrent clients
 
 If a single Sonarr or Radarr sends downloads to more than one qBittorrent instance (for example you route items to different clients by tag), give each rule its own webhook URL so each one only ever sees its own grabs. That avoids every rule firing on every grab and reporting "not found" for the torrents that live in a different client.

@@ -33,12 +33,16 @@ type titleFixResult struct {
 	// ParsedTitle is the title the Arr reads from the current name, for
 	// showing why it does not match.
 	ParsedTitle string `json:"parsedTitle,omitempty"`
-	Err         string `json:"error,omitempty"`
+	// YearFixed is set when Suggested also carries Radarr's year in place
+	// of the name's year.
+	YearFixed bool   `json:"yearFixed,omitempty"`
+	Err       string `json:"error,omitempty"`
 }
 
 // suggestMatchingName finds a name the Arr will tie to itemID: the
 // current name with its title part swapped for one of the item's
-// titles. A candidate is only returned when the Arr's parser maps it to
+// titles, and for a movie, failing that, with Radarr's year in place of
+// the name's year. A candidate is only returned when the Arr's parser maps it to
 // the same item, so nothing here guesses. Read only.
 func suggestMatchingName(ctx context.Context, client titleFixArr, appType string, itemID int, name string) titleFixResult {
 	res := titleFixResult{Current: name}
@@ -70,15 +74,44 @@ func suggestMatchingName(ctx context.Context, client titleFixArr, appType string
 		res.Outcome = titleFixNoTitle
 		return res
 	}
-	for _, c := range candidates {
-		m, err := client.ParseTitle(ctx, appType, c)
+	tried := map[string]bool{}
+	try := func(cands []string) (bool, error) {
+		for _, c := range cands {
+			if tried[c] {
+				continue
+			}
+			tried[c] = true
+			m, err := client.ParseTitle(ctx, appType, c)
+			if err != nil {
+				return false, err
+			}
+			if m.ItemID == itemID {
+				res.Outcome, res.Suggested = titleFixFound, c
+				return true, nil
+			}
+		}
+		return false, nil
+	}
+	if found, err := try(candidates); err != nil || found {
 		if err != nil {
 			res.Outcome, res.Err = titleFixArrError, err.Error()
-			return res
 		}
-		if m.ItemID == itemID {
-			res.Outcome, res.Suggested = titleFixFound, c
-			return res
+		return res
+	}
+	// The title alone was not enough: for a movie, try Radarr's year in
+	// place of the name's year, first with the name's own title, then with
+	// each of the movie's titles. Some trackers and indexers both carry
+	// the wrong year, so the name never matches as it is.
+	if appType != "sonarr" {
+		if yearName, ok := engine.YearFixName(name, titles.Year); ok {
+			more, _ := engine.TitleFixCandidates(yearName, false, titles.Title, titles.Alternates, titles.Year)
+			if found, err := try(append([]string{yearName}, more...)); err != nil || found {
+				if err != nil {
+					res.Outcome, res.Err = titleFixArrError, err.Error()
+				}
+				res.YearFixed = found
+				return res
+			}
 		}
 	}
 	res.Outcome = titleFixNone

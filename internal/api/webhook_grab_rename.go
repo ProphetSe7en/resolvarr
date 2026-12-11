@@ -325,6 +325,9 @@ func (s *Server) grabRenameTitleFix(ctx context.Context, cfg core.Config, rule *
 	res := suggestMatchingName(ctx, s.arrClientFor(inst), strings.ToLower(rule.AppType), itemID, name)
 	switch res.Outcome {
 	case titleFixFound:
+		if res.YearFixed {
+			return res.Suggested, fmt.Sprintf("title-mismatch (read as %q, year from Radarr)", res.ParsedTitle), ""
+		}
 		return res.Suggested, fmt.Sprintf("title-mismatch (read as %q)", res.ParsedTitle), ""
 	case titleFixArrError:
 		return "", "", res.Err
@@ -385,6 +388,8 @@ func summariseGrabRenameRecovery(reasons []string, rg string) (groupRecovered st
 			appendCleanup("duplicate year")
 		case strings.HasPrefix(r, "file-extension"):
 			appendCleanup("file extension")
+		case strings.HasPrefix(r, "title-mismatch") && strings.Contains(r, "year from Radarr"):
+			appendCleanup("year set from Radarr")
 		case strings.HasPrefix(r, "title-mismatch"):
 			appendCleanup("title swapped")
 		case strings.HasPrefix(r, "year-mismatch"):
