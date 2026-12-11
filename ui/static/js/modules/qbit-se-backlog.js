@@ -282,6 +282,7 @@ function appQbitSeBacklog() {
     // (not in combinedModes for combined mode, or not the rule's own
     // mode for single-mode) are silently dropped.
     async runQuickFixChain(overrideRule) {
+      const startPlace = this._runPlace();
       // Defensive re-entry guard. The disabled-button binding on
       // both Save and Apply-now already prevents UI-layer
       // double-clicks, but Alpine event-recovery has been observed
@@ -830,9 +831,11 @@ function appQbitSeBacklog() {
             });
             // Open first, then set the variants: opening closes the other
             // result modals, and for Recover that also clears the list.
-            this.viewPhaseDetails({ phase: fixedAction, response: variants[0].response });
-            this.qfaDetailVariants = variants;
-            this.qfaDetailVariantIdx = 0;
+            this._resultWaitsIfMoved(startPlace, fixedAction, variants[0].instanceId, () => {
+              this.viewPhaseDetails({ phase: fixedAction, response: variants[0].response });
+              this.qfaDetailVariants = variants;
+              this.qfaDetailVariantIdx = 0;
+            });
           }
         }
         // Per-action wizard remembers its config SCAN-LOCALLY so the next

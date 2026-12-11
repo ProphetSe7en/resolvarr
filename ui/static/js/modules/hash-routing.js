@@ -64,6 +64,7 @@ function appHashRouting() {
       if (location.hash !== hash) {
         history.pushState(null, '', hash);
       }
+      this._openWaitingResult();
     },
 
     restoreFromHash(hash) {
@@ -171,6 +172,7 @@ function appHashRouting() {
         if (this.tagsAppType) localStorage.setItem('resolvarr-tags-app-type', this.tagsAppType);
         if (this.webhookAppType) localStorage.setItem('resolvarr-webhook-app-type', this.webhookAppType);
         if (this.groupsSection) localStorage.setItem('resolvarr-groups-section', this.groupsSection);
+        this._openWaitingResult();
         return true;
       } finally {
         this._navSkipPush = false;

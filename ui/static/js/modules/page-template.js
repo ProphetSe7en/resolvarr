@@ -27,29 +27,62 @@ function appPageTemplateModule() {
     // Returns false (and says so) when the instance no longer exists.
     // A result that names no instance (older saved runs) only goes to
     // the page.
-    // A run started by the user (from a page, a wizard or the Plex run
-    // window) remembers where it was started. When it finishes after
-    // the user went to another page, its result is put on its page
-    // without moving them there, and a toast says it is ready. Results
-    // opened on purpose (History, View result) still go to the page.
-    _runOrigin: null,
-    _runOriginNow() {
+    // A run the user starts (from a page, a wizard or the Plex run
+    // window) notes where they were when it started. If they are
+    // somewhere else when it finishes, the result waits instead of
+    // moving them: a toast says where it is, and it opens when they go
+    // to that page (same Radarr or Sonarr). Each run keeps its own
+    // start place, and results opened on purpose (History, View result)
+    // never pass through here.
+    _resultsWaiting: {},
+    _runPlace() {
       return [this.currentPage, this.scanSection || '', this.scanAppType || ''].join('|');
     },
-    _runLeftOrigin() {
-      return !!this._runOrigin && this._runOrigin !== this._runOriginNow();
+    _resultPages: {
+      tag: 'groups', discover: 'groups', recover: 'groups', cleanup: 'groups',
+      audiotags: 'audio', videotags: 'video', dvdetail: 'dvdetail',
+      missingepisodes: 'missing-episodes', tbarefresh: 'tba-refresh',
+      reconcile: 'reconcile', plexsync: 'plex-sync',
     },
-    async _runFromHere(fn) {
-      const prev = this._runOrigin;
-      this._runOrigin = this._runOriginNow();
-      try { return await fn(); } finally { this._runOrigin = prev; }
+    _resultPageNames: {
+      groups: 'Release groups', audio: 'Audio', video: 'Video', dvdetail: 'Dolby Vision',
+      'missing-episodes': 'Missing episodes', 'tba-refresh': 'TBA titles',
+      reconcile: 'Stuck downloads', 'plex-sync': 'Plex labels',
     },
-    _resultReadyToast(section) {
-      const page = { groups: 'Release groups', audio: 'Audio', video: 'Video', dvdetail: 'Dolby Vision', 'plex-sync': 'Plex labels' }[section] || 'its';
-      this.showToast('The result is ready on the ' + page + ' page.', 'success');
+    // Shows the result now when the user is still where the run started
+    // and returns false; otherwise parks it and returns true.
+    _resultWaitsIfMoved(startPlace, phase, instanceId, show) {
+      if (this._runPlace() === startPlace) { show(); return false; }
+      const section = this._resultPages[phase];
+      const inst = instanceId && (this.instances || []).find(i => i.id === instanceId);
+      const type = inst ? inst.type : (this.scanAppType || 'radarr');
+      if (!section) { show(); return false; }
+      this._resultsWaiting = { ...this._resultsWaiting, [type + '|' + section]: show };
+      const app = type === 'sonarr' ? 'Sonarr' : 'Radarr';
+      this.showToast('The result is ready. Open ' + (this._resultPageNames[section] || 'its page') + ' under ' + app + ' to see it.', 'success');
+      return true;
+    },
+    // Called after every move between pages.
+    _openWaitingResult() {
+      if (this.currentPage !== 'scan') return;
+      const key = (this.scanAppType || '') + '|' + (this.scanSection || '');
+      const show = this._resultsWaiting[key];
+      if (!show) return;
+      const rest = { ...this._resultsWaiting };
+      delete rest[key];
+      this._resultsWaiting = rest;
+      this.$nextTick(() => show());
     },
 
     openResultOnPage(instanceId, section) {
+      // A result opened on purpose replaces one waiting for the same page.
+      const opened = instanceId && (this.instances || []).find(i => i.id === instanceId);
+      const key = (opened ? opened.type : this.scanAppType) + '|' + section;
+      if (this._resultsWaiting[key]) {
+        const rest = { ...this._resultsWaiting };
+        delete rest[key];
+        this._resultsWaiting = rest;
+      }
       if (!instanceId) {
         this.historyRun = null;
         this._navGo({ kind: 'scan', to: section });

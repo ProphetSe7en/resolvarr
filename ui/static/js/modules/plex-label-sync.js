@@ -527,11 +527,8 @@ function appPlexLabelSync() {
     // the form modal closes and the result is shown in the run modal's
     // result stage via a synthetic rule (the run-modal markup is
     // wrapped in x-if="rule").
-    runOneOffPlexSync() {
-      return this._runFromHere(() => this._runOneOffPlexSync());
-    },
-
-    async _runOneOffPlexSync() {
+    async runOneOffPlexSync() {
+      const startPlace = this._runPlace();
       const m = this.plexLabelRuleModal;
       if (!this.plexLabelRuleModalValid()) return;
       m.busy = true;
@@ -581,7 +578,7 @@ function appPlexLabelSync() {
           }],
         };
         m.open = false;
-        this.showPlexSyncResult({
+        const result = {
           rule: syntheticRule,
           result: d,
           instanceId: m.instanceId,
@@ -590,7 +587,8 @@ function appPlexLabelSync() {
             ? { arrInstanceId: body.arrInstanceId, plexLabelSync: body.plexLabelSync }
             : null,
           saved: '',
-        });
+        };
+        this._resultWaitsIfMoved(startPlace, 'plexsync', m.instanceId, () => this.showPlexSyncResult(result));
       } catch (e) {
         this.showToast('Plex sync failed: ' + e.message, 'error');
       } finally {
@@ -606,10 +604,7 @@ function appPlexLabelSync() {
       const inst = r.instanceId && (this.instances || []).find(i => i.id === r.instanceId);
       const here = this.currentPage === 'scan' && this.scanSection === 'plex-sync'
         && (!r.instanceId || (inst && inst.type === this.scanAppType));
-      if (!here) {
-        if (this._runLeftOrigin()) this._resultReadyToast('plex-sync');
-        else if (!this.openResultOnPage(r.instanceId, 'plex-sync')) return false;
-      }
+      if (!here && !this.openResultOnPage(r.instanceId, 'plex-sync')) return false;
       this.plexSyncResult = {
         rule: r.rule,
         result: r.result,
