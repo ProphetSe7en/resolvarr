@@ -320,7 +320,7 @@ type Config struct {
 	ReleaseGroups []ReleaseGroup  `json:"releaseGroups"`
 	Filters       FilterSet       `json:"filters"`
 	AudioTags     AudioTagsConfig `json:"audioTags"`              // M4 Audio tags — informative auto-tags from audio mediaInfo
-	VideoTags     VideoTagsConfig `json:"videoTags"`              // M4 Video tags — resolution / codec / HDR from mediaInfo (rask, ingen install)
+	VideoTags     VideoTagsConfig `json:"videoTags"`              // M4 Video tags — resolution / codec / HDR from mediaInfo (fast, nothing to install)
 	DvDetail      DvDetailConfig  `json:"dvDetail"`               // M4b DV detail — opt-in Dolby Vision profile/CM tags, requires ffmpeg+dovi_tool
 	Schedules     []ScheduledJob  `json:"schedules,omitempty"`    // saved Scan workflows — cron + options snapshots
 	WebhookRules  []WebhookRule   `json:"webhookRules,omitempty"` // saved M-Webhook rules — fired by Connect events on the per-instance webhook URL

@@ -337,6 +337,11 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 				defer wg.Done()
 				for idx := range jobs {
 					out := resolve(items[idx])
+					// A read cut short by a cancel says nothing about the
+					// file; leave it out instead of tagging it no-dv.
+					if out.status == "failed" && !out.pathIssue && ctx.Err() != nil {
+						continue
+					}
 					mu.Lock()
 					outcomes[idx] = out
 					mu.Unlock()
@@ -359,14 +364,9 @@ func (s *Server) runDvDetail(parentCtx context.Context, cfg core.Config, inst *c
 	}
 
 	for idx, item := range items {
-		// Cancel check — if the user clicked Cancel, the dvScanMu-stored
-		// cancel func has been called and ctx.Err() returns non-nil.
-		// Returns the partial response with the items processed so far;
-		// scanResponse Mode stays as the request mode but Totals reflect
-		// the actual progress.
-		if err := ctx.Err(); err != nil {
-			break
-		}
+		// A cancel or the time limit ends the run at the first candidate
+		// that was not read (see the outcomes check below), so the
+		// response keeps the items before it, as a one-at-a-time run did.
 		baseRow := scanItem{
 			ID:          item.ID,
 			TmdbID:      item.TmdbID,
