@@ -1934,6 +1934,18 @@
               </template>
             </div>
 
+            <label x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num'">Breakdown</label>
+            <div class="ov-ed-stack" x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num'">
+              <select class="input" x-model="ovEditor.card.detail">
+                <option value="" :selected="!ovEditor.card.detail">None, keep the card compact</option>
+                <option value="audio" :selected="ovEditor.card.detail === 'audio'">Audio format</option>
+                <template x-if="!ovIsSonarr()">
+                  <option value="dvprofile" :selected="ovEditor.card.detail === 'dvprofile'">Dolby Vision profile</option>
+                </template>
+              </select>
+              <span class="ov-ed-sub">Small counts under the card, for example TrueHD 295 or P8 602.</span>
+            </div>
+
             <label class="ov-logo-label" x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num'">Logo</label>
             <div class="ov-logo-ed" x-show="ovEditor.card.kind !== 'bars' && ovEditor.card.kind !== 'num'">
               <input type="file" x-ref="ovLogoFile" accept="image/png,image/jpeg,image/webp" hidden @change="ovUploadLogo($event)">
