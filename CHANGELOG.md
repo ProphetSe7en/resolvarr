@@ -2,6 +2,23 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.92-dev: Faster Dolby Vision scan, Overview breakdowns and a phone layout (2026-12-12)
+
+### Added
+
+- **Works on a phone.** On a small screen the sidebar becomes a menu you open from the top bar, and pages fit the screen: lists, settings, History and Release groups rearrange to fit, and dialogs and the rule editor use the whole screen.
+- **Choose what each Overview card shows below its count**: audio, HDR format, resolution, source, Dolby Vision profile, release group, tags you pick, or nothing.
+- **Find Dolby Vision that Radarr missed.** A new option on the Dolby Vision page and in rules, **Also read files Radarr doesn't mark as Dolby Vision**, reads every HEVC file. Off by default.
+
+### Changed
+
+- **Dolby Vision scans are about twice as fast.** resolvarr now reads four files at a time.
+- **Cancelling a Dolby Vision scan keeps what it read**, so the next scan picks up from there.
+
+### Fixed
+
+- **Overview shows fresh numbers after a run.** After a Dolby Vision scan or a run that writes tags, the Overview cards showed the old counts until the page was reloaded. They now read again.
+
 ## v0.6.91-dev: Sorting and up-to-date counts on Release groups (2026-12-11)
 
 ### Added
