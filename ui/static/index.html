@@ -26,20 +26,20 @@
 <script src="/js/theme-init.js"></script>
 <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body x-data="app()" x-init="init()" class="has-sidebar" :data-app="appTheme()" :class="{ 'sidebar-is-collapsed': sidebarIsCollapsed() }">
+<body x-data="app()" x-init="init()" class="has-sidebar" :data-app="appTheme()" :class="{ 'sidebar-is-collapsed': sidebarIsCollapsed(), 'sidebar-open': sidebarMobile && sidebarOpen }">
   <!-- Dev-only section-id badge — shows the stable section-id of the
        active page/sub-tab so a bug
        report names the same section we read in the code. Fixed corner,
        non-interactive, dev builds only. -->
   <template x-if="isDevBuild">
-    <div x-text="currentSectionId()"
+    <div class="dev-section-id" x-text="currentSectionId()"
          title="Section id (dev build). Mention it when you report a bug."
          style="position:fixed;bottom:8px;right:8px;z-index:9999;pointer-events:none;font-family:monospace;font-size:10px;font-weight:700;letter-spacing:0.5px;padding:2px 7px;border-radius:6px;background:var(--accent-orange-bg, #3a2a10);color:var(--accent-orange, #e0a030);border:1px solid var(--accent-orange, #e0a030);pointer-events:none;opacity:0.85"></div>
   </template>
   <!-- Dev-build banner. Visible on every -dev build until the user dismisses
        THIS version (stored in localStorage); a new dev build shows it again. -->
   <template x-if="devBannerShow">
-    <div style="display:flex;align-items:center;gap:10px;padding:7px 16px;background:var(--accent-orange-bg, rgba(234,179,8,0.12));border-bottom:1px solid var(--accent-orange, #e0a030);font-size:12.5px;color:var(--text-body);line-height:1.4">
+    <div class="dev-banner" style="display:flex;align-items:center;gap:10px;padding:7px 16px;background:var(--accent-orange-bg, rgba(234,179,8,0.12));border-bottom:1px solid var(--accent-orange, #e0a030);font-size:12.5px;color:var(--text-body);line-height:1.4">
       <span style="font-size:14px">🧪</span>
       <span style="flex:1">Development build <strong x-text="version"></strong>. Things can change between versions and some features aren't fully tested yet, so use it at your own risk.</span>
       <button @click="dismissDevBanner()" title="Hide until the next dev version" style="flex:none;background:transparent;border:none;cursor:pointer;color:var(--text-muted-secondary);font-size:16px;line-height:1;padding:2px 6px">✕</button>
@@ -48,6 +48,8 @@
   <!-- ============ SIDEBAR ============
        The one place to move around the app (see js/modules/sidebar-nav.js).
        Every row sets the same page state the old tabs did. -->
+  <!-- Phones: tapping beside the open drawer closes it. -->
+  <div class="sidebar-backdrop" x-show="sidebarMobile && sidebarOpen" x-cloak @click="sidebarOpen = false"></div>
   <aside class="sidebar" :class="{ collapsed: sidebarIsCollapsed() }" aria-label="Main navigation">
     <div class="sidebar-brand">
       <img class="sidebar-logo" src="/icons/resolvarr.png?v=2" alt="">
@@ -139,6 +141,10 @@
   <!-- Bar above every page: where you are, in the colour of the app
        you're working with. -->
   <div class="app-banner">
+    <button type="button" class="app-banner-menu" x-show="sidebarMobile" x-cloak @click="sidebarOpen = !sidebarOpen"
+            :aria-expanded="sidebarOpen ? 'true' : 'false'" aria-label="Menu">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    </button>
     <template x-if="!isGlobalPage()">
       <img class="app-banner-logo" :src="scanAppType === 'sonarr' ? '/icons/sonarr.png' : '/icons/radarrNew.png'" alt="">
     </template>
@@ -1706,7 +1712,7 @@
               </div>
 
               <!-- Columns: on | group | mode | count here | count in the second instance | menu -->
-              <div class="data-table rg-table" :style="{ '--rg-cols': secondaryInstanceForGroups() ? '52px minmax(0,1fr) 92px 130px 130px 44px' : '52px minmax(0,1fr) 92px 130px 44px' }">
+              <div class="data-table rg-table" :class="secondaryInstanceForGroups() && 'rg-two'">
                 <div class="data-table-head" :style="{ gridTemplateColumns: 'var(--rg-cols)' }">
                   <div title="Switch a group off to pause it without deleting it">On</div>
                   <div><button type="button" class="ti-sort" @click="rgSetSort('name')" title="Sort by name" x-text="'Group' + rgSortMark('name')"></button></div>

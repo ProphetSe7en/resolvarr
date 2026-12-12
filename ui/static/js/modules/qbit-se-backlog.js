@@ -1285,9 +1285,11 @@ function appQbitSeBacklog() {
     // --- Display ---
     applyUIScale() {
       // CSS zoom: scales every element (fonts, padding, images) uniformly.
-      document.documentElement.style.zoom = this.uiScale;
+      // A phone keeps its own size: the larger scales are for big screens.
+      const scale = this.sidebarMobile ? 1 : this.uiScale;
+      document.documentElement.style.zoom = scale;
       // Fixed-height pieces (the sidebar) divide 100vh by this.
-      document.documentElement.style.setProperty('--ui-scale', this.uiScale);
+      document.documentElement.style.setProperty('--ui-scale', scale);
     },
 
     async setUIScale(value) {

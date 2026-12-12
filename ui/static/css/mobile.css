@@ -1,0 +1,121 @@
+/* mobile.css: phone layout. Loaded last so these rules win. The width
+   matches MOBILE_QUERY in js/modules/sidebar-nav.js. Desktop and tablet
+   layouts are not touched by anything in this file. */
+
+.app-banner-menu { display: none; }
+.sidebar-backdrop { display: none; }
+
+@media (max-width: 760px) {
+  /* ---- Navigation: the sidebar becomes a drawer ---- */
+  body.has-sidebar, body.has-sidebar.sidebar-is-collapsed { padding-left: 0; }
+  .sidebar {
+    width: min(280px, 86vw);
+    transform: translateX(-100%); transition: transform 0.2s ease;
+    z-index: 120; box-shadow: none;
+  }
+  body.sidebar-open .sidebar { transform: none; box-shadow: 0 0 24px var(--alpha-shadow, rgba(0,0,0,0.35)); }
+  .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 110; background: var(--alpha-overlay, rgba(0,0,0,0.45)); }
+  body.sidebar-open { overflow: hidden; }
+  .sidebar-nav-item { padding: 10px 18px; font-size: 14.5px; }
+  .sidebar-subnav-item { padding: 8px 18px 8px 46px; font-size: 13.5px; }
+
+  /* The bar above the page holds the menu button and stays in view. */
+  .app-banner { position: sticky; top: 0; z-index: 40; padding: 6px 12px; gap: 8px; min-height: 48px; background-color: var(--bg-card); }
+  .app-banner-menu {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 38px; height: 38px; margin-left: -4px; border-radius: 8px;
+    border: 1px solid var(--border-subtle); background: var(--bg-elevated); color: var(--text-body); cursor: pointer;
+  }
+  .app-banner-text { font-size: 13px; gap: 4px 6px; min-width: 0; }
+  .app-banner-text > span { gap: 6px; }
+  .app-banner-text > .app-banner-group, .app-banner-text > .app-banner-group + .app-banner-sep { display: none; }
+
+  .dev-section-id { display: none; }
+  .dev-banner { padding: 5px 12px !important; font-size: 11.5px !important; }
+
+  /* ---- Less space around the content ---- */
+  .page { padding: 12px 10px; }
+  .settings-layout { border-radius: 8px; min-height: 0; }
+  .settings-content { padding: 12px; }
+  .pg-card { padding: 14px 12px; }
+  .section-title { font-size: 17px; }
+
+  /* ---- Nothing wider than the screen ---- */
+  .page img, .page input, .page select, .page textarea { max-width: 100%; }
+  .page input[type="text"], .page input[type="search"], .page input[type="url"],
+  .page input[type="password"], .page input[type="number"], .page select, .page textarea { min-width: 0; }
+  .page code, .page .form-hint { overflow-wrap: anywhere; }
+  .pg-meta, .rl-toolbar, .conn-card-head, .conn-row, .modal-actions, .pg-card-foot, .rg-toolbar { flex-wrap: wrap; }
+  .pg-instance { flex-wrap: wrap; }
+  .pg-instance select { max-width: 100%; }
+  .rg-search { width: 100%; margin-right: 0; }
+
+  /* Connections: the label goes above the value and its buttons. */
+  .conn-row { gap: 6px 10px; }
+  .conn-row > .conn-label { width: 100%; }
+  .conn-value { flex: 1 1 140px; }
+  .conn-card-head .conn-card-name { flex: 1 1 auto; }
+
+  /* Settings: the label goes above its field. */
+  .setting-row { flex-direction: column; gap: 6px; }
+  .setting-label { width: auto; padding-top: 0; font-weight: 500; }
+  .setting-value { width: 100%; min-width: 0; }
+  .pg-fields { grid-template-columns: 1fr; }
+
+  /* Tables that have no phone layout of their own scroll sideways inside
+     their own box instead of widening the page. */
+  .data-table { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Buttons are easier to hit. */
+  .btn { padding: 8px 14px; font-size: 13px; }
+  .btn.btn-sm { padding: 6px 10px; }
+
+  /* ---- Rules: one card per row ---- */
+  .rl-grid { grid-template-columns: 1fr; }
+  .rl-card, .rl-card > *, .rl-card-head { min-width: 0; }
+  .rl-what, .rl-sub, .rl-meta { overflow-wrap: anywhere; }
+  .rl-card-foot { flex-wrap: wrap; }
+
+  /* ---- Release groups: switch, name, mode, counts ---- */
+  .rg-table { --rg-cols: 36px minmax(0,1fr) auto 48px 28px; }
+  .rg-table.rg-two { --rg-cols: 36px minmax(0,1fr) auto 44px 44px 28px; }
+  .rg-table .data-table-head, .rg-table .data-table-row { gap: 6px; padding-left: 8px; padding-right: 8px; }
+  .rg-change { display: none; }
+  .rg-table .mode-chip { padding: 2px 6px; font-size: 11px; }
+
+  /* ---- History: two lines per run ---- */
+  .hist-runs .data-table-head { display: none; }
+  .hist-runs .data-table-row { grid-template-columns: minmax(0,1fr) auto 12px; row-gap: 2px; padding: 10px; }
+  .hist-runs .data-table-row > :nth-child(3),
+  .hist-runs .data-table-row > :nth-child(4),
+  .hist-runs .data-table-row > :nth-child(5) { display: none; }
+  .hist-runs .data-table-row > :nth-child(1) { grid-column: 1; grid-row: 1; font-size: 11.5px !important; color: var(--text-secondary); }
+  .hist-runs .data-table-row > :nth-child(2) { grid-column: 1; grid-row: 2; }
+  .hist-runs .data-table-row > :nth-child(6) { grid-column: 2; grid-row: 1; justify-self: end; }
+  .hist-runs .data-table-row > :nth-child(7) { grid-column: 2; grid-row: 2; justify-self: end; }
+  .hist-runs .data-table-row > :nth-child(8) { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+
+  /* ---- Overview ---- */
+  .ov-seg { max-width: 100%; overflow-x: auto; }
+  .ov-seg button { white-space: nowrap; }
+
+  /* ---- Dialogs use the whole screen ---- */
+  .modal-overlay { align-items: stretch; }
+  .modal, .modal.wz {
+    width: 100%; max-width: 100%; max-height: 100dvh; height: auto;
+    border-radius: 0; border-left: 0; border-right: 0;
+    padding: 16px 14px; overflow-y: auto;
+  }
+  .modal.wz { padding: 0; height: 100dvh; }
+
+  /* The rule editor fills the page beside the sidebar on big screens;
+     on a phone it takes the whole screen. */
+  body.has-sidebar .modal-overlay.wz-pagemode,
+  body.has-sidebar.sidebar-is-collapsed .modal-overlay.wz-pagemode { left: 0; }
+  .wz-head, .wz-pagemode .wz-head { padding: 14px 12px 10px; }
+  .wz-pagemode .wz-title { font-size: 17px; }
+  .wz-body, .wz-pagemode .wz-body { padding: 12px 10px 20px; }
+  .wz-pagemode .wz-body > div:not(.rp-card):not(.rp-h):not(.rp-empty) { padding: 12px; }
+  .wz-foot, .wz-pagemode .wz-foot { padding: 10px 12px; flex-wrap: wrap; }
+  .wz-body .form-group input:not([type=radio]):not([type=checkbox]), .wz-body .form-group select { width: 100%; }
+}

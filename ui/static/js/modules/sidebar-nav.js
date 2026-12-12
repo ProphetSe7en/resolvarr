@@ -11,6 +11,9 @@
 // colours the app through data-app on <body>.
 //
 // Composed into the Alpine root via { ...appSidebarNavModule() } in app().
+// Same width as the phone rules in css/mobile.css.
+const MOBILE_QUERY = '(max-width: 760px)';
+
 function appSidebarNavModule() {
   const I = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const ICONS = {
@@ -98,6 +101,10 @@ function appSidebarNavModule() {
   return {
     sidebarCollapsed: localStorage.getItem('resolvarr-sidebar-collapsed') === '1',
     sidebarNarrow: false,
+    // Phones: the sidebar is a drawer that slides in from the left, opened
+    // with the menu button in the bar above the page.
+    sidebarMobile: false,
+    sidebarOpen: false,
     navFlyout: null,      // { id, top } while a collapsed item's sub-menu is open
     _navFlyoutTimer: null,
 
@@ -111,7 +118,7 @@ function appSidebarNavModule() {
         .filter(g => g.items.length);
     },
 
-    sidebarIsCollapsed() { return this.sidebarCollapsed || this.sidebarNarrow; },
+    sidebarIsCollapsed() { return !this.sidebarMobile && (this.sidebarCollapsed || this.sidebarNarrow); },
 
     toggleSidebar() {
       if (this.sidebarNarrow) return; // narrow screens always show icons only
@@ -129,6 +136,12 @@ function appSidebarNavModule() {
         const mq = matchMedia('(max-width: 900px)');
         this.sidebarNarrow = mq.matches;
         mq.addEventListener('change', e => { this.sidebarNarrow = e.matches; this.navFlyout = null; });
+        const mm = matchMedia(MOBILE_QUERY);
+        this.sidebarMobile = mm.matches;
+        mm.addEventListener('change', e => {
+          this.sidebarMobile = e.matches; this.sidebarOpen = false; this.navFlyout = null;
+          if (typeof this.applyUIScale === 'function') this.applyUIScale();
+        });
       } catch (e) { /* older browsers: no auto-collapse */ }
       // Ctrl+B / Cmd+B toggles, as in clonarr.
       window.addEventListener('keydown', e => {
@@ -138,6 +151,7 @@ function appSidebarNavModule() {
           e.preventDefault();
           this.toggleSidebar();
         }
+        if (e.key === 'Escape' && this.sidebarOpen) this.sidebarOpen = false;
       });
     },
 
@@ -264,6 +278,8 @@ function appSidebarNavModule() {
     navClick(e, item) {
       if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
       e.preventDefault();
+      // The drawer stays open on an item with sub-rows, so one can be picked.
+      if (this.sidebarMobile && !(item.sub && item.sub.length)) this.sidebarOpen = false;
       this._navGo(item);
     },
 

@@ -96,6 +96,8 @@
 .rg-down { color: var(--accent-red); }
 .rg-none { padding: 16px; text-align: center; font-size: 13px; color: var(--text-secondary); }
 .rg-table { overflow: visible; }
+.rg-table { --rg-cols: 52px minmax(0,1fr) 92px 130px 44px; }
+.rg-table.rg-two { --rg-cols: 52px minmax(0,1fr) 92px 130px 130px 44px; }
 
 /* ===== Tag inventory (tag-inventory-page.js) ===== */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
