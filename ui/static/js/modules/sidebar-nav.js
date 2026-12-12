@@ -153,6 +153,8 @@ function appSidebarNavModule() {
         }
         if (e.key === 'Escape' && this.sidebarOpen) this.sidebarOpen = false;
       });
+      // Back and forward in the browser move to another page: close the drawer.
+      window.addEventListener('hashchange', () => { this.sidebarOpen = false; });
     },
 
     // True on pages that aren't about Radarr or Sonarr (Connections,
