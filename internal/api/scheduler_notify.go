@@ -35,11 +35,12 @@ import (
 // notifyScheduleResult builds a NotificationPayload from the run outcome
 // and dispatches it to every enabled agent whose Events flag matches.
 // Best-effort: each agent's Notify failure is logged inside the agents
-// package; this function never blocks the run.
-func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.ScheduledJob, summary core.RunSummary, runErr error, duration time.Duration) {
+// package; this function never blocks the run. Returns how many agents
+// the message went to.
+func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.ScheduledJob, summary core.RunSummary, runErr error, duration time.Duration) int {
 	cfg := r.server.App.Config.Get()
 	if len(cfg.NotificationAgents) == 0 {
-		return
+		return 0
 	}
 
 	severity := core.NotificationSeverityInfo
@@ -52,8 +53,8 @@ func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.Sch
 	// Notify only when something actually happened: a successful TBA-refresh
 	// run that found nothing is pure noise, so suppress it. Errors always
 	// notify. (Other modes keep their existing always-on-success behaviour.)
-	if runErr == nil && scheduleRunFoundNothing(job.Mode, summary) {
-		return
+	if runErr == nil && !job.Options.NotifyAlways && scheduleRunFoundNothing(job.Mode, summary) {
+		return 0
 	}
 
 	title := fmt.Sprintf("Resolvarr: %s", job.Name)
@@ -71,6 +72,7 @@ func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.Sch
 		Detail:   detail,
 	}
 
+	sent := 0
 	for _, agent := range cfg.NotificationAgents {
 		if !agent.Enabled {
 			continue
@@ -79,7 +81,9 @@ func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.Sch
 			continue
 		}
 		r.server.App.DispatchNotificationAgent(agent, payload)
+		sent++
 	}
+	return sent
 }
 
 // scheduleRunFoundNothing reports whether a successful run found
@@ -173,7 +177,7 @@ func buildScheduleFields(inst *core.Instance, job core.ScheduledJob, summary cor
 		// One block per phase that found something, in run order. Each
 		// phase recorded its own fields when it ran (schedule_chain.go).
 		if cr, ok := summary.Result.(combinedScheduleResult); ok {
-			fields = append(fields, combinedFields(cr)...)
+			fields = append(fields, combinedFields(cr, job.Options.NotifyAlways)...)
 		} else {
 			fields = append(fields, tagModeFields(inst, summary)...)
 		}
@@ -223,6 +227,8 @@ func tagModeFields(inst *core.Instance, summary core.RunSummary) []agents.Payloa
 		secName := "secondary"
 		if resp.Applied != nil && resp.Applied.Secondary != nil && resp.Applied.Secondary.InstanceName != "" {
 			secName = resp.Applied.Secondary.InstanceName
+		} else if resp.MirrorInstance != nil && resp.MirrorInstance.Name != "" {
+			secName = resp.MirrorInstance.Name
 		}
 		out = append(out, agents.PayloadField{
 			Name:   fmt.Sprintf("Secondary (%s)", secName),
@@ -292,9 +298,16 @@ func discoverModeField(summary core.RunSummary) agents.PayloadField {
 		count = resp.Totals.Discovered
 		known = discoverKnownCount(resp)
 	}
-	value := fmt.Sprintf("%d new release-group candidate%s found", count, plural(count))
+	check := 0
+	if resp != nil {
+		check = discoverCheckCount(resp)
+	}
+	value := fmt.Sprintf("%d new release-group candidate%s found", count-check, plural(count-check))
+	if check > 0 {
+		value += fmt.Sprintf(", %d to check", check)
+	}
 	if known > 0 {
-		value = fmt.Sprintf("%d release group%s pass the filters, %d of them new", count, plural(count), count-known)
+		value = fmt.Sprintf("%d release group%s pass the filters, %s", count, plural(count), discoverNewText(resp))
 	}
 	return agents.PayloadField{
 		Name:   "Discover",
@@ -1086,7 +1099,9 @@ func formatDiscoverDetailFromResponse(resp *scanResponse, dryRun bool) string {
 	for _, d := range resp.Discovered {
 		// Left-pad group name to 20 chars for column alignment.
 		mark := ""
-		if overview && !d.Known {
+		if d.LooksLikeMessage && !d.Known {
+			mark = "   to check"
+		} else if overview && !d.Known {
 			mark = "   new"
 		}
 		fmt.Fprintf(&b, "%-20s %d movie%s%s\n", d.Search, d.Count, plural(d.Count), mark)
@@ -1140,6 +1155,28 @@ func discoverKnownCount(resp *scanResponse) int {
 	return n
 }
 
+// discoverCheckCount counts the names that may be a message and wait for
+// the user's check.
+func discoverCheckCount(resp *scanResponse) int {
+	n := 0
+	for _, d := range resp.Discovered {
+		if d.LooksLikeMessage && !d.Known {
+			n++
+		}
+	}
+	return n
+}
+
+// discoverNewText is "3 of them new", plus the names to check.
+func discoverNewText(resp *scanResponse) string {
+	check := discoverCheckCount(resp)
+	s := fmt.Sprintf("%d of them new", len(resp.Discovered)-discoverKnownCount(resp)-check)
+	if check > 0 {
+		s += fmt.Sprintf(", %d to check", check)
+	}
+	return s
+}
+
 // joinDetail joins the non-empty detail blocks with a blank line.
 func joinDetail(parts ...string) string {
 	var out []string
@@ -1181,7 +1218,12 @@ func groupCountsDetail(job core.ScheduledJob, resp *scanResponse) string {
 	type line struct{ name, a, b string }
 	var lines []line
 	width := 0
+	title := "Release groups in "
 	for _, g := range resp.GroupStats {
+		if g.GroupID == "" {
+			// The one tag for everything is not a release group.
+			title = "Tagged in "
+		}
 		if g.Tagged == 0 && g.Added == 0 && g.Removed == 0 && g.SecondaryTagged == 0 && g.SecondaryAdded == 0 && g.SecondaryRemoved == 0 {
 			continue
 		}
@@ -1208,7 +1250,7 @@ func groupCountsDetail(job core.ScheduledJob, resp *scanResponse) string {
 		}
 	}
 	var b strings.Builder
-	head := "**Release groups in " + resp.Instance.Name
+	head := "**" + title + resp.Instance.Name
 	if mirror {
 		head += ", then " + resp.MirrorInstance.Name
 	}

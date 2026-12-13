@@ -1,4 +1,5 @@
 feature                app     one-off schedule  combined  webhook
+releasegroups          radarr  own     -         -         -
 tag                    radarr  scan    yes       yes       tagReleaseGroups
 discover               radarr  scan    yes       yes       discover
 cleanup                radarr  scan    -         -         -

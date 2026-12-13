@@ -264,6 +264,7 @@
                   <span style="font-size:12px;color:var(--text-muted)">Not tested</span>
                 </template>
                 </div>
+                <button class="btn btn-sm" x-show="instCanBeFirst(inst)" @click="instMoveTo(inst, 0)" :title="'Show ' + inst.name + ' before the other ' + (inst.type === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instances, and start with it when resolvarr opens'">Show first</button>
                 <button class="btn btn-sm" @click="testInstance(inst)">Test</button>
                 <button class="btn btn-sm" @click="openInstanceModal(inst)">Edit</button>
                 <button class="btn btn-sm btn-quiet-danger" @click="deleteInstance(inst)" :title="'Remove ' + inst.name + ' from resolvarr'">Delete</button>
@@ -1107,7 +1108,7 @@
         <template x-if="(quickFixResults || {}).runMode">
           <span class="pill" :class="quickFixResults.runMode === 'apply' ? 'green' : 'blue'" style="text-transform:uppercase;font-size:10px" x-text="quickFixResults.runMode"></span>
         </template>
-        <span style="font-size:12px;color:var(--text-secondary)" x-text="(quickFixResults || {}).startedAt ? new Date(quickFixResults.startedAt).toLocaleString() : ''"></span>
+        <span style="font-size:12px;color:var(--text-secondary)" x-text="(quickFixResults || {}).startedAt ? formatDate(quickFixResults.startedAt) : ''"></span>
         <div style="flex:1"></div>
         <!-- Apply now — re-fires the same chain in apply mode. Visible
              only after a Preview run; saves the user from re-walking
@@ -1176,7 +1177,7 @@
         <template x-if="activityResults && activityResults.scheduleName">
           <strong style="font-size:13px;color:var(--text-body)" x-text="activityResults.scheduleName"></strong>
         </template>
-        <span style="font-size:12px;color:var(--text-secondary)" x-text="(activityResults && activityResults.startedAt) ? new Date(activityResults.startedAt).toLocaleString() : ''"></span>
+        <span style="font-size:12px;color:var(--text-secondary)" x-text="(activityResults && activityResults.startedAt) ? formatDate(activityResults.startedAt) : ''"></span>
         <div style="flex:1"></div>
         <button class="btn btn-sm" @click="dismissActivityResults()">Dismiss</button>
       </div>
@@ -1475,73 +1476,6 @@
          can't easily act on. -->
 
 
-    <!-- ===== Tag library card =====
-         REMOVED 2026-05-05 — replaced by the "Tag quality releases"
-         button in the three-button actions row below + the new
-         mini-wizard (openTagRgWizard) that walks the user through
-         Use active vs Use Discover + filter + active list. The
-         legacy Run scan button + scan-mode radio + sync + cleanup
-         options all live in the wizard now. State (scanMode,
-         scanSyncToSecondary, scanCleanupUnusedTags) is preserved so
-         the wizard can hydrate from / persist to the same Alpine
-         fields the legacy runLibraryScan reads. -->
-    <template x-if="false">
-    <div>
-
-      <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px">
-        <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap">
-          <span style="font-size:13px;color:var(--text-body);font-weight:500">Run mode:</span>
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-            <input type="radio" x-model="scanMode" value="preview" name="scan-mode" style="accent-color:var(--accent-blue)">
-            <span>Preview <span style="color:var(--text-secondary)">(read-only)</span></span>
-          </label>
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px">
-            <input type="radio" x-model="scanMode" value="apply" name="scan-mode" style="accent-color:var(--accent-blue)">
-            <span>Apply <span style="color:var(--text-secondary)">(writes tags to Radarr)</span></span>
-          </label>
-        </div>
-        <div x-show="instances.find(i => i.id === scanInstanceId && i.type === 'radarr') && instances.filter(i => i.type === 'radarr' && i.id !== scanInstanceId).length > 0" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--text-body)">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
-              <input type="checkbox" x-model="scanSyncToSecondary" style="accent-color:var(--accent-blue)">
-              <span>Also mirror decisions to</span>
-            </label>
-            <template x-if="instances.filter(i => i.type === 'radarr' && i.id !== scanInstanceId).length === 1">
-              <strong x-text="instances.find(i => i.type === 'radarr' && i.id !== scanInstanceId)?.name"></strong>
-            </template>
-            <template x-if="instances.filter(i => i.type === 'radarr' && i.id !== scanInstanceId).length > 1">
-              <select class="input" x-model="scanSyncTargetId" :disabled="!scanSyncToSecondary" style="width:200px;font-size:12px"
-                      x-init="$nextTick(() => { if (scanSyncTargetId) $el.value = scanSyncTargetId })">
-                <template x-for="i in instances.filter(i => i.type === 'radarr' && i.id !== scanInstanceId)" :key="i.id">
-                  <option :value="i.id" x-text="i.name"></option>
-                </template>
-              </select>
-            </template>
-            <span style="color:var(--text-secondary)">via TMDb ID</span>
-          </div>
-          <!-- (Orphan-cleanup is bash-parity automatic when sync is
-               on — see tagarr.conf "Orphaned tags in secondary ...
-               are cleaned up automatically". No user toggle. Sync's
-               whole job is to keep primary + secondary aligned;
-               making the orphan walk optional would leave secondary
-               in a permanently inconsistent state.) -->
-        </div>
-
-        <!-- Cleanup-unused-tags toggle for the standalone card.
-             Same flag the wizard exposes; surfaces here so users
-             running ad-hoc Tag library scans don't have to drop
-             into the wizard for a one-shot cleanup. Affects primary
-             + secondary symmetrically when sync is on. -->
-        <div style="display:flex;align-items:flex-start;gap:8px;font-size:13px;color:var(--text-body)">
-          <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer">
-            <input type="checkbox" x-model="scanCleanupUnusedTags" style="accent-color:var(--accent-blue);margin-top:3px">
-            <span>Also delete release-group tags that end up with 0 movies: <span style="color:var(--text-secondary)">after the tag pass, any label from your Release Groups list that no movie carries gets deleted from Radarr's tag list. Affects primary + secondary the same way when sync is on. Off by default (destructive, opt-in).</span></span>
-          </label>
-        </div>
-      </div>
-    </div>
-    </template>
-
     <!-- Result rendering is centralised in top-level modals — see the
          per-phase modal sections further down. Run scan handlers
          hydrate the matching scanResults / recoverResults / cleanupResults
@@ -1584,19 +1518,22 @@
             <div class="help-section">
               <h4>What you can run here</h4>
               <ul>
-                <li><strong>Tag quality releases</strong>: a short wizard where you pick where the groups come from, the filters, and preview or apply.</li>
-                <li><strong>Discover new release groups</strong>: lists groups in your library that pass your filters but are not on your list yet. Tick the ones you want, ignore the rest. Names that look like a message are flagged for you to check.</li>
+                <li><strong>Scan and tag</strong>: goes through your library once. It can tag your movies, look for release groups that are not on your list yet, or both. Use Preview first to see what would change.</li>
                 <li><strong>Recover missing release groups</strong>: finds movies with an empty or <em>Unknown</em> release group and looks up the group in the download history.</li>
                 <li><strong>Clean up unused tags</strong>: lists release-group tags no movie has, so you can delete them. Only tags from your list are checked, never other tags in Radarr.</li>
               </ul>
             </div>
             <div class="help-section">
-              <h4>Where the groups come from (in the wizard)</h4>
+              <h4>What it can tag</h4>
               <ul>
-                <li><strong>Your groups</strong>: one tag per group that is on.</li>
-                <li><strong>Discover</strong>: find new groups that pass your filters, add them, then tag.</li>
-                <li><strong>Filters only</strong>: ignore the group. Every movie that passes your filters gets one tag (<code>lossless-web</code> by default), so new good groups are covered without changing your list.</li>
+                <li><strong>Release group tags</strong>: each group that is on gets its own tag. A <strong>Filtered</strong> group tags only files that pass your filters. A <strong>Simple</strong> group tags every file.</li>
+                <li><strong>One tag for everything that passes the filters</strong>: the release group does not matter, and neither does the list below or its On switch. The name is <code>lossless-web</code> unless you change it. The file must always pass the filters, so a movie from a Simple group can get its group tag without this one.</li>
+                <li>Tick both to set both in the same run.</li>
               </ul>
+            </div>
+            <div class="help-section">
+              <h4>New release groups</h4>
+              <p>Groups in your library that pass your filters but are not on your list. Scan and tag can add them and tag their movies in the same run, or only add them switched off so you can look first. They are added as Filtered. Groups you switched off stay off. Names that look like a message are never added on their own; you are asked to check them.</p>
             </div>
             <div class="help-section">
               <h4>What the tags are good for</h4>
@@ -1608,31 +1545,26 @@
             </div>
             <div class="help-section">
               <h4>Two Radarr instances</h4>
-              <p>Tick <strong>Mirror to the other instance</strong> in the wizard and the same tags go to the matching movies there, matched by TMDb ID. Tags for movies that no longer qualify are removed there too.</p>
+              <p>Tick <strong>Also tag the same movies in the other instance</strong> in Scan and tag and the same tags go to the matching movies there, matched by TMDb ID. Tags for movies that no longer qualify are removed there too.</p>
               <p>A common use: tag your WEB-DL Radarr, mirror to your remux Radarr, and the tag on the remux side means "a lossless WEB-DL copy exists". A cleanup tool can then free the space; resolvarr only sets the tag.</p>
             </div>
           </div>
 
-          <template x-if="!scanInstanceId">
-            <div class="pg-card pg-hint">Pick a Radarr instance to see tag counts.</div>
+          <template x-if="rgInsts().length === 0">
+            <div class="pg-card pg-hint">Add a Radarr instance under Connections to see what is in your library.</div>
           </template>
 
           <!-- Actions. One primary button; the three helpers sit beside it. -->
           <div class="pg-card">
             <ul class="pg-list">
-              <li><strong>Tag quality releases</strong> tags every movie from your groups, or every movie that passes your filters.</li>
-              <li><strong>Discover new release groups</strong> lists groups in your library that are not on your list yet.</li>
+              <li><strong>Scan and tag</strong> tags your movies and finds release groups that are not on your list yet.</li>
               <li><strong>Recover missing release groups</strong> fills in an empty release group from the download history.</li>
               <li><strong>Clean up unused tags</strong> lists release-group tags no movie has any more.</li>
             </ul>
             <div class="pg-card-foot">
-              <button class="btn btn-primary" @click="openTagRgWizard()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
-                      :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Connections → Radarr & Sonarr first' : ''">Tag quality releases</button>
-              <button class="btn" @click="openDiscoverWizard()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
-                      :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Connections → Radarr & Sonarr first' : ''">
-                <span x-show="!scanLoading">Discover new release groups</span>
-                <span x-show="scanLoading">Working…</span>
-              </button>
+              <button class="btn btn-primary" @click="openScanTag()" :disabled="scanAvailableInstances().length === 0 || scanLoading"
+                      :title="scanAvailableInstances().length === 0 ? 'Add a Radarr instance under Connections → Radarr & Sonarr first' : ''"
+                      x-text="scanLoading ? 'Working…' : 'Scan and tag'"></button>
               <button class="btn" @click="openRecoverWizard()"
                       :disabled="(instances || []).filter(i => i.type === scanAppType).length === 0 || recoverLoading">
                 <span x-show="!recoverLoading">Recover missing release groups</span>
@@ -1665,7 +1597,7 @@
           <div class="pg-head" style="margin-top:8px">
             <div>
               <div class="pg-title" style="font-size:15px">Your groups</div>
-              <p class="pg-desc"><strong>Filtered</strong> tags only files that pass your filters; <strong>Simple</strong> tags every release. Click the mode to switch it.</p>
+              <p class="pg-desc"><strong>Filtered</strong> tags only files that pass your filters; <strong>Simple</strong> tags every release. Click the mode to switch it. For each Radarr you see all movies from the group, how many pass your filters, and how many have the tag now. The On switch is for release group tags only: one tag for everything, such as <code>lossless-web</code>, goes on every movie that passes the filters, whatever the group.</p>
             </div>
             <div class="pg-actions">
               <button class="btn btn-sm" @click="openGroupModal()">Add group</button>
@@ -1676,26 +1608,26 @@
             <div class="pg-error" x-text="'Could not load the groups: ' + groupsLoadError"></div>
           </template>
 
-          <template x-if="!groupsLoadError && groupsFilteredByInstanceType().length === 0">
+          <template x-if="!groupsLoadError && groupsFilteredByInstanceType().length === 0 && rgSharedRows().length === 0">
             <div class="pg-card pg-hint">
-              <span x-text="groups.length === 0 ? 'No release groups yet. Add one, or use Discover.' : 'No ' + (activeInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' groups yet. Add one, or use Discover.'"></span>
+              <span x-text="groups.length === 0 ? 'No release groups yet. Add one, or use Scan and tag to find them.' : 'No ' + (activeInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ' groups yet. Add one, or use Scan and tag to find them.'"></span>
             </div>
           </template>
 
-          <template x-if="!groupsLoadError && groupsFilteredByInstanceType().length > 0">
+          <template x-if="!groupsLoadError && (groupsFilteredByInstanceType().length > 0 || rgSharedRows().length > 0)">
             <div class="rg-block">
               <div class="rg-stats">
                 <div class="rg-stat"><b x-text="groupsFilteredByInstanceType().length"></b><span>groups</span></div>
                 <div class="rg-stat"><b x-text="rgFilterCount('on')"></b><span>on</span></div>
-                <template x-if="activeInstance()">
-                  <div class="rg-stat"><b x-text="tagCountsLoading.primary ? '…' : (tagCountsError.primary ? '?' : rgTotalTagged('primary'))"></b><span x-text="'tagged in ' + activeInstance().name"></span></div>
-                </template>
-                <template x-if="secondaryInstanceForGroups()">
-                  <div class="rg-stat"><b x-text="tagCountsLoading.secondary ? '…' : (tagCountsError.secondary ? '?' : rgTotalTagged('secondary'))"></b><span x-text="'tagged in ' + secondaryInstanceForGroups().name"></span></div>
+                <template x-for="inst in rgInsts()" :key="inst.id">
+                  <div class="rg-stat" title="Movies from the groups on your list, with and without the tag">
+                    <b x-text="rgOf(inst).library ? rgOf(inst).total : (rgOf(inst).libErr ? '?' : '…')"></b>
+                    <span x-text="'in ' + inst.name + ', ' + (rgOf(inst).tags ? rgTotalTagged(inst) : (rgOf(inst).tagsErr ? '?' : '…')) + ' tagged'"></span>
+                  </div>
                 </template>
                 <div class="rg-lastrun" x-text="rgLastRunText()"></div>
               </div>
-              <template x-if="tagCountsError.primary || tagCountsError.secondary">
+              <template x-if="rgCountErrorText()">
                 <div class="rg-count-error" role="alert">
                   <span x-text="rgCountErrorText()"></span>
                   <button type="button" class="btn btn-sm" @click="loadGroupTagCounts()">Try again</button>
@@ -1704,68 +1636,99 @@
 
               <div class="rg-toolbar">
                 <input type="search" class="input rg-search" placeholder="Search groups or tags" x-model="rgQuery" aria-label="Search groups or tags">
-                <template x-for="f in [['all','All'],['on','On'],['off','Paused'],['empty','On, no movies'],['changed','Changed']]" :key="f[0]">
+                <template x-for="f in [['all','All'],['on','On'],['off','Paused'],['missing','Tag missing'],['empty','Not in library'],['changed', rgPreview() ? 'Will change' : 'Changed']]" :key="f[0]">
                   <button type="button" class="rg-chip" :class="rgFilter === f[0] && 'is-on'" :aria-pressed="rgFilter === f[0] ? 'true' : 'false'" @click="rgFilter = f[0]">
                     <span x-text="f[1]"></span> <span class="rg-chip-n" x-text="rgFilterCount(f[0])"></span>
                   </button>
                 </template>
               </div>
 
-              <!-- Columns: on | group | mode | count here | count in the second instance | menu -->
-              <div class="data-table rg-table" :class="secondaryInstanceForGroups() && 'rg-two'">
+              <template x-if="rgTickedGroups().length > 0">
+                <div class="ti-selbar rg-selbar">
+                  <strong x-text="rgTickedGroups().length + ' selected'"></strong>
+                  <span class="rg-muted" x-show="rgTickedHidden() > 0" x-text="'· ' + rgTickedHidden() + ' not shown by the search or filter'"></span>
+                  <div style="flex:1"></div>
+                  <button type="button" class="btn btn-sm" :disabled="rgBulkBusy" @click="rgBulk('enable')">Switch on</button>
+                  <button type="button" class="btn btn-sm" :disabled="rgBulkBusy" @click="rgBulk('disable')" title="Paused groups stay on your list but are not tagged">Pause</button>
+                  <button type="button" class="btn btn-sm ti-danger" :disabled="rgBulkBusy" @click="rgAskBulkDelete()">Delete</button>
+                  <button type="button" class="btn btn-sm btn-ghost" @click="rgTicked = new Set()">Clear selection</button>
+                </div>
+              </template>
+
+              <!-- Columns: tick | on | group | mode | per instance: in library, pass filters, tagged | menu -->
+              <div class="data-table rg-table" :class="rgInsts().length > 2 && 'rg-stack'" :style="{ '--rg-insts': rgInsts().length || 1 }">
                 <div class="data-table-head" :style="{ gridTemplateColumns: 'var(--rg-cols)' }">
-                  <div title="Switch a group off to pause it without deleting it">On</div>
+                  <input type="checkbox" class="rg-tick" aria-label="Tick every group shown" title="Tick every group shown" :checked="rgAllTicked()" @change="rgTickShown($event.target.checked)">
+                  <div title="On: the group gets its own tag. One tag for everything, such as lossless-web, does not use this.">On</div>
                   <div><button type="button" class="ti-sort" @click="rgSetSort('name')" title="Sort by name" x-text="'Group' + rgSortMark('name')"></button></div>
                   <div title="Filtered: only files that pass your filters. Simple: every release.">Mode</div>
-                  <div class="rg-num"><button type="button" class="ti-sort" @click="rgSetSort('primary')" :title="'Movies with the tag in ' + (activeInstance() ? activeInstance().name : 'this instance') + '. Click to sort.'" x-text="(activeInstance() ? activeInstance().name : 'Movies') + rgSortMark('primary')"></button></div>
-                  <template x-if="secondaryInstanceForGroups()">
-                    <div class="rg-num"><button type="button" class="ti-sort" @click="rgSetSort('secondary')" :title="'Movies with the tag in ' + secondaryInstanceForGroups().name + '. Click to sort.'" x-text="secondaryInstanceForGroups().name + rgSortMark('secondary')"></button></div>
+                  <template x-for="inst in rgInsts()" :key="inst.id">
+                    <div class="rg-pair" :class="rgDrag && rgDragOver === inst.id && rgDrag !== inst.id && 'rg-drop'"
+                         @dragover="if (rgDrag) { $event.preventDefault(); rgDragOver = inst.id }" @drop.prevent="rgDrop(inst)">
+                      <div class="rg-inst">
+                        <button type="button" class="rg-move" :data-inst="inst.id" x-show="rgInsts().findIndex(i => i.id === inst.id) > 0" @click="rgMoveForward(inst)"
+                                :aria-label="'Move ' + inst.name + ' one place forward'" title="Move one place forward"><span class="rg-move-l">←</span><span class="rg-move-u">↑</span></button>
+                        <span :class="rgInsts().length > 1 && 'rg-grip'" :draggable="rgInsts().length > 1 ? 'true' : 'false'" @dragstart="rgDragStart(inst, $event)" @dragend="rgDrag = rgDragOver = ''"
+                              :title="rgInsts().length > 1 ? inst.name + '. Drag to change the order.' : inst.name" x-text="inst.name"></span>
+                        <div class="rg-from" x-show="rgOf(inst).from" x-text="'Tags copied from ' + rgOf(inst).from"></div>
+                      </div>
+                      <button type="button" class="ti-sort" @click="rgSetSort('library:' + inst.id)" :title="'All movies from the group in ' + inst.name + '. Click to sort.'" x-text="'In library' + rgSortMark('library:' + inst.id)"></button>
+                      <button type="button" class="ti-sort" @click="rgSetSort('fits:' + inst.id)" :title="rgOf(inst).from ? 'Movies in ' + inst.name + ' that should have the tag, because their file in ' + rgOf(inst).from + ' gets it. Click to sort.' : 'How many of them pass your quality and audio filters. Only these get the group tag. A Simple group does not use the filters. Click to sort.'" x-text="(rgOf(inst).from ? 'Should have' : 'Pass filters') + rgSortMark('fits:' + inst.id)"></button>
+                      <button type="button" class="ti-sort" @click="rgSetSort('tagged:' + inst.id)" :title="'Movies with the group tag in ' + inst.name + '. Click to sort.'" x-text="'Tagged' + rgSortMark('tagged:' + inst.id)"></button>
+                    </div>
                   </template>
                   <div></div>
                 </div>
-                <template x-if="rgRows().length === 0">
+                <template x-if="rgTableRows().length === 0">
                   <div class="rg-none">No groups match. <button type="button" class="btn btn-sm" style="margin-left:6px" @click="rgQuery = ''; rgFilter = 'all'">Show all</button></div>
                 </template>
-                <template x-for="g in rgRows()" :key="g.id">
-                  <div class="data-table-row" :class="!g.enabled && 'row-disabled'" :style="{ gridTemplateColumns: 'var(--rg-cols)' }">
+                <template x-for="g in rgTableRows()" :key="g.id">
+                  <div class="data-table-row" :class="{ 'row-disabled': !g.enabled, 'rg-shared': g.shared }" :style="{ gridTemplateColumns: 'var(--rg-cols)' }">
+                    <input type="checkbox" class="rg-tick" :style="{ visibility: g.shared ? 'hidden' : '' }" :disabled="!!g.shared" :checked="rgTicked.has(g.id)" @change="rgTick(g.id, $event.target.checked)" :aria-label="'Tick ' + g.display">
                     <div>
-                      <label class="tg" :title="g.enabled ? 'Switch off to pause this group; it stays on your list' : 'Paused. Switch on'">
+                      <label class="tg" x-show="!g.shared" :title="g.enabled ? 'Switch off to pause this group; it stays on your list' : 'Paused. Switch on'">
                         <input type="checkbox" :checked="g.enabled" :disabled="groupTogglingId === g.id" @change="toggleGroupEnabled(g)" :aria-label="(g.enabled ? 'Pause ' : 'Switch on ') + g.display">
                         <span class="slider"></span>
                       </label>
                     </div>
                     <div class="rg-name-cell">
                       <div class="rg-name" :title="g.display" x-text="g.display"></div>
+                      <template x-if="g.shared">
+                        <div class="rg-shared-note" title="This tag goes on every movie that passes the filters. It is set by a rule or by Scan and tag.">Every movie that passes the filters</div>
+                      </template>
                       <template x-if="rgShowMatch(g)">
                         <div class="rg-match" :title="'Looks for ' + g.search + ', tags as ' + g.tag" x-text="g.search + ' → ' + g.tag"></div>
                       </template>
                     </div>
                     <div>
-                      <button class="mode-chip" :class="'mode-' + g.mode"
+                      <button class="mode-chip" x-show="!g.shared" :class="'mode-' + g.mode"
                               :disabled="groupTogglingId === g.id"
                               :title="g.mode === 'filtered' ? 'Filtered: only files that pass your filters. Click for Simple (every release).' : 'Simple: every release. Click for Filtered (only files that pass your filters).'"
                               @click="setGroupMode(g, g.mode === 'filtered' ? 'simple' : 'filtered')"
                               x-text="g.mode === 'filtered' ? 'Filtered' : 'Simple'"></button>
                     </div>
-                    <template x-for="side in (secondaryInstanceForGroups() ? ['primary', 'secondary'] : ['primary'])" :key="side">
-                      <div class="rg-num cell-num" :class="!tagCountsError[side] && groupTagCount(g, side) === 0 && 'cell-num-zero'">
-                        <span x-show="tagCountsLoading[side]" class="rg-muted">…</span>
-                        <span x-show="!tagCountsLoading[side] && side === 'primary' && !scanInstanceId" class="rg-muted" title="Pick an instance to see tag counts">-</span>
-                        <span x-show="!tagCountsLoading[side] && tagCountsError[side]" class="rg-muted" title="Couldn't read the tags from this instance">?</span>
-                        <span x-show="!tagCountsLoading[side] && !tagCountsError[side] && (side === 'secondary' || scanInstanceId)">
-                          <button x-show="groupTagCount(g, side) > 0" class="count-link" @click="openGroupItems(g, side)"
-                                  :title="'Show the movies tagged ' + g.tag" x-text="groupTagCount(g, side)"></button>
-                          <span x-show="groupTagCount(g, side) === 0">0</span>
-                        </span>
-                        <span class="rg-change" :title="rgChangeTitle(g, side)">
-                          <template x-for="p in rgChangeParts(g, side)" :key="p.text">
-                            <span :class="p.cls" x-text="p.text"></span>
-                          </template>
-                        </span>
+                    <template x-for="inst in rgInsts()" :key="inst.id">
+                      <div class="rg-pair">
+                        <div class="rg-inst rg-inst-row" x-text="inst.name"></div>
+                        <div class="rg-num cell-num" :class="rgLibraryText(g, inst) === '0' && 'cell-num-zero'" :title="rgLibraryTitle(g, inst)">
+                          <span x-text="rgLibraryText(g, inst)"></span>
+                        </div>
+                        <div class="rg-num cell-num" :class="['0', '-'].includes(rgFitsText(g, inst)) && 'cell-num-zero'" :title="rgFitsTitle(g, inst)">
+                          <span x-text="rgFitsText(g, inst)"></span>
+                        </div>
+                        <div class="rg-num cell-num" :class="rgTagText(g, inst) === '0' && 'cell-num-zero'" :title="rgTagTitle(g, inst)">
+                          <button x-show="groupTagCount(g, inst) > 0" class="count-link" @click="openGroupItems(g, inst)" x-text="rgTagText(g, inst)"></button>
+                          <span x-show="groupTagCount(g, inst) === 0" x-text="rgTagText(g, inst)"></span>
+                          <div class="rg-change" x-show="rgChangeParts(g, inst).length > 0" :title="rgChangeTitle(g, inst)">
+                            <template x-for="p in rgChangeParts(g, inst)" :key="p.text">
+                              <span :class="p.cls" x-text="p.text"></span>
+                            </template>
+                          </div>
+                        </div>
                       </div>
                     </template>
                     <div class="rl-pop" style="justify-self:end" @click.outside="if (rgMenuOpen === g.id) rgMenuOpen = ''" @keydown.escape="rgMenuOpen = ''">
-                      <button class="btn btn-ghost btn-sm rl-more-btn" @click="rgMenuOpen = rgMenuOpen === g.id ? '' : g.id"
+                      <button class="btn btn-ghost btn-sm rl-more-btn" x-show="!g.shared" @click="rgMenuOpen = rgMenuOpen === g.id ? '' : g.id"
                               aria-haspopup="menu" :aria-expanded="rgMenuOpen === g.id ? 'true' : 'false'" :aria-label="'More for ' + g.display" title="More">
                         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="3" cy="8" r="1.4" fill="currentColor"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="13" cy="8" r="1.4" fill="currentColor"/></svg>
                       </button>
@@ -3201,12 +3164,12 @@
                             <div>
                               <span style="color:var(--text-muted-secondary)">In queue:</span>
                               grab <span class="v-num-keep" x-text="it.stuckScore"></span><template x-if="it.importScoreKnown"><span>, import <span class="v-num-remove" x-text="it.importScore"></span></span></template>
-                              <template x-if="it.stuckGrabDate"><span style="color:var(--text-muted-secondary)"> · grabbed <span x-text="new Date(it.stuckGrabDate).toLocaleString()"></span></span></template>
+                              <template x-if="it.stuckGrabDate"><span style="color:var(--text-muted-secondary)"> · grabbed <span x-text="formatDate(it.stuckGrabDate)"></span></span></template>
                             </div>
                             <div>
                               <span style="color:var(--text-muted-secondary)">Already imported:</span>
                               <span class="v-num-add" x-text="it.hasFile ? it.importedScore : 'no file'"></span>
-                              <template x-if="it.importedGrabDate"><span style="color:var(--text-muted-secondary)"> · grabbed <span x-text="new Date(it.importedGrabDate).toLocaleString()"></span></span></template>
+                              <template x-if="it.importedGrabDate"><span style="color:var(--text-muted-secondary)"> · grabbed <span x-text="formatDate(it.importedGrabDate)"></span></span></template>
                             </div>
                             <template x-if="it.rejection"><div style="color:var(--text-muted-secondary);font-style:italic;margin-top:1px" x-text="it.rejection"></div></template>
                             <template x-if="it.autoMoveHold && it.status === 'redundant'"><div style="color:var(--accent-orange);margin-top:1px">Not ticked automatically: <span x-text="it.autoMoveHold"></span>. Tick it yourself if you're sure.</div></template>
@@ -3348,7 +3311,7 @@
                           <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">
                             <span>Waiting</span>
                             <template x-if="reconcileWaitedFor(g.added)"><span> <strong x-text="reconcileWaitedFor(g.added)"></strong></span></template>
-                            <template x-if="g.added"><span style="color:var(--text-muted-secondary)"> (since <span x-text="new Date(g.added).toLocaleDateString()"></span>)</span></template>
+                            <template x-if="g.added"><span style="color:var(--text-muted-secondary)"> (since <span x-text="new Date(g.added).toLocaleDateString(dateWordLocale(), { ...dateFormatOptions(), day: 'numeric', month: 'short', year: 'numeric' })"></span>)</span></template>
                             <template x-if="(g.status || '').toLowerCase() !== 'downloadclientunavailable'"><span> &middot; <span x-text="reconcileWaitingStatusLabel(g.status)"></span></span></template>
                             <template x-if="g.ids.length > 1"><span> &middot; <span x-text="g.ids.length"></span> episodes</span></template>
                             <template x-if="g.indexer"><span> &middot; <span x-text="g.indexer"></span></span></template>
@@ -4254,564 +4217,135 @@
   </div>
   </div>
 
-  <!-- ============ TAG RELEASE GROUPS MINI-WIZARD ============
-       Replaces the legacy Tag library run-card. Four steps:
-         1) Choices  — Use active vs Use Discover + sync + cleanup
-         2) Filter   — gate: at least one Quality/Audio master must
-                       be on (mandatory by design — filter-less
-                       runs were the bloat-Active-list source).
-         3) Active groups — toggle Enabled per row. Skipped on
-                            "Use Discover" (the wizard banner notes
-                            Discover will augment this list at run-
-                            time per the Discover add-behavior).
-         4) Review   — Preview vs Apply + Run.
-       Backend: hands off to runLibraryScan once choices land in
-       the standard scanModes / scanMode / scanSyncToSecondary /
-       scanCleanupUnusedTags state. No new endpoint. -->
-  <!-- ===== Profile by tag — wizard modal (mirror Tag quality releases) ===== -->
-  <!-- ===== Profile by tag — result modal ===== -->
-  <div class="modal-overlay" x-show="tagRgWizard.open" x-cloak @keydown.escape.window="if (tagRgWizard.open) closeTagRgWizard()">
-    <div class="modal wz">
-      <!-- Header — pinned. -->
+  <!-- ===== Scan and tag (tag-quality-wizard.js) ===== -->
+  <div class="modal-overlay" x-show="scanTag.open" x-cloak @keydown.escape.window="if (scanTag.open) closeScanTag()">
+    <div class="modal wz" role="dialog" aria-modal="true" aria-label="Scan and tag">
       <div class="wz-head">
-        <div class="wz-title">Tag quality releases</div>
-        <div class="wz-steps">
-          <template x-for="(s, idx) in tagRgWizardVisibleSteps()" :key="s">
-            <span class="wz-step" :class="{ 'is-current': idx === tagRgWizard.step, 'is-done': idx < tagRgWizard.step }">
-              <span class="wz-n" x-text="idx < tagRgWizard.step ? '✓' : idx + 1"></span><span x-text="s"></span>
-            </span>
-          </template>
-        </div>
+        <div class="wz-title">Scan and tag</div>
       </div>
-
-      <!-- Body — scrollable. -->
       <div class="wz-body">
-
-        <!-- ===== Step 1 — Choices ===== -->
-        <template x-if="tagRgWizardVisibleSteps()[tagRgWizard.step] === 'Choices'">
+        <template x-if="scanTag.open">
           <div>
-            <div class="wz-intro">
-              Tag every movie whose release-group passes the filter. Pick where the list of release-groups comes from, plus optional sync + cleanup.
-            </div>
-
-            <!-- Instance picker — visible when 2+ instances of the
-                 current Arr-type exist. Single-instance setups skip
-                 the picker (no choice to make); the wizard auto-
-                 seeded scanInstanceId on open. Binds directly to
-                 scanInstanceId so the page-level picker stays in
-                 sync — same behaviour as the QFA wizard. -->
             <template x-if="scanAvailableInstances().length > 1">
-              <div class="form-group">
-                <label class="label" x-text="'Target ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instance'"></label>
-                <!-- $nextTick force-sync: with x-model + an async-loaded
-                     <template x-for> option list, Alpine evaluates x-model
-                     before the for-template renders options, so the browser
-                     silently picks the first DOM option as the "selected"
-                     one — and x-model then writes THAT value back, blowing
-                     away the seeded scanInstanceId. The displayed text often
-                     still happens to show the seeded instance (because the
-                     option text matches), but the underlying state holds the
-                     wrong ID. Forcing $el.value AFTER the next tick (when
-                     options exist) restores the seeded value. -->
-                <select class="input" x-model="scanInstanceId" style="max-width:340px"
+              <div class="wz-group">
+                <label class="wz-sec-title" for="scan-tag-inst" style="display:block">Instance</label>
+                <select id="scan-tag-inst" class="input" x-model="scanInstanceId" @change="onGroupsInstanceChange()" style="max-width:340px"
                         x-init="$nextTick(() => { if (scanInstanceId) $el.value = scanInstanceId })">
                   <template x-for="inst in scanAvailableInstances()" :key="inst.id">
                     <option :value="inst.id" x-text="inst.name"></option>
                   </template>
                 </select>
-                <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.5">The Active groups list, secondary-mirror target, and tag-state preview below all read from this instance.</div>
-              </div>
-            </template>
-            <!-- Single-instance: show a small "Targeting X" hint so
-                 the user can confirm what's about to run without a
-                 dropdown they can't change. -->
-            <template x-if="scanAvailableInstances().length === 1 && activeInstance()">
-              <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;padding:8px 12px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px">
-                Targeting <strong x-text="activeInstance().name"></strong>, your only configured <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instance.
               </div>
             </template>
 
-            <!-- Run mode — Preview / Apply. Lives on Step 1 so the
-                 user picks safety mode before configuring details,
-                 matching the QFA wizard's Basics layout. Default
-                 is Preview; the action button on Review reflects
-                 the choice ("Run preview" vs "Apply"). -->
-            <div class="form-group">
-              <label class="label">Run mode</label>
-              <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
-                  <input type="radio" name="tagrg-mode" value="preview" x-model="tagRgWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Preview:</strong> <span style="color:var(--text-secondary)">show what would change, write nothing. Recommended for first run.</span></span>
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
-                  <input type="radio" name="tagrg-mode" value="apply" x-model="tagRgWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Apply:</strong> <span style="color:var(--text-secondary)" x-text="'write tags to ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' immediately.'"></span></span>
-                </label>
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="label">Source of release groups</label>
-              <div style="display:flex;flex-direction:column;gap:10px;padding:12px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                  <input type="radio" name="tagrg-source" value="active" x-model="tagRgWizard.source" @change="tagRgWizardClampStep()" style="accent-color:var(--accent-blue);margin-top:3px">
-                  <span>
-                    <strong>Use active groups:</strong>
-                    <span style="color:var(--text-secondary)">tag movies whose release group is on the Active list (you'll review the list in a later step).</span>
-                  </span>
-                </label>
-                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                  <input type="radio" name="tagrg-source" value="discover" x-model="tagRgWizard.source" @change="tagRgWizardClampStep()" style="accent-color:var(--accent-blue);margin-top:3px">
-                  <span>
-                    <strong>Use Discover:</strong>
-                    <span style="color:var(--text-secondary)">find new release groups passing the filter, add them to the Active list, then tag. Augments the curated list before the tag pass.</span>
-                  </span>
-                </label>
-                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                  <input type="radio" name="tagrg-source" value="filter-only" x-model="tagRgWizard.source" @change="tagRgWizardClampStep()" style="accent-color:var(--accent-blue);margin-top:3px">
-                  <span>
-                    <strong>Use filter only:</strong>
-                    <span style="color:var(--text-secondary)">tag every movie passing the quality + audio filter (release group ignored). One tag for everything that meets your bar, with no per-group bookkeeping.</span>
-                  </span>
-                </label>
-              </div>
-
-              <!-- Failguard: source==='active' AND no active groups
-                   exist for this instance type. The wizard can't
-                   proceed because the tag pass would be a no-op.
-                   Suggest switching to Use Discover with a one-click
-                   button — that's the actionable resolution. The
-                   Next-button gate further down also disables in
-                   this state. -->
-              <template x-if="tagRgWizard.source === 'active' && groupsFilteredByInstanceType().length === 0">
-                <div style="margin-top:10px;padding:10px 14px;background:var(--accent-orange-bg);border:1px solid var(--accent-orange);border-radius:6px;font-size:13px;color:var(--text-body);line-height:1.5">
-                  <div style="color:var(--accent-orange);font-weight:600;margin-bottom:4px">⚠ No active release groups configured</div>
-                  This instance has no release groups on the Active list yet, so <strong>Use active groups</strong> would tag nothing. Pick one:
-                  <ul style="margin:6px 0 0 0;padding-left:20px">
-                    <li><strong>Use filter only:</strong> tag every movie passing the quality + audio filter (release group ignored).</li>
-                    <li><strong>Use Discover:</strong> auto-find filter-passing groups, add them, then tag.</li>
-                    <li>Or close the wizard and add some manually with <strong>+ Add</strong> on the Active groups list.</li>
-                  </ul>
-                  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-                    <button class="btn btn-sm btn-primary" @click="tagRgWizard.source = 'filter-only'; tagRgWizardClampStep()">Switch to Use filter only</button>
-                    <button class="btn btn-sm" @click="tagRgWizard.source = 'discover'; tagRgWizardClampStep()">Switch to Use Discover</button>
-                  </div>
+            <div class="wz-group">
+              <div class="wz-sec-title">What to tag</div>
+              <label class="wz-check">
+                <input type="checkbox" x-model="scanTag.groupTags">
+                <span>Release group tags</span>
+              </label>
+              <div class="wz-hint wz-indent">Each group that is on gets its own tag, for example <code>flux</code>.</div>
+              <label class="wz-check" style="margin-top:12px">
+                <input type="checkbox" x-model="scanTag.filterOn">
+                <span>One tag for everything that passes the filters</span>
+              </label>
+              <div class="wz-hint wz-indent">The release group does not matter.</div>
+              <template x-if="scanTag.filterOn">
+                <div class="wz-indent">
+                  <input type="text" class="input" x-model="scanTag.filterTag" placeholder="lossless-web" aria-label="Tag name" style="max-width:260px">
                 </div>
               </template>
             </div>
 
-            <!-- Filter-only sub-options: tag-name input + collision warning. -->
-            <template x-if="tagRgWizard.source === 'filter-only'">
-              <div class="form-group">
-                <label class="label">Tag to apply</label>
-                <input type="text" class="input" x-model="tagRgWizard.filterOnlyTag"
-                       placeholder="lossless-web"
-                       style="font-family:'SF Mono','Cascadia Mono',Consolas,monospace;max-width:320px">
-                <div style="font-size:12px;color:var(--text-secondary);margin-top:6px;line-height:1.5">
-                  Default <code>lossless-web</code> reflects the out-of-the-box filter (MA/Play WEB-DL + lossless audio). Rename to fit your filter set if you customise it. Lowercase letters, digits, dashes, or underscores (same rules as Active group tag names).
-                </div>
-                <!-- Collision warning when the chosen tag matches any
-                     existing Active-group's tag for this instance type.
-                     Backend rejects with 409; the inline warning lets
-                     the user fix it before clicking Run. -->
-                <template x-if="tagRgWizardFilterOnlyCollides()">
-                  <div style="margin-top:10px;padding:10px 14px;background:var(--accent-red-bg);border:1px solid var(--accent-red);border-radius:6px;font-size:13px;color:var(--text-body);line-height:1.5">
-                    <div style="color:var(--accent-red);font-weight:600;margin-bottom:4px">⚠ Tag name conflict</div>
-                    <span x-text="'The tag &quot;' + tagRgWizard.filterOnlyTag + '&quot; is already used by an Active group rule. Pick a different name, or remove the conflicting group from the Active list before running this wizard.'"></span>
+            <div class="wz-group">
+              <div class="wz-sec-title">Groups that are not on your list yet</div>
+              <div class="wz-radios">
+                <label class="wz-radio">
+                  <input type="radio" name="scan-tag-new" value="tag" x-model="scanTag.newGroups">
+                  <span><span class="wz-radio-label" x-text="scanTag.groupTags ? 'Find them, add them and tag their movies' : 'Find them and add them switched on'"></span>
+                    <span class="wz-hint">Only groups with movies that pass your filters.</span></span>
+                </label>
+                <label class="wz-radio">
+                  <input type="radio" name="scan-tag-new" value="off" x-model="scanTag.newGroups">
+                  <span><span class="wz-radio-label">Find them and add them switched off</span>
+                    <span class="wz-hint">You switch on the ones you want. Until then they are not tagged.</span></span>
+                </label>
+                <label class="wz-radio">
+                  <input type="radio" name="scan-tag-new" value="" x-model="scanTag.newGroups">
+                  <span><span class="wz-radio-label">Don't look for new groups</span></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="wz-group">
+              <div class="wz-sec-title">Filters</div>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px">
+                <span x-text="scanTagFilterText()"></span>
+                <button type="button" class="wz-link" @click="scanTag.filtersOpen = !scanTag.filtersOpen" :aria-expanded="scanTag.filtersOpen ? 'true' : 'false'" x-text="scanTag.filtersOpen ? 'Done' : 'Change'"></button>
+              </div>
+              <template x-if="scanTag.filtersOpen">
+                <div style="margin-top:12px">
+                  <label class="wz-check"><input type="checkbox" x-model="filters.quality" @change="scanTagSaveFilters()"><span>Must be a trusted web source</span></label>
+                  <div class="wz-indent st-filter-opts">
+                    <template x-for="o in [['maWebDL','MA (Movies Anywhere)'],['playWebDL','Play (Google Play)']]" :key="o[0]">
+                      <label class="wz-check" :class="!filters.quality && 'is-disabled'"><input type="checkbox" x-model="filters[o[0]]" :disabled="!filters.quality" @change="scanTagSaveFilters()"><span x-text="o[1]"></span></label>
+                    </template>
                   </div>
-                </template>
-              </div>
-            </template>
-
-            <!-- Sub-options when Use Discover picked: add behavior. -->
-            <template x-if="tagRgWizard.source === 'discover'">
-              <div class="form-group">
-                <label class="label">When Discover finds a new release group</label>
-                <div style="display:flex;flex-direction:column;gap:10px;padding:12px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-                  <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                    <input type="radio" name="tagrg-discover-add" value="disabled" x-model="tagRgWizard.discoverAdd" style="accent-color:var(--accent-blue);margin-top:3px">
-                    <span>
-                      <strong>Add to Active list but leave disabled:</strong>
-                      <span style="color:var(--text-secondary)">new groups land on the Active list with Enabled off. Tag pass skips them until you turn them on. Safer first run.</span>
-                    </span>
-                  </label>
-                  <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                    <input type="radio" name="tagrg-discover-add" value="enabled" x-model="tagRgWizard.discoverAdd" style="accent-color:var(--accent-blue);margin-top:3px">
-                    <span>
-                      <strong>Add to Active list and enable:</strong>
-                      <span style="color:var(--text-secondary)">new groups land active. Tag pass right after will tag movies in those groups in this same run.</span>
-                    </span>
-                  </label>
-                </div>
-              </div>
-            </template>
-
-            <div class="form-group" x-show="tagRgWizardSecondaryAvailable()">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px">
-                <input type="checkbox" x-model="tagRgWizard.syncToSecondary" style="accent-color:var(--accent-blue)">
-                <span>Mirror tag decisions to secondary <span style="color:var(--text-secondary)" x-text="'(' + (tagRgWizardSecondaryName() || 'secondary') + ')'"></span></span>
-              </label>
-              <div style="font-size:12px;color:var(--text-secondary);margin:4px 0 0 26px;line-height:1.5">
-                Same tag decisions applied to a movie with matching TmdbID on the secondary instance. Orphan cleanup runs as part of mirror so primary + secondary stay aligned.
-                <div style="margin-top:6px">
-                  <strong style="color:var(--text-body)">Typical use case:</strong> tag movies in your WEB-DL Radarr that already meet your quality bar (MA/Play WEB-DL + lossless audio), mirror to your Remux Radarr, then a tag-driven cleanup tool on the remux side handles the redundant 40-80 GB files. 3-6 TB saved on a typical 100-title overlap with no audio quality loss. See the help panel for the full flow.
-                </div>
-              </div>
-            </div>
-
-            <div class="form-group" x-show="tagRgWizard.source === 'active'">
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:14px">
-                <input type="checkbox" x-model="tagRgWizard.cleanupUnusedTags" style="accent-color:var(--accent-blue);margin-top:3px">
-                <span>
-                  Remove release-group tags that no longer match any movie
-                  <span style="color:var(--accent-red);font-weight:600">(destructive)</span>
-                  <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;line-height:1.5">After the tag pass, any label from the Active list whose final usage drops to 0 gets deleted from <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>'s tag list. Only touches tags from the Active list, never manual / custom-format / quality-profile tags.</div>
-                </span>
-              </label>
-            </div>
-            <div class="form-group" x-show="tagRgWizard.source === 'discover'">
-              <div style="font-size:12px;color:var(--text-muted-secondary);padding:10px 14px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px;line-height:1.5">
-                Cleanup is only available with <strong>Use active groups</strong>. With Discover the Active list is being augmented this run, so there's no curated boundary to scope cleanup against safely.
-              </div>
-            </div>
-          </div>
-        </template>
-
-        <!-- ===== Step 2 — Filter ===== -->
-        <template x-if="tagRgWizardVisibleSteps()[tagRgWizard.step] === 'Filter'">
-          <div>
-            <div class="wz-intro">
-              At least one filter must be enabled to continue. Filters gate which releases earn a tag: only releases passing Quality + Audio rules qualify. The toggles below are the live filter config; changes save on each click and stay set as your defaults for next run.
-            </div>
-
-            <!-- All filter checkboxes call saveFilters() on change so
-                 changes persist immediately to backend (matches the
-                 dropped Filters sub-tab's behaviour). The wizard
-                 hydrates from this same global state on open, so a
-                 user changing filter here keeps it as their default
-                 for next open. -->
-            <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px;margin-bottom:10px">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text-primary);font-weight:500">
-                <input type="checkbox" x-model="filters.quality" @change="saveFilters()" style="accent-color:var(--accent-blue)">
-                Require a trusted WEB-DL source
-              </label>
-              <div style="color:var(--text-secondary);font-size:12px;margin:4px 0 10px 26px">Only releases from one of the enabled sources pass.</div>
-              <div style="margin-left:26px;display:flex;flex-direction:column;gap:5px">
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.quality && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.maWebDL" @change="saveFilters()" style="accent-color:var(--accent-blue)"> MA (Movies Anywhere)
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.quality && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.playWebDL" @change="saveFilters()" style="accent-color:var(--accent-blue)"> Play (Google Play)
-                </label>
-              </div>
-            </div>
-
-            <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text-primary);font-weight:500">
-                <input type="checkbox" x-model="filters.audio" @change="saveFilters()" style="accent-color:var(--accent-blue)">
-                Require lossless audio
-              </label>
-              <div style="color:var(--text-secondary);font-size:12px;margin:4px 0 10px 26px">Lossy codecs always fail. Upmixed/transcoded audio rejected even with a lossless codec.</div>
-              <div style="margin-left:26px;display:flex;flex-direction:column;gap:5px">
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.audio && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.trueHD" @change="saveFilters()" style="accent-color:var(--accent-blue)"> TrueHD
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.audio && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.trueHDAtmos" @change="saveFilters()" style="accent-color:var(--accent-blue)"> TrueHD Atmos
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.audio && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.dtsX" @change="saveFilters()" style="accent-color:var(--accent-blue)"> DTS:X
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.audio && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.dtsHDMA" @change="saveFilters()" style="accent-color:var(--accent-blue)"> DTS-HD Master Audio
-                </label>
-              </div>
-            </div>
-
-            <template x-if="!filters.quality && !filters.audio">
-              <div style="margin-top:10px;padding:8px 12px;background:var(--accent-orange-bg);border:1px solid var(--accent-orange);border-radius:6px;font-size:12px;color:var(--accent-orange)">
-                ⚠ At least one of Quality or Audio must be enabled to continue.
-              </div>
-            </template>
-          </div>
-        </template>
-
-        <!-- ===== Step 3 — Active groups (only when source === 'active') ===== -->
-        <template x-if="tagRgWizardVisibleSteps()[tagRgWizard.step] === 'Active groups'">
-          <div>
-            <div class="wz-intro">
-              Toggle <strong>Enabled</strong> per row to control which groups participate in this run. Disabled groups stay on the list for later. They just won't tag anything this round.
-            </div>
-
-            <template x-if="groupsFilteredByInstanceType().length === 0">
-              <div style="padding:20px;text-align:center;color:var(--accent-orange);font-size:13px;border:1px dashed var(--accent-orange);border-radius:8px">
-                No release groups configured for this instance type. Add some via <strong>+ Add</strong> on the Active groups list, or pick <strong>Use Discover</strong> on step 1 to auto-find them.
-              </div>
-            </template>
-
-            <template x-if="groupsFilteredByInstanceType().length > 0">
-              <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden;background:var(--bg-card)">
-                <template x-for="(g, idx) in groupsFilteredByInstanceType()" :key="g.id">
-                  <div :style="{ background: idx % 2 === 0 ? 'var(--bg-page)' : 'var(--bg-card)' }" style="display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--bg-muted);font-size:13px">
-                    <input type="checkbox" :checked="g.enabled" @change="g.enabled = !g.enabled; saveGroup(g)" style="accent-color:var(--accent-blue)">
-                    <span style="font-weight:500;color:var(--text-body)" x-text="g.display"></span>
-                    <span style="color:var(--text-muted-secondary);font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:12px" x-text="g.tag"></span>
-                    <div style="flex:1"></div>
-                    <span class="mode-chip" :class="g.mode === 'simple' ? 'mode-simple' : 'mode-filtered'" style="font-size:10px;padding:1px 8px" x-text="g.mode"></span>
+                  <label class="wz-check" style="margin-top:12px"><input type="checkbox" x-model="filters.audio" @change="scanTagSaveFilters()"><span>Must have lossless audio</span></label>
+                  <div class="wz-indent st-filter-opts">
+                    <template x-for="o in [['trueHD','TrueHD'],['trueHDAtmos','TrueHD Atmos'],['dtsX','DTS:X'],['dtsHDMA','DTS-HD Master Audio']]" :key="o[0]">
+                      <label class="wz-check" :class="!filters.audio && 'is-disabled'"><input type="checkbox" x-model="filters[o[0]]" :disabled="!filters.audio" @change="scanTagSaveFilters()"><span x-text="o[1]"></span></label>
+                    </template>
                   </div>
-                </template>
-              </div>
-            </template>
-          </div>
-        </template>
-
-        <!-- ===== Step 4 — Review + Run ===== -->
-        <template x-if="tagRgWizardVisibleSteps()[tagRgWizard.step] === 'Review'">
-          <div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px">
-              Review your choices below. The Run-mode pick on Step 1 controls whether this scan writes. The action button bottom-right will say <strong>Run preview</strong> or <strong>Apply</strong> depending on that choice.
+                  <div class="wz-hint">Saved right away, and used the next time too. Rules have their own filters. Audio made from a lossy source (upmix) never passes.</div>
+                </div>
+              </template>
             </div>
 
-            <div style="display:flex;flex-direction:column;gap:8px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--text-body);margin-bottom:14px">
-              <div x-show="activeInstance()"><strong>Target:</strong> <span x-text="activeInstance() ? activeInstance().name : ''"></span> <span style="color:var(--text-secondary)" x-text="'(' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ')'"></span></div>
-              <div><strong>Run mode:</strong>
-                <span :style="tagRgWizard.runMode === 'apply' ? 'color:var(--accent-green);font-weight:600' : 'color:var(--accent-sky);font-weight:600'"
-                      x-text="tagRgWizard.runMode === 'apply' ? 'Apply (writes changes)' : 'Preview (no writes)'"></span>
-              </div>
-              <div><strong>Source:</strong>
-                <template x-if="tagRgWizard.source === 'filter-only'">
-                  <span><span style="color:var(--accent-blue);font-weight:600">Use filter only:</span> every movie passing the filter gets tagged <code style="color:var(--accent-sky)" x-text="'&quot;' + (tagRgWizard.filterOnlyTag || 'lossless-web') + '&quot;'"></code>; release groups ignored.</span>
-                </template>
-                <template x-if="tagRgWizard.source === 'discover'">
-                  <span><span style="color:var(--accent-blue);font-weight:600">Use Discover:</span> find new groups passing the filter, add them <span x-text="tagRgWizard.discoverAdd === 'enabled' ? '(enabled)' : '(disabled)'"></span>, then tag.</span>
-                </template>
-                <template x-if="!tagRgWizard.source || tagRgWizard.source === 'active'">
-                  <span><span style="color:var(--accent-blue);font-weight:600">Use active groups:</span> only movies whose release group is on the Active list get tagged.</span>
-                </template>
-              </div>
-              <div><strong>Filter:</strong> <span x-text="(filters.quality ? 'Quality on' : '') + (filters.quality && filters.audio ? ' · ' : '') + (filters.audio ? 'Audio on' : '')"></span></div>
-              <div x-show="tagRgWizard.source === 'active'"><strong>Active groups:</strong> <span x-text="groupsFilteredByInstanceType().filter(g => g.enabled).length"></span> of <span x-text="groupsFilteredByInstanceType().length"></span> enabled</div>
-              <div x-show="tagRgWizard.syncToSecondary"><strong>Sync:</strong> mirror to <span x-text="tagRgWizardSecondaryName()"></span></div>
-              <div x-show="tagRgWizard.cleanupUnusedTags"><strong>Cleanup:</strong> remove tags that no longer match</div>
-            </div>
-          </div>
-        </template>
-
-      </div>
-
-      <!-- Footer — pinned. -->
-      <div class="wz-foot">
-        <button class="btn" @click="closeTagRgWizard()" :disabled="tagRgWizard.busy">Cancel</button>
-        <div style="flex:1"></div>
-        <button class="btn" @click="tagRgWizardPrev()" :disabled="tagRgWizard.step === 0 || tagRgWizard.busy">Back</button>
-        <template x-if="tagRgWizard.step < tagRgWizardVisibleSteps().length - 1">
-          <button class="btn btn-primary" @click="tagRgWizardNext()" :disabled="!tagRgWizardCanAdvance() || tagRgWizard.busy">Next</button>
-        </template>
-        <template x-if="tagRgWizard.step === tagRgWizardVisibleSteps().length - 1">
-          <button class="btn btn-primary" @click="runTagRgWizard()" :disabled="tagRgWizard.busy">
-            <span x-show="!tagRgWizard.busy" x-text="tagRgWizard.runMode === 'apply' ? 'Apply' : 'Run preview'"></span>
-            <span x-show="tagRgWizard.busy">Running…</span>
-          </button>
-        </template>
-      </div>
-    </div>
-  </div>
-
-  <!-- ===== Discover-only mini-wizard =====
-       Opened by the Run Discover button on the Tag quality releases
-       actions card. 3 steps: Choices (audit mode + add behavior),
-       Filter (same UI as Tag wizard), Review + Run. On Run it
-       seeds scanIncludeKnown + _tagRgDiscoverEnableOnAdd, then
-       calls runDiscover(). Result modal pops automatically when
-       scanResults.discover lands. -->
-  <div class="modal-overlay" x-show="discoverWizard.open" x-cloak @keydown.escape.window="if (discoverWizard.open) closeDiscoverWizard()">
-    <div class="modal wz">
-      <div class="wz-head">
-        <div class="wz-title">Discover new release groups</div>
-        <div class="wz-steps">
-          <template x-for="(s, idx) in discoverWizardVisibleSteps()" :key="s">
-            <span class="wz-step" :class="{ 'is-current': idx === discoverWizard.step, 'is-done': idx < discoverWizard.step }">
-              <span class="wz-n" x-text="idx < discoverWizard.step ? '✓' : idx + 1"></span><span x-text="s"></span>
-            </span>
-          </template>
-        </div>
-      </div>
-
-      <div class="wz-body">
-
-        <!-- ===== Step 1 — Choices ===== -->
-        <template x-if="discoverWizardVisibleSteps()[discoverWizard.step] === 'Choices'">
-          <div>
-            <div class="wz-intro">
-              Discover walks your library and surfaces release groups that pass your filter but aren't on the Active list yet. After the scan you'll see a list of candidates. Tick the ones you want and click <strong>Add Selected</strong> to add them.
-            </div>
-
-            <!-- Instance picker (when 2+ of current Arr type). -->
-            <template x-if="scanAvailableInstances().length > 1">
-              <div class="form-group">
-                <label class="label" x-text="'Target ' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ' instance'"></label>
-                <!-- $nextTick force-sync — see comment on the matching
-                     scanInstanceId picker on the Tag library sub-tab. -->
-                <select class="input" x-model="scanInstanceId" style="max-width:340px"
-                        x-init="$nextTick(() => { if (scanInstanceId) $el.value = scanInstanceId })">
-                  <template x-for="inst in scanAvailableInstances()" :key="inst.id">
-                    <option :value="inst.id" x-text="inst.name"></option>
+            <div class="wz-group" style="margin-bottom:0">
+              <div class="wz-sec-title">Options</div>
+              <template x-if="scanTagSyncPool().length > 0 && (scanTag.groupTags || scanTag.filterOn)">
+                <div style="margin-bottom:12px">
+                  <label class="wz-check">
+                    <input type="checkbox" x-model="scanTag.sync">
+                    <span x-text="scanTagSyncPool().length === 1 ? 'Also tag the same movies in ' + scanTagSyncPool()[0].name : 'Also tag the same movies in another instance'"></span>
+                  </label>
+                  <template x-if="scanTag.sync && scanTagSyncPool().length > 1">
+                    <div class="wz-indent">
+                      <select class="input" x-model="scanSyncTargetId" style="max-width:260px" aria-label="Other instance"
+                              x-init="$nextTick(() => { const t = scanTagSyncTarget(); if (t) { scanSyncTargetId = t.id; $el.value = t.id } })">
+                        <template x-for="i in scanTagSyncPool()" :key="i.id">
+                          <option :value="i.id" x-text="i.name"></option>
+                        </template>
+                      </select>
+                    </div>
                   </template>
-                </select>
-              </div>
-            </template>
-            <template x-if="scanAvailableInstances().length === 1 && activeInstance()">
-              <div style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;padding:8px 12px;background:var(--bg-page);border:1px dashed var(--border-subtle);border-radius:6px">
-                Targeting <strong x-text="activeInstance().name"></strong>, your only configured <span x-text="scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> instance.
-              </div>
-            </template>
-
-            <!-- Run mode — Preview (manual review via Add Selected)
-                 vs Apply (auto-add all discovered candidates). Same
-                 placement as the Tag wizard's Run mode pick. -->
-            <div class="form-group">
-              <label class="label">Run mode</label>
-              <div style="display:flex;flex-direction:column;gap:8px;padding:12px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
-                  <input type="radio" name="discover-wiz-mode" value="preview" x-model="discoverWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Preview:</strong> <span style="color:var(--text-secondary)">show every candidate in a modal so I can tick which to add. Recommended for first run.</span></span>
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
-                  <input type="radio" name="discover-wiz-mode" value="apply" x-model="discoverWizard.runMode" style="accent-color:var(--accent-blue)">
-                  <span><strong>Apply:</strong> <span style="color:var(--text-secondary)">adds every candidate with the add-behavior below, with no review. Use it when you trust your filter. Names that may be a message are not added; mark them in a preview.</span></span>
-                </label>
-              </div>
-            </div>
-
-            <!-- Add-behavior radio. Label adapts to run-mode so
-                 Preview-mode reads as "what happens after Add Selected"
-                 and Apply-mode reads as "what happens to every found
-                 candidate". -->
-            <div class="form-group">
-              <label class="label" x-text="discoverWizard.runMode === 'apply' ? 'When candidates land in the Active list' : 'When you click Add Selected after the scan'"></label>
-              <div style="display:flex;flex-direction:column;gap:10px;padding:12px 14px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px">
-                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                  <input type="radio" name="discover-wiz-add" value="enabled" x-model="discoverWizard.addBehavior" style="accent-color:var(--accent-blue);margin-top:3px">
-                  <span>
-                    <strong>Add to Active list and enable:</strong>
-                    <span style="color:var(--text-secondary)">groups land active. Tag quality releases will tag movies in those groups on the next run.</span>
-                  </span>
-                </label>
-                <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;line-height:1.45">
-                  <input type="radio" name="discover-wiz-add" value="disabled" x-model="discoverWizard.addBehavior" style="accent-color:var(--accent-blue);margin-top:3px">
-                  <span>
-                    <strong>Add to Active list but leave disabled:</strong>
-                    <span style="color:var(--text-secondary)">groups land with Enabled off. Tag quality releases skips them until you turn them on. Safer first run.</span>
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            <!-- Audit mode toggle. -->
-            <div class="form-group">
-              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;font-size:14px">
-                <input type="checkbox" x-model="discoverWizard.includeKnown" style="accent-color:var(--accent-blue);margin-top:3px">
-                <span>
-                  Include groups already configured <span style="color:var(--text-secondary)">(audit mode)</span>
-                  <div style="font-size:12px;color:var(--text-secondary);margin-top:4px;line-height:1.5">Off: only new groups are listed. On: groups already on your Active list are listed too, so you can check all of them. Takes longer.</div>
-                </span>
+                  <div class="wz-hint wz-indent">Matched by TMDb ID. Tags that no longer fit are removed there too.</div>
+                </div>
+              </template>
+              <template x-if="scanTag.groupTags && !scanTag.newGroups">
+                <div style="margin-bottom:12px">
+                  <label class="wz-check">
+                    <input type="checkbox" x-model="scanTag.cleanup">
+                    <span>Delete release group tags no movie has</span>
+                  </label>
+                  <div class="wz-hint wz-indent">Only tags from your list are deleted from Radarr, never other tags.</div>
+                </div>
+              </template>
+              <label class="wz-check">
+                <input type="checkbox" x-model="scanTag.notify">
+                <span>Send a notification with the result</span>
               </label>
+              <div class="wz-hint wz-indent">The same message a rule sends: how many groups were found, which are new, and what was tagged. Discord also gets the list with movies per group.</div>
             </div>
           </div>
         </template>
-
-        <!-- ===== Step 2 — Filter ===== -->
-        <template x-if="discoverWizardVisibleSteps()[discoverWizard.step] === 'Filter'">
-          <div>
-            <div class="wz-intro">
-              At least one filter must be enabled to continue. Discover uses these to decide which release groups qualify. Running with no filter would surface every group in the library. The toggles below are the live filter config; changes save on each click and stay set as your defaults.
-            </div>
-
-            <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px;margin-bottom:10px">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text-primary);font-weight:500">
-                <input type="checkbox" x-model="filters.quality" @change="saveFilters()" style="accent-color:var(--accent-blue)">
-                Require a trusted WEB-DL source
-              </label>
-              <div style="color:var(--text-secondary);font-size:12px;margin:4px 0 10px 26px">Only releases from one of the enabled sources pass.</div>
-              <div style="margin-left:26px;display:flex;flex-direction:column;gap:5px">
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.quality && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.maWebDL" @change="saveFilters()" style="accent-color:var(--accent-blue)"> MA (Movies Anywhere)
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.quality && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.playWebDL" @change="saveFilters()" style="accent-color:var(--accent-blue)"> Play (Google Play)
-                </label>
-              </div>
-            </div>
-
-            <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:14px 18px">
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;color:var(--text-primary);font-weight:500">
-                <input type="checkbox" x-model="filters.audio" @change="saveFilters()" style="accent-color:var(--accent-blue)">
-                Require lossless audio
-              </label>
-              <div style="color:var(--text-secondary);font-size:12px;margin:4px 0 10px 26px">Lossy codecs always fail. Upmixed/transcoded audio rejected even with a lossless codec.</div>
-              <div style="margin-left:26px;display:flex;flex-direction:column;gap:5px">
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.audio && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.trueHD" @change="saveFilters()" style="accent-color:var(--accent-blue)"> TrueHD
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.audio && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.trueHDAtmos" @change="saveFilters()" style="accent-color:var(--accent-blue)"> TrueHD Atmos
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.audio && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.dtsX" @change="saveFilters()" style="accent-color:var(--accent-blue)"> DTS:X
-                </label>
-                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px" :class="!filters.audio && 'is-disabled'">
-                  <input type="checkbox" x-model="filters.dtsHDMA" @change="saveFilters()" style="accent-color:var(--accent-blue)"> DTS-HD Master Audio
-                </label>
-              </div>
-            </div>
-
-            <template x-if="!filters.quality && !filters.audio">
-              <div style="margin-top:10px;padding:8px 12px;background:var(--accent-orange-bg);border:1px solid var(--accent-orange);border-radius:6px;font-size:12px;color:var(--accent-orange)">
-                ⚠ At least one of Quality or Audio must be enabled to continue.
-              </div>
-            </template>
-          </div>
-        </template>
-
-        <!-- ===== Step 3 — Review ===== -->
-        <template x-if="discoverWizardVisibleSteps()[discoverWizard.step] === 'Review'">
-          <div>
-            <div style="font-size:13px;color:var(--text-secondary);line-height:1.5;margin-bottom:14px">
-              Review your choices below. The Run-mode pick on Step 1 controls whether candidates auto-land or wait for your tick. The action button bottom-right reflects that.
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:8px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--text-body);margin-bottom:14px">
-              <div x-show="activeInstance()"><strong>Target:</strong> <span x-text="activeInstance() ? activeInstance().name : ''"></span> <span style="color:var(--text-secondary)" x-text="'(' + (scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr') + ')'"></span></div>
-              <div><strong>Run mode:</strong>
-                <span :style="discoverWizard.runMode === 'apply' ? 'color:var(--accent-green);font-weight:600' : 'color:var(--accent-sky);font-weight:600'"
-                      x-text="discoverWizard.runMode === 'apply' ? 'Apply (auto-add every candidate)' : 'Preview (you tick which to add)'"></span>
-              </div>
-              <div><strong>Add behavior:</strong>
-                <span x-text="discoverWizard.addBehavior === 'enabled' ? 'Add and enable' : 'Add but leave disabled'"></span>
-              </div>
-              <div><strong>Audit mode:</strong>
-                <span x-text="discoverWizard.includeKnown ? 'On (also list groups already configured)' : 'Off (only new groups)'"></span>
-              </div>
-              <div><strong>Filter:</strong> <span x-text="(filters.quality ? 'Quality on' : '') + (filters.quality && filters.audio ? ' · ' : '') + (filters.audio ? 'Audio on' : '')"></span></div>
-            </div>
-          </div>
-        </template>
-
       </div>
-
       <div class="wz-foot">
-        <button class="btn" @click="closeDiscoverWizard()" :disabled="discoverWizard.busy">Cancel</button>
-        <div style="flex:1"></div>
-        <button class="btn" @click="discoverWizardPrev()" :disabled="discoverWizard.step === 0 || discoverWizard.busy">Back</button>
-        <template x-if="discoverWizard.step < discoverWizardVisibleSteps().length - 1">
-          <button class="btn btn-primary" @click="discoverWizardNext()" :disabled="!discoverWizardCanAdvance() || discoverWizard.busy">Next</button>
-        </template>
-        <template x-if="discoverWizard.step === discoverWizardVisibleSteps().length - 1">
-          <button class="btn btn-primary" @click="runDiscoverWizard()" :disabled="discoverWizard.busy">
-            <span x-show="!discoverWizard.busy" x-text="discoverWizard.runMode === 'apply' ? 'Run Discover + auto-add' : 'Run Discover'"></span>
-            <span x-show="discoverWizard.busy">Running…</span>
-          </button>
-        </template>
+        <button class="btn" @click="closeScanTag()" :disabled="!!scanTag.busy">Cancel</button>
+        <div class="st-problem" x-text="scanTagProblem()"></div>
+        <button class="btn" @click="runScanTag('apply')" :disabled="!!scanTag.busy || !!scanTagProblem()" x-text="scanTag.busy === 'apply' ? 'Running…' : 'Apply now'"></button>
+        <button class="btn btn-primary" @click="runScanTag('preview')" :disabled="!!scanTag.busy || !!scanTagProblem()" x-text="scanTag.busy === 'preview' ? 'Running…' : 'Preview'"></button>
       </div>
     </div>
   </div>
@@ -5242,6 +4776,23 @@
     </div>
   </div>
 
+  <!-- Delete several release groups (release-groups-page.js) -->
+  <div x-show="rgBulkDeleteList" x-cloak class="modal-overlay" @keydown.escape.window="if (!rgBulkBusy) rgBulkDeleteList = null">
+    <div class="modal" style="width:520px" role="dialog" aria-modal="true" aria-label="Delete release groups">
+      <div class="modal-title" x-text="'Delete ' + (rgBulkDeleteList || []).length + ((rgBulkDeleteList || []).length === 1 ? ' release group?' : ' release groups?')"></div>
+      <div class="rg-del-list">
+        <template x-for="g in (rgBulkDeleteList || [])" :key="g.id">
+          <div x-text="g.display"></div>
+        </template>
+      </div>
+      <p class="pg-hint" style="margin:10px 0 14px">They are removed from your list in Resolvarr. Movies that already have their tags keep them. To remove a tag from Radarr too, use <strong>Tag inventory</strong>.</p>
+      <div class="modal-actions">
+        <button class="btn" @click="rgBulkDeleteList = null" :disabled="rgBulkBusy">Cancel</button>
+        <button class="btn btn-danger" @click="rgBulk('delete')" :disabled="rgBulkBusy" x-text="rgBulkBusy ? 'Deleting…' : 'Delete'"></button>
+      </div>
+    </div>
+  </div>
+
   <!-- Scan apply confirm modal — uses shared .modal-overlay/.modal classes so
        it survives the documentElement.style.zoom UI-scale (inline `position:fixed`
        on a zoomed ancestor anchors top-left in some browsers; the class-based
@@ -5265,6 +4816,9 @@
                   <li><strong style="color:var(--accent-red)" x-text="scanResults.tag.totals.secondaryToRemove || 0"></strong> tag removal(s)<template x-if="scanResults.tag.totals.secondaryOrphans > 0"><span> (incl. <strong x-text="scanResults.tag.totals.secondaryOrphans"></strong> orphan cleanup<span x-show="scanResults.tag.totals.secondaryOrphans !== 1">s</span>)</span></template></li>
                 </ul>
               </div>
+            </template>
+            <template x-if="scanApplyNewGroups() > 0">
+              <div style="margin-top:10px"><strong x-text="scanApplyNewGroups()"></strong> <span x-text="(scanApplyNewGroups() === 1 ? 'new group is' : 'new groups are') + ' added to your list, switched ' + (scanResults.tag._req.newGroups === 'tag' ? 'on' : 'off') + '.'"></span></div>
             </template>
             <div style="margin-top:10px;font-size:12px">Missing tag labels will be created automatically. This cannot be undone from the UI. You would need to re-run a preview with different groups/filters to reverse it.</div>
           </div>
@@ -7755,51 +7309,35 @@
             </template>
           </div>
 
-          <!-- Where the Tag phase gets its groups. "discover" runs the
-               same tag path as "active"; Discover is a phase before it.
-               "filter-only" swaps the group list for one tag name. -->
+          <!-- What the rule tags: group tags, the one tag for everything
+               that passes the filters, or both (setRuleTags). -->
           <template x-if="ruleAffectsTag()">
             <div class="wz-group">
-              <div class="wz-sec-title">Where the groups come from</div>
+              <div class="wz-sec-title">What to tag</div>
               <div class="form-group" style="margin:0">
-                <div class="wz-radios">
-                  <label class="wz-radio">
-                    <input type="radio" name="rule-tag-source"
-                           :checked="!editingRule.options.tagSource || editingRule.options.tagSource === 'active'"
-                           @change="editingRule.options.tagSource = 'active'">
-                    <span><span class="wz-radio-label">My release groups</span>
-                      <span class="wz-hint">Each ticked group below gets its own tag.</span></span>
-                  </label>
-                  <template x-if="ruleAffectsDiscover()">
-                    <label class="wz-radio">
-                      <input type="radio" name="rule-tag-source"
-                             :checked="editingRule.options.tagSource === 'discover'"
-                             @change="editingRule.options.tagSource = 'discover'">
-                      <span><span class="wz-radio-label">Discover first</span>
-                        <span class="wz-hint">Discover can add new groups. Then your ticked groups are tagged, plus groups Discover switches on right now.</span></span>
-                    </label>
-                  </template>
-                  <label class="wz-radio">
-                    <input type="radio" name="rule-tag-source"
-                           :checked="editingRule.options.tagSource === 'filter-only'"
-                           @change="editingRule.options.tagSource = 'filter-only'">
-                    <span><span class="wz-radio-label">One tag for everything</span>
-                      <span class="wz-hint">The release group is not looked at. Every movie that passes your filters gets the same tag.</span></span>
-                  </label>
-                </div>
+                <label class="wz-check">
+                  <input type="checkbox" :checked="ruleTagsGroups()" @change="setRuleTags($el.checked, ruleTagsAll()); $el.checked = ruleTagsGroups()">
+                  <span>Release group tags</span>
+                </label>
+                <div class="wz-hint wz-indent" x-text="ruleAffectsDiscover() ? 'Each ticked group below gets its own tag. New groups that Discover switches on are tagged in the same run.' : 'Each ticked group below gets its own tag.'"></div>
+                <label class="wz-check" style="margin-top:12px">
+                  <input type="checkbox" :checked="ruleTagsAll()" @change="setRuleTags(ruleTagsGroups(), $el.checked); $el.checked = ruleTagsAll()">
+                  <span>One tag for everything that passes the filters</span>
+                </label>
+                <div class="wz-hint wz-indent">The release group does not matter. Tick both to set both.</div>
               </div>
 
               <!-- No groups for this instance and no Discover: tagging
                    would do nothing. Offer the two ways out in place. -->
               <template x-if="groupsForRule().length === 0 && (ruleEditorIsWebhook()
-                ? editingRule.options.tagSource !== 'filter-only'
-                : (!editingRule.options.tagSource || editingRule.options.tagSource === 'active') && !ruleAffectsDiscover())">
+                ? ruleTagsGroups()
+                : ruleTagsGroups() && !ruleAffectsDiscover())">
                 <div class="wz-warn" style="margin-top:14px">
                   <div x-text="ruleEditorIsWebhook()
                     ? 'There are no release groups for this instance yet, so nothing would be tagged. Use one tag for everything, or add groups on the Release groups page first.'
                     : 'There are no release groups for this instance yet, and Discover is not part of this rule, so nothing would be tagged. Use one tag for everything, add Discover, or add groups on the Release groups page first.'"></div>
                   <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-                    <button class="btn btn-sm" @click="editingRule.options.tagSource = 'filter-only'">Use one tag for everything</button>
+                    <button class="btn btn-sm" @click="setRuleTags(false, true)">Use one tag for everything</button>
                     <template x-if="!ruleEditorIsWebhook()">
                       <button class="btn btn-sm" @click="enableDiscoverFromTagSourceBanner()">Add Discover to this rule</button>
                     </template>
@@ -7807,23 +7345,13 @@
                 </div>
               </template>
 
-              <!-- Saved with "discover" but Discover was unticked on Basics. -->
-              <template x-if="editingRule.options.tagSource === 'discover' && !ruleAffectsDiscover()">
-                <div class="wz-note" style="margin-top:14px">
-                  Discover is no longer part of this rule, so pick another option above.
-                  <div style="margin-top:8px">
-                    <button class="btn btn-sm" @click="editingRule.options.tagSource = ''">Use my release groups</button>
-                  </div>
-                </div>
-              </template>
-
               <!-- One tag for everything: the tag name. -->
-              <template x-if="editingRule.options.tagSource === 'filter-only'">
+              <template x-if="ruleTagsAll()">
                 <div class="form-group" style="margin:14px 0 0">
                   <label class="label">Tag name</label>
                   <input type="text" class="input" x-model="editingRule.options.filterOnlyTag"
                          placeholder="lossless-web" style="max-width:320px">
-                  <div class="wz-hint">Lowercase letters, digits, dashes or underscores. <code>lossless-web</code> fits the default filters: an MA or Play web source with lossless audio.</div>
+                  <div class="wz-hint">Lowercase letters, digits and dashes. <code>lossless-web</code> fits the default filters: an MA or Play web source with lossless audio.</div>
                   <template x-if="ruleEditorFilterOnlyCollides()">
                     <div class="wz-warn" style="margin-top:10px"
                          x-text="'A release group already uses the tag ' + editingRule.options.filterOnlyTag + '. Pick another name.'"></div>
@@ -7877,7 +7405,7 @@
                     <input type="checkbox" x-model="editingRule.options.discoverIncludeKnown">
                     <span>Also list groups you already have</span>
                   </label>
-                  <div class="wz-hint wz-indent">The run and its notification list every group that passes the filters, with the number of movies, as an overview. New groups are marked. Only new groups are added.</div>
+                  <div class="wz-hint wz-indent">Every run sends the full list of groups with the number of movies, and marks the new ones. Without it, only groups that are not on your list yet are shown. Only new groups are added.</div>
                 </div>
               </template>
             </div>
@@ -8842,7 +8370,7 @@
                 </div>
                 <div>
                   <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerOnTitleMismatch"><span>Uses a title <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> does not know</span></label>
-                  <div class="wz-hint wz-indent">For example a Norwegian title when <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> knows the <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'show' : 'movie'"></span> by its English title. It is grabbed for the right <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'show' : 'movie'"></span>, but not imported on its own, and it sits in the queue. Only the title part is swapped for a title <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> has, and only when <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> confirms the new name points to the same <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'show' : 'movie'"></span>.<span x-show="ruleEditorInstanceType() !== 'sonarr'"> When the year is wrong too, even in the release name, Radarr's year for the movie is tried the same way, and only used when Radarr confirms it.</span></div>
+                  <div class="wz-hint wz-indent">For example a French title when <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> knows the <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'show' : 'movie'"></span> by its English title. It is grabbed for the right <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'show' : 'movie'"></span>, but not imported on its own, and it sits in the queue. Only the title part is swapped for a title <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> has, and only when <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> confirms the new name points to the same <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'show' : 'movie'"></span>.<span x-show="ruleEditorInstanceType() !== 'sonarr'"> When the year is wrong too, even in the release name, Radarr's year for the movie is tried the same way, and only used when Radarr confirms it.</span></div>
                 </div>
                 <div>
                   <label class="wz-check"><input type="checkbox" x-model="editingRule.grabRename.triggerAlways"><span>Differs from the release name at all</span></label>
@@ -9634,12 +9162,8 @@
             <div class="wz-rv-sec">
               <div class="wz-sec-title">Tag quality releases</div>
               <dl class="wz-dl">
-                <dt>Tags by</dt>
-                <dd x-text="(editingRule.options.tagSource || 'active') === 'filter-only'
-                  ? 'One tag for everything: every movie that passes the filters gets ' + (editingRule.options.filterOnlyTag || 'lossless-web')
-                  : (editingRule.options.tagSource === 'discover' && ruleAffectsDiscover()
-                    ? 'Discover first, then my release groups'
-                    : 'My release groups')"></dd>
+                <dt>Tags</dt>
+                <dd x-text="ruleTagsText()"></dd>
                 <template x-if="(editingRule.options.tagSource || 'active') !== 'filter-only'">
                   <dt>Release groups</dt>
                 </template>

@@ -1,95 +1,272 @@
-// resolvarr UI — tag-quality-wizard (extracted from app.js, Stage 4 split).
+// resolvarr UI: "Scan and tag" on the Release groups page, and the
+// "what to tag" choice in the rule editor.
 // Composed via { ...appTagQualityWizard() } in app(); methods bind `this` to the Alpine component.
 function appTagQualityWizard() {
   return {
-    // ===== Tag quality releases mini-wizard =====
+    // ===== Scan and tag =====
     //
-    // Replaces the legacy Tag library run-card with a guided flow
-    // that walks the user through Use-active-vs-Use-Discover, filter
-    // (mandatory), active-list review, and Preview-vs-Apply. Final
-    // Run hands off to the existing runLibraryScan after copying
-    // wizard picks into the matching Alpine state — same scan, same
-    // backend, just better UX.
+    // One run (POST /api/scan/release-groups) that can look for new
+    // release groups, add them, and set the release group tags and / or
+    // the one tag for everything that passes the filters. Preview and
+    // Apply are the same request, so Apply from a preview repeats the
+    // choices the preview was made with (result._req).
 
-    openTagRgWizard() {
-      // Wizard is openable without a pre-picked instance — the user
-      // can pick (or change) the target inside the Choices step,
-      // matching the QFA flow. We just need at least one instance
-      // of the current app-type to exist; the launcher button
-      // already gates on that, so this is defence in depth for
-      // programmatic callers.
+    openScanTag() {
       const pool = this.scanAvailableInstances();
       if (pool.length === 0) {
-        const t = this.scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr';
-        this.showToast('Add a ' + t + ' instance under Connections → Radarr & Sonarr first', 'error');
+        this.showToast('Add a Radarr instance under Connections → Radarr & Sonarr first', 'error');
         return;
       }
-      // Seed precedence: last-used remembered → current scanInstanceId
-      // (when in pool) → first-of-type. Wizard's instance picker on
-      // Choices lets the user override.
-      const remembered = this.recallWizardInstance('tag-rg', pool);
-      if (remembered) {
-        this.scanInstanceId = remembered;
-      } else if (!this.scanInstanceId || !pool.some(i => i.id === this.scanInstanceId)) {
-        this.scanInstanceId = pool[0].id;
-      }
-      // Hydrate from current global state so a user who's already
-      // tweaked filters / sync / cleanup on the standalone surfaces
-      // sees their picks reflected in the wizard. They can still
-      // change anything per-run.
-      this.tagRgWizard = {
+      if (!this.scanInstanceId || !pool.some(i => i.id === this.scanInstanceId)) this.scanInstanceId = pool[0].id;
+      let last = {};
+      try { last = JSON.parse(localStorage.getItem('resolvarr-scan-tag') || '{}') || {}; } catch (e) { /* private mode */ }
+      this.scanTag = {
         open: true,
-        step: 0,
-        source: 'active',
-        discoverAdd: 'enabled',
-        filterOnlyTag: 'lossless-web',
-        syncToSecondary: !!this.scanSyncToSecondary,
-        cleanupUnusedTags: !!this.scanCleanupUnusedTags,
-        runMode: 'preview',
-        busy: false,
+        busy: '',
+        groupTags: last.groupTags !== false,
+        filterOn: !!last.filterOn,
+        filterTag: last.filterTag || 'lossless-web',
+        newGroups: ['', 'off', 'tag'].includes(last.newGroups) ? last.newGroups : 'tag',
+        sync: !!last.sync,
+        notify: !!last.notify,
+        // Deletes tags, so it is never carried over from an earlier run.
+        cleanup: false,
+        filtersOpen: false,
       };
     },
-
-    closeTagRgWizard() {
-      if (this.tagRgWizard.busy) return;
-      this.tagRgWizard.open = false;
-      // Clear the wizard-only Discover-enable-on-add override so the
-      // next standalone "+ Add" / "Add Selected" click on the
-      // Discover sub-tab doesn't inherit our prior pick. Without this
-      // reset a user who ran the wizard with "Add + leave disabled"
-      // would silently get enabled:false on every subsequent
-      // standalone Discover add. addDiscoveredSearches treats
-      // undefined as "use the legacy explicit-pick = enabled
-      // contract" — exactly what we want.
-      delete this._tagRgDiscoverEnableOnAdd;
+    closeScanTag() {
+      if (this.scanTag.busy) return;
+      this.scanTag.open = false;
     },
 
-    // Steps the wizard renders. Active-groups step skipped on Use
-    // Discover (the list will be augmented by Discover at run-time)
-    // and on Use filter only (no group list applies — every passing
-    // movie gets the single filter-only tag).
-    tagRgWizardVisibleSteps() {
-      const steps = ['Choices', 'Filter'];
-      if (this.tagRgWizard.source === 'active') steps.push('Active groups');
-      steps.push('Review');
-      return steps;
+    // The filter ticks are the page's own filters and save right away.
+    // A run waits for the save, so it never uses the old ones.
+    scanTagSaveFilters() {
+      this._scanTagSaving = this.saveFilters();
+      this._scanTagSaving.then(() => this.rgLoadMatches(), () => {});
+    },
+    scanTagFilterText() {
+      const f = this.filters || {};
+      const q = f.quality ? [f.maWebDL && 'MA', f.playWebDL && 'Play'].filter(Boolean) : null;
+      const a = f.audio ? [f.trueHD && 'TrueHD', f.trueHDAtmos && 'TrueHD Atmos', f.dtsX && 'DTS:X', f.dtsHDMA && 'DTS-HD MA'].filter(Boolean) : null;
+      const parts = [];
+      if (q) parts.push('Source: ' + (q.join(', ') || 'none picked'));
+      if (a) parts.push('Audio: ' + (a.join(', ') || 'none picked'));
+      return parts.join(' · ') || 'No filters on';
+    },
+    scanTagCollides() {
+      const t = (this.scanTag.filterTag || '').toLowerCase().trim();
+      return !!t && (this.groups || []).some(g => (g.type || 'radarr') === 'radarr' && (g.tag || '').toLowerCase() === t);
+    },
+    // What stops the run, or ''.
+    scanTagProblem() {
+      const w = this.scanTag;
+      if (!this.scanInstanceId) return 'Pick an instance.';
+      if (!w.groupTags && !w.filterOn && !w.newGroups) return 'Pick what to tag, or look for new groups.';
+      if (w.filterOn) {
+        if (!/^[a-z0-9][a-z0-9-]*$/.test((w.filterTag || '').trim())) return 'The tag name can have lowercase letters, digits and dashes.';
+        if (this.scanTagCollides()) return 'A release group already uses the tag ' + w.filterTag.trim() + '. Pick another name.';
+      }
+      const needsFilter = w.filterOn || w.newGroups || this.groupsFilteredByInstanceType().some(g => g.enabled && g.mode !== 'simple');
+      if (needsFilter && !(this.filters.quality || this.filters.audio)) return 'Turn on at least one filter first.';
+      if (w.groupTags && !w.filterOn && w.newGroups !== 'tag' && !this.groupsFilteredByInstanceType().some(g => g.enabled)) {
+        return 'No release group is switched on, so there is nothing to tag. Find new groups and tag them, or switch one on.';
+      }
+      return '';
+    },
+    scanTagRequest(mode) {
+      const w = this.scanTag;
+      const tags = w.groupTags || w.filterOn;
+      const req = {
+        instanceId: this.scanInstanceId,
+        mode,
+        groupTags: !!w.groupTags,
+        filterTag: w.filterOn ? w.filterTag.trim() : '',
+        newGroups: w.newGroups,
+        notify: !!w.notify,
+      };
+      if (tags && w.sync && this.scanTagSyncTarget()) req.syncToInstanceId = this.scanTagSyncTarget().id;
+      // Only when the group list is fixed for this run.
+      if (w.groupTags && w.cleanup && !w.newGroups) req.cleanupUnusedTags = true;
+      return req;
+    },
+    scanTagSyncPool() {
+      return this.instances.filter(i => i.type === 'radarr' && i.id !== this.scanInstanceId);
+    },
+    scanTagSyncTarget() {
+      const pool = this.scanTagSyncPool();
+      return pool.find(i => i.id === this.scanSyncTargetId) || pool[0] || null;
     },
 
-    // Filter-only collision check — true when the user-typed tag
-    // matches any existing Active-group's Tag for this instance type.
-    // Backend rejects the request with 409 in this state; the inline
-    // warning + Run-button gate let the user fix it before clicking.
-    // Case-insensitive to mirror the backend's strings.EqualFold.
-    tagRgWizardFilterOnlyCollides() {
-      const t = (this.tagRgWizard.filterOnlyTag || '').toLowerCase().trim();
-      if (!t) return false;
-      const appType = this.scanAppType === 'sonarr' ? 'sonarr' : 'radarr';
-      return (this.groups || []).some(g => g.type === appType && g.tag && g.tag.toLowerCase() === t);
+    async runScanTag(mode) {
+      if (this.scanTag.busy) return;
+      const problem = this.scanTagProblem();
+      if (problem) { this.showToast(problem, 'error'); return; }
+      const w = this.scanTag;
+      w.busy = mode;
+      let ran = false;
+      try {
+        // Don't run with the old filters: a failed save is tried once more,
+        // and the window stays open when that fails too.
+        if ((await this._scanTagSaving) === false && !(await this.saveFilters())) return;
+        this._scanTagSaving = null;
+        ran = true;
+        try {
+          localStorage.setItem('resolvarr-scan-tag', JSON.stringify({
+            groupTags: w.groupTags, filterOn: w.filterOn, filterTag: (w.filterTag || '').trim(),
+            newGroups: w.newGroups, sync: w.sync, notify: w.notify,
+          }));
+        } catch (e) { /* private mode */ }
+        await this.runGroupsRequest(this.scanTagRequest(mode));
+      } finally {
+        w.busy = '';
+        if (ran) w.open = false;
+      }
     },
-    // Same collision check for the rule editor (QFA / Create Rule
-    // wizards) — reads filterOnlyTag off editingRule.options instead
-    // of the standalone tag-rg wizard. App-type comes from the rule's
-    // primary instance.
+
+    // runGroupsRequest starts the run and shows its result on the page.
+    // keepDiscover: leave the list of new groups as it is (Add and tag
+    // from that list).
+    async runGroupsRequest(req, keepDiscover) {
+      if (this.scanLoading) return;
+      this.scanLoading = true;
+      let saved = false;
+      this.scanError = '';
+      this.historicalRunInfo = null;
+      this.scanResults.tag = null;
+      if (!keepDiscover) {
+        this.scanResults.discover = null;
+        this.scanDiscoverSelected = {};
+        this.scanDiscoverExpanded = {};
+      }
+      try {
+        const resp = await this.runFetch('/api/scan/release-groups', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(req),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          this.scanError = data.error || ('HTTP ' + resp.status);
+          return;
+        }
+        if (data.groupsAdded > 0) { saved = true; await this.loadGroups(); }
+        if (data.discover) {
+          data.discover._req = req;
+          this.scanResults.discover = data.discover;
+        }
+        if (data.tag) {
+          data.tag._req = req;
+          this.scanResults.tag = data.tag;
+          this.scanGroupExpanded = {};
+          this.scanRowExpanded = {};
+          this.scanInstanceFilter = 'both';
+          this.scanFilter = this.pickDefaultScanFilter();
+        }
+        if (data.error) {
+          this.scanError = data.error;
+          this.showToast(data.error, 'error');
+        } else if (req.mode === 'apply') {
+          const a = data.tag && data.tag.applied;
+          const parts = [];
+          if (a) parts.push(a.itemsAdded + (a.itemsAdded === 1 ? ' tag added' : ' tags added') + ', ' + a.itemsRemoved + ' removed');
+          if (data.groupsAdded > 0) parts.push(data.groupsAdded + (data.groupsAdded === 1 ? ' new group' : ' new groups') + ' on your list');
+          if (a && a.tagsDeleted && a.tagsDeleted.length) parts.push(a.tagsDeleted.length + ' unused deleted');
+          this.showToast(parts.length ? 'Done: ' + parts.join(', ') : 'Done. No new groups.', 'success');
+        }
+        if (req.notify && !data.notified) {
+          this.showToast('No notification was sent. No notification agent is set to send scheduled run results.', 'info');
+        }
+      } catch (e) {
+        this.scanError = e.message || 'The run failed';
+      } finally {
+        // Cancelled or failed after the new groups were added.
+        if (!saved && req.mode === 'apply' && req.newGroups) await this.loadGroups();
+        // A preview read the library again, so the table does too, with a
+        // row for the one tag it used.
+        else if (req.mode !== 'apply') this.loadGroupTagCounts();
+        this.scanLoading = false;
+      }
+    },
+
+    // "Add and tag" under New release groups: the ticked names go on the
+    // list switched on, then the same run is applied without looking for
+    // more groups.
+    canAddAndTag() {
+      const d = this.scanResults.discover;
+      return !!(d && d._req) && !this.isHistoricalForAction('discover');
+    },
+    async addAndTagDiscovered() {
+      const d = this.scanResults.discover;
+      if (!this.canAddAndTag() || this.scanLoading) return;
+      const req = { ...d._req, mode: 'apply', groupTags: true, newGroups: '' };
+      const picked = this.discoveredSelectedCount();
+      await this.addDiscoveredSearches(Object.keys(this.scanDiscoverSelected), true);
+      // Stopped on an error: what is left stays ticked.
+      if (!picked || this.discoveredSelectedCount() > 0) return;
+      await this.runGroupsRequest(req, true);
+    },
+
+    // New groups the preview counted in, which Apply puts on the list. The
+    // server leaves out a name that is already on the list, or whose tag is
+    // empty or already in use, so those are not counted.
+    scanApplyNewGroups() {
+      const r = this.scanResults.tag, d = this.scanResults.discover;
+      if (!r || !r._req || !r._req.newGroups || !d) return 0;
+      const taken = new Set(this.groups.map(g => (g.tag || '').toLowerCase()));
+      const listed = new Set(this.groups.map(g => (g.search || '').toLowerCase()));
+      let n = 0;
+      for (const x of d.discovered || []) {
+        if (x.known || x.looksLikeMessage || x.added) continue;
+        const tag = this.discoveredGroupTag(x.search);
+        if (!tag || taken.has(tag) || listed.has((x.search || '').toLowerCase())) continue;
+        taken.add(tag);
+        n++;
+      }
+      return n;
+    },
+    // True for a tag row of a group this run found.
+    scanGroupIsNew(name) {
+      const d = this.scanResults.discover, r = this.scanResults.tag;
+      if (!d || !r || !d._req || d._req !== r._req) return false;
+      return (d.discovered || []).some(x => !x.known && (x.search || '').toLowerCase() === (name || '').toLowerCase());
+    },
+
+    // ===== Rule editor: what the rule tags =====
+    //
+    // Stored as tagSource 'filter-only' (only the one tag), or anything
+    // else (group tags) with alsoFilterTag for both.
+    ruleTagsGroups() {
+      const o = (this.editingRule && this.editingRule.options) || {};
+      return o.tagSource !== 'filter-only';
+    },
+    ruleTagsAll() {
+      const o = (this.editingRule && this.editingRule.options) || {};
+      return o.tagSource === 'filter-only' || !!o.alsoFilterTag;
+    },
+    // At least one stays on: the last tick can't be removed.
+    setRuleTags(groups, all) {
+      const o = this.editingRule.options;
+      if (!groups && !all) return;
+      if (groups) {
+        if (o.tagSource === 'filter-only') o.tagSource = 'active';
+        o.alsoFilterTag = !!all;
+      } else {
+        o.tagSource = 'filter-only';
+        o.alsoFilterTag = false;
+      }
+      if (all && !o.filterOnlyTag) o.filterOnlyTag = 'lossless-web';
+    },
+    ruleTagsText() {
+      const tag = ((this.editingRule.options || {}).filterOnlyTag || 'lossless-web');
+      const parts = [];
+      if (this.ruleTagsGroups()) parts.push('release group tags');
+      if (this.ruleTagsAll()) parts.push('the tag ' + tag + ' on every movie that passes the filters');
+      const s = parts.join(', and ');
+      return s.charAt(0).toUpperCase() + s.slice(1);
+    },
+    // True when a release group already uses the rule's tag name. The
+    // server refuses it too.
     ruleEditorFilterOnlyCollides() {
       if (!this.editingRule || !this.editingRule.options) return false;
       const t = (this.editingRule.options.filterOnlyTag || '').toLowerCase().trim();
@@ -97,175 +274,5 @@ function appTagQualityWizard() {
       const appType = this.ruleEditorInstanceType() || 'radarr';
       return (this.groups || []).some(g => g.type === appType && g.tag && g.tag.toLowerCase() === t);
     },
-
-    // Clamp the current step to the new visibleSteps length. Called
-    // from any state mutation that could shrink the list (today only
-    // the source radios on Step 1 — Active mode adds the Active
-    // groups step, Discover removes it). Without this, switching
-    // source while past the affected step lands the wizard on an
-    // index with no template match: every Step body keys off
-    // tagRgWizardVisibleSteps()[step], so undefined → no render and
-    // the footer's Next/Run buttons mis-key against a stale length.
-    tagRgWizardClampStep() {
-      const max = this.tagRgWizardVisibleSteps().length - 1;
-      if (this.tagRgWizard.step > max) this.tagRgWizard.step = max;
-    },
-
-    tagRgWizardCanAdvance() {
-      const cur = this.tagRgWizardVisibleSteps()[this.tagRgWizard.step];
-      if (cur === 'Choices') {
-        // Hard gate: must have a target instance picked. Auto-seeded
-        // on open, but defending against an instance being deleted
-        // mid-wizard or a programmatic clear.
-        if (!this.scanInstanceId) return false;
-        // Hard gate: source==='active' with 0 active groups would
-        // produce a no-op scan — refuse advance until user switches
-        // to Use Discover or closes wizard to add groups manually.
-        // The inline orange banner explains the state + offers a
-        // one-click switch.
-        if (this.tagRgWizard.source === 'active' && this.groupsFilteredByInstanceType().length === 0) {
-          return false;
-        }
-        // Hard gate: filter-only requires a non-empty, non-colliding
-        // tag name. Empty would 400 at the backend; colliding would
-        // 409. The inline collision warning shows the state inline;
-        // an empty input shows the placeholder + the user just hasn't
-        // filled it yet.
-        if (this.tagRgWizard.source === 'filter-only') {
-          const t = (this.tagRgWizard.filterOnlyTag || '').trim();
-          if (!t) return false;
-          if (this.tagRgWizardFilterOnlyCollides()) return false;
-        }
-        return true;
-      }
-      if (cur === 'Filter') {
-        // Gate: at least one master must be on. The whole
-        // restructure assumes filter is mandatory — this is the
-        // enforcement.
-        return !!(this.filters && (this.filters.quality || this.filters.audio));
-      }
-      if (cur === 'Active groups') {
-        // Soft gate: warn if 0 enabled but allow continue (user might
-        // want to see the Review step anyway). Run-button on Review
-        // catches the empty case with a toast.
-        return true;
-      }
-      return true;
-    },
-
-    tagRgWizardNext() {
-      if (!this.tagRgWizardCanAdvance()) return;
-      const max = this.tagRgWizardVisibleSteps().length - 1;
-      if (this.tagRgWizard.step < max) this.tagRgWizard.step++;
-    },
-
-    tagRgWizardPrev() {
-      if (this.tagRgWizard.step > 0) this.tagRgWizard.step--;
-    },
-
-    // Helpers for the secondary-instance picker. Reuses existing
-    // single-secondary-auto-pick semantics from the standalone Tag
-    // library card.
-    tagRgWizardSecondaryAvailable() {
-      const t = this.scanAppType === 'sonarr' ? 'sonarr' : 'radarr';
-      return (this.instances || []).filter(i => i.type === t && i.id !== this.scanInstanceId).length > 0;
-    },
-    tagRgWizardSecondaryName() {
-      const t = this.scanAppType === 'sonarr' ? 'sonarr' : 'radarr';
-      const sec = (this.instances || []).find(i => i.type === t && i.id !== this.scanInstanceId);
-      return sec ? sec.name : '';
-    },
-
-    // Run hands off to runLibraryScan after seeding state from
-    // wizard picks. Same underlying chain — Discover-then-Tag (when
-    // source==='discover') or Tag-only (when source==='active').
-    async runTagRgWizard() {
-      if (!this.scanInstanceId) {
-        this.tagRgWizard.busy = false;
-        this.showToast('Pick an instance first', 'error');
-        return;
-      }
-      // Active-list emptiness check — for Use active mode only.
-      if (this.tagRgWizard.source === 'active') {
-        const enabled = this.groupsFilteredByInstanceType().filter(g => g.enabled).length;
-        if (enabled === 0) {
-          this.showToast('No active release groups enabled. Pick at least one or switch to Use Discover.', 'error');
-          return;
-        }
-      }
-      // Filter-only validation — defense in depth. Empty and
-      // collision states are also blocked at the Choices step's
-      // Next-button, but a programmatic call could bypass that.
-      if (this.tagRgWizard.source === 'filter-only') {
-        const t = (this.tagRgWizard.filterOnlyTag || '').trim();
-        if (!t) {
-          this.showToast('Enter a tag name for filter-only mode.', 'error');
-          return;
-        }
-        if (this.tagRgWizardFilterOnlyCollides()) {
-          this.showToast('Tag name collides with an Active group rule. Pick a different name.', 'error');
-          return;
-        }
-      }
-      // Filter gate — defense in depth. The wizard already blocks
-      // advance from the Filter step, but a programmatic call could
-      // bypass that.
-      if (!this.filters || !(this.filters.quality || this.filters.audio)) {
-        this.showToast('Enable at least one filter before tagging.', 'error');
-        return;
-      }
-      // Remember the picked instance for next time the wizard opens.
-      this.rememberWizardInstance('tag-rg', this.scanInstanceId);
-
-      // Seed the standard scan state from wizard picks. runLibraryScan
-      // reads these.
-      this.scanModes = {
-        tag: true,
-        discover: this.tagRgWizard.source === 'discover',
-        recover: false,
-      };
-      this.scanMode = this.tagRgWizard.runMode;
-      this.scanSyncToSecondary = !!this.tagRgWizard.syncToSecondary;
-      // Cleanup is only valid with Use active per the safety rail.
-      this.scanCleanupUnusedTags = this.tagRgWizard.source === 'active'
-        ? !!this.tagRgWizard.cleanupUnusedTags
-        : false;
-      // Filter-only pass-through. runTagInternal reads these to add
-      // tagSource + filterOnlyTag to the /api/scan/run body. For
-      // active / discover modes leave scanTagSource empty so the
-      // backend's per-group runTag fires (legacy default).
-      if (this.tagRgWizard.source === 'filter-only') {
-        this.scanTagSource = 'filter-only';
-        this.scanFilterOnlyTag = (this.tagRgWizard.filterOnlyTag || '').trim();
-      } else {
-        this.scanTagSource = '';
-        this.scanFilterOnlyTag = '';
-      }
-      // Discover add-behavior (only meaningful when source==='discover').
-      // runLibraryScan reads scanMode + scanModes; the discover-add
-      // semantics are applied via the existing addDiscoveredSearches
-      // path which auto-adds + enables. The "leave disabled" branch
-      // requires the addDiscoveredSearches helper to honour an
-      // explicit Enabled flag — it does, via cfg.ReleaseGroups
-      // append where Enabled is set per the request body. We stash
-      // the choice on a class-level flag the runner reads.
-      this._tagRgDiscoverEnableOnAdd = this.tagRgWizard.discoverAdd === 'enabled';
-
-      this.tagRgWizard.busy = true;
-      try {
-        await this.runLibraryScan();
-      } finally {
-        this.tagRgWizard.busy = false;
-        // Close wizard after run completes (whether success or error).
-        // Result modal pops via runLibraryScan's normal viewPhaseDetails
-        // route, so user lands on the result panel directly.
-        this.tagRgWizard.open = false;
-        // Drop the wizard-only override so subsequent standalone
-        // Discover adds don't inherit our pick. See closeTagRgWizard
-        // for the full rationale.
-        delete this._tagRgDiscoverEnableOnAdd;
-      }
-    },
-
   };
 }

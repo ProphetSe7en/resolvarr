@@ -57,7 +57,7 @@ function appCleanupWizard() {
     cleanupWizardInstancesForType() {
       return (this.instances || [])
         .filter(i => i.type === this.scanAppType)
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .sort(instanceOrder);
     },
 
     // Translates an existing schedule row into the editingRule shape.
@@ -104,7 +104,7 @@ function appCleanupWizard() {
         recoverTestItemId: 0, debugTrace: false, bypassDvCache: false,
         audioTagsTarget: 'primary', videoTagsTarget: 'primary', dvDetailTarget: 'primary',
         recoverTarget: 'primary',
-        tagSource: '', filterOnlyTag: 'lossless-web',
+        tagSource: '', filterOnlyTag: 'lossless-web', alsoFilterTag: false,
       }, copy.options || {});
       // Migrate legacy autoTagsRunOnSecondary boolean → per-bucket
       // targets. true → audio + video both targets='both'; false →
@@ -431,8 +431,8 @@ function appCleanupWizard() {
           //   2. p.response.instance.id (whichever instance the
           //      preview actually ran against — covers History replay
           //      and standalone runs).
-          // Standalone Tag-RG wizard already seeds these in
-          // runTagRgWizard, so steps below idempotently re-affirm.
+          // A Scan and tag preview carries its own request and does
+          // not use these.
           // Only the run's own rule: a snapshot from another run (still
           // kept in quickFixResults) must not move the page's instance.
           const snap0 = (this.quickFixResults && this.quickFixResults.ruleSnapshot) || null;
@@ -444,6 +444,7 @@ function appCleanupWizard() {
             this.scanCleanupUnusedTags = !!o.cleanupUnusedTags;
             this.scanTagSource = o.tagSource || '';
             this.scanFilterOnlyTag = o.filterOnlyTag || '';
+            this.scanAlsoFilterTag = !!o.alsoFilterTag;
           } else if (p.response.instance && p.response.instance.id) {
             this.scanInstanceId = p.response.instance.id;
             // No ruleSnapshot → can't recover sync intent. The

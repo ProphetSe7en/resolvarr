@@ -82,6 +82,8 @@ div.wz-indent { margin-top: 6px; }
 .wz-pick-label input { flex-shrink: 0; }
 .wz-pick-row.is-off .wz-pick-name { color: var(--text-secondary); }
 .wz-pick-off { font-size: 12px; color: var(--text-secondary); white-space: nowrap; flex-shrink: 0; }
+.st-problem { flex: 1; min-width: 0; font-size: 12px; color: var(--accent-orange); line-height: 1.4; }
+.st-filter-opts { display: flex; flex-direction: column; gap: 6px; }
 .wz-link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent-sky); cursor: pointer; }
 .wz-link:hover:not(:disabled) { text-decoration: underline; }
 .wz-link:disabled { opacity: 0.5; cursor: default; }

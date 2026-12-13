@@ -434,9 +434,9 @@ function appReconcile() {
       let since = '';
       if (it.loopSince) {
         const d = new Date(it.loopSince);
-        const opts = { day: 'numeric', month: 'short' };
+        const opts = { ...this.dateFormatOptions(), day: 'numeric', month: 'short' };
         if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric';
-        since = ' since ' + d.toLocaleDateString(undefined, opts);
+        since = ' since ' + d.toLocaleDateString(this.dateWordLocale(), opts);
       }
       return 'Grabbed ' + it.loopGrabs + ' times' + since + ', never imported';
     },

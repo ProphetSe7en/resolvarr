@@ -69,6 +69,10 @@ func (s *Server) handleScanRun(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 400, `tagSource must be "" / "active" / "discover" / "filter-only"`)
 			return
 		}
+		if req.AlsoFilterTag && req.TagSource != "filter-only" && !reTagName.MatchString(req.FilterOnlyTag) {
+			writeError(w, 400, "filterOnlyTag must be lowercase letters, digits, underscores, or dashes")
+			return
+		}
 	case "discover":
 		// Discover is preview-only — there's no "apply" semantic until the
 		// user POSTs selected candidates to /api/groups themselves. Force

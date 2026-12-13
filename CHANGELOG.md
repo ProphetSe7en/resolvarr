@@ -2,6 +2,35 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.93-dev: Scan and tag, and a clearer Release groups page (2026-12-13)
+
+Discover and Tag quality releases are now one run. Your rules, groups and tags carry over, and saved rules work as before.
+
+### Added
+
+- **Scan and tag** on the Release groups page. One run can tag each movie with its release group, set one tag on everything that passes your filters (such as `lossless-web`), or both. It can also find new groups and add them, switched on or off. Preview first, then Apply, with a notification if you want one.
+- **Both kinds of tags in one rule.** The release group step in a rule has a tick for each, so you no longer need two rules.
+- **Three numbers per group, for each Radarr**: how many movies you have from the group, how many pass your filters, and how many have the tag. Groups that are off show them too, but are still not tagged.
+- **A row for your one tag**, such as `lossless-web`, with the same numbers as the groups.
+- **See what Apply would do.** After a Preview, the list shows how many tags would be added and removed. If the run copies tags to another Radarr, you see the numbers for that one as well.
+- **Change several groups at once.** Tick them, then switch on, pause or delete.
+- **New filters on the list**: Tag missing and Not in library.
+- **Choose which Radarr or Sonarr comes first.** Drag its name in the Release groups list, or use **Show first** under Connections.
+
+### Changed
+
+- **Discover and Tag quality releases are gone as separate buttons.** Scan and tag does both.
+- **New rules that look for new groups also list the groups you already have** in the notification. Saved rules keep their own setting.
+- **New groups get a tag name Radarr accepts.** Dots and underscores become dashes.
+- **A rule says which tags it sets**, not only which filters it uses.
+
+### Fixed
+
+- **The menu on a paused group works again.** It opened behind the rows below, so Edit and Delete could not be clicked.
+- **Next run times are right** when your browser and the container use different time zones, and when the clock changes. The runs themselves were on time.
+- **Dates are in English everywhere.** Day and month names could show in another language, depending on the container's time zone.
+- **Names that need a check are no longer counted as new groups** in the Discover summary.
+
 ## v0.6.92-dev: Faster Dolby Vision scan, Overview breakdowns and a phone layout (2026-12-12)
 
 ### Added

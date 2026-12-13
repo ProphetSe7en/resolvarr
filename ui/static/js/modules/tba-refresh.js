@@ -118,7 +118,7 @@ function appTbaRefresh() {
     //     unset) — drives date order (DD/MM, MM/DD, YYYY-MM-DD)
     //   - timeFormat (user-set in Settings → Display) — auto lets the
     //     locale pick 12h vs 24h; "24h" or "12h" forces it
-    // So an Oslo-TZ admin sees "28.04.2026, 17:30:00" by default; an
+    // So a container in Paris shows "28/04/2026 17:30:00" by default; an
     // en-US-TZ admin sees "4/28/2026, 5:30:00 PM"; either can flip the
     // setting if they want the other format. Falls back to raw string
     // if Date parsing fails.

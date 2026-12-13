@@ -129,6 +129,42 @@ The page has three tabs:
 
 ---
 
+## Release groups: Scan and tag
+
+**What is it?**
+One run through your Radarr library that tags your movies, finds release groups that are not on your list yet, or both.
+
+**Why would I use it?**
+With the release group as a tag you can filter in Radarr, and see which groups your movies come from. Groups you did not know about are found for you.
+
+**How do I use it?**
+
+1. Open **Release groups** and click **Scan and tag**.
+2. Pick what to tag, one or both:
+   - **Release group tags:** each group that is on gets its own tag, for example `flux`. A **Filtered** group tags only files that pass your filters. A **Simple** group tags every file.
+   - **One tag for everything that passes the filters:** the release group does not matter. The name is `lossless-web` unless you change it.
+3. Pick what happens to groups that are not on your list: add them and tag their movies, add them switched off, or don't look for them.
+4. Click **Preview**. The result lists every movie that would change, the count per group, and the new groups. Click **Apply** to write it. To take only some of the new groups, tick them and click **Add** or **Add and tag**.
+
+**Notes:**
+- The one tag always needs the filters. A movie from a Simple group can therefore get its group tag without it.
+- To only count groups, untick both tags. Preview then lists the groups and changes nothing.
+- Groups you switched off stay off. Names that look like a message are never added on their own.
+- The list under **Your groups** shows three numbers for each Radarr, also for groups that are off. **In library** is every movie from the group. **Pass filters** is how many of those pass your quality and audio filters, so only those get the tag. **Tagged** is how many have the group's tag now.
+- With more than one Radarr, drag its name in the top row of the table to change the order, or use the arrow. **Show first** under **Connections → Radarr & Sonarr** does the same, also for Sonarr. The first one comes first in the lists, and the pages start with it when you open resolvarr. Your rules are not changed.
+- When a run copies the tags to another Radarr, the one that gets the copy does not decide for itself. It shows **Should have** instead of **Pass filters**: the movies it has whose file in the first Radarr gets the tag.
+- After a **Preview**, the table shows what **Apply** would add and remove in each Radarr.
+- One tag for everything, such as `lossless-web`, has its own row at the top when a rule or a run uses it. **In library** is then every movie with a file.
+- The **On** switch is for release group tags only. One tag for everything goes on every movie that passes the filters, whatever the group and whether it is on or off.
+- **Send a notification with the result** sends the same message a rule does.
+- A rule can tag both ways too: open its release group step and tick what you want.
+
+### Change several groups at once
+
+Tick the groups under **Your groups**, or tick the box at the top to pick every group shown. Then click **Switch on**, **Pause** or **Delete**. Search or a filter such as **Paused** narrows the list first. Deleting a group leaves its tag on your movies in Radarr.
+
+---
+
 ## Dolby Vision: Profile 8.1 and 8.4
 
 **What is it?**
@@ -272,7 +308,7 @@ It only compares the two names. It never looks at the year Sonarr/Radarr have fo
 
 ### Fixing torrents named with a title the Arr does not know
 
-**What it does:** the **Uses a title Radarr/Sonarr does not know** trigger on Grab rename swaps the title part of a torrent name for a title Radarr or Sonarr has for that movie or show, for example a Norwegian title when Radarr knows the movie by its English title. For a movie, when the year is wrong too (also in the release name), Radarr's year is tried as well. **Stuck downloads** finds downloads already sitting in the queue for this reason and offers **Fix name**.
+**What it does:** the **Uses a title Radarr/Sonarr does not know** trigger on Grab rename swaps the title part of a torrent name for a title Radarr or Sonarr has for that movie or show, for example a French title when Radarr knows the movie by its English title. For a movie, when the year is wrong too (also in the release name), Radarr's year is tried as well. **Stuck downloads** finds downloads already sitting in the queue for this reason and offers **Fix name**.
 
 **Why:** Radarr and Sonarr grab the release for the right item by its ID, but when the download finishes they read the name, do not recognise the title or year, and stop with "Manual Import required". The download sits in the queue.
 

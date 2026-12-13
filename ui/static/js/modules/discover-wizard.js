@@ -2,138 +2,6 @@
 // Composed via { ...appDiscoverWizard() } in app(); methods bind `this` to the Alpine component.
 function appDiscoverWizard() {
   return {
-    // ===== Discover-only mini-wizard =====
-    //
-    // Opened by the "Run Discover" button on the Tag quality releases
-    // actions card. Walks the user through audit-mode + add-behavior
-    // + filter selection before firing the existing runDiscover()
-    // handler. Replaces the previous one-click button that fired
-    // immediately against current globals (no way to confirm the
-    // filter the scan would use).
-
-    openDiscoverWizard() {
-      const pool = this.scanAvailableInstances();
-      if (pool.length === 0) {
-        const t = this.scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr';
-        this.showToast('Add a ' + t + ' instance under Connections → Radarr & Sonarr first', 'error');
-        return;
-      }
-      // Seed precedence: last-used remembered → current scanInstanceId
-      // (when in pool) → first-of-type.
-      const remembered = this.recallWizardInstance('discover', pool);
-      if (remembered) {
-        this.scanInstanceId = remembered;
-      } else if (!this.scanInstanceId || !pool.some(i => i.id === this.scanInstanceId)) {
-        this.scanInstanceId = pool[0].id;
-      }
-      this.discoverWizard = {
-        open: true,
-        step: 0,
-        runMode: 'preview',
-        addBehavior: 'enabled',
-        includeKnown: !!this.scanIncludeKnown,
-        busy: false,
-      };
-    },
-
-    closeDiscoverWizard() {
-      if (this.discoverWizard.busy) return;
-      this.discoverWizard.open = false;
-    },
-
-    discoverWizardVisibleSteps() {
-      return ['Choices', 'Filter', 'Review'];
-    },
-
-    discoverWizardCanAdvance() {
-      const cur = this.discoverWizardVisibleSteps()[this.discoverWizard.step];
-      if (cur === 'Choices') {
-        // Hard gate: must have a target instance. Auto-seeded on open
-        // but defending against mid-wizard instance deletion.
-        return !!this.scanInstanceId;
-      }
-      if (cur === 'Filter') {
-        // Same gate as the Tag wizard — at least one filter must be on.
-        // Discover with no filter would surface every release group
-        // in the library (huge, useless result).
-        return !!(this.filters && (this.filters.quality || this.filters.audio));
-      }
-      return true;
-    },
-
-    discoverWizardNext() {
-      if (!this.discoverWizardCanAdvance()) return;
-      const max = this.discoverWizardVisibleSteps().length - 1;
-      if (this.discoverWizard.step < max) this.discoverWizard.step++;
-    },
-
-    discoverWizardPrev() {
-      if (this.discoverWizard.step > 0) this.discoverWizard.step--;
-    },
-
-    // Run hands off to runDiscover() after seeding the two globals
-    // it reads — scanIncludeKnown for audit mode, _tagRgDiscoverEnableOnAdd
-    // for the per-row Add Selected behavior. The flag is named "tagRg"
-    // historically but it's the shared "did the user pick enabled-on-add"
-    // bit; both wizards write it. Result modal pops automatically when
-    // scanResults.discover lands; user ticks candidates + Add Selected
-    // applies the chosen enable behavior.
-    async runDiscoverWizard() {
-      if (!this.scanInstanceId) {
-        this.discoverWizard.busy = false;
-        this.showToast('Pick an instance first', 'error');
-        return;
-      }
-      if (!this.filters || !(this.filters.quality || this.filters.audio)) {
-        this.showToast('Enable at least one filter before running Discover.', 'error');
-        return;
-      }
-      // Remember the picked instance for next time the wizard opens.
-      this.rememberWizardInstance('discover', this.scanInstanceId);
-      this.scanIncludeKnown = !!this.discoverWizard.includeKnown;
-      this._tagRgDiscoverEnableOnAdd = this.discoverWizard.addBehavior === 'enabled';
-      this.discoverWizard.busy = true;
-      try {
-        await this.runDiscover();
-        // Apply mode — auto-add every discovered candidate with the
-        // chosen add-behavior. Skips the manual Add Selected step.
-        // Preview mode (default) just leaves the result modal open
-        // for the user to tick which to add.
-        if (this.discoverWizard.runMode === 'apply' &&
-            this.scanResults && this.scanResults.discover) {
-          // Names that look like a message wait for the user to mark
-          // them, so they are never added here.
-          const all = this.scanResults.discover.discovered || [];
-          const found = all.filter(d => !d.looksLikeMessage);
-          const held = all.length - found.length;
-          if (held > 0) {
-            this.showToast(held + (held === 1 ? ' name looks like a message and was' : ' names look like a message and were') + ' not added. Mark ' + (held === 1 ? 'it' : 'them') + ' under "to check".', 'info');
-          }
-          if (found.length > 0) {
-            const searches = found.map(d => d.search);
-            await this.addDiscoveredSearches(searches);
-            // Close the result window, since everything in it was
-            // added. When names are held back it stays open on them
-            // (the add already took the added names out of the list).
-            if (held === 0) this.scanResults.discover = null;
-          }
-          if (held > 0) {
-            this.discoverFilter = 'message';
-          } else if (found.length === 0) {
-            this.showToast('Discover found no candidates.', 'info');
-          }
-        }
-      } finally {
-        this.discoverWizard.busy = false;
-        this.discoverWizard.open = false;
-        // The Add-Selected override stays alive ON PURPOSE in preview
-        // mode — the user just opened the result modal and is about
-        // to click Add Selected. Cleared on dismissDiscoverResults
-        // / next wizard open. In apply mode addDiscoveredSearches
-        // already consumed it; safe to leave dangling.
-      }
-    },
-
     // Tag-mode internal — fires POST /api/scan/run with action=tag and
     // stores the result in scanResults.tag. No top-level loading flag
     // toggle (the orchestrator handles that). Sets scanError on failure.
@@ -172,6 +40,10 @@ function appDiscoverWizard() {
         if (this.scanTagSource) {
           tagOpts.tagSource = this.scanTagSource;
           if (this.scanTagSource === 'filter-only') tagOpts.filterOnlyTag = this.scanFilterOnlyTag;
+        }
+        if (this.scanAlsoFilterTag && this.scanTagSource !== 'filter-only') {
+          tagOpts.alsoFilterTag = true;
+          tagOpts.filterOnlyTag = this.scanFilterOnlyTag;
         }
         this.scanResults.tag = await this.runAction({
           instanceId: this.scanInstanceId,
@@ -219,7 +91,7 @@ function appDiscoverWizard() {
       if (!this.scanResults.tag) return;
       const t = this.scanResults.tag.totals;
       const total = (t.toAdd || 0) + (t.toRemove || 0) + (t.secondaryToAdd || 0) + (t.secondaryToRemove || 0);
-      if (total === 0) return;
+      if (total === 0 && !this.scanApplyNewGroups()) return;
       this.showScanApplyConfirm = true;
     },
 
@@ -240,6 +112,13 @@ function appDiscoverWizard() {
       // historical-run banner so the result that lands isn't labelled
       // "Historical run:" when it's actually fresh-from-Radarr.
       this.historicalRunInfo = null;
+      // A preview from Scan and tag applies through the same run, with the
+      // same choices (new groups included).
+      const req = this.scanResults.tag && this.scanResults.tag._req;
+      if (req) {
+        await this.runGroupsRequest({ ...req, mode: 'apply' });
+        return;
+      }
       // Run apply via forceMode so the user-bound scanMode radio doesn't
       // briefly flip to 'apply' and back. The Tag library card's radio
       // stays on Preview throughout — explicit user choice is required to
@@ -249,78 +128,6 @@ function appDiscoverWizard() {
         await this.runTagInternal({ forceMode: 'apply' });
       } finally {
         this.scanLoading = false;
-      }
-    },
-
-    // Standalone Discover entrypoint — used by the "Run Discover" button on
-    // the Release Groups sub-tab. Manages scanLoading itself (the orchestrator
-    // wraps that around its own chain) and clears stale results so the user
-    // sees a fresh run, not the previous one fading in/out under the spinner.
-    async runDiscover() {
-      if (!this.scanInstanceId) {
-        this.showToast('Pick an instance first', 'error');
-        return;
-      }
-      this.scanLoading = true;
-      this.scanError = '';
-      this.scanResults.discover = null;
-      this.scanDiscoverSelected = {};
-      this.scanDiscoverExpanded = {};
-      this.scanDiscoverBannerDismissed = false;
-      // Fresh discover replaces any historical-run banner whose kind
-      // was discover (no consumer today, but the bookkeeping keeps the
-      // historical-run state honest if/when a discover banner lands).
-      if (this.historicalRunInfo && this.historicalRunInfo.kind === 'discover') {
-        this.historicalRunInfo = null;
-      }
-      try {
-        await this.runDiscoverInternal();
-        // Surface results in a modal so they don't push the Active
-        // groups list off the screen — the candidate review is a
-        // one-time action, not persistent state. Only opens on a
-        // standalone Run Discover (not on the Quick fix-all chain
-        // which has its own combined-result panel on Run mode).
-        // scanResults.discover being non-null is enough to auto-pop
-        // the Discover detail modal — no separate flag needed.
-      } finally {
-        this.scanLoading = false;
-      }
-    },
-
-    // Discover internal — same shape as runTagInternal. Stores result
-    // in scanResults.discover. The orchestrator (runLibraryScan / Quick
-    // fix-all) handles the top-level loading flag.
-    //
-    // includeKnown defaults to the user's audit-mode toggle (set on the
-    // Release Groups → Find new groups panel) when called standalone, but
-    // callers can override via opts. Quick fix-all overrides to false —
-    // a chained run that auto-adds discovered candidates must NEVER run
-    // in audit mode (would drown the chain in 409 duplicate-name errors
-    // when re-adding groups already in config).
-    async runDiscoverInternal(opts = {}) {
-      try {
-        const includeKnown = (opts && Object.prototype.hasOwnProperty.call(opts, 'includeKnown'))
-          ? !!opts.includeKnown
-          : !!this.scanIncludeKnown;
-        const resp = await this.runFetch('/api/scan/run', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            instanceId: this.scanInstanceId,
-            action: 'discover',
-            includeKnown: includeKnown,
-          }),
-        });
-        if (!resp.ok) {
-          const body = await resp.text();
-          let msg = body;
-          try { msg = JSON.parse(body).error || body; } catch {}
-          this.scanError = msg || ('HTTP ' + resp.status);
-          return;
-        }
-        this.scanResults.discover = await resp.json();
-      } catch (e) {
-        this.scanError = e.message || 'Discover failed';
       }
     },
 
@@ -362,6 +169,12 @@ function appDiscoverWizard() {
       return Object.keys(this.scanDiscoverSelected).length;
     },
 
+    // The tag a new group gets: its name in the characters Radarr allows.
+    // Same as discoveredGroupTag on the server.
+    discoveredGroupTag(search) {
+      return (search || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    },
+
     // addDiscoveredSearches is the shared add-flow for both per-row
     // "+ Add" and bulk "Add Selected". Each search POSTs to /api/groups
     // with auto-generated tag/display fields. We hit the existing
@@ -370,7 +183,7 @@ function appDiscoverWizard() {
     // tag-name collision), we surface the error and stop; remaining
     // searches stay queued in the selection map so the user can resolve
     // and retry without re-checking.
-    async addDiscoveredSearches(searches) {
+    async addDiscoveredSearches(searches, on) {
       if (!searches || searches.length === 0) return;
       if (!this.scanResults.discover || !this.scanResults.discover.instance) {
         this.showToast('No active instance for the discover result', 'error');
@@ -379,10 +192,13 @@ function appDiscoverWizard() {
       // Defense in depth — Add buttons are :disabled when viewing a
       // snapshot, but refuse here too in case anything bypasses them.
       if (this.isHistoricalForAction('discover')) {
-        this.showToast('Run a fresh Discover before adding. The current panel is a snapshot.', 'error');
+        this.showToast('Run Scan and tag again before adding. This is a saved result.', 'error');
         return;
       }
       const instType = this.scanResults.discover.instance.type;
+      // Switched off when the run was set to add new groups that way.
+      const runReq = this.scanResults.discover._req;
+      const enabled = !!on || !(runReq && runReq.newGroups === 'off');
       this.scanDiscoverAdding = true;
       let added = 0;
       let skipped = 0;       // already-existing groups — non-fatal
@@ -395,26 +211,19 @@ function appDiscoverWizard() {
           const d = bySearch[search];
           if (!d) continue;
           // Auto-generated fields. Tag label = lowercase search, sanitized
-          // for Radarr's [a-z0-9_-] tag-label rules. No "rg-" prefix —
+          // for Radarr's [a-z0-9-] tag-label rules. No "rg-" prefix —
           // user prefers the bare release-group name as the tag, matching
           // how they tag manually. Display = original-case search. Mode =
           // filtered (matches bash discovery default — discovered groups
           // are always filter-mode candidates).
-          const tagLabel = search.toLowerCase().replace(/[^a-z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
-          // enabled defaults true (legacy "Add Selected" semantics —
-          // user explicitly picked these). Mini-wizard's Use Discover
-          // mode passes _tagRgDiscoverEnableOnAdd to override; when
-          // false, new groups land on Active list with Enabled off so
-          // the Tag pass right after this call skips them. The wizard
-          // banner explains this trade-off.
-          const enabledOnAdd = (this._tagRgDiscoverEnableOnAdd === false) ? false : true;
+          const tagLabel = this.discoveredGroupTag(search);
           const payload = {
             search,
             tag: tagLabel,
             display: search,
             type: instType,
             mode: 'filtered',
-            enabled: enabledOnAdd,
+            enabled,
           };
           const resp = await this.apiFetch('/api/groups', {
             method: 'POST',
@@ -474,11 +283,11 @@ function appDiscoverWizard() {
         // Toast — combines added + skipped counts so the user sees
         // the full picture in one message.
         if (added > 0 && skipped > 0) {
-          this.showToast(`Added ${added} group${added === 1 ? '' : 's'} (${skipped} already in Active list, skipped)`, 'success');
+          this.showToast(`Added ${added} group${added === 1 ? '' : 's'} (${skipped} already on your list, skipped)`, 'success');
         } else if (added > 0) {
-          this.showToast(`Added ${added} group${added === 1 ? '' : 's'}`, 'success');
+          this.showToast(`Added ${added} group${added === 1 ? '' : 's'}${enabled ? '' : ', switched off'}`, 'success');
         } else if (skipped > 0 && !failed) {
-          this.showToast(`All ${skipped} group${skipped === 1 ? ' was' : 's were'} already in Active list. Nothing to add`, '');
+          this.showToast(`All ${skipped} group${skipped === 1 ? ' was' : 's were'} already on your list. Nothing to add`, '');
         }
         if (failed) {
           this.scanError = `Add failed: ${failed}`;

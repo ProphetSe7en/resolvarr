@@ -606,7 +606,7 @@ function appRuleEditorCore() {
           autoActivateDiscovered: false,
           discoverWriteBack: false,
           discoverScanSecondary: false,
-          discoverIncludeKnown: false,
+          discoverIncludeKnown: true,
           recoverIncludeSecondary: false,
           recoverIncludeSonarr: false,
           recoverSonarrSecondary: false,
@@ -631,6 +631,7 @@ function appRuleEditorCore() {
           // passing the filter with FilterOnlyTag.
           tagSource: '',
           filterOnlyTag: 'lossless-web',
+          alsoFilterTag: false, // group tags and filterOnlyTag
         },
         filters:          this.snapshotGlobalFilters(),
         audioTags:        this.snapshotGlobalAudioTags(),
@@ -730,6 +731,7 @@ function appRuleEditorCore() {
           // passing the filter with FilterOnlyTag.
           tagSource: '',
           filterOnlyTag: 'lossless-web',
+          alsoFilterTag: false, // group tags and filterOnlyTag
         },
         filters:          this.snapshotGlobalFilters(),
         audioTags:        this.snapshotGlobalAudioTags(),

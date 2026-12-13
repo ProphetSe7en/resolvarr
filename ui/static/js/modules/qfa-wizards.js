@@ -99,8 +99,9 @@ function appQfaWizards() {
       if (value === '__both__') {
         // Anchor instanceId to the first available instance of the
         // wizard's app type. The chain runner picks the secondary
-        // automatically (first other-of-same-type).
-        const pool = this.ruleEditorInstancesAvailable();
+        // automatically (first other-of-same-type). By name, not by the
+        // order on screen: moving an instance must not change what runs.
+        const pool = [...this.ruleEditorInstancesAvailable()].sort((a, b) => a.name.localeCompare(b.name));
         if (pool.length > 0) this.editingRule.instanceId = pool[0].id;
         this.editingRule.options[tf] = 'both';
       } else {
@@ -220,6 +221,7 @@ function appQfaWizards() {
           // passing the filter with FilterOnlyTag.
           tagSource: '',
           filterOnlyTag: 'lossless-web',
+          alsoFilterTag: false, // group tags and filterOnlyTag
         },
         filters:          this.snapshotGlobalFilters(),
         audioTags:        this.snapshotGlobalAudioTags(),

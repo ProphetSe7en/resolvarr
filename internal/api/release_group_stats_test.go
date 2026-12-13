@@ -115,9 +115,9 @@ func TestGroupCountsDetail(t *testing.T) {
 		Mode:     "apply",
 		Instance: scanInstanceInfo{Name: "Radarr (Web)"},
 		GroupStats: []scanGroupStat{
-			{Display: "FLUX", Tagged: 42, Added: 3},
-			{Display: "CRUX", Tagged: 18, Added: 1, Removed: 2},
-			{Display: "Quiet", Tagged: 0},
+			{GroupID: "g1", Display: "FLUX", Tagged: 42, Added: 3},
+			{GroupID: "g2", Display: "CRUX", Tagged: 18, Added: 1, Removed: 2},
+			{GroupID: "g3", Display: "Quiet", Tagged: 0},
 		},
 	}
 	job := core.ScheduledJob{}
@@ -141,5 +141,16 @@ func TestGroupCountsDetail(t *testing.T) {
 	d = groupCountsDetail(job, resp)
 	if !strings.Contains(d, "then Radarr (Remux)") || !strings.Contains(d, "Preview") || !strings.Contains(d, "40") {
 		t.Errorf("mirror / preview missing:\n%s", d)
+	}
+
+	// A run that sets one tag for everything lists that tag, not groups.
+	one := &scanResponse{
+		Mode:       "apply",
+		Instance:   scanInstanceInfo{Name: "Radarr (Web)"},
+		GroupStats: []scanGroupStat{{Tag: "lossless-web", Display: "lossless-web", Tagged: 431}},
+	}
+	d = groupCountsDetail(job, one)
+	if !strings.Contains(d, "**Tagged in Radarr (Web):**") || strings.Contains(d, "Release groups") {
+		t.Errorf("one tag for everything:\n%s", d)
 	}
 }

@@ -165,7 +165,8 @@ function appRulePageModule() {
       if (has('dvdetail') && r.dvDetail) return this.reviewBucketSummary(r.dvDetail, this.dvDetailVocab.length);
       if (has('rg')) {
         const f = this.reviewActiveFilters();
-        return f.length ? 'Filters: ' + f.join(', ') : 'No filters';
+        const filters = f.length ? 'Filters: ' + f.join(', ') : 'No filters';
+        return k === 'tag' || k === 'fnTagReleaseGroups' ? this.rulePageTagTarget(r.options || {}) + '. ' + filters : filters;
       }
       if (has('stuckreconcile') && r.reconcile && !this.ruleEditorIsWebhook()) {
         const t = (r.reconcile.targets || []).filter(x => x.qbitInstanceId);
@@ -186,6 +187,14 @@ function appRulePageModule() {
       if (k === 'recover' || k === 'fnRecover') return 'Fills in missing release groups from the grab history';
       if (this.rulePageSections(a).length === 0) return 'Nothing to set';
       return '';
+    },
+
+    // Which tags the Tag step sets: one per release group, one for
+    // everything, or both.
+    rulePageTagTarget(o) {
+      const one = (o.filterOnlyTag || '').trim() || '(no tag name yet)';
+      if (o.tagSource === 'filter-only') return 'Tags everything with ' + one + ', no release group tags';
+      return o.alsoFilterTag ? 'Tags your release groups, and everything with ' + one : 'Tags your release groups';
     },
 
     // The first step that still needs something, for Save.

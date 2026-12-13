@@ -46,6 +46,10 @@ function appRunModule() {
           } else {
             if (o.cleanupUnusedTags) body.cleanupUnusedTags = true;
             if (o.tagSource) body.tagSource = o.tagSource;
+            if (o.alsoFilterTag) {
+              body.alsoFilterTag = true;
+              body.filterOnlyTag = o.filterOnlyTag || '';
+            }
           }
           if (o.syncToInstanceId) body.syncToInstanceId = o.syncToInstanceId;
           break;

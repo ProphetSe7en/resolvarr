@@ -208,5 +208,18 @@ func (s *Server) handleLastTagRun(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{})
 		return
 	}
+	// The page is about release groups: the time is the last run that
+	// tagged groups. A run that only set the one tag for everything
+	// keeps its row but does not count as one.
+	run.At = time.Time{}
+	for _, g := range run.Groups {
+		if g.GroupID != "" && g.At != nil && g.At.After(run.At) {
+			run.At = *g.At
+		}
+	}
+	if run.At.IsZero() {
+		writeJSON(w, map[string]any{"groups": run.Groups})
+		return
+	}
 	writeJSON(w, run)
 }

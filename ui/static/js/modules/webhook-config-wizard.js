@@ -65,7 +65,7 @@ function appWebhookConfigWizard() {
     webhookWizardInstancesForType() {
       return (this.instances || [])
         .filter(i => i.type === this.webhookWizard.appType)
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .sort(instanceOrder);
     },
 
     // When the user flips the Arr-type radio, re-seed instanceId
@@ -328,6 +328,12 @@ function appWebhookConfigWizard() {
       if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
       if (n < 1024 * 1024 * 1024) return (n / 1024 / 1024).toFixed(1) + ' MB';
       return (n / 1024 / 1024 / 1024).toFixed(1) + ' GB';
+    },
+
+    // Language for dates that spell out the day or month. The UI is in
+    // English, so only English variants (en-US, en-AU) keep their own form.
+    dateWordLocale() {
+      return /^en\b/i.test(this.serverLocale || '') ? this.serverLocale : 'en-GB';
     },
 
     // dateFormatOptions builds the Intl.DateTimeFormat options object

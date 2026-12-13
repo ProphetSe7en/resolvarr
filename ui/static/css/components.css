@@ -252,7 +252,9 @@
 .data-table-head { display: grid; gap: 10px; padding: 8px 12px; background: var(--bg-card); border-bottom: 1px solid var(--border-subtle); font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.4px; align-items: center; }
 .data-table-row { display: grid; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--bg-muted); font-size: 13px; }
 .data-table-row:last-child { border-bottom: none; }
-.data-table-row.row-disabled { opacity: 0.55; }
+/* Dim the cells, not the row: opacity on the row would put its menu behind
+   the rows below, where it cannot be clicked. */
+.data-table-row.row-disabled > :not(.rl-pop, .rg-tick, .rg-pair) { opacity: 0.55; }
 .data-table-row .cell-num { font-variant-numeric: tabular-nums; color: var(--text-body); }
 .data-table-row .cell-num.cell-num-zero { color: var(--text-muted-secondary); }
 .data-table-row code.cell-code { background: var(--bg-page); padding: 1px 6px; border-radius: 3px; color: var(--accent-sky); font-size: 12px; }

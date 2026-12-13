@@ -25,6 +25,11 @@ type Instance struct {
 	URL         string `json:"url"`
 	APIKey      string `json:"apiKey"`
 
+	// Order: place among the instances of its type in lists in the UI,
+	// from 1; the pages start with the lowest. 0 = not set, after the
+	// others by name. Display only, no run depends on it.
+	Order int `json:"order,omitempty"`
+
 	// DefaultQbitInstanceID locks a qBittorrent instance to this Arr so
 	// every qBit pick-point (reconcile, webhook qBit functions, qBit S/E)
 	// defaults to it — set once instead of per rule/QFA/webhook. Empty =
@@ -135,7 +140,7 @@ type LoggingConfig struct {
 //
 // TimeFormat controls how the frontend renders timestamps:
 //   - ""     | "auto" — use the locale derived from container TZ
-//     (or LANG when set). Norwegian TZ → 24h, US TZ → 12h.
+//     (or LANG when set). European TZ → 24h, US TZ → 12h.
 //   - "24h"           — force 24-hour clock regardless of locale
 //   - "12h"           — force 12-hour AM/PM clock regardless of locale
 //
@@ -1169,7 +1174,7 @@ func (s *ConfigStore) migrateSchedulesToRules() bool {
 			sched.Options.TagSource = ""
 			migrated = true
 		}
-		if sched.Options.TagSource == "filter-only" && sched.Options.FilterOnlyTag == "" {
+		if (sched.Options.TagSource == "filter-only" || sched.Options.AlsoFilterTag) && sched.Options.FilterOnlyTag == "" {
 			sched.Options.FilterOnlyTag = "lossless-web"
 			migrated = true
 		}

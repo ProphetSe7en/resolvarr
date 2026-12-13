@@ -229,7 +229,7 @@ function appSidebarNavModule() {
       this.webhookSection = section;
       if (section === 'activity') {
         // Pick the instance when the app type has one and none is picked.
-        const pool = (this.instances || []).filter(i => i.type === this.webhookAppType);
+        const pool = this.webhookInstancesForAppType();
         if (!pool.some(i => i.id === this.webhookActivityInstanceId) && pool.length) {
           this.webhookActivityInstanceId = pool[0].id;
           this.loadWebhookEvents(this.webhookActivityInstanceId);

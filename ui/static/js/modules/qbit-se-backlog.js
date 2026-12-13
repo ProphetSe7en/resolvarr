@@ -416,6 +416,10 @@ function appQbitSeBacklog() {
             opts.tagSource = r.options.tagSource;
             if (r.options.tagSource === 'filter-only') opts.filterOnlyTag = r.options.filterOnlyTag || '';
           }
+          if (r.options.alsoFilterTag && r.options.tagSource !== 'filter-only') {
+            opts.alsoFilterTag = true;
+            opts.filterOnlyTag = r.options.filterOnlyTag || '';
+          }
         } else if (phase === 'recover') {
           opts.recoverRename = true;
         } else if (phase === 'dvdetail') {
@@ -501,12 +505,12 @@ function appQbitSeBacklog() {
               const search = d.search || '';
               // Apply mode would not add a flagged name, so the preview
               // leaves it out too.
-              if (!search || d.looksLikeMessage || seen.has(search.toLowerCase())) continue;
+              if (!this.discoveredGroupTag(search) || d.looksLikeMessage || seen.has(search.toLowerCase())) continue;
               seen.add(search.toLowerCase());
               inject.push({
                 id: 'ephemeral-' + i,
                 search: search,
-                tag: search.toLowerCase(),
+                tag: this.discoveredGroupTag(search),
                 display: search,
                 mode: 'filtered',
                 type: primaryType,
@@ -1233,7 +1237,7 @@ function appQbitSeBacklog() {
       if (!sj || !sj.enabled) return 'paused';
       if (!sj.cron) return '';
       try {
-        const fires = nextCronFires(sj.cron, 1, new Date());
+        const fires = nextCronFires(sj.cron, 1, new Date(), this.serverTimezone);
         if (fires.length === 0) return '';
         return fires[0].toLocaleString(this.serverLocale || 'en-GB', this.dateFormatOptions());
       } catch (e) {

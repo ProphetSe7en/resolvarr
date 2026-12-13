@@ -126,7 +126,11 @@ type JobOptions struct {
 	// "shared tag across multiple groups" pattern that used to flap on
 	// every alternating run.
 	TagSource     string `json:"tagSource,omitempty"`
-	FilterOnlyTag string `json:"filterOnlyTag,omitempty"` // only meaningful when TagSource == "filter-only"
+	FilterOnlyTag string `json:"filterOnlyTag,omitempty"` // used when TagSource == "filter-only" or AlsoFilterTag is on
+	// AlsoFilterTag sets FilterOnlyTag as well as the release group
+	// tags, in the same run. Off by default; no effect when TagSource is
+	// "filter-only" (then FilterOnlyTag is the only tag).
+	AlsoFilterTag bool `json:"alsoFilterTag,omitempty"`
 
 	// NotifyGroupCounts adds a per-release-group count block (movies
 	// tagged now, and the change) to the run's notification. Off by
@@ -179,6 +183,16 @@ type JobOptions struct {
 	// also those already on the list, so the run and its notification
 	// give an overview. Only groups not on the list are ever added.
 	DiscoverIncludeKnown bool `json:"discoverIncludeKnown,omitempty"`
+
+	// Set by a one-off run from the Release groups page only, never
+	// saved with a rule.
+	//
+	// DiscoverPreviewOff: new groups would be added switched off, so a
+	// Preview leaves them out of the Tag step.
+	// NotifyAlways: the user asked for this run's notification, so it is
+	// sent even when nothing changed.
+	DiscoverPreviewOff bool `json:"-"`
+	NotifyAlways       bool `json:"-"`
 
 	// Recover-mode
 	RecoverIncludeSecondary bool `json:"recoverIncludeSecondary,omitempty"` // include Radarr/Sonarr secondary (based on Mode's instance Type)

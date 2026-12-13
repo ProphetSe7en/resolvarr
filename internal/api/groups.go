@@ -242,6 +242,58 @@ func (s *Server) handleDeleteGroup(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]string{"status": "deleted"})
 }
 
+// handleBulkGroups switches several groups on or off, or deletes them, in one
+// save. Deleting leaves the tags in Arr, as handleDeleteGroup does. IDs that
+// are no longer on the list are skipped; the answer says how many matched.
+func (s *Server) handleBulkGroups(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		IDs    []string `json:"ids"`
+		Action string   `json:"action"` // enable | disable | delete
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, 400, "invalid body")
+		return
+	}
+	if len(req.IDs) == 0 {
+		writeError(w, 400, "pick at least one group")
+		return
+	}
+	switch req.Action {
+	case "enable", "disable", "delete":
+	default:
+		writeError(w, 400, `action must be "enable", "disable" or "delete"`)
+		return
+	}
+	picked := make(map[string]bool, len(req.IDs))
+	for _, id := range req.IDs {
+		picked[id] = true
+	}
+
+	matched := 0
+	if err := s.App.Config.Update(func(c *core.Config) {
+		kept := make([]core.ReleaseGroup, 0, len(c.ReleaseGroups))
+		for _, g := range c.ReleaseGroups {
+			if picked[g.ID] {
+				matched++
+				if req.Action == "delete" {
+					continue
+				}
+				g.Enabled = req.Action == "enable"
+			}
+			kept = append(kept, g)
+		}
+		c.ReleaseGroups = kept
+	}); err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
+	if matched == 0 {
+		writeError(w, 404, "none of these groups are on the list any more")
+		return
+	}
+	writeJSON(w, map[string]int{"changed": matched})
+}
+
 // handleGetFilters returns the two per-Arr-type FilterConfig blocks.
 // Shape: {"radarr": {...8 toggles}, "sonarr": {...8 toggles}}. The
 // two sides are edited independently — tag decisions for a Radarr
@@ -488,7 +540,7 @@ func validateVideoTagsConfig(cfg core.VideoTagsConfig) error {
 // matching the per-Arr tag-inventory model Arr instances use.
 func scheduleFilterOnlyCollision(cfg core.Config, tag, instanceType string) string {
 	for _, sj := range cfg.Schedules {
-		if sj.Options.TagSource != "filter-only" {
+		if sj.Options.TagSource != "filter-only" && !sj.Options.AlsoFilterTag {
 			continue
 		}
 		if !strings.EqualFold(sj.Options.FilterOnlyTag, tag) {

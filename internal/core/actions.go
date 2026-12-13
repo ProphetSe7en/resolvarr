@@ -69,6 +69,8 @@ var (
 // actionRegistry is the single list. Order is the order the UI and the
 // coverage matrix show.
 var actionRegistry = []ActionDef{
+	{ID: "releasegroups", Label: "Scan and tag release groups", AppliesTo: appsRadarr,
+		OneOffPath: "/api/scan/release-groups"},
 	{ID: "tag", Label: "Tag quality releases", AppliesTo: appsRadarr,
 		ScanAction: "tag", JobMode: JobModeTag, CombinedPhase: true, WebhookFn: WebhookFnTagReleaseGroups},
 	{ID: "discover", Label: "Discover new release groups", AppliesTo: appsRadarr,

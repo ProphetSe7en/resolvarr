@@ -164,7 +164,7 @@ function appGrabRenameEditor() {
         // group's Tag for this instance type. Backend would reject
         // either with 4xx; the Next-button gate stops the user
         // before they get there.
-        if (o.tagSource === 'filter-only') {
+        if (this.ruleTagsAll()) {
           const t = (o.filterOnlyTag || '').trim();
           if (!t) {
             return 'Enter a tag name before continuing.';
@@ -172,7 +172,8 @@ function appGrabRenameEditor() {
           if (this.ruleEditorFilterOnlyCollides()) {
             return 'A release group already uses this tag. Pick another name to continue.';
           }
-        } else if (!this.ruleAffectsDiscover() && this.groupsFilteredByInstanceType().length === 0) {
+        }
+        if (this.ruleTagsGroups() && !this.ruleAffectsDiscover() && this.groupsFilteredByInstanceType().length === 0) {
           // Use active groups picked (explicitly or by default) but
           // there are no groups for this instance type and Discover
           // isn't in the chain — Tag pass would be a no-op. Banner

@@ -229,7 +229,9 @@ function app() {
         this.isDevBuild = (d.version || '').includes('-dev');
         // Show the dev banner unless this exact version was dismissed.
         this.devBannerShow = this.isDevBuild && localStorage.getItem('resolvarr-dev-banner-dismissed') !== this.version;
-        if (d.timezone) this.serverTimezone = d.timezone;
+        // A zone the browser does not know would break every date.
+        try { new Intl.DateTimeFormat('en-GB', { timeZone: d.timezone }); this.serverTimezone = d.timezone || ''; }
+        catch (e) { this.serverTimezone = 'UTC'; }
         if (d.locale)   this.serverLocale = d.locale;
       } catch {}
       // If the saved tags-instance no longer exists, drop it.
@@ -246,7 +248,7 @@ function app() {
       }
       // Auto-pick the first instance of the active app-type if none chosen.
       if (!this.tagsInstanceId) {
-        const first = this.instances.find(i => i.type === this.tagsAppType);
+        const first = this.tagsAvailableInstances()[0];
         if (first) {
           this.tagsInstanceId = first.id;
           localStorage.setItem('resolvarr-tags-instance', first.id);
@@ -438,7 +440,27 @@ function app() {
 // restricted (neither '*'), match if EITHER matches — same as Vixie/cron
 // and robfig.
 
-function nextCronFires(cron, count, fromDate) {
+// Rules run on the container's clock, so the walk does too: `t` holds the
+// wall clock in `timeZone` (read with the UTC getters), and each match is
+// turned back into the real moment. Without a timeZone the browser's is used.
+
+// The wall clock in a time zone at a moment, as a UTC-style timestamp.
+function zoneWallClock(ms, timeZone) {
+  const p = {};
+  const f = new Intl.DateTimeFormat('en-US', { timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+  for (const x of f.formatToParts(new Date(ms))) p[x.type] = Number(x.value);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+}
+
+// The moments a wall clock time happens: normally one, none in the hour
+// skipped when summer time starts, two in the hour repeated when it ends.
+function wallClockMoments(wall, timeZone) {
+  const day = 24 * 60 * 60 * 1000;
+  const tries = [wall - day, wall + day].map(ms => wall - (zoneWallClock(ms, timeZone) - ms));
+  return [...new Set(tries)].filter(ms => zoneWallClock(ms, timeZone) === wall).sort((a, b) => a - b);
+}
+
+function nextCronFires(cron, count, fromDate, timeZone) {
   const parts = (cron || '').trim().split(/\s+/);
   if (parts.length !== 5) throw new Error('expected 5 fields (m h dom mon dow)');
   const [minF, hourF, domF, monF, dowF] = parts;
@@ -451,28 +473,33 @@ function nextCronFires(cron, count, fromDate) {
   const dowStar = dowF === '*';
 
   const fires = [];
-  const t = new Date(fromDate);
-  t.setSeconds(0, 0);
-  t.setMinutes(t.getMinutes() + 1);
+  const zone = timeZone || undefined;
+  const from = new Date(fromDate).getTime();
+  // Start two hours back and go on three hours past the last one: when
+  // summer time ends, an hour on the clock comes twice and the matches are
+  // not in order.
+  const t = new Date(zoneWallClock(from, zone));
+  t.setUTCMinutes(t.getUTCMinutes() - 120);
 
-  const maxIter = 2 * 366 * 24 * 60; // ~2 years
+  let maxIter = 2 * 366 * 24 * 60; // ~2 years
   let iter = 0;
-  while (fires.length < count && iter < maxIter) {
+  while (iter < maxIter) {
     iter++;
-    const m = t.getMinutes(), h = t.getHours();
-    const dom = t.getDate(), mon = t.getMonth() + 1, dow = t.getDay();
+    if (fires.length >= count) maxIter = Math.min(maxIter, iter + 180);
+    const m = t.getUTCMinutes(), h = t.getUTCHours();
+    const dom = t.getUTCDate(), mon = t.getUTCMonth() + 1, dow = t.getUTCDay();
     if (minSet.has(m) && hourSet.has(h) && monSet.has(mon)) {
       let dayMatch;
       if (domStar && dowStar)      dayMatch = true;
       else if (domStar)            dayMatch = dowSet.has(dow);
       else if (dowStar)            dayMatch = domSet.has(dom);
       else                         dayMatch = domSet.has(dom) || dowSet.has(dow);
-      if (dayMatch) fires.push(new Date(t));
+      if (dayMatch) fires.push(...wallClockMoments(t.getTime(), zone).filter(ms => ms > from).map(ms => new Date(ms)));
     }
-    t.setMinutes(t.getMinutes() + 1);
+    t.setUTCMinutes(t.getUTCMinutes() + 1);
   }
   if (fires.length === 0) throw new Error('no upcoming fires within 2 years');
-  return fires;
+  return fires.sort((a, b) => a - b).slice(0, count);
 }
 
 function parseCronField(spec, lo, hi) {

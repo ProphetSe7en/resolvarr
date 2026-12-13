@@ -403,6 +403,7 @@ func (s *Server) runHandlerFor(def core.ActionDef, body json.RawMessage) (http.H
 // TestRunJobs_OneOffPathsBound checks that the keys match the registry.
 func (s *Server) oneOffRunHandlers() map[string]http.HandlerFunc {
 	return map[string]http.HandlerFunc{
+		"/api/scan/release-groups":           s.handleScanGroupsRun,
 		"/api/scan/missing-episodes/preview": s.handleMissingEpisodesPreview,
 		"/api/plex-sync/run":                 s.handleRunPlexSync,
 		"/api/scan/tba-refresh/preview":      s.handleTbaRefreshPreview,

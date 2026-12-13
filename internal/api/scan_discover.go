@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/http"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -253,8 +254,8 @@ func (s *Server) applyDiscoverWriteBack(discovered []scanDiscoveredGroup, instTy
 			if names.IsIgnored(search) || names.NeedsCheck(search) {
 				continue
 			}
-			tag := strings.ToLower(search)
-			if seenTag[tag] || seenSearch[strings.ToLower(search)] {
+			tag := discoveredGroupTag(search)
+			if tag == "" || seenTag[tag] || seenSearch[strings.ToLower(search)] {
 				continue
 			}
 			id := genID()
@@ -308,4 +309,13 @@ func (s *Server) handleScanDiscover(w http.ResponseWriter, r *http.Request, cfg 
 	s.auditScan(req.auditSource(), "discover", inst, req, resp, "")
 	s.dumpScanJSON("discover", resp)
 	writeJSON(w, resp)
+}
+
+var reNotTagChar = regexp.MustCompile(`[^a-z0-9]+`)
+
+// discoveredGroupTag is the tag a new group gets: its name in the characters
+// Radarr allows in a tag (a-z, 0-9 and -). Empty when the name has none of
+// them; such a group is left for the user to add with a tag of their own.
+func discoveredGroupTag(search string) string {
+	return strings.Trim(reNotTagChar.ReplaceAllString(strings.ToLower(search), "-"), "-")
 }

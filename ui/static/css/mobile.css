@@ -81,10 +81,10 @@
   .rl-card-foot { flex-wrap: wrap; }
 
   /* ---- Release groups: switch, name, mode, counts ---- */
-  .rg-table { --rg-cols: 36px minmax(0,1fr) auto 48px 28px; }
-  .rg-table.rg-two { --rg-cols: 36px minmax(0,1fr) auto 44px 44px 28px; }
+  .rg-table, .rg-table.rg-stack { --rg-cols: 16px 34px minmax(0,1fr) auto 28px; }
   .rg-table .data-table-head, .rg-table .data-table-row { gap: 6px; padding-left: 8px; padding-right: 8px; }
-  .rg-change { display: none; }
+  .rg-table .rg-pair { grid-template-columns: minmax(0,1fr) 52px 52px 70px; }
+  .rg-table .data-table-head .rg-pair .ti-sort { white-space: normal; letter-spacing: 0; line-height: 1.2; }
   .rg-table .mode-chip { padding: 2px 6px; font-size: 11px; }
 
   /* ---- History: two lines per run ---- */

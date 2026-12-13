@@ -185,12 +185,14 @@ type syncMode struct {
 	name      string
 	labels    []string
 	tagSource string
+	also      bool // group tags and the one tag for everything
 }
 
 func syncModes() []syncMode {
 	return []syncMode{
-		{"release-groups", allGroupLabels(), ""},
-		{"filter-only", append(allGroupLabels(), parityFilterOnlyTag), "filter-only"},
+		{"release-groups", allGroupLabels(), "", false},
+		{"filter-only", append(allGroupLabels(), parityFilterOnlyTag), "filter-only", false},
+		{"both", append(allGroupLabels(), parityFilterOnlyTag), "", true},
 	}
 }
 
@@ -199,7 +201,7 @@ func TestSyncParity(t *testing.T) {
 		for _, pf := range parityFilters {
 			fc := pf.Cfg
 			fo := ""
-			if mode.tagSource == "filter-only" {
+			if mode.tagSource == "filter-only" || mode.also {
 				fo = parityFilterOnlyTag
 			}
 			name := mode.name + "/" + pf.Name
@@ -208,13 +210,14 @@ func TestSyncParity(t *testing.T) {
 			p := newParityArr(t, mode.labels, false)
 			sec := newSyncSecondary(t, mode.labels, false)
 			s := newSyncServer(t, p, sec, fc)
-			ref := desiredFromScan(t, postScanRun(t, s, scanRunRequest{InstanceID: "radarr-1", Mode: "preview", Action: "tag", TagSource: mode.tagSource, FilterOnlyTag: fo}))
+			ref := desiredFromScan(t, postScanRun(t, s, scanRunRequest{InstanceID: "radarr-1", Mode: "preview", Action: "tag", TagSource: mode.tagSource, FilterOnlyTag: fo, AlsoFilterTag: mode.also}))
 			// Managed: enabled Radarr groups, or the filter-only tag. Any
 			// other starting tag (disabled group, Sonarr group) stays.
 			var managed []string
 			if fo != "" {
 				managed = []string{fo}
-			} else {
+			}
+			if mode.tagSource == "" {
 				for _, g := range parityGroups {
 					if g.Enabled && g.Type == "radarr" {
 						managed = append(managed, g.Tag)
@@ -246,7 +249,7 @@ func TestSyncParity(t *testing.T) {
 				p = newParityArr(t, mode.labels, false)
 				sec = newSyncSecondary(t, mode.labels, tagged)
 				s = newSyncServer(t, p, sec, fc)
-				postScanRun(t, s, scanRunRequest{InstanceID: "radarr-1", Mode: "apply", Action: "tag", TagSource: mode.tagSource, FilterOnlyTag: fo, SyncToInstanceID: "radarr-2"})
+				postScanRun(t, s, scanRunRequest{InstanceID: "radarr-1", Mode: "apply", Action: "tag", TagSource: mode.tagSource, FilterOnlyTag: fo, AlsoFilterTag: mode.also, SyncToInstanceID: "radarr-2"})
 				scanFinal := secondaryFinal(mode.labels, tagged, sec)
 				compareSecondary(t, name+"/"+start+" Library scan", scanFinal, want)
 				// Cleanup: secondary-only movie and the no-file primary movie
@@ -265,7 +268,7 @@ func TestSyncParity(t *testing.T) {
 				s = newSyncServer(t, p, sec, decoyFor(fc))
 				runParitySchedule(t, s, core.ScheduledJob{
 					ID: "job-sync", Mode: core.JobModeTag, InstanceID: "radarr-1", Filters: &fc,
-					Options: core.JobOptions{RunMode: "apply", TagSource: mode.tagSource, FilterOnlyTag: fo, SyncToSecondary: true, SyncToInstanceID: "radarr-2"},
+					Options: core.JobOptions{RunMode: "apply", TagSource: mode.tagSource, FilterOnlyTag: fo, AlsoFilterTag: mode.also, SyncToSecondary: true, SyncToInstanceID: "radarr-2"},
 				})
 				compareSecondary(t, name+"/"+start+" Scheduled Tag", secondaryFinal(mode.labels, tagged, sec), scanFinal)
 				if got := secondaryFinal(mode.labels, tagged, sec); strings.Join(flat(got), "|") != strings.Join(flat(scanFinal), "|") {
@@ -283,6 +286,7 @@ func TestSyncParity(t *testing.T) {
 						Filters:               &fc,
 						TagSource:             mode.tagSource,
 						FilterOnlyTag:         fo,
+						AlsoFilterTag:         mode.also,
 						SyncToInstanceID:      "radarr-2",
 						SyncSkipOrphanCleanup: addsOnly,
 					}

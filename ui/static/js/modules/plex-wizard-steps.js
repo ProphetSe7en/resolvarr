@@ -188,6 +188,7 @@ function appPlexWizardSteps() {
           // Video / DV) read the same shape and don't NaN on undefined.
           tagSource: '',
           filterOnlyTag: 'lossless-web',
+          alsoFilterTag: false,
           cleanupUnusedTags: false,
           syncToSecondary: false,
           syncToInstanceId: '',
@@ -323,6 +324,7 @@ function appPlexWizardSteps() {
         // Per-action shared options.
         tagSource: '',
         filterOnlyTag: 'lossless-web',
+        alsoFilterTag: false,
         cleanupUnusedTags: false,
         syncToSecondary: false,
         syncToInstanceId: '',
@@ -357,6 +359,7 @@ function appPlexWizardSteps() {
       // for tagSource / filterOnlyTag / syncToInstanceId).
       if (typeof copy.tagSource === 'string') copy.options.tagSource = copy.tagSource;
       if (typeof copy.filterOnlyTag === 'string') copy.options.filterOnlyTag = copy.filterOnlyTag || copy.options.filterOnlyTag;
+      copy.options.alsoFilterTag = !!copy.alsoFilterTag;
       if (typeof copy.syncToInstanceId === 'string') copy.options.syncToInstanceId = copy.syncToInstanceId;
       if (typeof copy.discoverAutoEnable === 'boolean') copy.options.autoActivateDiscovered = copy.discoverAutoEnable;
       // discoverWriteBack is the gate the radio-button :checked

@@ -1880,6 +1880,44 @@ func TestDispatchAutoStripTagRgOnDelete_PerGroup_StripsPrimaryAndSecondary(t *te
 	}
 }
 
+func TestDispatchAutoStripTagRgOnDelete_GroupsAndFilterTag(t *testing.T) {
+	// A rule that sets both kinds of tags takes both off when the file is
+	// deleted, on both instances.
+	tags := []arr.TagDetail{{ID: 1, Label: "flux"}, {ID: 2, Label: "lossless-web"}, {ID: 3, Label: "mine"}}
+	primary := newFakeArr(t, 100, 42, []int{1, 2, 3}, tags)
+	secondary := newFakeArr(t, 100, 4242, []int{1, 2, 3}, tags)
+	cfg := core.Config{
+		Instances: []core.Instance{
+			{ID: "primary", Type: "radarr", Name: "Primary", URL: primary.server.URL, APIKey: "test-key"},
+			{ID: "secondary", Type: "radarr", Name: "Second", URL: secondary.server.URL, APIKey: "test-key"},
+		},
+		ReleaseGroups: []core.ReleaseGroup{
+			{ID: "g1", Type: "radarr", Search: "FLUX", Tag: "flux", Display: "FLUX", Enabled: true},
+		},
+	}
+	rule := &core.WebhookRule{
+		ID: "r1", InstanceID: "primary", AppType: "radarr", SyncToInstanceID: "secondary",
+		TagSource: "active", AlsoFilterTag: true, FilterOnlyTag: "lossless-web",
+		Functions: []core.WebhookFunction{core.WebhookFnTagReleaseGroups, core.WebhookFnSyncToSecondary},
+	}
+	s := &Server{App: &core.App{HTTPClient: &http.Client{Timeout: 5 * time.Second}}}
+	env := &connectEventEnvelope{EventType: string(core.WebhookEventMovieFileDelete)}
+	res := s.dispatchAutoStripTagRgOnDelete(context.Background(), rule, cfg, primary.tags, env,
+		[]byte(`{"movie": {"id": 42, "tmdbId": 100}, "movieFile": {"id": 100}}`))
+	if !res.OK {
+		t.Fatalf("expected OK=true, got %+v", res)
+	}
+	for name, f := range map[string]*fakeArr{"primary": primary, "secondary": secondary} {
+		var got []int
+		for _, c := range f.editorCalls {
+			got = append(got, c.Tags...)
+		}
+		if !containsInt(got, 1) || !containsInt(got, 2) || containsInt(got, 3) {
+			t.Errorf("%s: removed tags %v, want 1 and 2 only", name, got)
+		}
+	}
+}
+
 func TestDispatchAutoStripTagRgOnDelete_FilterOnly_StripsPrimaryAndSecondary(t *testing.T) {
 	// Filter-only branch: single FilterOnlyTag stripped from both.
 	primary := newFakeArr(t, 100, 42, []int{1}, []arr.TagDetail{{ID: 1, Label: "lossless-web"}})

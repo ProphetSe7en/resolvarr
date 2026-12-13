@@ -63,6 +63,20 @@ func (s *Server) runTag(ctx context.Context, cfg core.Config, inst *core.Instanc
 		}
 		groups = append(groups, g)
 	}
+	groupCount := len(groups)
+	// "Both": the one tag for everything that passes the filters rides
+	// along as one more row without a group ID, so it shares the library
+	// read, the mirroring, the orphan cleanup and the apply below. Only
+	// its decision differs (engine.DecideFilterTag). It is not in the
+	// managed labels, so the unused-tag cleanup never deletes it.
+	filterTag := ""
+	if req.AlsoFilterTag {
+		filterTag = strings.TrimSpace(req.FilterOnlyTag)
+		if apiErr := s.checkFilterTag(cfg, appType, filterTag); apiErr != nil {
+			return nil, apiErr
+		}
+		groups = append(groups, core.ReleaseGroup{Tag: filterTag, Display: filterTag, Type: appType, Enabled: true})
+	}
 	if len(groups) == 0 {
 		return nil, newAPIError(400, "no release groups configured for this instance type")
 	}
@@ -98,7 +112,7 @@ func (s *Server) runTag(ctx context.Context, cfg core.Config, inst *core.Instanc
 		},
 		Totals: scanTotals{
 			Items:  len(items),
-			Groups: len(groups),
+			Groups: groupCount,
 		},
 	}
 
@@ -231,12 +245,17 @@ func (s *Server) runTag(ctx context.Context, cfg core.Config, inst *core.Instanc
 		for _, g := range groups {
 			// THE single authoritative decision call. Handler does no
 			// tag logic of its own beyond routing the result.
-			d := engine.DecideTag(mf, engine.GroupConfig{
-				Search:  g.Search,
-				Tag:     g.Tag,
-				Display: g.Display,
-				Mode:    g.Mode,
-			}, filterCfg)
+			var d engine.Decision
+			if filterTag != "" && g.Tag == filterTag {
+				d = engine.DecideFilterTag(mf, hasFile, filterCfg)
+			} else {
+				d = engine.DecideTag(mf, engine.GroupConfig{
+					Search:  g.Search,
+					Tag:     g.Tag,
+					Display: g.Display,
+					Mode:    g.Mode,
+				}, filterCfg)
+			}
 
 			// Compose (ShouldHave, hasTag) → action. hasTag is a pure
 			// Arr-state lookup — not a decision, just a comparison.
@@ -591,6 +610,24 @@ func (s *Server) handleScanTag(w http.ResponseWriter, r *http.Request, cfg core.
 	s.auditScan(req.auditSource(), "tag", inst, req, resp, "")
 	s.dumpScanJSON("tag", resp)
 	writeJSON(w, resp)
+}
+
+// checkFilterTag validates the name of the one tag for everything that
+// passes the filters: a valid label that no release group uses. The
+// saved list is checked too, because a rule's cfg holds only the groups
+// that rule has ticked.
+func (s *Server) checkFilterTag(cfg core.Config, appType, tag string) *apiError {
+	if !reTagName.MatchString(tag) {
+		return newAPIError(400, "filterOnlyTag must be lowercase letters, digits, underscores, or dashes")
+	}
+	for _, list := range [][]core.ReleaseGroup{cfg.ReleaseGroups, s.App.Config.Get().ReleaseGroups} {
+		for _, g := range list {
+			if g.Type == appType && strings.EqualFold(g.Tag, tag) {
+				return newAPIError(409, fmt.Sprintf("The release group %q already uses the tag %q. Pick another name for the tag that goes on everything.", g.Display, tag))
+			}
+		}
+	}
+	return nil
 }
 
 // runTagFilterOnly is the filter-only tag-mode pipeline. Tags every

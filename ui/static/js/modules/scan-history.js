@@ -323,15 +323,6 @@ function appScanHistory() {
       }
     },
 
-    // Runs a scan against the chosen instance. Mode='preview' is purely
-    // read-only — the backend returns decisions without calling
-    // EditorApplyTags. Mode='apply' does the preview pass AND commits the
-    // add/remove batches, with lazy tag-label creation.
-    // Helper: at least one mode toggled on (gate on Run scan button).
-    anyScanModeEnabled() {
-      return !!(this.scanModes.tag || this.scanModes.discover || this.scanModes.recover);
-    },
-
     // closeAllResultModals(except) — close every result-modal slot except
     // the one passed in. Call before opening a new modal (Run scan
     // handlers, viewPhaseDetails, openScanHistory) so two modals can't
@@ -410,6 +401,7 @@ function appScanHistory() {
     // of the page state untouched (instance picker, mode, sync toggle, etc.).
     dismissTagResults() {
       this.scanResults.tag = null;
+      if (this.scanSection === 'groups') this.rgLoadMatches();
       this.scanGroupExpanded = {};
       this.scanRowExpanded = {};
       this.scanFilter = 'add';

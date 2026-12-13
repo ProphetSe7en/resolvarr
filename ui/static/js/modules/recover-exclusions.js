@@ -253,57 +253,6 @@ function appRecoverExclusions() {
       this.missingEpisodesLoading = false;
       this.missingEpisodesApplying = false;
     },
-    async runLibraryScan() {
-      if (!this.scanInstanceId) {
-        this.showToast('Pick an instance first', 'error');
-        return;
-      }
-      if (!this.anyScanModeEnabled()) return;
-      this.scanError = '';
-      // Close every result modal so a previous run's stack doesn't
-      // show through behind the new result. Tag/Discover are the
-      // phases this orchestrator dispatches; both will re-open via
-      // viewPhaseDetails after their fetch completes.
-      this.closeAllResultModals(null);
-      this.scanResults = { tag: null, discover: null, audioTags: null, videoTags: null, dvDetail: null };
-      this.scanDiscoverBannerDismissed = false;
-      this.scanLoading = true;
-      try {
-        const bothEnabled = this.scanModes.tag && this.scanModes.discover;
-
-        // Phase 1 — Discover first so any new groups can be folded into
-        // the tag pass.
-        if (this.scanModes.discover) {
-          await this.runDiscoverInternal();
-          if (this.scanError) return;
-        }
-
-        // Phase 2 — auto-add discovered candidates when combined+apply.
-        if (bothEnabled && this.scanMode === 'apply' && this.scanResults.discover) {
-          // Names that look like a message wait for the user.
-          const discovered = (this.scanResults.discover.discovered || []).filter(d => !d.looksLikeMessage);
-          if (discovered.length > 0) {
-            await this.addDiscoveredSearches(discovered.map(d => d.search));
-            if (this.scanError) return;
-            // Refresh the local groups state so other UI surfaces (Release
-            // Groups sub-tab) reflect the new entries. Backend reads cfg
-            // fresh per scan, so the tag pass below picks up the new
-            // groups regardless.
-            await this.loadGroups();
-          }
-        }
-
-        // Phase 3 — Tag (picks up any groups added in phase 2).
-        if (this.scanModes.tag) {
-          await this.runTagInternal();
-          if (this.scanError) return;
-        }
-
-        // Phase 4 — Recover lands with M3c.
-      } finally {
-        this.scanLoading = false;
-      }
-    },
 
   };
 }

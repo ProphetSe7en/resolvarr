@@ -495,7 +495,7 @@ function appTagSearch() {
       if (!t) return [];
       return this.instances
         .filter(i => i.type === t && i.id !== this.tagsInstanceId)
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .sort(instanceOrder);
     },
 
     // Compare button enables when:

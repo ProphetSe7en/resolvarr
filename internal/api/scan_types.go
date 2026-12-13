@@ -70,6 +70,10 @@ type scanRunRequest struct {
 	// flapped on every alternating run) with a clean single-tag rule.
 	TagSource     string `json:"tagSource,omitempty"`
 	FilterOnlyTag string `json:"filterOnlyTag,omitempty"`
+	// AlsoFilterTag sets FilterOnlyTag as well as the release group
+	// tags, in the same run. Off by default; no effect when TagSource is
+	// "filter-only" (then FilterOnlyTag is the only tag).
+	AlsoFilterTag bool `json:"alsoFilterTag,omitempty"`
 
 	// Recover-action fields (M3c). Bash tagarr_recover.sh parity for the
 	// per-movie release-group recovery flow.

@@ -205,11 +205,11 @@ func combinedFoundNothing(summary core.RunSummary) bool {
 }
 
 // combinedFields lists the fields of the phases that found something,
-// in run order.
-func combinedFields(cr combinedScheduleResult) []agents.PayloadField {
+// in run order. all includes the phases that found nothing.
+func combinedFields(cr combinedScheduleResult, all bool) []agents.PayloadField {
 	var out []agents.PayloadField
 	for _, o := range cr.outcomes {
-		if o.found {
+		if o.found || all {
 			out = append(out, o.fields...)
 		}
 	}

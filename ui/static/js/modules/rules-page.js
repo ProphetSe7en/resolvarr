@@ -109,7 +109,7 @@ function appRulesPageModule() {
     _ruleRowWebhook(rule) {
       const inst = this._instById(rule.instanceId);
       const extras = [];
-      if (rule.tagSource === 'filter-only') extras.push('one tag for every release that passes the filters');
+      if (rule.tagSource === 'filter-only' || rule.alsoFilterTag) extras.push('one tag for every release that passes the filters');
       if ((rule.audioTags && rule.audioTags.stripOnFileDelete) || (rule.videoTags && rule.videoTags.stripOnFileDelete) || (rule.dvDetail && rule.dvDetail.stripOnFileDelete)) {
         extras.push('removes tags when a file is deleted');
       }

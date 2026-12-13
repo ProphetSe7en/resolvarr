@@ -100,7 +100,7 @@ var chainPhases = []chainPhase{
 // plus the rule's automatic removal of overdue parked releases.
 func chainReconcile(st *chainState) error {
 	resp, req, apiErr := st.r.server.runReconcileForJob(st.ctx, st.cfg, st.inst, st.appType, st.job, st.runMode())
-	st.r.server.auditScan("schedule:"+st.job.ID, "reconcile", st.inst, req, resp, errMsgOf(apiErr))
+	st.r.server.auditScan(st.auditSource(), "reconcile", st.inst, req, resp, errMsgOf(apiErr))
 	if apiErr != nil {
 		return apiErr
 	}
@@ -134,11 +134,11 @@ func chainDiscover(st *chainState) error {
 		IncludeKnown: st.job.Options.DiscoverIncludeKnown,
 	}
 	resp, apiErr := st.r.server.runDiscover(st.ctx, st.cfg, st.inst, st.appType, st.filterCfg, discoverReq)
-	st.r.server.auditScan("schedule:"+st.job.ID, "discover", st.inst, discoverReq, resp, errMsgOf(apiErr))
+	st.r.server.auditScan(st.auditSource(), "discover", st.inst, discoverReq, resp, errMsgOf(apiErr))
 	if apiErr != nil {
 		return apiErr
 	}
-	st.lines = append(st.lines, fmt.Sprintf("discover: %d", resp.Totals.Discovered))
+	st.lines = append(st.lines, "discover: "+discoverSummaryText(resp))
 	st.result.Discover = resp
 	st.note(resp.Totals.Discovered > 0, discoverModeField(core.RunSummary{Result: resp}))
 	// Discover write-back: when the rule asked for auto-add, persist
@@ -155,6 +155,7 @@ func chainDiscover(st *chainState) error {
 		added, persistErr := st.r.persistDiscoveredGroups(resp.Discovered, st.inst.Type, st.job.Options.AutoActivateDiscovered)
 		if persistErr != nil {
 			st.lines = append(st.lines, "discover write-back failed: "+persistErr.Error())
+			st.result.discoverWriteErr = persistErr.Error()
 		} else if len(added) > 0 {
 			verb := "added (disabled)"
 			if st.job.Options.AutoActivateDiscovered {
@@ -180,13 +181,13 @@ func chainDiscover(st *chainState) error {
 	// phases still evaluate against discover's findings ("show me what
 	// would happen if these groups were added"). Ephemeral entries for
 	// THIS run only: nothing persisted, scheduler not reloaded.
-	if chainMode == "preview" && len(resp.Discovered) > 0 {
+	if chainMode == "preview" && !st.job.Options.DiscoverPreviewOff && len(resp.Discovered) > 0 {
 		seen := make(map[string]bool, len(st.cfg.ReleaseGroups))
 		for _, g := range st.cfg.ReleaseGroups {
 			seen[strings.ToLower(g.Tag)] = true
 		}
 		for i, d := range resp.Discovered {
-			tag := strings.ToLower(d.Search)
+			tag := discoveredGroupTag(d.Search)
 			// A flagged name would not be added in apply mode, so the
 			// preview leaves it out too. A known group (listed by "Also
 			// list groups you already have") is never added either.
@@ -208,6 +209,15 @@ func chainDiscover(st *chainState) error {
 	return nil
 }
 
+// auditSource is the caller in the run log: the rule, or a direct run for a
+// one-off run without a saved rule.
+func (st *chainState) auditSource() string {
+	if st.job.ID == "" {
+		return "adhoc"
+	}
+	return "schedule:" + st.job.ID
+}
+
 func chainRecover(st *chainState) error {
 	recoverReq := scanRunRequest{
 		InstanceID:    st.job.InstanceID,
@@ -216,7 +226,7 @@ func chainRecover(st *chainState) error {
 		RecoverRename: true, // Match bash RENAME=true default.
 	}
 	resp, apiErr := st.r.server.runRecover(st.ctx, st.inst, st.appType, recoverReq)
-	st.r.server.auditScan("schedule:"+st.job.ID, "recover", st.inst, recoverReq, resp, errMsgOf(apiErr))
+	st.r.server.auditScan(st.auditSource(), "recover", st.inst, recoverReq, resp, errMsgOf(apiErr))
 	if apiErr != nil {
 		return apiErr
 	}
@@ -236,6 +246,7 @@ func chainTag(st *chainState) error {
 		CleanupUnusedTags: opts.CleanupUnusedTags,
 		TagSource:         opts.TagSource,
 		FilterOnlyTag:     opts.FilterOnlyTag,
+		AlsoFilterTag:     opts.AlsoFilterTag,
 	}
 	if opts.SyncToSecondary {
 		tagReq.SyncToInstanceID = resolveSyncTarget(st.cfg, st.inst, st.appType, opts.SyncToInstanceID)
@@ -250,7 +261,7 @@ func chainTag(st *chainState) error {
 	} else {
 		resp, apiErr = st.r.server.runTag(st.ctx, st.cfg, st.inst, st.appType, st.filterCfg, tagReq)
 	}
-	st.r.server.auditScan("schedule:"+st.job.ID, "tag", st.inst, tagReq, resp, errMsgOf(apiErr))
+	st.r.server.auditScan(st.auditSource(), "tag", st.inst, tagReq, resp, errMsgOf(apiErr))
 	if apiErr != nil {
 		return apiErr
 	}
@@ -284,7 +295,7 @@ func chainAutoTagPrimary(action string) func(st *chainState) error {
 		default:
 			return fmt.Errorf("chain: unknown auto-tag phase %q", action)
 		}
-		st.r.server.auditScan("schedule:"+st.job.ID, action, st.inst, req, resp, errMsgOf(apiErr))
+		st.r.server.auditScan(st.auditSource(), action, st.inst, req, resp, errMsgOf(apiErr))
 		if apiErr != nil {
 			return apiErr
 		}
@@ -358,7 +369,7 @@ func chainMissingEpisodes(st *chainState) error {
 		threshold, meCfg.BufferHours,
 		meCfg.IncludeContinuing, meCfg.IncludeEnded, meCfg.IncludeSpecials,
 	)
-	st.r.server.auditScan("schedule:"+st.job.ID, "missingepisodes", st.inst, scanRunRequest{InstanceID: st.job.InstanceID, Action: "missingepisodes"}, nil, errMsgOf(apiErr))
+	st.r.server.auditScan(st.auditSource(), "missingepisodes", st.inst, scanRunRequest{InstanceID: st.job.InstanceID, Action: "missingepisodes"}, nil, errMsgOf(apiErr))
 	if apiErr != nil {
 		return apiErr
 	}
@@ -443,7 +454,7 @@ func chainPlexSync(st *chainState) error {
 	if syncErr != nil {
 		errMsg = syncErr.Error()
 	}
-	st.r.server.auditScan("schedule:"+st.job.ID, "plexsync", st.inst, scanRunRequest{InstanceID: st.job.InstanceID, Action: "plexsync"}, nil, errMsg)
+	st.r.server.auditScan(st.auditSource(), "plexsync", st.inst, scanRunRequest{InstanceID: st.job.InstanceID, Action: "plexsync"}, nil, errMsg)
 	if syncErr != nil {
 		return syncErr
 	}
@@ -468,7 +479,7 @@ func chainTbaRefresh(st *chainState) error {
 		tbaCfg = &core.TbaRefreshConfig{IncludeContinuing: true, IncludeEnded: true}
 	}
 	preview, apiErr := st.r.server.runTbaRefreshPreview(st.ctx, st.inst, tbaCfg.IncludeContinuing, tbaCfg.IncludeEnded, tbaCfg.IncludeSpecials)
-	st.r.server.auditScan("schedule:"+st.job.ID, "tbarefresh", st.inst, scanRunRequest{InstanceID: st.job.InstanceID, Action: "tbarefresh"}, nil, errMsgOf(apiErr))
+	st.r.server.auditScan(st.auditSource(), "tbarefresh", st.inst, scanRunRequest{InstanceID: st.job.InstanceID, Action: "tbarefresh"}, nil, errMsgOf(apiErr))
 	if apiErr != nil {
 		return apiErr
 	}
@@ -502,7 +513,7 @@ func chainTbaRefresh(st *chainState) error {
 func chainQbitSe(st *chainState) error {
 	apply := st.runMode() == "apply"
 	res, apiErr := st.r.server.runQbitSeScanWithRules(st.ctx, st.cfg, st.job.QbitSe, "", nil, apply)
-	st.r.server.auditScan("schedule:"+st.job.ID, "qbitsetag", st.inst, scanRunRequest{InstanceID: st.job.InstanceID, Action: "qbitsetag"}, nil, errMsgOf(apiErr))
+	st.r.server.auditScan(st.auditSource(), "qbitsetag", st.inst, scanRunRequest{InstanceID: st.job.InstanceID, Action: "qbitsetag"}, nil, errMsgOf(apiErr))
 	if apiErr != nil {
 		return apiErr
 	}

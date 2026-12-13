@@ -317,7 +317,7 @@ function appLibraryOverview() {
     },
 
     ovApp() { return this.scanAppType === 'sonarr' ? 'sonarr' : 'radarr'; },
-    ovInstances() { return (this.instances || []).filter(i => i.type === this.ovApp()); },
+    ovInstances() { return (this.instances || []).filter(i => i.type === this.ovApp()).sort(instanceOrder); },
     ovInstanceId() {
       const app = this.ovApp();
       if (this.ovInstanceByApp[app] === undefined) this.ovInstanceByApp[app] = localStorage.getItem('resolvarr-overview-instance-' + app) || '';

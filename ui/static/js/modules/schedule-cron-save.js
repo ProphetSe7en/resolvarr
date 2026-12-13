@@ -192,11 +192,10 @@ function appScheduleCronSave() {
         return;
       }
       try {
-        const fires = nextCronFires(cron, 5, new Date());
+        const fires = nextCronFires(cron, 5, new Date(), this.serverTimezone);
         // "Mon 7 Dec, 03:00": rules fire on the minute, so no seconds.
         const opts = { ...this.dateFormatOptions(), weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' };
-        const loc = this.serverLocale || 'en-GB';
-        this.ruleEditor.nextFires = fires.map(d => d.toLocaleString(loc, opts));
+        this.ruleEditor.nextFires = fires.map(d => d.toLocaleString(this.dateWordLocale(), opts));
         this.ruleEditor.cronError = '';
       } catch (e) {
         this.ruleEditor.nextFires = [];
@@ -414,6 +413,10 @@ function appScheduleCronSave() {
         if (ts === 'filter-only') {
           body.filterOnlyTag = (o.filterOnlyTag || 'lossless-web').trim();
         }
+      }
+      if (o.alsoFilterTag && ts !== 'filter-only') {
+        body.alsoFilterTag = true;
+        body.filterOnlyTag = (o.filterOnlyTag || 'lossless-web').trim();
       }
       // Persist the Discover auto-activate choice ("Add to config + enable"
       // vs "leave disabled") so it survives reopen. Only meaningful when the
@@ -645,7 +648,7 @@ function appScheduleCronSave() {
     // active app-type pill. Iterated by the per-instance card
     // template instead of the raw `instances` array.
     webhookInstancesForAppType() {
-      return (this.instances || []).filter(i => i.type === this.webhookAppType);
+      return (this.instances || []).filter(i => i.type === this.webhookAppType).sort(instanceOrder);
     },
 
     // Toggle a rule's enabled state via PUT. Lighter than a full
@@ -675,6 +678,7 @@ function appScheduleCronSave() {
         // The server sets these from every save, so they are always sent.
         body.tagSource = rule.tagSource || '';
         body.filterOnlyTag = rule.filterOnlyTag || '';
+        body.alsoFilterTag = !!rule.alsoFilterTag;
         body.syncSkipOrphanCleanup = !!rule.syncSkipOrphanCleanup;
         body.notifyOnFire = !!rule.notifyOnFire;
         if (rule.grabRename)      body.grabRename = rule.grabRename;

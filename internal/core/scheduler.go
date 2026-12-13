@@ -387,7 +387,7 @@ func (s *Scheduler) instanceLock(instanceID string) *sync.Mutex {
 //
 // Timestamp uses container-local time (driven by the TZ env var) so the
 // filename matches what the UI history modal displays — was UTC, but
-// users found that confusing when their TZ != UTC (Europe/Oslo +02:00:
+// users found that confusing when their TZ != UTC (Europe/Paris +02:00:
 // schedule fired 10:29 local, filename said 0829).
 func (s *Scheduler) writeRunLogFile(scheduleID string, started time.Time, summary RunSummary, runErr error) (string, error) {
 	stamp := started.Local().Format("20060102-150405")

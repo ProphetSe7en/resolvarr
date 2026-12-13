@@ -48,7 +48,7 @@
           <template x-if="scanResults.tag.mode === 'preview'">
             <button class="btn btn-primary"
                     @click="openScanApplyConfirm()"
-                    :disabled="((scanResults.tag.totals.toAdd || 0) + (scanResults.tag.totals.toRemove || 0) + (scanResults.tag.totals.secondaryToAdd || 0) + (scanResults.tag.totals.secondaryToRemove || 0)) === 0 || isHistoricalForAction('tag')"
+                    :disabled="((scanResults.tag.totals.toAdd || 0) + (scanResults.tag.totals.toRemove || 0) + (scanResults.tag.totals.secondaryToAdd || 0) + (scanResults.tag.totals.secondaryToRemove || 0) + scanApplyNewGroups()) === 0 || isHistoricalForAction('tag')"
                     :title="isHistoricalForAction('tag') ? 'Run a new preview before you apply. This is a saved result, not live data.' : ''">Apply</button>
           </template>
         </div>
@@ -75,7 +75,7 @@
               <tbody>
                 <template x-for="g in scanResults.tag.groupStats" :key="(g.groupId || '') + g.tag">
                   <tr>
-                    <td :title="g.tag" x-text="g.display"></td>
+                    <td :title="g.tag"><span x-text="g.display"></span> <span class="rs-muted" x-show="!g.groupId">(passes the filters)</span> <span class="v-add" x-show="scanGroupIsNew(g.display)">new</span></td>
                     <td class="rs-cnum" x-text="g.tagged"></td>
                     <td class="rs-cnum"><span class="v-add" x-show="g.added" x-text="'+' + g.added"></span> <span class="v-rem" x-show="g.removed" x-text="'-' + g.removed"></span><span class="rs-muted" x-show="!g.added && !g.removed">0</span></td>
                     <template x-if="scanResults.tag.mirrorInstance">
@@ -140,6 +140,7 @@
                 <template x-if="bucket.group.display && bucket.group.display !== bucket.group.tag">
                   <span class="rs-muted" x-text="bucket.group.display"></span>
                 </template>
+                <span class="rs-tag v-add" x-show="scanGroupIsNew(bucket.group.display)">new group</span>
                 <span class="rs-muted" x-text="scanItemWord(bucket.items.length)"></span>
                 <div style="flex:1"></div>
                 <template x-if="bucket.totals.add">

@@ -39,12 +39,14 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/instances", s.handleAddInstance)
 	mux.HandleFunc("PUT /api/instances/{id}", s.handleUpdateInstance)
 	mux.HandleFunc("DELETE /api/instances/{id}", s.handleDeleteInstance)
+	mux.HandleFunc("POST /api/instances/order", s.handleInstanceOrder)
 	mux.HandleFunc("POST /api/instances/test", s.handleTestInstance)      // unsaved form
 	mux.HandleFunc("POST /api/instances/{id}/test", s.handleTestInstance) // saved instance
 
 	// Tags
 	mux.HandleFunc("GET /api/instances/{id}/tags", s.handleListTags)
 	mux.HandleFunc("GET /api/instances/{id}/release-groups/last-run", s.handleLastTagRun)
+	mux.HandleFunc("GET /api/instances/{id}/release-groups/matches", s.handleReleaseGroupMatches)
 	mux.HandleFunc("GET /api/instances/{id}/quality-profiles", s.handleListQualityProfiles)
 	mux.HandleFunc("GET /api/instances/{id}/qbit-categories", s.handleReconcileQbitCategories)
 	mux.HandleFunc("POST /api/instances/{id}/queue/remove-waiting", s.handleRemoveWaitingQueueItems)
@@ -58,6 +60,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	// Release Groups
 	mux.HandleFunc("GET /api/groups", s.handleListGroups)
 	mux.HandleFunc("POST /api/groups", s.handleAddGroup)
+	mux.HandleFunc("POST /api/groups/bulk", s.handleBulkGroups)
 	mux.HandleFunc("PUT /api/groups/{id}", s.handleUpdateGroup)
 	mux.HandleFunc("DELETE /api/groups/{id}", s.handleDeleteGroup)
 
@@ -109,6 +112,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 
 	// Scan (M3 — tag / discover / cleanup / recover, dispatched via action field)
 	mux.HandleFunc("POST /api/scan/run", s.handleScanRun)
+	mux.HandleFunc("POST /api/scan/release-groups", s.handleScanGroupsRun)
 	// Action registry: every feature, the Arr types it works on and the
 	// surfaces (scan / schedule / webhook) that run it. Read-only.
 	mux.HandleFunc("GET /api/actions", s.handleListActions)

@@ -308,7 +308,7 @@ function appNotificationAgents() {
     tagsAvailableInstances() {
       return this.instances
         .filter(i => i.type === this.tagsAppType)
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .sort(instanceOrder);
     },
 
     // True if at least one instance of the given app-type is configured.

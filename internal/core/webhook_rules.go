@@ -751,6 +751,11 @@ type WebhookRule struct {
 	// Default `lossless-web` is seeded by the wizard, never by load.
 	FilterOnlyTag string `json:"filterOnlyTag,omitempty"`
 
+	// AlsoFilterTag sets FilterOnlyTag as well as the release group
+	// tags, in the same run. Off by default; no effect when TagSource is
+	// "filter-only" (then FilterOnlyTag is the only tag).
+	AlsoFilterTag bool `json:"alsoFilterTag,omitempty"`
+
 	// DiscoverAutoEnable controls how new release-groups land when
 	// Discover fires:
 	//   - true:  added as Enabled=true (active — bash AUTO_TAG_DISCOVERED=true)

@@ -1,10 +1,10 @@
 <!-- Results of the Release groups actions, shown on the page below the
-     actions (Tag quality releases, Discover, Recover, Clean up unused
+     actions (Scan and tag, Recover, Clean up unused
      tags). Each shows only while the page shows its instance. -->
 <template x-if="scanResults.tag && groupsResultHere(scanResults.tag)">
   <div class="pg-result pg-result-groups">
     <div class="rs-head">
-      <div class="pg-title" style="font-size:15px;margin:0">Release group tags</div>
+      <div class="pg-title" style="font-size:15px;margin:0">Tags</div>
       <div style="flex:1"></div>
       <button class="btn btn-ghost btn-sm" @click="dismissTagResults()" title="Hide this result">Clear</button>
     </div>
@@ -27,7 +27,7 @@
           <div class="rs-summary">
             <div style="flex:1;min-width:0">
               <template x-if="historicalRunInfo && historicalRunInfo.kind === 'discover'">
-                <div class="rs-muted" style="margin-bottom:4px" title="A saved result. Run Discover again for current data." x-text="historicalRunLabel()"></div>
+                <div class="rs-muted" style="margin-bottom:4px" title="A saved result. Run Scan and tag again for current data." x-text="historicalRunLabel()"></div>
               </template>
               <div class="rs-summary-text">
                 <strong x-text="scanResults.discover.instance && scanResults.discover.instance.name"></strong>
@@ -36,7 +36,7 @@
                 <span class="rs-dot">·</span>
                 <span :class="discoverNewCount() > 0 ? 'v-add' : 'rs-muted'" x-text="discoverNewCount() + (discoverNewCount() === 1 ? ' new group' : ' new groups')"></span>
                 <template x-if="discoverAddedCount() > 0">
-                  <span class="rs-muted" x-text="'· ' + discoverAddedCount() + ' added by the rule'"></span>
+                  <span class="rs-muted" x-text="'· ' + discoverAddedCount() + ' added'"></span>
                 </template>
                 <template x-if="discoverKnownCount() > 0">
                   <span class="rs-muted" x-text="'· ' + discoverKnownCount() + ' already on your list'"></span>
@@ -50,13 +50,17 @@
               </div>
             </div>
             <template x-if="discoverAddableCount() > 0 && !isHistoricalForAction('discover')">
-              <button class="btn btn-primary"
+              <button class="btn" :class="!canAddAndTag() && 'btn-primary'"
                       @click="addSelectedDiscovered()"
                       :disabled="discoveredSelectedCount() === 0 || scanDiscoverAdding || isHistoricalForAction('discover')"
-                      :title="isHistoricalForAction('discover') ? 'Run Discover again before you add. This is a saved result, not live data.' : 'Adds the ticked names to your release group list (not to ' + (discoverAppType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ')'">
+                      :title="isHistoricalForAction('discover') ? 'Run Scan and tag again before you add. This is a saved result, not live data.' : 'Adds the ticked names to your release group list (not to ' + (discoverAppType() === 'sonarr' ? 'Sonarr' : 'Radarr') + ')'">
                 <span x-show="!scanDiscoverAdding" x-text="'Add ' + discoveredSelectedCount() + ' ticked'"></span>
                 <span x-show="scanDiscoverAdding">Adding…</span>
               </button>
+            </template>
+            <template x-if="discoverAddableCount() > 0 && canAddAndTag()">
+              <button class="btn" @click="addAndTagDiscovered()" :disabled="discoveredSelectedCount() === 0 || scanDiscoverAdding || scanLoading"
+                      title="Adds the ticked groups switched on and tags their movies right away. Your other groups are tagged in the same run.">Add and tag</button>
             </template>
           </div>
 
@@ -133,7 +137,7 @@
                     </template>
                     <template x-if="d.added">
                       <span class="pill" :class="d.added === 'on' ? 'green' : 'gray'"
-                            :title="d.added === 'on' ? 'The rule added this group to your list and switched it on.' : 'The rule added this group to your list, switched off. Switch it on under Release groups.'"
+                            :title="d.added === 'on' ? 'This run added the group to your list and switched it on.' : 'This run added the group to your list, switched off. Switch it on under Release groups.'"
                             x-text="d.added === 'on' ? 'Added, on' : 'Added, off'"></span>
                     </template>
                     <template x-if="d.known && !d.added">
@@ -146,7 +150,7 @@
                         <button type="button" class="wz-link wz-link-sm" x-show="!isHistoricalForAction('discover')"
                                 @click.stop="addOneDiscovered(d.search)"
                                 :disabled="scanDiscoverAdding || isHistoricalForAction('discover')"
-                                :title="isHistoricalForAction('discover') ? 'Run Discover again before you add. This is a saved result, not live data.' : ('Add ' + d.search + ' to your release group list')">Add</button>
+                                :title="isHistoricalForAction('discover') ? 'Run Scan and tag again before you add. This is a saved result, not live data.' : ('Add ' + d.search + ' to your release group list')">Add</button>
                       </span>
                     </template>
                   </div>
@@ -217,11 +221,10 @@
               <template x-if="((scanResults.discover.discovered || []).length) === 0">
                 <div>
                   <div>No new release groups. Every group that passes your filters is already in your list.</div>
-                  <div class="rs-muted" style="margin-top:6px" x-show="!scanIncludeKnown">To list every group that passes, run Discover again with <em>Include groups already configured</em>.</div>
                 </div>
               </template>
               <template x-if="((scanResults.discover.discovered || []).length) > 0">
-                <span>Nothing here. Pick another filter above.</span>
+                <span x-text="discoverFilter === 'new' ? 'No new release groups. Every group that passes your filters is already on your list.' : 'Nothing here. Pick another filter above.'"></span>
               </template>
             </div>
           </template>

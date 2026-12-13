@@ -12,11 +12,8 @@ Free, open source, and self-hosted.
 
 ## Features
 
-### Tag library
-Tag movies (Radarr) or series (Sonarr) with the release-group name when a release passes your active filters. Preview every decision before applying — nothing changes in Radarr/Sonarr until you click Apply. Tags are auto-created the first time a group earns one, so there's no manual setup of the tag list itself.
-
-### Discover release groups
-Walk the entire library and surface release groups that pass your filters but aren't yet in your Active list. Each group expands to show sample movies/episodes so you can decide whether to add it. Optional audit mode includes already-known groups so you can re-validate decisions over time.
+### Scan and tag
+One run through your Radarr library. It can tag each movie with its release group, set one shared tag on everything that passes your filters (`lossless-web` by default), or both. It can also find release groups that are not on your list yet and add them. Preview shows every change first, and nothing is written until you click Apply.
 
 ### Recover missing release groups
 For movies and series where Radarr/Sonarr lost the release group during import, resolvarr walks the grab history to find which group originally provided the file and writes it back. Results are split into six clear buckets (would-fix / fixed / fix-failed / flagged / no-release-group / no-history / failed-verify) with per-row exclude checkboxes so you can skip individual items before applying.
@@ -85,7 +82,7 @@ docker run -d \
   -p 6075:6075 \
   -v /path/to/config:/config \
   -v /path/to/media:/data/media:ro \
-  -e PUID=99 -e PGID=100 -e TZ=Europe/Oslo \
+  -e PUID=99 -e PGID=100 -e TZ=Etc/UTC \
   ghcr.io/prophetse7en/resolvarr:dev
 ```
 
@@ -106,7 +103,7 @@ Open the Web UI at `http://your-host:6075`.
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `TZ` | No | `UTC` | Container timezone |
+| `TZ` | No | `UTC` | Your timezone, for example `Europe/Amsterdam`. Decides when rules run and how dates are written |
 | `PUID` | No | `99` | User ID for file ownership |
 | `PGID` | No | `100` | Group ID for file ownership |
 | `PORT` | No | `6075` | Web UI port (inside container) |
@@ -141,7 +138,7 @@ services:
     ports:
       - "6075:6075"
     environment:
-      - TZ=Europe/Oslo
+      - TZ=Etc/UTC
       - PUID=99
       - PGID=100
       # - ENABLE_DV_TOOLS=true   # Uncomment to enable Dolby Vision detail tagging

@@ -202,6 +202,7 @@ func (r *schedulerRunner) runTagSchedule(ctx context.Context, cfg core.Config, i
 		CleanupUnusedTags: job.Options.CleanupUnusedTags,
 		TagSource:         job.Options.TagSource,
 		FilterOnlyTag:     job.Options.FilterOnlyTag,
+		AlsoFilterTag:     job.Options.AlsoFilterTag,
 	}
 	if job.Options.SyncToSecondary {
 		req.SyncToInstanceID = resolveSyncTarget(cfg, inst, appType, job.Options.SyncToInstanceID)
@@ -251,10 +252,7 @@ func (r *schedulerRunner) runDiscoverSchedule(ctx context.Context, cfg core.Conf
 	if apiErr != nil {
 		return core.RunSummary{}, apiErr
 	}
-	summary := fmt.Sprintf("%d new release-group candidate%s", resp.Totals.Discovered, plural(resp.Totals.Discovered))
-	if known := discoverKnownCount(resp); known > 0 {
-		summary = fmt.Sprintf("%d release group%s pass the filters, %d of them new", resp.Totals.Discovered, plural(resp.Totals.Discovered), resp.Totals.Discovered-known)
-	}
+	summary := discoverSummaryText(resp)
 	// Preview-mode schedules are read-only — skip write-back even when
 	// the rule has it enabled. Apply is the default for schedules so
 	// the common case isn't affected; this matches the QFA chain gate.
@@ -1013,6 +1011,9 @@ type combinedScheduleResult struct {
 	QbitSe             any                             `json:"qbitSe,omitempty"` // qbitSeBacklogApplyResponse (apply) or qbitSeBacklogPreviewResponse (preview)
 	Reconcile          *scanResponse                   `json:"reconcile,omitempty"`
 
+	// discoverWriteErr: why the new groups could not be saved, or "".
+	discoverWriteErr string
+
 	// outcomes is each phase's share of the notification, in run order
 	// (schedule_chain_notify.go). Not persisted.
 	outcomes []chainOutcome
@@ -1303,4 +1304,19 @@ func plural(n int) string {
 		return ""
 	}
 	return "s"
+}
+
+// discoverSummaryText is the Discover part of a rule's one-line summary.
+// Names to check and groups already on the list are not counted as new.
+func discoverSummaryText(resp *scanResponse) string {
+	if discoverKnownCount(resp) > 0 {
+		return fmt.Sprintf("%d release group%s pass the filters, %s", resp.Totals.Discovered, plural(resp.Totals.Discovered), discoverNewText(resp))
+	}
+	check := discoverCheckCount(resp)
+	fresh := resp.Totals.Discovered - check
+	text := fmt.Sprintf("%d new release-group candidate%s", fresh, plural(fresh))
+	if check > 0 {
+		text += fmt.Sprintf(", %d to check", check)
+	}
+	return text
 }

@@ -152,3 +152,35 @@ func DecideTag(mf MovieFile, group GroupConfig, cfg FilterConfig) Decision {
 	}
 	return d
 }
+
+// DecideFilterTag is the decision for the one tag that goes on every
+// movie that passes the filters, whatever its release group. Same
+// filters and same text as DecideTag, without the group match. A movie
+// with no file never qualifies.
+func DecideFilterTag(mf MovieFile, hasFile bool, cfg FilterConfig) Decision {
+	if !hasFile {
+		return Decision{QualityResult: ResultNA, AudioResult: ResultNA}
+	}
+	combined := strings.ToLower(mf.RelativePath) + " " + strings.ToLower(mf.SceneName) + " " + strings.ToLower(mf.ReleaseGroup)
+	qOK, aOK := CheckQuality(cfg, combined), CheckAudio(cfg, combined)
+	d := Decision{ShouldHave: qOK && aOK, Matched: qOK && aOK}
+	if qOK {
+		d.QualityResult, d.QualityDetail = ResultPass, QualityDetailPass(combined)
+	} else {
+		d.QualityResult, d.QualityDetail = ResultFail, QualityDetailFail(combined)
+	}
+	if aOK {
+		d.AudioResult, d.AudioDetail = ResultPass, AudioDetailPass(combined)
+	} else {
+		d.AudioResult, d.AudioDetail = ResultFail, AudioDetailFail(combined)
+	}
+	switch {
+	case !qOK && !aOK:
+		d.Reason = "Failed quality & audio"
+	case !qOK:
+		d.Reason = "Failed quality"
+	case !aOK:
+		d.Reason = "Failed audio"
+	}
+	return d
+}

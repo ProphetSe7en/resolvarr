@@ -8,6 +8,12 @@
 // this module only adds the lookups the cards need and the loading.
 //
 // Composed into the Alpine root via { ...appConnectionsModule() } in app().
+// The order of instances of one type in every list: as arranged by the
+// user, then by name.
+function instanceOrder(a, b) {
+  return (a.order || 1e9) - (b.order || 1e9) || a.name.localeCompare(b.name);
+}
+
 function appConnectionsModule() {
   return {
     // webhookDetailsExpanded is shared with the old Webhooks page code;
@@ -32,7 +38,35 @@ function appConnectionsModule() {
     webhookConfigsLoaded: false,
 
     instancesSorted() {
-      return [...(this.instances || [])].sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
+      return [...(this.instances || [])].sort((a, b) => a.type.localeCompare(b.type) || instanceOrder(a, b));
+    },
+    // Not the first one of its type in every list yet.
+    instCanBeFirst(inst) {
+      return this.instancesSorted().find(i => i.type === inst.type).id !== inst.id;
+    },
+    // Puts an instance at a place (0 = first) among those of its type.
+    // One move at a time, so a failed one can be put back.
+    _instMoving: false,
+    async instMoveTo(inst, place) {
+      if (this._instMoving) return;
+      this._instMoving = true;
+      const ids = this.instancesSorted().filter(i => i.type === inst.type && i.id !== inst.id).map(i => i.id);
+      ids.splice(place, 0, inst.id);
+      const before = this.instances;
+      // Only the lists change. The picked instance and results on screen
+      // stay, and so does the saved order, which rules fall back on.
+      this.instances = before.map(i => i.type === inst.type ? { ...i, order: ids.indexOf(i.id) + 1 } : i);
+      try {
+        const r = await this.apiFetch('/api/instances/order', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids }),
+        });
+        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'HTTP ' + r.status);
+      } catch (e) {
+        this.instances = before;
+        this.showToast('Could not change the order: ' + e.message, 'error');
+      } finally {
+        this._instMoving = false;
+      }
     },
 
     instWebhook(inst) {

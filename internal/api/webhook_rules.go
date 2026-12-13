@@ -87,6 +87,7 @@ type webhookRuleRequest struct {
 	// these only when the rule is in filter-only mode.
 	TagSource       string                     `json:"tagSource,omitempty"`
 	FilterOnlyTag   string                     `json:"filterOnlyTag,omitempty"`
+	AlsoFilterTag   bool                       `json:"alsoFilterTag,omitempty"`
 	GrabRename      *core.GrabRenameCriteria   `json:"grabRename,omitempty"`
 	QbitSe          *core.QbitSeRules          `json:"qbitSe,omitempty"`
 	QbitCategoryFix *core.QbitCategoryFixRules `json:"qbitCategoryFix,omitempty"`
@@ -301,7 +302,8 @@ func (req *webhookRuleRequest) validate(cfg core.Config) *apiError {
 	// gated) or be inconsistently mirrored on file-delete (where it
 	// IS gated). Symmetric with scan_tag.go's "filter-only is Radarr-
 	// only" stance.
-	if tagSource == "filter-only" && !strings.EqualFold(appType, "radarr") {
+	usesFilterTag := tagSource == "filter-only" || req.AlsoFilterTag
+	if usesFilterTag && !strings.EqualFold(appType, "radarr") {
 		return newAPIError(400, "filter-only tag mode is supported on Radarr only")
 	}
 	// Filter-only requires a tag whenever ANY consumer of FilterOnlyTag
@@ -311,10 +313,10 @@ func (req *webhookRuleRequest) validate(cfg core.Config) *apiError {
 	// dispatcher would self-protect with a fire-time error per
 	// function — cleaner to reject at save-time so the user knows
 	// up-front the rule is half-configured.
-	requiresFilterOnlyTag := tagSource == "filter-only" && (seen[core.WebhookFnTagReleaseGroups] || seen[core.WebhookFnSyncToSecondary])
+	requiresFilterOnlyTag := usesFilterTag && (seen[core.WebhookFnTagReleaseGroups] || seen[core.WebhookFnSyncToSecondary])
 	if requiresFilterOnlyTag {
 		if filterOnlyTag == "" {
-			return newAPIError(400, "filterOnlyTag is required when tagSource=filter-only and either tagReleaseGroups or syncToSecondary is enabled")
+			return newAPIError(400, "filterOnlyTag is required when the rule sets one tag for everything that passes the filters")
 		}
 		if !reTagName.MatchString(filterOnlyTag) {
 			return newAPIError(400, "filterOnlyTag must be lowercase letters, digits, underscores, or dashes")
@@ -511,6 +513,7 @@ func (req *webhookRuleRequest) applyTo(rule *core.WebhookRule, isUpdate bool) {
 	rule.DiscoverAutoEnable = req.DiscoverAutoEnable
 	rule.TagSource = strings.TrimSpace(req.TagSource)
 	rule.FilterOnlyTag = strings.TrimSpace(req.FilterOnlyTag)
+	rule.AlsoFilterTag = req.AlsoFilterTag
 	if !isUpdate || req.Filters != nil {
 		rule.Filters = req.Filters
 	}

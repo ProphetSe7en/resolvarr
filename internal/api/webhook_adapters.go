@@ -51,6 +51,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -644,6 +645,10 @@ func (s *Server) dispatchDiscover(
 		return functionResult{Function: core.WebhookFnDiscover, OK: true, Summary: "skipped (no releaseGroup on file)"}
 	}
 	rgLower := strings.ToLower(rg)
+	tag := discoveredGroupTag(rg)
+	if tag == "" {
+		return functionResult{Function: core.WebhookFnDiscover, OK: true, Summary: "skipped (" + rg + " has no characters a tag can use)"}
+	}
 
 	// Known-group set (active OR disabled — disabled is bash-commented
 	// equivalent). Match by EITHER Search-collision OR Tag-collision,
@@ -656,7 +661,7 @@ func (s *Server) dispatchDiscover(
 		if !strings.EqualFold(g.Type, rule.AppType) {
 			continue
 		}
-		if strings.EqualFold(g.Search, rg) || strings.EqualFold(g.Tag, rgLower) {
+		if strings.EqualFold(g.Search, rg) || strings.EqualFold(g.Tag, tag) {
 			return functionResult{Function: core.WebhookFnDiscover, OK: true, Summary: "skipped (group already known: " + g.Search + ")"}
 		}
 	}
@@ -691,7 +696,7 @@ func (s *Server) dispatchDiscover(
 		return functionResult{Function: core.WebhookFnDiscover, OK: true, Summary: "skipped (failed audio filter)"}
 	}
 
-	// Build the new ReleaseGroup. Tag uses the lowercased rg (Radarr's
+	// Build the new ReleaseGroup. Tag uses the name in Radarr's characters (the
 	// `^[a-z0-9-]+$` validator — preserve the strict format the existing
 	// release-groups already follow). Search keeps original case
 	// (engine.MatchReleaseGroup is case-insensitive but the Display
@@ -699,7 +704,7 @@ func (s *Server) dispatchDiscover(
 	newGroup := core.ReleaseGroup{
 		ID:      genID(),
 		Search:  rg,
-		Tag:     rgLower,
+		Tag:     tag,
 		Display: rg,
 		Mode:    "filtered",
 		Type:    rule.AppType,
@@ -708,14 +713,14 @@ func (s *Server) dispatchDiscover(
 
 	// Persist. Inner dedup check guards against the rare race where two
 	// concurrent receivers discover the same group simultaneously, AND
-	// catches Tag-collision (Search != "rg" but existing Tag == rgLower).
+	// catches Tag-collision (Search != "rg" but existing Tag == tag).
 	var addedID string
 	updateErr := s.App.Config.Update(func(c *core.Config) {
 		for _, g := range c.ReleaseGroups {
 			if !strings.EqualFold(g.Type, rule.AppType) {
 				continue
 			}
-			if strings.EqualFold(g.Search, rg) || strings.EqualFold(g.Tag, rgLower) {
+			if strings.EqualFold(g.Search, rg) || strings.EqualFold(g.Tag, tag) {
 				// Lost the race or Tag-collision — skip the append.
 				return
 			}
@@ -1202,7 +1207,7 @@ func (s *Server) dispatchSyncToSecondary(
 		}
 	} else {
 		groups := resolveRuleReleaseGroups(rule, cfg)
-		if len(groups) == 0 {
+		if len(groups) == 0 && !rule.AlsoFilterTag {
 			return functionResult{Function: core.WebhookFnSyncToSecondary, OK: true, Summary: "skipped (no active release groups for this rule)"}
 		}
 		mf := engine.MovieFile{
@@ -1226,6 +1231,7 @@ func (s *Server) dispatchSyncToSecondary(
 				desired = append(desired, g.Tag)
 			}
 		}
+		desired = addFilterTagDecision(rule, mf, filterCfg, desired, managed)
 	}
 
 	// Honour SyncSkipOrphanCleanup. Field semantics (matching the doc-
@@ -1392,7 +1398,7 @@ func (s *Server) dispatchTagReleaseGroups(
 
 	// Active / per-group branch (legacy default).
 	groups := resolveRuleReleaseGroups(rule, cfg)
-	if len(groups) == 0 {
+	if len(groups) == 0 && !rule.AlsoFilterTag {
 		return functionResult{Function: core.WebhookFnTagReleaseGroups, OK: true, Summary: "skipped (no active release groups for this rule)"}
 	}
 
@@ -1419,6 +1425,8 @@ func (s *Server) dispatchTagReleaseGroups(
 		}
 	}
 
+	desired = addFilterTagDecision(rule, mf, filterCfg, desired, managed)
+
 	res, added, removed := applyAutoTagDiff(ctx, client, rule.AppType, ed.ItemID, desired, managed, tagDetails)
 	res.Function = core.WebhookFnTagReleaseGroups
 	if res.Changed {
@@ -1437,6 +1445,22 @@ func (s *Server) dispatchTagReleaseGroups(
 		}
 	}
 	return res
+}
+
+// addFilterTagDecision adds the one tag for everything that passes the
+// filters to a rule that also tags release groups (AlsoFilterTag). The
+// tag is always managed, so it comes off when the new file no longer
+// passes.
+func addFilterTagDecision(rule *core.WebhookRule, mf engine.MovieFile, filterCfg engine.FilterConfig, desired []string, managed map[string]string) []string {
+	tag := strings.TrimSpace(rule.FilterOnlyTag)
+	if !rule.AlsoFilterTag || tag == "" {
+		return desired
+	}
+	managed[tag] = "filterOnly"
+	if engine.DecideFilterTag(mf, true, filterCfg).ShouldHave && !slices.Contains(desired, tag) {
+		desired = append(desired, tag)
+	}
+	return desired
 }
 
 // resolveRuleReleaseGroups returns the ReleaseGroups the rule should
@@ -2325,6 +2349,9 @@ func (s *Server) dispatchAutoStripTagRgOnDelete(
 				managed[rg.Tag] = "releaseGroup"
 			}
 		}
+		if tag := strings.TrimSpace(rule.FilterOnlyTag); rule.AlsoFilterTag && tag != "" {
+			managed[tag] = "filterOnly"
+		}
 		if len(managed) == 0 {
 			return functionResult{Function: webhookFnAutoStripTagRgOnDelete, OK: true, Summary: "skipped (no managed release groups for this rule)"}
 		}
@@ -2343,16 +2370,8 @@ func (s *Server) dispatchAutoStripTagRgOnDelete(
 	// merge this with dispatchFileDeleteCleanup's PerBucket data if
 	// both dispatchers fire on the same delete event.
 	if res.Changed {
-		var stripped string
-		if len(removed) > 0 {
-			// First-stripped tag wins as the headline. In practice a
-			// Tag-RG item carries at most one rule-managed tag per
-			// fire, but defensive: render the first when multiple
-			// strip in the same call.
-			stripped = removed[0]
-		}
 		res.Detail = FileDeleteDetail{
-			TagRgRemoved: stripped,
+			TagRgRemoved: strings.Join(removed, " · "),
 			Primary:      inst.Name,
 		}
 	}
@@ -2412,12 +2431,8 @@ func (s *Server) dispatchAutoStripTagRgOnDelete(
 			// side. Without this promotion, composeFields filters
 			// the result out at the `!r.Changed` gate and the user
 			// never sees the cleanup in Discord.
-			var stripped string
-			if len(mirrorRemoved) > 0 {
-				stripped = mirrorRemoved[0]
-			}
 			res.Detail = FileDeleteDetail{
-				TagRgRemoved:      stripped,
+				TagRgRemoved:      strings.Join(mirrorRemoved, " · "),
 				Primary:           inst.Name,
 				MirroredSecondary: true,
 				SecondaryName:     secondary.Name,

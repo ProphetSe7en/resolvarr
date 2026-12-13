@@ -161,7 +161,7 @@ function appPageTemplateModule() {
 
     pgRunPool() {
       const t = this._pgArrType();
-      return (this.instances || []).filter(i => i.type === t).sort((a, b) => a.name.localeCompare(b.name));
+      return (this.instances || []).filter(i => i.type === t).sort(instanceOrder);
     },
 
     // Instance id, or '__both__' when the page should run on every

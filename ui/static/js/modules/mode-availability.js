@@ -62,7 +62,7 @@ function appModeAvailability() {
       const t = this.ruleEditorInstanceType();
       return (this.instances || [])
         .filter(i => !t || i.type === t)
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .sort(instanceOrder);
     },
     ruleModeOptionsForInstance() {
       const t = this.ruleEditorInstanceType();

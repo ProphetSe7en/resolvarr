@@ -53,10 +53,9 @@ func validateTagLabel(label, instType string) string {
 // times in the user's host context: the version string plus the
 // container's timezone (TZ env var) and locale (LANG env var). The
 // frontend formats every timestamp with these values so the UI matches
-// the host system regardless of which browser the admin is using —
-// addresses the case where a Norwegian admin viewing tagarr from an
-// en-US browser would otherwise see MM/DD/YYYY + AM/PM despite the
-// container running in Europe/Oslo.
+// the host system regardless of which browser is used: without it, an
+// en-US browser shows MM/DD/YYYY + AM/PM for a container in Europe.
+// Day and month names are always English, like the rest of the UI.
 //
 // Defaults when env vars are missing: timezone falls back to whatever
 // time.Local resolves to (UTC if no /etc/localtime); locale falls back
@@ -70,26 +69,30 @@ func (s *Server) handleVersion(w http.ResponseWriter, r *http.Request) {
 }
 
 // detectTimezone returns the container's IANA timezone name (e.g.
-// "Europe/Oslo"). Reads $TZ first — that's what Unraid and Docker
+// "Europe/Paris"). Reads $TZ first — that's what Unraid and Docker
 // templates set. Falls back to time.Local.String() which reads
 // /etc/localtime; on a bare container that's typically "UTC" or
-// "Local" if /etc/localtime is missing.
+// "Local" if /etc/localtime is missing. A TZ that is not a known zone
+// gives UTC, because that is what Go, and so every schedule, then uses.
 func detectTimezone() string {
-	if tz := strings.TrimSpace(os.Getenv("TZ")); tz != "" {
+	if tz := strings.TrimPrefix(strings.TrimSpace(os.Getenv("TZ")), ":"); tz != "" {
+		if _, err := time.LoadLocation(tz); err != nil || tz == "Local" {
+			return "UTC"
+		}
 		return tz
 	}
 	return time.Local.String()
 }
 
-// detectLocale converts a POSIX LANG value (e.g. "nb_NO.UTF-8") into
-// a BCP 47 locale tag (e.g. "nb-NO") suitable for JS Intl APIs.
+// detectLocale converts a POSIX LANG value (e.g. "fr_FR.UTF-8") into
+// a BCP 47 locale tag (e.g. "fr-FR") suitable for JS Intl APIs.
 // When LANG is unset / "C" / "POSIX" — common on Unraid templates
-// which only set TZ — falls back to localeFromTZ so a Europe/Oslo
-// container yields nb-NO without requiring the user to manually add
-// LANG=nb_NO.UTF-8 to their template's Extra Parameters.
+// which only set TZ — falls back to localeFromTZ so a Europe/Paris
+// container yields fr-FR without requiring the user to manually add
+// LANG=fr_FR.UTF-8 to their template's Extra Parameters.
 //
-// Locale is what drives the JS Intl format choice: nb-NO renders
-// `28.04.2026, 17:30:00` (24h, dotted), en-US renders
+// Locale is what drives the JS Intl format choice: fr-FR renders
+// `28/04/2026 17:30:00` (24h), en-US renders
 // `4/28/2026, 5:30:00 PM` (12h, slashed). Letting locale decide
 // 12h vs 24h is a deliberate choice — the UI matches whatever
 // the host environment expects, no in-app toggle to maintain.
@@ -105,7 +108,7 @@ func detectLocale() string {
 }
 
 // localeFromTZ maps an IANA timezone to a sensible default BCP 47
-// locale. Covers the major Tagarr-relevant zones (Europe + North
+// locale. Covers the major zones (Europe + North
 // America + a handful of others). The mapping is heuristic — a TZ
 // represents a clock, not a language, and bilingual zones like
 // Europe/Brussels (Dutch + French) pick one — but it's far better
@@ -630,6 +633,9 @@ func (s *Server) handleUpdateInstance(w http.ResponseWriter, r *http.Request) {
 	err := s.App.Config.Update(func(c *core.Config) {
 		for i := range c.Instances {
 			if c.Instances[i].ID == id {
+				if c.Instances[i].Type != req.Type {
+					c.Instances[i].Order = 0
+				}
 				c.Instances[i].Name = req.Name
 				c.Instances[i].Type = req.Type
 				c.Instances[i].IconVariant = req.IconVariant
@@ -661,6 +667,55 @@ func (s *Server) handleUpdateInstance(w http.ResponseWriter, r *http.Request) {
 	// 5-min TTL would otherwise serve stale data after a re-point until the
 	// entry naturally expired.
 	s.ArrDLCache().Invalidate(id)
+	writeJSON(w, map[string]string{"status": "ok"})
+}
+
+// handleInstanceOrder: POST /api/instances/order. The ids of instances of
+// one type, in the order to show them.
+func (s *Server) handleInstanceOrder(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		IDs []string `json:"ids"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || len(req.IDs) == 0 {
+		writeError(w, 400, "invalid body")
+		return
+	}
+	place := make(map[string]int, len(req.IDs))
+	for i, id := range req.IDs {
+		place[id] = i + 1
+	}
+	msg := ""
+	err := s.App.Config.Update(func(c *core.Config) {
+		typ, found := "", 0
+		for _, inst := range c.Instances {
+			if place[inst.ID] == 0 {
+				continue
+			}
+			found++
+			if typ != "" && inst.Type != typ {
+				msg = "the instances must be of the same type"
+				return
+			}
+			typ = inst.Type
+		}
+		if found != len(req.IDs) {
+			msg = "the list of instances has changed, reload the page"
+			return
+		}
+		for i := range c.Instances {
+			if c.Instances[i].Type == typ {
+				c.Instances[i].Order = place[c.Instances[i].ID]
+			}
+		}
+	})
+	if err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
+	if msg != "" {
+		writeError(w, 400, msg)
+		return
+	}
 	writeJSON(w, map[string]string{"status": "ok"})
 }
 

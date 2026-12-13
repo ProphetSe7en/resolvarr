@@ -19,16 +19,16 @@ function appState() {
     devBannerShow: false,
     // Server-side context for time formatting. Loaded from /api/version
     // on init. Defaults are safe-but-neutral; real values arrive after
-    // the first fetch. timezone is an IANA name (e.g. "Europe/Oslo")
-    // and locale is a BCP 47 tag (e.g. "nb-NO" or "en-GB"). Both flow
+    // the first fetch. timezone is an IANA name (e.g. "Europe/Paris")
+    // and locale is a BCP 47 tag (e.g. "fr-FR" or "en-GB"). Both flow
     // into formatDate / scheduleNextRun / scheduleNextFires so every
     // timestamp matches the container's host context, not the
-    // browser's whim — fixes the case where a Norwegian admin on an
+    // browser's whim — fixes the case where a user in Europe on an
     // en-US browser would see MM/DD/YYYY + AM/PM.
     serverTimezone: '',
     serverLocale: 'en-GB',
     // User-overridable display preference for time format.
-    //   ''/'auto' — locale decides (Norwegian TZ → 24h, US TZ → 12h)
+    //   ''/'auto' — locale decides (European TZ → 24h, US TZ → 12h)
     //   '24h'     — force 24-hour clock regardless of locale
     //   '12h'     — force 12-hour AM/PM clock regardless of locale
     // Loaded from /api/config; saved to /api/config/display alongside
@@ -314,7 +314,6 @@ function appState() {
     // dedicated entry points (Discover lives on Release Groups → Find new
     // groups, Recover has its own card with Find missing groups button)
     // and Quick fix-all flips them on internally per its own toggles.
-    scanModes: { tag: true, discover: false, recover: false },
     scanMode: 'preview',          // 'preview' | 'apply' (tag-mode only)
     scanLoading: false,
     scanError: '',                // error message from last run, cleared on next run
@@ -327,7 +326,6 @@ function appState() {
     // text accents + match-location hint; expanded shows Q/A chips, reason,
     // and the full file-context grid with token highlights.
     scanRowExpanded: {},
-    scanIncludeKnown: false,      // discover-mode toggle — include already-configured groups (audit/--discover-clean parity)
     scanSyncToSecondary: false,   // tag-mode toggle — mirror primary decisions to the secondary radarr instance via TmdbID (M3e)
     // Cleanup-unused-tags toggle for the standalone Tag library card.
     // Same effect as the wizard's CleanupUnusedTags option: after the
@@ -344,43 +342,9 @@ function appState() {
     // standalone Run that doesn't go through the wizard.
     scanTagSource: '',
     scanFilterOnlyTag: '',
-    // Mini-wizard state for the new "Tag quality releases" launcher on
-    // the Tag quality releases sub-tab. 4 steps:
-    //   Choices → Filter → Active groups → Review.
-    // The wizard is a thin orchestrator — final Run hands off to the
-    // existing runLibraryScan path after copying picks into the
-    // standard scanModes / scanMode / scanSync* state. No new
-    // backend endpoint; just a guided front-end for the same scan.
-    tagRgWizard: {
-      open: false,
-      step: 0,
-      source: 'active',           // 'active' | 'discover' | 'filter-only'
-      discoverAdd: 'enabled',     // 'disabled' | 'enabled' (only when source==='discover')
-      filterOnlyTag: 'lossless-web', // only when source==='filter-only' — matches the OOTB MA/Play WEB-DL + lossless filter; user can rename
-      syncToSecondary: false,
-      cleanupUnusedTags: false,
-      runMode: 'preview',         // 'preview' | 'apply'
-      busy: false,
-    },
-    // Discover-only mini-wizard. Opened by the standalone "Run Discover"
-    // button on the Tag quality releases actions card. Three steps:
-    //   Choices → Filter → Review.
-    // Same shape as tagRgWizard but no run-mode (Discover doesn't have
-    // preview/apply — it always lists candidates for the user to tick),
-    // no Active-groups step (we're finding NEW groups, not touching the
-    // existing list), and no sync (Discover doesn't write tags). The
-    // Choices step covers the two real options: audit mode (include
-    // groups already in Active in the result, for verification) and
-    // add-behavior (when the user later clicks Add Selected on the
-    // result modal, should the new groups land enabled or disabled).
-    discoverWizard: {
-      open: false,
-      step: 0,
-      runMode: 'preview',         // 'preview' | 'apply' — Preview: show candidates, user picks via Add Selected. Apply: auto-add all candidates with chosen addBehavior.
-      addBehavior: 'enabled',     // 'enabled' | 'disabled' — drives _tagRgDiscoverEnableOnAdd at run time
-      includeKnown: false,        // mirrors scanIncludeKnown — hydrated on open, written back on run
-      busy: false,
-    },
+    scanAlsoFilterTag: false, // group tags and scanFilterOnlyTag in one run
+    // "Scan and tag" on the Release groups page (tag-quality-wizard.js).
+    scanTag: { open: false, busy: '', groupTags: true, filterOn: false, filterTag: 'lossless-web', newGroups: 'tag', sync: false, notify: false, cleanup: false, filtersOpen: false },
     scanDiscoverSelected: {},     // discover-mode: { [search]: true } for "Add Selected" (search is keyed in original case from response)
     scanDiscoverExpanded: {},     // discover-mode: { [search]: true } for which group rows are expanded to show samples
     // Per-sample row expand inside a group's drill-in. Composite key
@@ -747,24 +711,12 @@ function appState() {
     groupForm: { id: '', search: '', tag: '', display: '', mode: 'filtered' },
     groupFormError: '',
     groupFormBusy: false,
-    // Tag-usage data surfaced as columns in the Active groups table.
-    // Map shape: { primary: { 'rg-flux': {id: 7, count: 12}, ... }, secondary: ... }.
-    // Keys are group.tag (lowercased label). The tag id is kept alongside
-    // count so the count-click drill-down knows which tag to fetch items
-    // for via /api/instances/{id}/tag-items?ids=<tagId>. Re-fetched when
-    // the sub-tab instance picker changes or after a successful
-    // add/edit/delete that could shift counts (lazy invalidation).
-    tagsByLabel: { primary: {}, secondary: {} },
-    tagCountsLoading: { primary: false, secondary: false },
-    // Why the counts could not be read, per side ('' when they were).
-    tagCountsError: { primary: '', secondary: '' },
-
-    // Group-items drill-down modal — opens when the user clicks an
-    // In-primary or In-secondary count. groupItemsTarget carries which
-    // group + which slot was clicked so we can show "FLUX in radarr4k"
+    // Group-items drill-down modal: opens when the user clicks a Tagged
+    // count. groupItemsTarget carries which group and which instance was
+    // clicked so we can show "FLUX in radarr4k"
     // in the title. Items are lazy-fetched on open and reset on close.
     showGroupItemsModal: false,
-    groupItemsTarget: null,    // { group, slot, instance, tagId, count }
+    groupItemsTarget: null,    // { group, instance, tagId, count }
     groupItemsList: [],
     groupItemsLoading: false,
     groupItemsError: '',

@@ -110,12 +110,19 @@ func (req *scheduleRequest) validate(cfg core.Config) *apiError {
 	default:
 		return newAPIError(400, `options.tagSource must be "" / "active" / "discover" / "filter-only"`)
 	}
-	if req.Options.TagSource == "filter-only" {
+	if req.Options.TagSource == "filter-only" || req.Options.AlsoFilterTag {
 		if req.Options.FilterOnlyTag == "" {
-			return newAPIError(400, "options.filterOnlyTag is required when tagSource is filter-only")
+			return newAPIError(400, "options.filterOnlyTag is required when the rule sets one tag for everything that passes the filters")
 		}
 		if !reTagName.MatchString(req.Options.FilterOnlyTag) {
 			return newAPIError(400, "options.filterOnlyTag must be lowercase letters, digits, underscores, or dashes")
+		}
+		if req.Options.TagSource != "filter-only" {
+			for _, g := range cfg.ReleaseGroups {
+				if g.Type == "radarr" && strings.EqualFold(g.Tag, req.Options.FilterOnlyTag) {
+					return newAPIError(409, fmt.Sprintf("The release group %q already uses the tag %q. Pick another name for the tag that goes on everything.", g.Display, g.Tag))
+				}
+			}
 		}
 	}
 

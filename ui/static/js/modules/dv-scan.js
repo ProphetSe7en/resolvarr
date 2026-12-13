@@ -89,7 +89,7 @@ function appDvScan() {
       } catch (e) {
         this.groupsLoadError = e.message;
       }
-      // Refresh the In-primary / In-secondary counts whenever the source
+      // Refresh the counts per instance whenever the source
       // group list changes (post-load, post-save, post-delete).
       this.loadGroupTagCounts();
     },
@@ -105,7 +105,7 @@ function appDvScan() {
     scanAvailableInstances() {
       return this.instances
         .filter(i => i.type === this.scanAppType)
-        .sort((a, b) => a.name.localeCompare(b.name));
+        .sort(instanceOrder);
     },
     scanAppTypeAvailable(type) {
       return this.instances.some(i => i.type === type);
@@ -194,15 +194,6 @@ function appDvScan() {
       return inst ? inst.type : 'radarr';
     },
 
-    // Find a sibling instance of the same type as the active one, used to
-    // populate the "In secondary" column. Returns null when only one
-    // instance of this type exists; the column is hidden in that case.
-    secondaryInstanceForGroups() {
-      const inst = this.activeInstance();
-      if (!inst) return null;
-      return this.instances.find(i => i.type === inst.type && i.id !== inst.id) || null;
-    },
-
     // Filters the groups list by the active instance's type. Used by both
     // the table render and the count badge in the picker header.
     groupsFilteredByInstanceType() {
@@ -210,77 +201,7 @@ function appDvScan() {
       return (this.groups || []).filter(g => (g.type || 'radarr') === t);
     },
 
-    // Look up a group's usage count in either the primary or secondary
-    // instance. Returns 0 when the tag doesn't exist on that instance yet
-    // (created lazily on first apply).
-    groupTagCount(g, which) {
-      const map = this.tagsByLabel[which] || {};
-      const entry = map[(g.tag || '').toLowerCase()];
-      return entry ? entry.count : 0;
-    },
-
-    // Look up the tag id for a group on either side. Returns null when
-    // the tag hasn't been created on that instance yet (count 0 case).
-    groupTagId(g, which) {
-      const map = this.tagsByLabel[which] || {};
-      const entry = map[(g.tag || '').toLowerCase()];
-      return entry ? entry.id : null;
-    },
-
-    // Fetches /api/instances/{id}/tags for the active instance (and its
-    // same-type sibling, if any), collapsing the response to a
-    // label→{id,count} lookup keyed by lowercased label. When a fetch
-    // fails, tagCountsError says why and the cells show "?" instead of
-    // a 0 that would look like a real count. Loading flags drive the
-    // "…" placeholder in the table cells.
-    async loadGroupTagCounts() {
-      const primary = this.activeInstance();
-      const secondary = this.secondaryInstanceForGroups();
-      // Set loading flags BEFORE clearing the maps so there's no
-      // microtask window where Alpine sees both tagsByLabel={} AND
-      // loading=false → cells flash to "0" before the "…" placeholder
-      // takes over. Order matters: synchronous mutations land in this
-      // order in the same render tick.
-      this.rgLoadLastRun();
-      // Only the newest call may write: an older one that answers late
-      // (instance switched, reload after a run) must not leave its error
-      // or its counts behind.
-      const seq = this._tagCountsSeq = (this._tagCountsSeq || 0) + 1;
-      const current = () => seq === this._tagCountsSeq;
-      if (primary) this.tagCountsLoading.primary = true;
-      if (secondary) this.tagCountsLoading.secondary = true;
-      this.tagsByLabel = { primary: {}, secondary: {} };
-      this.tagCountsError = { primary: '', secondary: '' };
-      const fetchFor = async (inst, slot) => {
-        if (!inst) return;
-        try {
-          const r = await this.apiFetch('/api/instances/' + inst.id + '/tags');
-          if (!r.ok) {
-            let why = 'HTTP ' + r.status;
-            try { const j = await r.json(); if (j && j.error) why = j.error; } catch (e) { /* keep the status */ }
-            if (current()) this.tagCountsError[slot] = why;
-            return;
-          }
-          const list = await r.json();
-          const map = {};
-          for (const t of (list || [])) {
-            map[(t.label || '').toLowerCase()] = { id: t.id, count: t.usageCount || 0 };
-          }
-          if (current()) this.tagsByLabel[slot] = map;
-        } catch (e) {
-          if (current()) this.tagCountsError[slot] = (e && e.message) || 'no answer';
-        } finally {
-          if (current()) this.tagCountsLoading[slot] = false;
-        }
-      };
-      await Promise.all([
-        fetchFor(primary, 'primary'),
-        fetchFor(secondary, 'secondary'),
-      ]);
-    },
-
-    // Triggered from the sub-tab picker — re-load counts for the new
-    // instance pair. Discover/Cleanup blocks below share scanInstanceId,
+    // Triggered from the sub-tab picker: re-load the counts. Discover/Cleanup blocks below share scanInstanceId,
     // so they pick up the change automatically; we still clear any stale
     // results that were tied to the old instance to avoid confusion.
     onGroupsInstanceChange() {
@@ -293,12 +214,11 @@ function appDvScan() {
     // Tag-inventory drill-down (/api/instances/{id}/tag-items), but
     // surfaced from a single click on the count cell. No-ops on count==0
     // (the cell handler short-circuits before getting here).
-    async openGroupItems(g, slot) {
-      const inst = slot === 'secondary' ? this.secondaryInstanceForGroups() : this.activeInstance();
-      const tagId = this.groupTagId(g, slot);
-      const count = this.groupTagCount(g, slot);
+    async openGroupItems(g, inst) {
+      const tagId = this.groupTagId(g, inst);
+      const count = this.groupTagCount(g, inst);
       if (!inst || !tagId || count === 0) return;
-      this.groupItemsTarget = { group: g, slot, instance: inst, tagId, count };
+      this.groupItemsTarget = { group: g, instance: inst, tagId, count };
       this.groupItemsList = [];
       this.groupItemsError = '';
       this.groupItemsLoading = true;
@@ -516,8 +436,10 @@ function appDvScan() {
           body: JSON.stringify({ radarr: radarrBlock, sonarr: sonarrBlock }),
         });
         if (!r.ok) throw new Error('HTTP ' + r.status);
+        return true;
       } catch (e) {
         this.showToast('Save failed: ' + e.message, 'error');
+        return false;
       }
     },
   };
