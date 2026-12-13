@@ -2,6 +2,19 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.94-dev: Clearer columns on Release groups (2026-12-13)
+
+### Changed
+
+- **In library is now called Movies.** It counts every movie from the group, with or without the tag.
+- **A Radarr that only gets tags copied shows just Should have and Tagged.** A small arrow between the names shows which way the tags go.
+- **Change the order by dragging a name.** The arrow button for it is gone. On a phone, use **Show first** under Connections.
+
+### Fixed
+
+- **Should have only counts tags that are copied.** If you copy just one tag, such as `lossless-web`, the release groups also showed a number in the other Radarr, as if they were missing tags. They now show `-`. What gets tagged was not affected.
+- **Rules that only preview no longer count as copying tags.**
+
 ## v0.6.93-dev: Scan and tag, and a clearer Release groups page (2026-12-13)
 
 Discover and Tag quality releases are now one run. Your rules, groups and tags carry over, and saved rules work as before.

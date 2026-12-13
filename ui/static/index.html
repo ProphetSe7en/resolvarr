@@ -1597,7 +1597,7 @@
           <div class="pg-head" style="margin-top:8px">
             <div>
               <div class="pg-title" style="font-size:15px">Your groups</div>
-              <p class="pg-desc"><strong>Filtered</strong> tags only files that pass your filters; <strong>Simple</strong> tags every release. Click the mode to switch it. For each Radarr you see all movies from the group, how many pass your filters, and how many have the tag now. The On switch is for release group tags only: one tag for everything, such as <code>lossless-web</code>, goes on every movie that passes the filters, whatever the group.</p>
+              <p class="pg-desc"><strong>Filtered</strong> tags only files that pass your filters; <strong>Simple</strong> tags every release. Click the mode to switch it. For each Radarr you see all movies from the group, how many pass your filters, and how many have the tag now. A Radarr that gets its tags copied shows how many should have the tag instead. The On switch is for release group tags only: one tag for everything, such as <code>lossless-web</code>, goes on every movie that passes the filters, whatever the group.</p>
             </div>
             <div class="pg-actions">
               <button class="btn btn-sm" @click="openGroupModal()">Add group</button>
@@ -1621,8 +1621,8 @@
                 <div class="rg-stat"><b x-text="rgFilterCount('on')"></b><span>on</span></div>
                 <template x-for="inst in rgInsts()" :key="inst.id">
                   <div class="rg-stat" title="Movies from the groups on your list, with and without the tag">
-                    <b x-text="rgOf(inst).library ? rgOf(inst).total : (rgOf(inst).libErr ? '?' : '…')"></b>
-                    <span x-text="'in ' + inst.name + ', ' + (rgOf(inst).tags ? rgTotalTagged(inst) : (rgOf(inst).tagsErr ? '?' : '…')) + ' tagged'"></span>
+                    <b x-text="rgCopyOnly(inst) ? (rgOf(inst).tags ? rgTotalTagged(inst) : (rgOf(inst).tagsErr ? '?' : '…')) : (rgOf(inst).library ? rgOf(inst).total : (rgOf(inst).libErr ? '?' : '…'))"></b>
+                    <span x-text="rgCopyOnly(inst) ? 'tagged in ' + inst.name : 'in ' + inst.name + ', ' + (rgOf(inst).tags ? rgTotalTagged(inst) : (rgOf(inst).tagsErr ? '?' : '…')) + ' tagged'"></span>
                   </div>
                 </template>
                 <div class="rg-lastrun" x-text="rgLastRunText()"></div>
@@ -1636,7 +1636,7 @@
 
               <div class="rg-toolbar">
                 <input type="search" class="input rg-search" placeholder="Search groups or tags" x-model="rgQuery" aria-label="Search groups or tags">
-                <template x-for="f in [['all','All'],['on','On'],['off','Paused'],['missing','Tag missing'],['empty','Not in library'],['changed', rgPreview() ? 'Will change' : 'Changed']]" :key="f[0]">
+                <template x-for="f in [['all','All'],['on','On'],['off','Paused'],['missing','Tag missing'],['empty','No movies'],['changed', rgPreview() ? 'Will change' : 'Changed']]" :key="f[0]">
                   <button type="button" class="rg-chip" :class="rgFilter === f[0] && 'is-on'" :aria-pressed="rgFilter === f[0] ? 'true' : 'false'" @click="rgFilter = f[0]">
                     <span x-text="f[1]"></span> <span class="rg-chip-n" x-text="rgFilterCount(f[0])"></span>
                   </button>
@@ -1655,24 +1655,23 @@
                 </div>
               </template>
 
-              <!-- Columns: tick | on | group | mode | per instance: in library, pass filters, tagged | menu -->
-              <div class="data-table rg-table" :class="rgInsts().length > 2 && 'rg-stack'" :style="{ '--rg-insts': rgInsts().length || 1 }">
+              <!-- Columns: tick | on | group | mode | per instance: movies, pass filters, tagged | menu -->
+              <div class="data-table rg-table" :class="rgInsts().length > 2 && 'rg-stack'" :style="{ '--rg-pairs': rgPairCols() }">
                 <div class="data-table-head" :style="{ gridTemplateColumns: 'var(--rg-cols)' }">
                   <input type="checkbox" class="rg-tick" aria-label="Tick every group shown" title="Tick every group shown" :checked="rgAllTicked()" @change="rgTickShown($event.target.checked)">
                   <div title="On: the group gets its own tag. One tag for everything, such as lossless-web, does not use this.">On</div>
                   <div><button type="button" class="ti-sort" @click="rgSetSort('name')" title="Sort by name" x-text="'Group' + rgSortMark('name')"></button></div>
                   <div title="Filtered: only files that pass your filters. Simple: every release.">Mode</div>
                   <template x-for="inst in rgInsts()" :key="inst.id">
-                    <div class="rg-pair" :class="rgDrag && rgDragOver === inst.id && rgDrag !== inst.id && 'rg-drop'"
+                    <div class="rg-pair" :class="{ 'rg-drop': rgDrag && rgDragOver === inst.id && rgDrag !== inst.id, 'rg-copy': rgCopyOnly(inst) }"
                          @dragover="if (rgDrag) { $event.preventDefault(); rgDragOver = inst.id }" @drop.prevent="rgDrop(inst)">
-                      <div class="rg-inst">
-                        <button type="button" class="rg-move" :data-inst="inst.id" x-show="rgInsts().findIndex(i => i.id === inst.id) > 0" @click="rgMoveForward(inst)"
-                                :aria-label="'Move ' + inst.name + ' one place forward'" title="Move one place forward"><span class="rg-move-l">←</span><span class="rg-move-u">↑</span></button>
+                      <div class="rg-inst rg-inst-head">
+                        <span class="rg-arrow" x-show="rgArrow(inst)" :class="rgArrow(inst) === 'left' && 'is-left'" role="img" :aria-label="rgArrowTitle(inst)" :title="rgArrowTitle(inst)"></span>
+                        <span class="rg-arrow-stacked" x-show="rgArrowStacked(inst)" role="img" :aria-label="'Tags copied from ' + rgOf(inst).from" :title="'Tags copied from ' + rgOf(inst).from" x-text="rgArrowStacked(inst)"></span>
                         <span :class="rgInsts().length > 1 && 'rg-grip'" :draggable="rgInsts().length > 1 ? 'true' : 'false'" @dragstart="rgDragStart(inst, $event)" @dragend="rgDrag = rgDragOver = ''"
                               :title="rgInsts().length > 1 ? inst.name + '. Drag to change the order.' : inst.name" x-text="inst.name"></span>
-                        <div class="rg-from" x-show="rgOf(inst).from" x-text="'Tags copied from ' + rgOf(inst).from"></div>
                       </div>
-                      <button type="button" class="ti-sort" @click="rgSetSort('library:' + inst.id)" :title="'All movies from the group in ' + inst.name + '. Click to sort.'" x-text="'In library' + rgSortMark('library:' + inst.id)"></button>
+                      <button type="button" class="ti-sort" x-show="!rgCopyOnly(inst)" @click="rgSetSort('library:' + inst.id)" :title="'Movies from the group in ' + inst.name + ', with or without the tag. Click to sort.'" x-text="'Movies' + rgSortMark('library:' + inst.id)"></button>
                       <button type="button" class="ti-sort" @click="rgSetSort('fits:' + inst.id)" :title="rgOf(inst).from ? 'Movies in ' + inst.name + ' that should have the tag, because their file in ' + rgOf(inst).from + ' gets it. Click to sort.' : 'How many of them pass your quality and audio filters. Only these get the group tag. A Simple group does not use the filters. Click to sort.'" x-text="(rgOf(inst).from ? 'Should have' : 'Pass filters') + rgSortMark('fits:' + inst.id)"></button>
                       <button type="button" class="ti-sort" @click="rgSetSort('tagged:' + inst.id)" :title="'Movies with the group tag in ' + inst.name + '. Click to sort.'" x-text="'Tagged' + rgSortMark('tagged:' + inst.id)"></button>
                     </div>
@@ -1708,9 +1707,9 @@
                               x-text="g.mode === 'filtered' ? 'Filtered' : 'Simple'"></button>
                     </div>
                     <template x-for="inst in rgInsts()" :key="inst.id">
-                      <div class="rg-pair">
+                      <div class="rg-pair" :class="rgCopyOnly(inst) && 'rg-copy'">
                         <div class="rg-inst rg-inst-row" x-text="inst.name"></div>
-                        <div class="rg-num cell-num" :class="rgLibraryText(g, inst) === '0' && 'cell-num-zero'" :title="rgLibraryTitle(g, inst)">
+                        <div class="rg-num cell-num" x-show="!rgCopyOnly(inst)" :class="rgLibraryText(g, inst) === '0' && 'cell-num-zero'" :title="rgLibraryTitle(g, inst)">
                           <span x-text="rgLibraryText(g, inst)"></span>
                         </div>
                         <div class="rg-num cell-num" :class="['0', '-'].includes(rgFitsText(g, inst)) && 'cell-num-zero'" :title="rgFitsTitle(g, inst)">

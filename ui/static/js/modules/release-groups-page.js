@@ -1,7 +1,7 @@
 // resolvarr UI: the Release groups table
 //
 // Search, filter chips and totals over the group list. Per group and
-// instance: movies in the library, movies with the tag, and the change the
+// instance: movies from the group, movies with the tag, and the change the
 // last Tag run made (from /api/instances/{id}/release-groups/
 // last-run, written by every Apply Tag run). Edit and Delete sit in a
 // small menu per row. Ticked rows can be switched on, paused or deleted
@@ -21,6 +21,8 @@ function appReleaseGroupsPageModule() {
     //   fits     group id -> those that qualify for the group's tag; with
     //            from set, those that qualify in that instance
     //   from     name of the instance the tags are copied from, or ''
+    //   fromBy   row id -> that name, when there is more than one
+    //   own      with from: ids of rows whose tag is set here, not copied
     //   missing  group id -> those that qualify but do not have it
     //   total    movies from any of the groups, each counted once
     //   libErr   true when the four above could not be read
@@ -34,7 +36,7 @@ function appReleaseGroupsPageModule() {
       return this.scanAvailableInstances();
     },
     // Dragging an instance's name in the table head onto another one puts
-    // it there. The arrow does the same one step at a time.
+    // it there.
     rgDrag: '',     // id being dragged
     rgDragOver: '', // id it is held over
     rgDragStart(inst, ev) {
@@ -42,23 +44,13 @@ function appReleaseGroupsPageModule() {
       ev.dataTransfer.effectAllowed = 'move';
       ev.dataTransfer.setData('text/plain', inst.name);
     },
-    rgMoveForward(inst) {
-      this.instMoveTo(inst, this.rgInsts().findIndex(i => i.id === inst.id) - 1);
-      // Moving the column drops the keyboard focus: put it back.
-      this.$nextTick(() => {
-        // The first column has no arrow: then the next one gets it.
-        const all = [...document.querySelectorAll('.rg-move')].filter(x => x.offsetParent);
-        const b = all.find(x => x.dataset.inst === inst.id) || all[0];
-        if (b) b.focus();
-      });
-    },
     rgDrop(target) {
       const insts = this.rgInsts(), from = insts.find(i => i.id === this.rgDrag);
       this.rgDrag = this.rgDragOver = '';
       if (from && from.id !== target.id) this.instMoveTo(from, insts.findIndex(i => i.id === target.id));
     },
     rgOf(inst) {
-      return (inst && this.rgData[inst.id]) || { tags: null, tagsErr: '', library: null, fits: null, missing: null, total: 0, shared: [], from: '', libErr: false, run: null };
+      return (inst && this.rgData[inst.id]) || { tags: null, tagsErr: '', library: null, fits: null, missing: null, total: 0, shared: [], from: '', fromBy: {}, own: [], libErr: false, run: null };
     },
     _rgSet(inst, values) {
       this.rgData = { ...this.rgData, [inst.id]: { ...this.rgOf(inst), ...values } };
@@ -109,11 +101,17 @@ function appReleaseGroupsPageModule() {
       const res = this.scanResults.tag && !this.isHistoricalForAction('tag') ? this.scanResults.tag : null;
       const ran = (res && res.instance && res.instance.id) || '';
       const copied = (res && res.mirrorInstance && res.mirrorInstance.id) || '';
+      const stats = (res && res.groupStats) || [];
+      const ranGroups = stats.some(s => s.groupId) ? '1' : '';
+      // Groups that are on but not in the result: the rule left them out.
+      const tagged = new Set(stats.map(s => (s.tag || '').toLowerCase()));
+      const skipped = ranGroups ? this.groupsFilteredByInstanceType().filter(g => g.enabled && !tagged.has((g.tag || '').toLowerCase())).map(g => g.tag).join(',') : '';
+      const ranTag = (stats.find(s => !s.groupId) || {}).tag || '';
       await Promise.all(this.rgInsts().filter(i => i.type === 'radarr').map(async inst => {
         let d = null;
         try {
           const r = await this.apiFetch('/api/instances/' + encodeURIComponent(inst.id) + '/release-groups/matches?' + new URLSearchParams({
-            tag: picked, from: inst.id === ran ? 'none' : (inst.id === copied ? ran : ''),
+            tag: picked, from: inst.id === ran ? 'none' : (inst.id === copied ? ran : ''), ranGroups, skipped, ranTag,
           }));
           if (r.ok) d = await r.json();
         } catch (e) { /* shown as ? */ }
@@ -124,7 +122,8 @@ function appReleaseGroupsPageModule() {
           d.library[id] = d.files; d.matches[id] = s.matches; d.missing[id] = s.missing;
         }
         if (seq === this._rgMatchSeq) this._rgSet(inst, {
-          shared: d ? (d.shared || []) : this.rgOf(inst).shared, from: d ? (d.from || '') : this.rgOf(inst).from, library: d ? (d.library || {}) : null, fits: d ? (d.matches || {}) : null, missing: d ? (d.missing || {}) : null, total: d ? (d.total || 0) : 0, libErr: !d });
+          shared: d ? (d.shared || []) : this.rgOf(inst).shared, from: d ? (d.from || '') : this.rgOf(inst).from, fromBy: d ? (d.fromBy || {}) : this.rgOf(inst).fromBy,
+          own: d ? [...(d.own || []), ...(d.shared || []).filter(s => s.own).map(s => 'shared:' + s.tag)] : this.rgOf(inst).own, library: d ? (d.library || {}) : null, fits: d ? (d.matches || {}) : null, missing: d ? (d.missing || {}) : null, total: d ? (d.total || 0) : 0, libErr: !d });
       }));
     },
 
@@ -152,6 +151,40 @@ function appReleaseGroupsPageModule() {
       const e = (this.rgOf(inst).tags || {})[(g.tag || '').toLowerCase()];
       return e ? e.id : null;
     },
+    // Where this row's tag is copied from in this instance, or ''.
+    rgFrom(g, inst) {
+      const d = this.rgOf(inst);
+      return d.from && !d.own.includes(g.id) ? (d.fromBy[g.id] || d.from) : '';
+    },
+    // The arrow between two columns: which way tags are copied between this
+    // instance and the one to its left. '' when they are not.
+    rgArrow(inst) {
+      const insts = this.rgInsts(), left = insts[insts.findIndex(i => i.id === inst.id) - 1];
+      if (!left) return '';
+      if (this.rgOf(inst).from === left.name) return 'right';
+      return this.rgOf(left).from === inst.name ? 'left' : '';
+    },
+    // The same when the instances are below each other: a mark by the one
+    // that gets the tags, coming from above or below.
+    rgArrowStacked(inst) {
+      const from = this.rgOf(inst).from, insts = this.rgInsts();
+      if (!from) return '';
+      return insts.findIndex(i => i.name === from) > insts.findIndex(i => i.id === inst.id) ? '↱' : '↳';
+    },
+    rgArrowTitle(inst) {
+      const to = this.rgArrow(inst) === 'left' ? this.rgInsts().find(i => this.rgOf(i).from === inst.name) : inst;
+      return to && this.rgOf(to).from ? 'Tags copied from ' + this.rgOf(to).from + ' to ' + to.name : '';
+    },
+    // Every tag here is copied: how many movies here are from a group then
+    // says nothing about the tags, so that column is left out.
+    rgCopyOnly(inst) {
+      const d = this.rgOf(inst);
+      return !!d.from && d.own.length === 0;
+    },
+    // Width of the columns of each instance, on a wide screen.
+    rgPairCols() {
+      return this.rgInsts().map(i => this.rgCopyOnly(i) ? '190px' : '270px').join(' ') || '270px';
+    },
     rgLibrary(g, inst) { return (this.rgOf(inst).library || {})[g.id] || 0; },
     rgFits(g, inst) { return (this.rgOf(inst).fits || {})[g.id] || 0; },
 
@@ -168,10 +201,13 @@ function appReleaseGroupsPageModule() {
       if (d.library && g.shared) return '-';
       return d.libErr ? '?' : '…';
     },
-    // '-' for a Simple group: it does not use the filters.
+    // '-' for a Simple group (it does not use the filters) and for a tag
+    // that is not copied to an instance that gets others copied.
     rgFitsText(g, inst) {
       const t = this.rgLibraryText(g, inst);
-      return /^\d/.test(t) ? (g.mode === 'simple' && !this.rgOf(inst).from ? '-' : String(this.rgFits(g, inst))) : t;
+      if (!/^\d/.test(t)) return t;
+      const from = this.rgFrom(g, inst);
+      return (from ? !(g.id in (this.rgOf(inst).fits || {})) : g.mode === 'simple') ? '-' : String(this.rgFits(g, inst));
     },
     rgLibraryTitle(g, inst) {
       const d = this.rgOf(inst);
@@ -181,11 +217,12 @@ function appReleaseGroupsPageModule() {
     },
     rgFitsTitle(g, inst) {
       const t = this.rgFitsText(g, inst);
+      const from = this.rgFrom(g, inst);
+      if (t === '-' && from) return 'This tag is not copied to ' + inst.name + '.';
       if (t === '-' && g.shared) return 'Not used in ' + inst.name;
       if (t === '-') return 'Simple group: every movie gets the tag, the filters are not used.';
       if (!/^\d/.test(t)) return this.rgLibraryTitle(g, inst);
       const all = this.rgLibrary(g, inst), n = this.rgFits(g, inst);
-      const from = this.rgOf(inst).from;
       if (from) {
         return n + (n === 1 ? ' movie' : ' movies') + ' in ' + inst.name + (g.enabled ? ' should have' : ' would get') + ' the tag ' + g.tag + (g.enabled ? '' : ' if the group was on') + ': the file in ' + from +
           (g.shared ? '' : ' is from ' + g.display) + (g.mode === 'simple' ? '' : (g.shared ? ' passes the filters' : ' and passes the filters')) + '.';
@@ -198,9 +235,9 @@ function appReleaseGroupsPageModule() {
       if (!d.tags) return d.tagsErr ? "Couldn't read the tags from " + inst.name : '';
       const n = this.groupTagCount(g, inst), left = this.rgUntagged(g, inst);
       let t = n + (n === 1 ? ' movie has' : ' movies have') + ' the tag ' + g.tag + ' in ' + inst.name + '.';
-      if (this.rgOf(inst).library && n > this.rgLibrary(g, inst)) t += ' Some have it without a file from this group here, for example because the tag was copied from another instance.';
+      if (this.rgOf(inst).library && !this.rgFrom(g, inst) && n > this.rgLibrary(g, inst)) t += ' Some have it without a file from this group here, for example because the tag was copied from another instance.';
       if (!g.enabled) t += ' The group is off, so nothing more is tagged.';
-      else if (left && this.rgOf(inst).from) t += ' ' + left + ' more should have it.';
+      else if (left && this.rgFrom(g, inst)) t += ' ' + left + ' more should have it.';
       else if (left) t += ' ' + left + ' more ' + (g.mode === 'simple' ? 'could have it.' : (left === 1 ? 'passes' : 'pass') + ' your filters.');
       return t;
     },
@@ -273,7 +310,7 @@ function appReleaseGroupsPageModule() {
     },
     rgSortMark(key) {
       const k = this.rgSort.key;
-      if (key === 'name' && k !== 'name' && !this.rgInsts().some(i => ['library:', 'fits:', 'tagged:'].some(c => k === c + i.id))) return ' ▲';
+      if (key === 'name' && k !== 'name' && !this.rgInsts().some(i => ['library:', 'fits:', 'tagged:'].some(c => k === c + i.id && !(c === 'library:' && this.rgCopyOnly(i))))) return ' ▲';
       return k === key ? (this.rgSort.dir === 'asc' ? ' ▲' : ' ▼') : '';
     },
     rgRows() {
@@ -284,9 +321,9 @@ function appReleaseGroupsPageModule() {
       let cmp = byName;
       // 'library:', 'fits:' or 'tagged:' + instance id
       const at = key.indexOf(':');
-      const inst = at > 0 ? this.rgInsts().find(i => i.id === key.slice(at + 1)) : null;
+      const inst = at > 0 ? this.rgInsts().find(i => i.id === key.slice(at + 1) && !(key.startsWith('library:') && this.rgCopyOnly(i))) : null;
       if (inst) {
-        const n = key.startsWith('library:') ? g => this.rgLibrary(g, inst) : key.startsWith('fits:') ? g => g.mode === 'simple' && !this.rgOf(inst).from ? -1 : this.rgFits(g, inst) : g => this.groupTagCount(g, inst);
+        const n = key.startsWith('library:') ? g => this.rgLibrary(g, inst) : key.startsWith('fits:') ? g => this.rgFitsText(g, inst) === '-' ? -1 : this.rgFits(g, inst) : g => this.groupTagCount(g, inst);
         cmp = (a, b) => (n(a) - n(b)) || (dir === 'asc' ? byName(a, b) : byName(b, a));
       }
       // Sorted by an instance that is gone: back to names, A to Z.
@@ -301,7 +338,7 @@ function appReleaseGroupsPageModule() {
         if (f === 'on') return g.enabled;
         if (f === 'off') return !g.enabled;
         if (f === 'missing') return g.enabled && this.rgInsts().some(i => this.rgUntagged(g, i) > 0);
-        if (f === 'empty') return this.rgInsts().length > 0 && this.rgInsts().every(i => (this.rgOf(i).library || {})[g.id] === 0);
+        if (f === 'empty') return this.rgInsts().length > 0 && this.rgInsts().every(i => this.rgCopyOnly(i) || (this.rgOf(i).library || {})[g.id] === 0);
         if (f === 'changed') return this.rgHasChange(g);
         return true;
       });

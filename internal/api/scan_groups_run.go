@@ -196,9 +196,12 @@ func hasFilteredGroup(cfg core.Config, appType string) bool {
 //
 // An instance that gets its tags copied from another one does not decide
 // for itself: there, Matches is the movies it has that qualify in the
-// other instance, as a run with a copy does. ?from= is the instance the
-// result on the page copied from, or "none"; without it the rules decide
-// (copySource).
+// other instance, as a run with a copy does. Each tag is looked at on its
+// own (tagOrigin): when some tags are copied here, one that is neither
+// copied nor set here has no Matches. The result on the page, if any, is
+// described by ?from= (the instance it copied from, or "none"), ?ranGroups=1,
+// ?skipped= (tags of groups it left out) and ?ranTag= (what it tagged);
+// otherwise the rules decide.
 func (s *Server) handleReleaseGroupMatches(w http.ResponseWriter, r *http.Request) {
 	inst := s.instanceByID(w, r.PathValue("id"))
 	if inst == nil {
@@ -212,6 +215,10 @@ func (s *Server) handleReleaseGroupMatches(w http.ResponseWriter, r *http.Reques
 		Files   int            `json:"files"`   // movies with a file, whatever the group
 		Shared  []sharedTag    `json:"shared"`
 		From    string         `json:"from,omitempty"` // name of the instance the tags are copied from
+		Own     []string       `json:"own,omitempty"`  // with From: groups whose tag is set here, not copied
+		// FromBy is the source per group ID or "shared:" + tag, when tags
+		// come from more than one instance. From then names them all.
+		FromBy map[string]string `json:"fromBy,omitempty"`
 	}{Shared: []sharedTag{}, Library: map[string]int{}, Matches: map[string]int{}, Missing: map[string]int{}}
 	if inst.Type != "radarr" {
 		writeJSON(w, out)
@@ -232,22 +239,80 @@ func (s *Server) handleReleaseGroupMatches(w http.ResponseWriter, r *http.Reques
 	for _, t := range tags {
 		tagID[strings.ToLower(t.Label)] = t.ID
 	}
-	// deciding: the movies that decide who gets a tag. target: the movie
-	// here that gets it, or nil when this instance does not have it.
-	deciding, target := items, func(it *arr.Item) *arr.Item { return it }
-	if src := copySource(cfg, inst, r.URL.Query().Get("from")); src != nil {
-		if deciding, err = s.arrClientFor(src).ListItems(r.Context(), src.Type); err != nil {
-			writeError(w, 502, "arr list items: "+err.Error())
-			return
-		}
-		out.From = src.Name
-		byTmdb := make(map[int]*arr.Item, len(items))
-		for i := range items {
-			if items[i].TmdbID > 0 {
-				byTmdb[items[i].TmdbID] = &items[i]
+	q := r.URL.Query()
+	shown := shownRun{from: q.Get("from"), groups: q.Get("ranGroups") == "1", tag: strings.ToLower(q.Get("ranTag"))}
+	if v := q.Get("skipped"); v != "" {
+		shown.skipped = strings.Split(strings.ToLower(v), ",")
+	}
+	releaseGroupRunsMu.Lock()
+	runs := readReleaseGroupRuns()
+	releaseGroupRunsMu.Unlock()
+
+	groupOrigin := map[string]tagOrigin{}
+	sharedOrigin := map[string]tagOrigin{}
+	fromBy := map[string]string{}
+	sources := []string{}
+	see := func(row string, o tagOrigin) tagOrigin {
+		if o.from != nil {
+			fromBy[row] = o.from.Name
+			if !slices.Contains(sources, o.from.Name) {
+				sources = append(sources, o.from.Name)
 			}
 		}
-		target = func(it *arr.Item) *arr.Item { return byTmdb[it.TmdbID] }
+		return o
+	}
+	for _, g := range cfg.ReleaseGroups {
+		if g.Type == inst.Type {
+			groupOrigin[g.ID] = see(g.ID, originOf(cfg, inst, runs, shown, &g, ""))
+		}
+	}
+	shared := filterTagsInUse(cfg, tagID, q.Get("tag"))
+	for _, t := range shared {
+		sharedOrigin[t.Tag] = see("shared:"+t.Tag, originOf(cfg, inst, runs, shown, nil, t.Tag))
+	}
+	copied := len(sources) > 0 // some tag is copied here
+	out.From = strings.Join(sources, " and ")
+	if len(sources) > 1 {
+		out.FromBy = fromBy
+	}
+
+	// The movies that decide who gets a copied tag, per instance, as the
+	// file there and the movie here. A movie not here is left out.
+	type decided struct {
+		file engine.MovieFile
+		here *arr.Item
+	}
+	own := make([]decided, 0, len(items))
+	byTmdb := make(map[int]*arr.Item, len(items))
+	for i := range items {
+		if mf, ok := engineFile(&items[i]); ok {
+			own = append(own, decided{mf, &items[i]})
+		}
+		if items[i].TmdbID > 0 {
+			byTmdb[items[i].TmdbID] = &items[i]
+		}
+	}
+	bySource := map[string][]decided{}
+	deciding := func(o tagOrigin) ([]decided, error) {
+		if o.from == nil {
+			return own, nil
+		}
+		if d, ok := bySource[o.from.ID]; ok {
+			return d, nil
+		}
+		there, err := s.arrClientFor(o.from).ListItems(r.Context(), o.from.Type)
+		if err != nil {
+			return nil, err
+		}
+		d := []decided{}
+		for i := range there {
+			mf, ok := engineFile(&there[i])
+			if here := byTmdb[there[i].TmdbID]; ok && here != nil {
+				d = append(d, decided{mf, here})
+			}
+		}
+		bySource[o.from.ID] = d
+		return d, nil
 	}
 	hasTag := func(it *arr.Item, tag string) bool {
 		id, ok := tagID[strings.ToLower(tag)]
@@ -261,52 +326,61 @@ func (s *Server) handleReleaseGroupMatches(w http.ResponseWriter, r *http.Reques
 		}
 		gc := engine.GroupConfig{Search: g.Search, Tag: g.Tag, Display: g.Display, Mode: g.Mode}
 		inLibrary, n, missing := 0, 0, 0
-		for i := range items {
-			if mf, ok := engineFile(&items[i]); ok && engine.DecideTag(mf, gc, cfg.Filters.Radarr).Matched {
+		for _, d := range own {
+			if engine.DecideTag(d.file, gc, cfg.Filters.Radarr).Matched {
 				inLibrary++
-				seen[items[i].ID] = struct{}{}
+				seen[d.here.ID] = struct{}{}
 			}
 		}
-		for i := range deciding {
-			mf, ok := engineFile(&deciding[i])
-			if !ok || !engine.DecideTag(mf, gc, cfg.Filters.Radarr).ShouldHave {
+		out.Library[g.ID] = inLibrary
+		o := groupOrigin[g.ID]
+		if copied && o.from == nil {
+			if !o.own {
 				continue
 			}
-			if here := target(&deciding[i]); here != nil {
+			out.Own = append(out.Own, g.ID)
+		}
+		movies, err := deciding(o)
+		if err != nil {
+			writeError(w, 502, "arr list items: "+err.Error())
+			return
+		}
+		for _, d := range movies {
+			if engine.DecideTag(d.file, gc, cfg.Filters.Radarr).ShouldHave {
 				n++
-				if !hasTag(here, g.Tag) {
+				if !hasTag(d.here, g.Tag) {
 					missing++
 				}
 			}
 		}
-		out.Library[g.ID] = inLibrary
 		out.Matches[g.ID] = n
 		out.Missing[g.ID] = missing
 	}
 	out.Total = len(seen)
+	out.Files = len(own)
 
-	out.Shared = filterTagsInUse(cfg, tagID, r.URL.Query().Get("tag"))
-	for i := range items {
-		if items[i].MovieFile != nil {
-			out.Files++
-		}
-	}
-	for i := range deciding {
-		mf, ok := engineFile(&deciding[i])
-		here := target(&deciding[i])
-		if !ok || here == nil {
-			continue
-		}
-		for k := range out.Shared {
-			t := &out.Shared[k]
-			if !engine.DecideFilterTag(mf, true, t.filters).ShouldHave {
+	for _, t := range shared {
+		o := sharedOrigin[t.Tag]
+		if copied && o.from == nil {
+			if !o.own {
 				continue
 			}
-			t.Matches++
-			if !hasTag(here, t.Tag) {
-				t.Missing++
+			t.Own = true
+		}
+		movies, err := deciding(o)
+		if err != nil {
+			writeError(w, 502, "arr list items: "+err.Error())
+			return
+		}
+		for _, d := range movies {
+			if engine.DecideFilterTag(d.file, true, t.filters).ShouldHave {
+				t.Matches++
+				if !hasTag(d.here, t.Tag) {
+					t.Missing++
+				}
 			}
 		}
+		out.Shared = append(out.Shared, t)
 	}
 	writeJSON(w, out)
 }
@@ -320,76 +394,133 @@ func engineFile(it *arr.Item) (engine.MovieFile, bool) {
 	return engine.MovieFile{RelativePath: it.MovieFile.RelativePath, SceneName: it.MovieFile.SceneName, ReleaseGroup: it.MovieFile.ReleaseGroup}, true
 }
 
-// copySource returns the instance whose tags are copied to inst, or nil
-// when inst is tagged on its own. picked is what the result on the
-// page did: an instance id, "none", or empty to go by the rules that are on and
-// then the last runs.
-func copySource(cfg core.Config, inst *core.Instance, picked string) *core.Instance {
-	byID := func(id string) *core.Instance {
-		for i := range cfg.Instances {
-			if cfg.Instances[i].ID == id && id != inst.ID && cfg.Instances[i].Type == inst.Type {
-				return &cfg.Instances[i]
-			}
+// tagOrigin says who decides which movies in an instance get a tag: another
+// instance the tag is copied from, or (own) the instance itself. Neither
+// when nothing sets the tag there.
+type tagOrigin struct {
+	from *core.Instance
+	own  bool
+}
+
+// shownRun is the result on the page, seen from one instance: the instance
+// it copied from, "none" when it ran there, or empty when it did not touch
+// it; and whether it set release group tags and which one tag for
+// everything.
+type shownRun struct {
+	from    string
+	groups  bool
+	skipped []string // tags of groups it left out
+	tag     string
+}
+
+// originOf finds the origin of a release group's tag (group) or, with a nil
+// group, of one tag for everything (shared) in inst: the result on the page first, then the
+// rules that are on, then the last runs.
+func originOf(cfg core.Config, inst *core.Instance, runs map[string]lastTagRun, shown shownRun, group *core.ReleaseGroup, shared string) tagOrigin {
+	other := func(id string) *core.Instance {
+		if f := byIDAny(cfg, id); f != nil && id != inst.ID && f.Type == inst.Type {
+			return f
 		}
 		return nil
 	}
-	if picked == "none" {
-		return nil
+	isGroup := group != nil
+	if (isGroup && shown.groups && !slices.Contains(shown.skipped, strings.ToLower(group.Tag))) || (!isGroup && shown.tag == shared) {
+		if shown.from == "none" {
+			return tagOrigin{own: true}
+		}
+		if f := other(shown.from); f != nil {
+			return tagOrigin{from: f}
+		}
 	}
-	if src := byID(picked); src != nil {
-		return src
+
+	// Whether a rule sets this tag. ids: the rule's own list of groups.
+	sets := func(source string, also bool, filterTag string, all bool, ids []string) bool {
+		if isGroup {
+			return source != "filter-only" && (all || slices.Contains(ids, group.ID))
+		}
+		return (source == "filter-only" || also) && strings.EqualFold(strings.TrimSpace(filterTag), shared)
 	}
-	// A rule that copies from inst: then inst decides, and is no copy.
-	var src *core.Instance
-	source := false
-	rule := func(from, to string) {
-		if from == inst.ID {
-			source = true
-		} else if f := byID(from); f != nil && src == nil && to == inst.ID {
-			src = f
+	// A rule that copies the tag from inst: then inst decides, and is no copy.
+	var from *core.Instance
+	source, own := false, false
+	rule := func(at, to string) {
+		switch f := other(at); {
+		case at == inst.ID:
+			own = true
+			source = source || to != ""
+		case f != nil && from == nil && to == inst.ID:
+			from = f
 		}
 	}
 	for _, j := range cfg.Schedules {
-		if f := byIDAny(cfg, j.InstanceID); j.Enabled && j.Options.SyncToSecondary && f != nil {
-			rule(j.InstanceID, resolveSyncTarget(cfg, f, f.Type, j.Options.SyncToInstanceID))
+		o := j.Options
+		tags := j.Mode == core.JobModeTag || (j.Mode == core.JobModeCombined && slices.Contains(o.CombinedModes, core.JobModeTag))
+		f := byIDAny(cfg, j.InstanceID)
+		if !j.Enabled || strings.EqualFold(o.RunMode, "preview") || !tags || f == nil || !sets(o.TagSource, o.AlsoFilterTag, o.FilterOnlyTag, len(j.ReleaseGroupIDs) == 0, j.ReleaseGroupIDs) ||
+			(isGroup && len(o.RunForGroups) > 0 && !slices.Contains(o.RunForGroups, group.ID)) {
+			continue
 		}
+		to := ""
+		if o.SyncToSecondary {
+			to = resolveSyncTarget(cfg, f, f.Type, o.SyncToInstanceID)
+		}
+		rule(j.InstanceID, to)
 	}
 	for i := range cfg.WebhookRules {
 		r := &cfg.WebhookRules[i]
-		if !r.Enabled || !slices.Contains(r.Functions, core.WebhookFnSyncToSecondary) {
+		if !r.Enabled || !slices.Contains(r.Functions, core.WebhookFnTagReleaseGroups) ||
+			!sets(r.TagSource, r.AlsoFilterTag, r.FilterOnlyTag, r.ReleaseGroupIDs == nil, r.ReleaseGroupIDs) {
 			continue
 		}
-		if t := pickSyncTarget(r, cfg); t != nil {
-			rule(r.InstanceID, t.ID)
-		}
-	}
-	if source {
-		return nil
-	}
-	if src != nil {
-		return src
-	}
-	releaseGroupRunsMu.Lock()
-	runs := readReleaseGroupRuns()
-	releaseGroupRunsMu.Unlock()
-	var newest time.Time
-	for id, run := range runs {
-		f := byID(id)
-		if f == nil {
-			continue
-		}
-		for _, g := range run.Groups {
-			// Rows an older run left behind do not count.
-			if g.SecondaryInstanceID == inst.ID && g.At != nil && g.At.Equal(run.At) && g.At.After(newest) {
-				newest, src = *g.At, f
+		to := ""
+		if slices.Contains(r.Functions, core.WebhookFnSyncToSecondary) {
+			if t := pickSyncTarget(r, cfg); t != nil {
+				to = t.ID
 			}
 		}
+		rule(r.InstanceID, to)
 	}
-	// A later run on inst itself: no copy any more.
-	if runs[inst.ID].At.After(newest) {
-		return nil
+	if source {
+		return tagOrigin{own: true}
 	}
-	return src
+	if from != nil {
+		return tagOrigin{from: from}
+	}
+	if own {
+		return tagOrigin{own: true}
+	}
+
+	// The last runs. For a group only rows of the newest run that set
+	// release group tags count, not rows an older run left behind. A group
+	// that is on must be among them; one that is off never is, and goes by
+	// the others.
+	var newest time.Time
+	var res tagOrigin
+	for id, run := range runs {
+		var at time.Time
+		copiedHere, listed := false, false
+		for _, g := range run.Groups {
+			if g.At == nil || (g.GroupID != "") != isGroup || (!isGroup && !strings.EqualFold(g.Tag, shared)) || g.At.Before(at) {
+				continue
+			}
+			same := g.At.Equal(at)
+			copiedHere = g.SecondaryInstanceID == inst.ID || (same && copiedHere)
+			listed = !isGroup || strings.EqualFold(g.Tag, group.Tag) || (same && listed)
+			at = *g.At
+		}
+		if isGroup && group.Enabled && !listed {
+			continue
+		}
+		if !at.After(newest) {
+			continue
+		}
+		if id == inst.ID {
+			newest, res = at, tagOrigin{own: true}
+		} else if f := other(id); f != nil && copiedHere {
+			newest, res = at, tagOrigin{from: f}
+		}
+	}
+	return res
 }
 
 func byIDAny(cfg core.Config, id string) *core.Instance {
@@ -408,6 +539,7 @@ type sharedTag struct {
 	Rule    string `json:"rule,omitempty"` // the rule whose own filters were used; empty = the Filters page
 	Matches int    `json:"matches"`        // movies that pass the filters
 	Missing int    `json:"missing"`        // those without the tag
+	Own     bool   `json:"own,omitempty"`  // set here, in an instance that gets other tags copied
 
 	filters engine.FilterConfig
 }

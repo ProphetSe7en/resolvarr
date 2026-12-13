@@ -150,11 +150,11 @@ With the release group as a tag you can filter in Radarr, and see which groups y
 - The one tag always needs the filters. A movie from a Simple group can therefore get its group tag without it.
 - To only count groups, untick both tags. Preview then lists the groups and changes nothing.
 - Groups you switched off stay off. Names that look like a message are never added on their own.
-- The list under **Your groups** shows three numbers for each Radarr, also for groups that are off. **In library** is every movie from the group. **Pass filters** is how many of those pass your quality and audio filters, so only those get the tag. **Tagged** is how many have the group's tag now.
-- With more than one Radarr, drag its name in the top row of the table to change the order, or use the arrow. **Show first** under **Connections → Radarr & Sonarr** does the same, also for Sonarr. The first one comes first in the lists, and the pages start with it when you open resolvarr. Your rules are not changed.
-- When a run copies the tags to another Radarr, the one that gets the copy does not decide for itself. It shows **Should have** instead of **Pass filters**: the movies it has whose file in the first Radarr gets the tag.
+- The list under **Your groups** shows three numbers for each Radarr, also for groups that are off. **Movies** is every movie from the group, with or without the tag. **Pass filters** is how many of those pass your quality and audio filters, so only those get the tag. **Tagged** is how many have the group's tag now.
+- With more than one Radarr, drag its name in the top row of the table to change the order. **Show first** under **Connections → Radarr & Sonarr** does the same, also for Sonarr. The first one comes first in the lists, and the pages start with it when you open resolvarr. Your rules are not changed.
+- When a run copies the tags to another Radarr, the one that gets the copy does not decide for itself. An arrow between the names shows which way the tags go. It shows only **Should have**, the movies it has whose file in the first Radarr gets the tag, and **Tagged**. A `-` means that tag is not copied.
 - After a **Preview**, the table shows what **Apply** would add and remove in each Radarr.
-- One tag for everything, such as `lossless-web`, has its own row at the top when a rule or a run uses it. **In library** is then every movie with a file.
+- One tag for everything, such as `lossless-web`, has its own row at the top when a rule or a run uses it. **Movies** is then every movie with a file.
 - The **On** switch is for release group tags only. One tag for everything goes on every movie that passes the filters, whatever the group and whether it is on or off.
 - **Send a notification with the result** sends the same message a rule does.
 - A rule can tag both ways too: open its release group step and tick what you want.

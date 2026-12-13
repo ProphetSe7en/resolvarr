@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"resolvarr/internal/arr"
 	"resolvarr/internal/core"
@@ -452,38 +453,77 @@ func TestFilterTagsInUse(t *testing.T) {
 	}
 }
 
-func TestCopySource(t *testing.T) {
-	groupsRunServer(t) // points the stored runs at an empty file
+func TestOriginOf(t *testing.T) {
 	base := core.Config{Instances: []core.Instance{{ID: "web", Type: "radarr"}, {ID: "remux", Type: "radarr"}, {ID: "tv", Type: "sonarr"}}}
-	copyJob := func(from string, on bool) core.ScheduledJob {
-		return core.ScheduledJob{Enabled: on, InstanceID: from, Options: core.JobOptions{SyncToSecondary: true}}
+	job := func(at string, on, copies bool, source, tag string, groups ...string) core.ScheduledJob {
+		return core.ScheduledJob{Enabled: on, Mode: core.JobModeTag, InstanceID: at, ReleaseGroupIDs: groups,
+			Options: core.JobOptions{SyncToSecondary: copies, TagSource: source, FilterOnlyTag: tag}}
 	}
-	hook := core.WebhookRule{Enabled: true, InstanceID: "web", AppType: "radarr", Functions: []core.WebhookFunction{core.WebhookFnSyncToSecondary}}
+	both := job("web", true, true, "", "best")
+	both.Options.AlsoFilterTag = true
+	preview := both
+	preview.Options.RunMode = "preview"
+	audio := job("web", true, true, "", "")
+	audio.Mode = core.JobModeAudioTags
+	hook := core.WebhookRule{Enabled: true, InstanceID: "web", AppType: "radarr", Functions: []core.WebhookFunction{core.WebhookFnTagReleaseGroups, core.WebhookFnSyncToSecondary}}
+	noGroups := hook
+	noGroups.ReleaseGroupIDs = []string{}
+	t1, t2 := time.Unix(1000, 0), time.Unix(2000, 0)
+	row := func(id, tag, to string, at time.Time) scanGroupStat {
+		return scanGroupStat{GroupID: id, Tag: tag, SecondaryInstanceID: to, At: &at}
+	}
+	runs := func(web ...scanGroupStat) map[string]lastTagRun {
+		return map[string]lastTagRun{"web": {At: t2, Groups: web}}
+	}
 	for _, c := range []struct {
-		name         string
-		jobs         []core.ScheduledJob
-		hooks        []core.WebhookRule
-		inst, picked string
-		want         string
+		name               string
+		jobs               []core.ScheduledJob
+		hooks              []core.WebhookRule
+		runs               map[string]lastTagRun
+		shown              shownRun
+		inst               string
+		wantGroup, wantTag string // an instance, "own" or ""
 	}{
-		{"no rule", nil, nil, "remux", "", ""},
-		{"schedule", []core.ScheduledJob{copyJob("web", true)}, nil, "remux", "", "web"},
-		{"the source itself", []core.ScheduledJob{copyJob("web", true)}, nil, "web", "", ""},
-		{"rule that is off", []core.ScheduledJob{copyJob("web", false)}, nil, "remux", "", ""},
-		{"webhook", nil, []core.WebhookRule{hook}, "remux", "", "web"},
-		{"both ways", []core.ScheduledJob{copyJob("web", true), copyJob("remux", true)}, nil, "remux", "", ""},
-		{"picked", nil, nil, "remux", "web", "web"},
-		{"picked none", []core.ScheduledJob{copyJob("web", true)}, nil, "remux", "none", ""},
-		{"picked another type", nil, nil, "remux", "tv", ""},
+		{name: "nothing", inst: "remux"},
+		{name: "groups copied", jobs: []core.ScheduledJob{job("web", true, true, "", "")}, inst: "remux", wantGroup: "web"},
+		{name: "only the one tag copied", jobs: []core.ScheduledJob{job("web", true, true, "filter-only", "best")}, inst: "remux", wantTag: "web"},
+		{name: "both copied", jobs: []core.ScheduledJob{both}, inst: "remux", wantGroup: "web", wantTag: "web"},
+		{name: "the source", jobs: []core.ScheduledJob{both}, inst: "web", wantGroup: "own", wantTag: "own"},
+		{name: "rule off", jobs: []core.ScheduledJob{job("web", false, true, "", "")}, inst: "remux"},
+		{name: "rule that does not tag", jobs: []core.ScheduledJob{audio}, inst: "remux"},
+		{name: "group not in the rule", jobs: []core.ScheduledJob{job("web", true, true, "", "", "g2")}, inst: "remux"},
+		{name: "one tag copied, groups set here", jobs: []core.ScheduledJob{job("web", true, true, "filter-only", "best"), job("remux", true, false, "", "")}, inst: "remux", wantGroup: "own", wantTag: "web"},
+		{name: "copies both ways", jobs: []core.ScheduledJob{both, job("remux", true, true, "", "")}, inst: "remux", wantGroup: "own", wantTag: "web"},
+		{name: "webhook", hooks: []core.WebhookRule{hook}, inst: "remux", wantGroup: "web"},
+		{name: "webhook without groups", hooks: []core.WebhookRule{noGroups}, inst: "remux"},
+		{name: "last run copied the one tag, groups not", runs: runs(row("g1", "a", "", t1), row("", "best", "remux", t2)), inst: "remux", wantTag: "web"},
+		{name: "group row left by an older run", runs: runs(row("g1", "a", "remux", t1), row("g2", "b", "", t2)), inst: "remux"},
+		{name: "run left this group out", runs: runs(row("g2", "b", "remux", t2)), inst: "remux"},
+		{name: "run left this group out, rule does too", jobs: []core.ScheduledJob{job("web", true, true, "", "", "g2")}, runs: runs(row("g2", "b", "remux", t2)), inst: "remux"},
+		{name: "run copied this group", runs: runs(row("g1", "a", "remux", t2), row("g2", "b", "remux", t2)), inst: "remux", wantGroup: "web"},
+		{name: "rule that only previews", jobs: []core.ScheduledJob{preview}, inst: "remux"},
+		{name: "result on the page left this group out", shown: shownRun{from: "web", groups: true, skipped: []string{"a"}}, inst: "remux"},
+		{name: "result on the page copied groups", shown: shownRun{from: "web", groups: true}, inst: "remux", wantGroup: "web"},
+		{name: "result on the page ran here", jobs: []core.ScheduledJob{both}, shown: shownRun{from: "none", tag: "best"}, inst: "remux", wantGroup: "web", wantTag: "own"},
+		{name: "another type", shown: shownRun{from: "tv", groups: true}, inst: "remux"},
 	} {
 		cfg := base
 		cfg.Schedules, cfg.WebhookRules = c.jobs, c.hooks
-		got := ""
-		if src := copySource(cfg, byIDAny(cfg, c.inst), c.picked); src != nil {
-			got = src.ID
+		name := func(o tagOrigin) string {
+			if o.from != nil {
+				return o.from.ID
+			}
+			if o.own {
+				return "own"
+			}
+			return ""
 		}
-		if got != c.want {
-			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		inst := byIDAny(cfg, c.inst)
+		if got := name(originOf(cfg, inst, c.runs, c.shown, &core.ReleaseGroup{ID: "g1", Tag: "a", Enabled: true}, "")); got != c.wantGroup {
+			t.Errorf("%s: group %q, want %q", c.name, got, c.wantGroup)
+		}
+		if got := name(originOf(cfg, inst, c.runs, c.shown, nil, "best")); got != c.wantTag {
+			t.Errorf("%s: one tag %q, want %q", c.name, got, c.wantTag)
 		}
 	}
 }
