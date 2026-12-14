@@ -4,7 +4,7 @@ go 1.26.0
 
 toolchain go1.27.5
 
-require golang.org/x/crypto v0.59.0
+require golang.org/x/crypto v0.60.0
 
 require github.com/robfig/cron/v3 v3.0.1
 
