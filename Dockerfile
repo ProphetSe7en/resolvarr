@@ -33,7 +33,7 @@ RUN go build -ldflags="-s -w -X main.Version=${VERSION}" -o resolvarr .
 # and explicit --enable-* flags — heavier maintenance burden for
 # marginal benefit. Final size is still well under mainstream Arr
 # helper containers (linuxserver/radarr ~190 MB, hotio/sonarr ~250 MB).
-FROM alpine:3.24 AS dv-tools
+FROM alpine:3.25 AS dv-tools
 
 ARG DOVI_VERSION=2.1.2
 
@@ -70,7 +70,7 @@ RUN set -o pipefail && \
     /staging/usr/bin/dovi_tool --version >/dev/null && \
     LD_LIBRARY_PATH=/staging/usr/lib /staging/usr/bin/ffmpeg -version >/dev/null
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 # Runtime toolkit:
 #   tini            - PID 1 signal handling and zombie reaping
