@@ -651,10 +651,25 @@ function appScheduleCronSave() {
       return (this.instances || []).filter(i => i.type === this.webhookAppType).sort(instanceOrder);
     },
 
+    // Pausing saves nothing else, so a rule with a problem can always be
+    // stopped. Turning it on again checks it first.
+    async rulePause(path, rule, reload) {
+      try {
+        const r = await this.apiFetch(path + '/pause', { method: 'POST' });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+        await reload();
+        this.showToast('Paused: ' + rule.name, 'success');
+      } catch (e) {
+        this.showToast('The rule was not paused: ' + e.message, 'error');
+      }
+    },
+
     // Toggle a rule's enabled state via PUT. Lighter than a full
     // edit-flow when the user just wants to pause/resume a rule
     // without re-walking the wizard.
     async toggleWebhookRuleEnabled(rule) {
+      if (rule.enabled) return this.rulePause('/api/webhook-rules/' + rule.id, rule, () => this.loadWebhookRules());
       try {
         const body = {
           name: rule.name,
@@ -695,9 +710,9 @@ function appScheduleCronSave() {
         const d = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
         await this.loadWebhookRules();
-        this.showToast('Rule ' + (body.enabled ? 'resumed' : 'paused'), 'success');
+        this.showToast('Resumed: ' + rule.name, 'success');
       } catch (e) {
-        this.showToast('Toggle failed: ' + e.message, 'error');
+        this.showToast('The rule was not turned on. Click it to fix this: ' + e.message, 'error');
       }
     },
 

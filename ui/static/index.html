@@ -1234,6 +1234,9 @@
             </template>
           </div>
           <div class="rl-what" x-text="row.what || 'No steps picked'"></div>
+          <template x-if="row.problem">
+            <div class="rl-problem" x-text="'Needs attention: ' + row.problem + '.'"></div>
+          </template>
           <template x-if="row.extras.length > 0">
             <div class="rl-sub" x-text="'Also ' + row.extras.join(', ')"></div>
           </template>
@@ -1297,6 +1300,9 @@
           <div class="rl-name" x-text="row.name"></div>
           <div class="rl-main">
             <div class="rl-what" x-text="row.what || 'No steps picked'"></div>
+            <template x-if="row.problem">
+              <div class="rl-problem" x-text="'Needs attention: ' + row.problem + '.'"></div>
+            </template>
             <template x-if="row.extras.length > 0">
               <div class="rl-sub" x-text="'Also ' + row.extras.join(', ')"></div>
             </template>

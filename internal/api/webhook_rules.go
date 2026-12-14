@@ -621,10 +621,12 @@ func (s *Server) handleListWebhookRules(w http.ResponseWriter, r *http.Request) 
 	if out == nil {
 		out = []core.WebhookRule{}
 	}
+	rows := make([]webhookRuleRow, len(out))
 	for i := range out {
 		maskWebhookRuleCreds(&out[i])
+		rows[i] = webhookRuleRow{out[i], webhookRuleProblem(out[i], cfg)}
 	}
-	writeJSON(w, out)
+	writeJSON(w, rows)
 }
 
 // handleGetWebhookRule — GET /api/webhook-rules/{id}.

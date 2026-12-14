@@ -316,7 +316,11 @@ func (s *Server) handleListSchedules(w http.ResponseWriter, r *http.Request) {
 	if out == nil {
 		out = []core.ScheduledJob{}
 	}
-	writeJSON(w, out)
+	rows := make([]scheduleRow, len(out))
+	for i := range out {
+		rows[i] = scheduleRow{out[i], scheduleProblem(out[i], cfg)}
+	}
+	writeJSON(w, rows)
 }
 
 // handleGetScheduleRunResult — GET /api/schedules/{id}/runs/{startedAt}/result.
@@ -489,7 +493,7 @@ func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request) {
 	// that (the schedule card's pause/resume omits it). The copy is for
 	// validation only: writing it back could undo a concurrent edit.
 	reconcileOmitted := req.Reconcile == nil
-	if reconcileOmitted {
+	if reconcileOmitted && req.hasStep(core.JobModeReconcile) {
 		for i := range cfg.Schedules {
 			if cfg.Schedules[i].ID == id && cfg.Schedules[i].Reconcile != nil {
 				saved := *cfg.Schedules[i].Reconcile
@@ -499,6 +503,7 @@ func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+	req.dropUnusedSteps()
 	if apiErr := req.validate(cfg); apiErr != nil {
 		writeAPIError(w, apiErr)
 		return
@@ -522,6 +527,7 @@ func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request) {
 			// snapshot in place rather than wiping it — protects the
 			// rule from a partial PUT (e.g. a future Basics-only quick-
 			// edit) blowing away the user's filter/RG/extra-tag config.
+			// The settings of a step the rule no longer has are cleared.
 			if req.Filters != nil {
 				c.Schedules[i].Filters = req.Filters
 			}
@@ -534,19 +540,19 @@ func (s *Server) handleUpdateSchedule(w http.ResponseWriter, r *http.Request) {
 			if req.DvDetail != nil {
 				c.Schedules[i].DvDetail = req.DvDetail
 			}
-			if req.MissingEpisodes != nil {
+			if req.MissingEpisodes != nil || !req.hasStep(core.JobModeMissingEpisodes) {
 				c.Schedules[i].MissingEpisodes = req.MissingEpisodes
 			}
-			if req.PlexSync != nil {
+			if req.PlexSync != nil || !req.hasStep(core.JobModePlexSync) {
 				c.Schedules[i].PlexSync = req.PlexSync
 			}
-			if req.TbaRefresh != nil {
+			if req.TbaRefresh != nil || !req.hasStep(core.JobModeTbaRefresh) {
 				c.Schedules[i].TbaRefresh = req.TbaRefresh
 			}
-			if req.QbitSe != nil {
+			if req.QbitSe != nil || !req.hasStep(core.JobModeQbitSeTag) {
 				c.Schedules[i].QbitSe = req.QbitSe
 			}
-			if !reconcileOmitted {
+			if !reconcileOmitted || !req.hasStep(core.JobModeReconcile) {
 				c.Schedules[i].Reconcile = req.Reconcile
 			}
 			if req.ReleaseGroupIDs != nil {

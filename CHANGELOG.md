@@ -2,6 +2,17 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.96-dev: A rule can always be paused (2026-12-14)
+
+### Fixed
+
+- **A rule with a missing setting could not be paused.** The switch answered with an error, such as "Sync Plex labels needs its settings". It now always turns the rule off. To turn it on again, the setting has to be in place.
+- **A scheduled rule could not be saved after Stuck downloads was removed from it** and the qBittorrent it used was deleted.
+
+### Added
+
+- **Rules tells when a rule needs attention.** When a step lacks its settings, the rule says which one. The other steps still run.
+
 ## v0.6.95-dev: Blocklist no longer risks deleting a torrent (2026-12-14)
 
 ### Fixed

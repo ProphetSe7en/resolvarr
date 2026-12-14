@@ -154,6 +154,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/schedules/{id}", s.handleUpdateSchedule)
 	mux.HandleFunc("DELETE /api/schedules/{id}", s.handleDeleteSchedule)
 	mux.HandleFunc("POST /api/schedules/{id}/run", s.handleRunSchedule)
+	mux.HandleFunc("POST /api/schedules/{id}/pause", s.handlePauseSchedule)
 	mux.HandleFunc("GET /api/schedules/{id}/runs/{startedAt}/result", s.handleGetScheduleRunResult)
 
 	// Notification agents (multi-provider) — see internal/core/agents/
@@ -249,6 +250,7 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/webhook-rules/{id}", s.handleGetWebhookRule)
 	mux.HandleFunc("PUT /api/webhook-rules/{id}", s.handleUpdateWebhookRule)
 	mux.HandleFunc("DELETE /api/webhook-rules/{id}", s.handleDeleteWebhookRule)
+	mux.HandleFunc("POST /api/webhook-rules/{id}/pause", s.handlePauseWebhookRule)
 
 	// qBit S/E backlog-fix — wizard step 3c "Run backlog fix" button.
 	// Preview returns proposed tags; apply runs the same scan + writes.

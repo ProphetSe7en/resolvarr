@@ -77,7 +77,7 @@
   /* ---- Rules: one card per row ---- */
   .rl-grid { grid-template-columns: 1fr; }
   .rl-card, .rl-card > *, .rl-card-head { min-width: 0; }
-  .rl-what, .rl-sub, .rl-meta { overflow-wrap: anywhere; }
+  .rl-what, .rl-sub, .rl-problem, .rl-meta { overflow-wrap: anywhere; }
   .rl-card-foot { flex-wrap: wrap; }
 
   /* ---- Release groups: switch, name, mode, counts ---- */

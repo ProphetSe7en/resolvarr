@@ -1193,6 +1193,10 @@ function appQbitSeBacklog() {
     async toggleScheduleEnabled(sj) {
       this.scheduleBusyId = sj.id;
       try {
+        if (sj.enabled) {
+          await this.rulePause('/api/schedules/' + sj.id, sj, () => this.loadSchedules());
+          return;
+        }
         const body = {
           name: sj.name,
           mode: sj.mode,
@@ -1218,10 +1222,10 @@ function appQbitSeBacklog() {
           const d = await r.json().catch(() => ({}));
           throw new Error(d.error || 'HTTP ' + r.status);
         }
-        this.showToast(sj.enabled ? `Paused: ${sj.name}` : `Resumed: ${sj.name}`, 'success');
+        this.showToast('Resumed: ' + sj.name, 'success');
         await this.loadSchedules();
       } catch (e) {
-        this.showToast('Toggle failed: ' + (e.message || 'unknown'), 'error');
+        this.showToast('The rule was not turned on. Click it to fix this: ' + (e.message || 'unknown'), 'error');
       } finally {
         this.scheduleBusyId = null;
       }
