@@ -322,6 +322,8 @@ It only compares the two names. It never looks at the year Sonarr/Radarr have fo
 
 **How:** open **Stuck downloads**, run **Find stuck downloads**, and use **Blocklist** on a looping row, or **Blocklist all looping**. When a new name would fix it (see the section above), **Fix name** is offered instead.
 
+**Your files are safe:** Sonarr and Radarr can delete a blocklisted torrent with its files when it has finished seeding and is stopped. This happens when both **Remove Completed** and **Remove Failed** are on for the download client there. Resolvarr then only blocklists a torrent that is seeding, and tells you why when it says no. It must also know which qBittorrent the torrent is in, so give it the same name as the download client in Sonarr or Radarr.
+
 ### One Sonarr/Radarr feeding several qBittorrent clients
 
 If a single Sonarr or Radarr sends downloads to more than one qBittorrent instance (for example you route items to different clients by tag), give each rule its own webhook URL so each one only ever sees its own grabs. That avoids every rule firing on every grab and reporting "not found" for the torrents that live in a different client.

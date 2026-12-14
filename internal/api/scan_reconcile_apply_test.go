@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -117,7 +118,9 @@ type fakeQbitWithCategories struct {
 	mu   sync.Mutex
 	cats map[string]string
 	sets []string // "hash=category"
-	srv  *httptest.Server
+	// The state before and after a category is set. Empty is stalledUP.
+	before, after string
+	srv           *httptest.Server
 }
 
 func newFakeQbitWithCategories(t *testing.T, cats map[string]string) *fakeQbitWithCategories {
@@ -136,12 +139,13 @@ func newFakeQbitWithCategories(t *testing.T, cats map[string]string) *fakeQbitWi
 				_, _ = w.Write([]byte("[]"))
 				return
 			}
-			_ = json.NewEncoder(w).Encode([]map[string]any{{"hash": h, "name": "x", "category": cat}})
+			_ = json.NewEncoder(w).Encode([]map[string]any{{"hash": h, "name": "x", "category": cat, "state": cmp.Or(q.before, "stalledUP")}})
 		case strings.HasSuffix(r.URL.Path, "/torrents/setCategory"):
 			_ = r.ParseForm()
 			h, c := r.PostForm.Get("hashes"), r.PostForm.Get("category")
 			q.sets = append(q.sets, h+"="+c)
 			q.cats[strings.ToLower(h)] = c
+			q.before = cmp.Or(q.after, q.before)
 		default:
 			w.WriteHeader(http.StatusOK)
 		}

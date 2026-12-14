@@ -215,35 +215,49 @@ type qbitFinder struct {
 	clients []reconcileClient
 	inited  bool
 	initErr []string
+	// down holds the clients that did not answer. They are not asked again,
+	// so a wrong login is tried once and a dead client waited for once.
+	down map[string]error
 }
 
 func newQbitFinder(s *Server) *qbitFinder { return &qbitFinder{s: s} }
 
-func (f *qbitFinder) find(ctx context.Context, hash string) (reconcileClient, qbit.Torrent, error) {
-	if !f.inited {
-		f.inited = true
-		for _, qi := range f.s.App.Config.Get().QbitInstances {
-			c, err := qbit.New(qbit.Config{URL: qi.URL, Username: qi.Username, Password: qi.Password, TrustedCerts: qi.TrustedCerts})
-			if err != nil {
-				f.initErr = append(f.initErr, qi.Name)
-				continue
-			}
-			f.clients = append(f.clients, reconcileClient{name: qi.Name, client: c})
-		}
+func (f *qbitFinder) setup() {
+	if f.inited {
+		return
 	}
-	// A client that could not be set up might hold the torrent too, so
-	// never rename on a partial view.
-	if len(f.initErr) > 0 {
-		return reconcileClient{}, qbit.Torrent{}, fmt.Errorf("could not connect to download client %s", strings.Join(f.initErr, ", "))
-	}
-	var found []reconcileClient
-	var torrent qbit.Torrent
-	var probeErr error
-	for _, c := range f.clients {
-		t, ok, err := c.client.GetTorrent(ctx, hash)
+	f.inited = true
+	for _, qi := range f.s.App.Config.Get().QbitInstances {
+		c, err := qbit.New(qbit.Config{URL: qi.URL, Username: qi.Username, Password: qi.Password, TrustedCerts: qi.TrustedCerts})
 		if err != nil {
-			if probeErr == nil {
-				probeErr = fmt.Errorf("could not check download client %s: %w", c.name, err)
+			f.initErr = append(f.initErr, qi.Name)
+			continue
+		}
+		f.clients = append(f.clients, reconcileClient{id: qi.ID, name: qi.Name, url: qi.URL, client: c})
+	}
+}
+
+// holders asks every client for the torrent. err is the first client that
+// could not be asked; what the others answered still counts.
+func (f *qbitFinder) holders(ctx context.Context, hash string) (found []reconcileClient, torrent qbit.Torrent, err error) {
+	f.setup()
+	if len(f.initErr) > 0 {
+		err = fmt.Errorf("could not connect to download client %s", strings.Join(f.initErr, ", "))
+	}
+	for _, c := range f.clients {
+		var t qbit.Torrent
+		ok, gerr := false, f.down[c.id]
+		if gerr == nil {
+			if t, ok, gerr = c.client.GetTorrent(ctx, hash); gerr != nil && ctx.Err() == nil {
+				if f.down == nil {
+					f.down = map[string]error{}
+				}
+				f.down[c.id] = gerr
+			}
+		}
+		if gerr != nil {
+			if err == nil {
+				err = fmt.Errorf("could not check download client %s: %w", c.name, gerr)
 			}
 			continue
 		}
@@ -251,9 +265,21 @@ func (f *qbitFinder) find(ctx context.Context, hash string) (reconcileClient, qb
 			if len(found) == 0 {
 				torrent = t
 			}
+			c.seeding = t.IsSeeding()
 			found = append(found, c)
 		}
 	}
+	return found, torrent, err
+}
+
+func (f *qbitFinder) find(ctx context.Context, hash string) (reconcileClient, qbit.Torrent, error) {
+	f.setup()
+	// A client that could not be set up might hold the torrent too, so
+	// never rename on a partial view.
+	if len(f.initErr) > 0 {
+		return reconcileClient{}, qbit.Torrent{}, fmt.Errorf("could not connect to download client %s", strings.Join(f.initErr, ", "))
+	}
+	found, torrent, probeErr := f.holders(ctx, hash)
 	switch {
 	case len(found) > 1:
 		names := make([]string, 0, len(found))

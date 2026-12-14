@@ -82,14 +82,15 @@ func (s *Server) handleBlocklistStuckQueueItems(w http.ResponseWriter, r *http.R
 		writeError(w, 502, "arr list queue: "+err.Error())
 		return
 	}
-	type stuckRow struct{ title, downloadID string }
+	type stuckRow struct{ title, downloadID, client string }
 	stuck := map[int]stuckRow{}
 	for _, q := range queue {
 		if reconcileIsStuckRow(q) {
-			stuck[q.ID] = stuckRow{title: q.Title, downloadID: strings.TrimSpace(q.DownloadID)}
+			stuck[q.ID] = stuckRow{title: q.Title, downloadID: strings.TrimSpace(q.DownloadID), client: q.DownloadClient}
 		}
 	}
 
+	guard := newBlocklistGuard(client, inst, newQbitFinder(s))
 	var totals scanTotals
 	seen := map[int]bool{}
 	doneDownload := map[string]bool{}
@@ -108,6 +109,11 @@ func (s *Server) handleBlocklistStuckQueueItems(w http.ResponseWriter, r *http.R
 		key := strings.ToLower(row.downloadID)
 		if key != "" && doneDownload[key] {
 			res.Blocklisted, res.SameDownload = true, true
+			results = append(results, res)
+			continue
+		}
+		if gerr := guard.check(ctx, row.client, row.downloadID); gerr != nil {
+			res.Error = gerr.Error()
 			results = append(results, res)
 			continue
 		}

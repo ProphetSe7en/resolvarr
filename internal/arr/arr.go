@@ -1063,6 +1063,8 @@ type QueueItem struct {
 	// release it is when the Arr parked it.
 	Added   string `json:"added,omitempty"`
 	Indexer string `json:"indexer,omitempty"`
+	// DownloadClient is the Arr's own name for the client.
+	DownloadClient string `json:"downloadClient,omitempty"`
 }
 
 // MatchedByID reports whether the Arr refuses the import because the
@@ -1107,8 +1109,11 @@ func (c *Client) RemoveQueueItem(ctx context.Context, id int) error {
 
 // BlocklistQueueItem removes one queue row and adds its release to the
 // Arr's blocklist (DELETE /api/v3/queue/{id}?blocklist=true), so the Arr
-// stops grabbing it and searches for another release. The download stays
-// in the download client (removeFromClient=false); nothing is deleted.
+// stops grabbing it and searches for another release.
+//
+// removeFromClient=false is not enough to keep the download: the Arr takes a
+// blocklisted download for a failed one, and deletes a failed one that has
+// finished seeding when it is set to. See ClientsThatRemove.
 func (c *Client) BlocklistQueueItem(ctx context.Context, id int) error {
 	path := fmt.Sprintf("/api/v3/queue/%d?removeFromClient=false&blocklist=true", id)
 	resp, err := c.do(ctx, "DELETE", path, nil)
@@ -1116,6 +1121,95 @@ func (c *Client) BlocklistQueueItem(ctx context.Context, id int) error {
 		return err
 	}
 	return unwrap(resp)
+}
+
+// ClientRemoval is what the Arr does with a failed download in one of its
+// download clients.
+type ClientRemoval struct {
+	// Removes: it deletes the download with its files. Both Remove Completed
+	// and Remove Failed must be on: without Remove Completed, the Arr never
+	// sees a torrent as ready to be removed.
+	Removes bool
+	Address string // host:port as the Arr knows it
+	Only    bool   // the only torrent client that is on
+}
+
+// ClientsThatRemove returns the Arr's download clients by name.
+func (c *Client) ClientsThatRemove(ctx context.Context) (map[string]ClientRemoval, error) {
+	resp, err := c.do(ctx, "GET", "/api/v3/downloadclient", nil)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	var clients []struct {
+		ArrDownloadClient
+		Completed *bool `json:"removeCompletedDownloads"`
+		Failed    *bool `json:"removeFailedDownloads"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&clients); err != nil {
+		return nil, fmt.Errorf("parse download clients: %w", err)
+	}
+	torrent := 0
+	for _, cl := range clients {
+		if cl.Enable && cl.Protocol == "torrent" {
+			torrent++
+		}
+	}
+	out := map[string]ClientRemoval{}
+	for _, cl := range clients {
+		off := (cl.Completed != nil && !*cl.Completed) || (cl.Failed != nil && !*cl.Failed)
+		out[cl.Name] = ClientRemoval{
+			Removes: !off || out[cl.Name].Removes,
+			Address: cl.StringField("host") + ":" + cl.StringField("port"),
+			Only:    cl.Enable && cl.Protocol == "torrent" && torrent == 1,
+		}
+	}
+	return out, nil
+}
+
+// RefreshDownloads makes the Arr read its download clients now, and waits for
+// it. It does so itself every minute.
+func (c *Client) RefreshDownloads(ctx context.Context) error {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	var cmd struct {
+		ID     int    `json:"id"`
+		Status string `json:"status"`
+	}
+	read := func(method, path string, body any) error {
+		resp, err := c.do(ctx, method, path, body)
+		if err != nil {
+			return err
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode >= 300 {
+			return fmt.Errorf("HTTP %d", resp.StatusCode)
+		}
+		return json.NewDecoder(resp.Body).Decode(&cmd)
+	}
+	if err := read("POST", "/api/v3/command", map[string]string{"name": "RefreshMonitoredDownloads"}); err != nil {
+		return err
+	}
+	for {
+		switch cmd.Status {
+		case "completed":
+			return nil
+		case "queued", "started":
+		default:
+			return fmt.Errorf("the refresh ended as %q", cmd.Status)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(300 * time.Millisecond):
+		}
+		if err := read("GET", fmt.Sprintf("/api/v3/command/%d", cmd.ID), nil); err != nil {
+			return err
+		}
+	}
 }
 
 // QueuePageSize is the single page ListQueue reads. A queue that

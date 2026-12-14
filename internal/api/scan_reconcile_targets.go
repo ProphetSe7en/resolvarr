@@ -17,9 +17,13 @@ import (
 
 // reconcileClient is one download client of an apply run.
 type reconcileClient struct {
+	id       string
 	name     string
 	category string
 	client   *qbit.Client
+
+	url     string
+	seeding bool // the torrent asked for is finished and active there
 }
 
 // reconcileClients holds the run's clients and a per-run hash lookup

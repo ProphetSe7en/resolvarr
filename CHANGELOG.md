@@ -2,6 +2,14 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.95-dev: Blocklist no longer risks deleting a torrent (2026-12-14)
+
+### Fixed
+
+- **Blocklist on Stuck downloads could make Sonarr or Radarr delete the torrent with its files.** It could happen to a torrent that had finished seeding and was stopped, when both **Remove Completed** and **Remove Failed** are on for the download client in Sonarr or Radarr. Resolvarr now says no to blocklisting such a torrent and tells you why. If either setting is off, Blocklist works as before.
+
+If both settings are on, give your qBittorrent in Resolvarr the same name as the download client in Sonarr or Radarr. That is how Resolvarr knows they are the same one.
+
 ## v0.6.94-dev: Clearer columns on Release groups (2026-12-13)
 
 ### Changed

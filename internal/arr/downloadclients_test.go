@@ -253,3 +253,50 @@ func TestFindImportedEvent(t *testing.T) {
 		t.Errorf("nil records = %+v, want nil", got)
 	}
 }
+
+func TestClientsThatRemove(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`[
+			{"name":"both","enable":true,"protocol":"torrent","removeCompletedDownloads":true,"removeFailedDownloads":true,"fields":[{"name":"host","value":"qbit"},{"name":"port","value":8080}]},
+			{"name":"no completed","enable":false,"protocol":"torrent","removeCompletedDownloads":false,"removeFailedDownloads":true,"fields":[]},
+			{"name":"no failed","enable":true,"protocol":"usenet","removeCompletedDownloads":true,"removeFailedDownloads":false,"fields":[]},
+			{"name":"older app","enable":false,"protocol":"torrent","fields":[]}]`))
+	}))
+	defer srv.Close()
+	got, err := (&Client{URL: srv.URL, APIKey: "k", HTTP: http.DefaultClient}).ClientsThatRemove(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := got["both"]; !c.Removes || c.Address != "qbit:8080" || !c.Only {
+		t.Errorf("both: %+v", c)
+	}
+	if got["no completed"].Removes || got["no failed"].Removes || got["no failed"].Only || !got["older app"].Removes {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestRefreshDownloads(t *testing.T) {
+	for end, ok := range map[string]bool{"completed": true, "failed": false} {
+		asked := 0
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			status := "queued"
+			if r.Method == http.MethodPost {
+				var cmd map[string]string
+				if err := json.NewDecoder(r.Body).Decode(&cmd); err != nil || cmd["name"] != "RefreshMonitoredDownloads" {
+					t.Errorf("command %v, %v", cmd, err)
+				}
+			}
+			if r.Method == http.MethodGet && r.URL.Path == "/api/v3/command/5" {
+				if asked++; asked > 1 {
+					status = end
+				}
+			}
+			_, _ = w.Write([]byte(`{"id":5,"status":"` + status + `"}`))
+		}))
+		err := (&Client{URL: srv.URL, APIKey: "k", HTTP: http.DefaultClient}).RefreshDownloads(context.Background())
+		if (err == nil) != ok || asked != 2 {
+			t.Errorf("%s: %v, asked %d times", end, err, asked)
+		}
+		srv.Close()
+	}
+}

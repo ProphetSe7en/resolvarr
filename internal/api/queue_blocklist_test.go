@@ -21,7 +21,7 @@ func fakeArrStuckQueue(t *testing.T) (*httptest.Server, *[]string) {
 	var mu sync.Mutex
 	deletes := []string{}
 	stuck := func(id int, hash string) map[string]any {
-		return map[string]any{"id": id, "title": "Release " + hash, "status": "completed", "trackedDownloadState": "importBlocked", "downloadId": hash, "protocol": "torrent"}
+		return map[string]any{"id": id, "title": "Release " + hash, "status": "completed", "trackedDownloadState": "importBlocked", "downloadId": hash, "protocol": "torrent", "downloadClient": "qbit"}
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
@@ -31,6 +31,8 @@ func fakeArrStuckQueue(t *testing.T) (*httptest.Server, *[]string) {
 				{"id": 51, "title": "Busy", "status": "downloading", "trackedDownloadState": "downloading", "downloadId": "BUSY", "protocol": "torrent"},
 				{"id": 61, "title": "Nzb", "status": "completed", "trackedDownloadState": "importBlocked", "downloadId": "NZB", "protocol": "usenet"},
 			}})
+		case r.URL.Path == "/api/v3/command":
+			_, _ = w.Write([]byte(`{"id":1,"status":"completed"}`))
 		case r.Method == "DELETE":
 			mu.Lock()
 			deletes = append(deletes, r.URL.Path+"?"+r.URL.RawQuery)
@@ -84,7 +86,13 @@ func postBlocklist(t *testing.T, s *Server, req blocklistStuckRequest) []blockli
 // once, never removed from the download client.
 func TestBlocklistStuck_NoMove(t *testing.T) {
 	arrSrv, deletes := fakeArrStuckQueue(t)
-	s := blocklistServer(t, arrSrv.URL, "")
+	// The app could delete what nobody can check.
+	for _, r := range postBlocklist(t, blocklistServer(t, arrSrv.URL, ""), blocklistStuckRequest{QueueIDs: []int{31, 32, 41}}) {
+		if r.Blocklisted || r.Error == "" || len(*deletes) != 0 {
+			t.Fatalf("without qBittorrent: %+v, %v", r, *deletes)
+		}
+	}
+	s := blocklistServer(t, arrSrv.URL, newFakeQbitWithCategories(t, map[string]string{"pack": "tv", "solo": "tv"}).srv.URL)
 	res := postBlocklist(t, s, blocklistStuckRequest{QueueIDs: []int{31, 32, 41, 51, 61, 41}})
 	if len(res) != 5 {
 		t.Fatalf("want 5 results (duplicate collapsed), got %+v", res)

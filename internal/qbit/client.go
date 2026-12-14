@@ -338,6 +338,16 @@ type Torrent struct {
 	State    string `json:"state"`
 }
 
+// IsSeeding reports whether the torrent is finished and active. One that is
+// stopped, being moved or checked, or in a state we do not know is not.
+func (t Torrent) IsSeeding() bool {
+	switch t.State {
+	case "uploading", "stalledUP", "forcedUP", "queuedUP":
+		return true
+	}
+	return false
+}
+
 // listTorrentsMaxBytes caps the response decode for ListTorrents.
 // 50 MiB is generous for honest libraries (10k torrents × ~500 bytes/
 // entry ≈ 5 MB; 50 MiB is 10× headroom) but bounds attacker-controlled

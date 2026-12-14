@@ -4361,7 +4361,7 @@
       <div class="modal-title" x-text="'Blocklist ' + reconcileBlocklist.rows.length + ' download' + (reconcileBlocklist.rows.length === 1 ? '' : 's') + '?'"></div>
       <p class="wz-intro">
         <span x-text="(reconcileResults && reconcileResults.instance && reconcileResults.instance.type) === 'sonarr' ? 'Sonarr' : 'Radarr'"></span>
-        stops grabbing these releases. If its Redownload Failed setting is on, it searches for another release. Nothing is deleted. If a release is only stuck on its name (for example the wrong year), renaming it can fix it instead.
+        stops grabbing these releases. If its Redownload Failed setting is on, it searches for another release. Nothing is deleted: a torrent that it could delete is not blocklisted. If a release is only stuck on its name (for example the wrong year), renaming it can fix it instead.
       </p>
       <div style="border:1px solid var(--border-subtle);border-radius:8px;max-height:200px;overflow-y:auto;margin-bottom:16px">
         <template x-for="it in reconcileBlocklist.rows" :key="it.queueId">
