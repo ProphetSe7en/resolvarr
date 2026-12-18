@@ -187,8 +187,8 @@ function appGrabRenameEditor() {
         // Audio) must be on. Per-group filtered/simple flag still
         // exists as override but globally we require a filter.
         const f = r.filters || {};
-        if (!f.Quality && !f.Audio) {
-          return 'Tag quality releases requires at least one filter. Enable Quality or Audio above to continue.';
+        if (!f.Quality && !f.Audio && !f.Video) {
+          return 'Tag quality releases requires at least one filter. Turn on a source, audio or video filter above to continue.';
         }
       }
       if (step === 'audio' && this.ruleAffectsAudio()) {

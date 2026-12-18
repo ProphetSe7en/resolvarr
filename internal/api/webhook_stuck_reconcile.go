@@ -219,6 +219,8 @@ func (s *Server) dispatchStuckReconcile(ctx context.Context, rule *core.WebhookR
 		Mode:                  "apply",
 		ReconcileOnlyMovieID:  movieID,
 		ReconcileOnlySeriesID: seriesID,
+
+		ReconcileBlocklistRegrabs: rule.StuckReconcile.BlocklistRegrabs,
 	}
 	for _, t := range rule.StuckReconcile.Targets {
 		req.ReconcileTargets = append(req.ReconcileTargets, scanReconcileTarget{QbitInstanceID: t.QbitInstanceID, PostCategory: t.PostCategory})
@@ -249,6 +251,8 @@ func (s *Server) dispatchStuckReconcile(ctx context.Context, rule *core.WebhookR
 	}{
 		{detail.Moved, "moved"},
 		{detail.AlreadyMoved, "already moved"},
+		{detail.Blocklisted, "blocklisted"},
+		{detail.BlocklistFailed, "not blocklisted: " + detail.BlocklistReason},
 		{detail.NeedsAttention, "need attention"},
 		{detail.Failed, "failed: " + detail.FailReason},
 	} {
@@ -259,8 +263,8 @@ func (s *Server) dispatchStuckReconcile(ctx context.Context, rule *core.WebhookR
 	return functionResult{
 		Function:   fn,
 		OK:         true,
-		ItemErrors: detail.Failed > 0,
-		Changed:    detail.Moved > 0 || detail.Failed > 0,
+		ItemErrors: detail.Failed+detail.BlocklistFailed > 0,
+		Changed:    detail.Moved+detail.Failed+detail.Blocklisted+detail.BlocklistFailed > 0,
 		Summary:    fmt.Sprintf("%s (%s)", strings.Join(parts, "; "), scopeLabel),
 		Detail:     detail,
 	}
@@ -315,6 +319,13 @@ func summariseStuckReconcile(resp *scanResponse) StuckReconcileDetail {
 		}
 	}
 	d.Stuck = len(order)
+	d.Blocklisted, d.BlocklistFailed = resp.Totals.ReconcileBlocklisted, resp.Totals.ReconcileBlocklistFailed
+	for _, row := range resp.Reconcile {
+		if row.BlocklistError != "" {
+			d.BlocklistReason = row.BlocklistError
+			break
+		}
+	}
 	for _, key := range order {
 		switch outcome[key] {
 		case outMoved:

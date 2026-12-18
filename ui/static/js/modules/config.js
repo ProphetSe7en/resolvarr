@@ -6,8 +6,36 @@
 // from app.js (Stage 4). Read this.filters/audioTags/videoTags/dvDetail/
 // instances/groups (provided by appState) and return plain objects — no
 // behaviour change. Composed via { ...appConfigSnapshots() } in app().
+// The video types the Video filter can require. key is the field on
+// the server (engine.FilterConfig), lower the field in this.filters.
+const VIDEO_TYPES = [
+  { key: 'VideoDV', lower: 'videoDV', label: 'Dolby Vision' },
+  { key: 'VideoHDR10Plus', lower: 'videoHDR10Plus', label: 'HDR10+' },
+  { key: 'VideoHDR10', lower: 'videoHDR10', label: 'HDR10' },
+  { key: 'VideoPQ', lower: 'videoPQ', label: 'PQ' },
+  { key: 'VideoHLG', lower: 'videoHLG', label: 'HLG' },
+];
+
+// videoTypesTicked reads the video types from a saved filter block, as
+// fields named by which ('key' or 'lower'). A block saved before the
+// Video filter existed has none of them, and then all count as ticked,
+// so turning Video on lets every HDR type through.
+function videoTypesTicked(f, which) {
+  const saved = VIDEO_TYPES.some(v => v.key in (f || {}));
+  const out = {};
+  for (const v of VIDEO_TYPES) out[v[which]] = saved ? f[v.key] === true : true;
+  return out;
+}
+
 function appConfigSnapshots() {
   return {
+    videoTypeList() { return VIDEO_TYPES; },
+    // videoTurnedOn ticks every type when the Video filter is turned on
+    // with none ticked, so it never starts out letting nothing through.
+    videoTurnedOn(f, which) {
+      if (!f || !f[which === 'key' ? 'Video' : 'video']) return;
+      if (!VIDEO_TYPES.some(v => f[v[which]])) VIDEO_TYPES.forEach(v => { f[v[which]] = true; });
+    },
     // Default snapshots used when a brand-new rule is being created or
     // when an older row is missing a snapshot field. PascalCase mirrors
     // engine.FilterConfig's wire shape (no JSON tags on the Go side).
@@ -16,6 +44,7 @@ function appConfigSnapshots() {
         Quality: true, MAWebDL: true, PlayWebDL: true,
         Audio: true, TrueHD: true, TrueHDAtmos: true,
         DTSX: true, DTSHDMA: true,
+        Video: false, VideoDV: true, VideoHDR10Plus: true, VideoHDR10: true, VideoPQ: true, VideoHLG: true,
       };
     },
     defaultRuleAudioTags() {
@@ -42,6 +71,8 @@ function appConfigSnapshots() {
         Quality: this.filters.quality, MAWebDL: this.filters.maWebDL, PlayWebDL: this.filters.playWebDL,
         Audio: this.filters.audio, TrueHD: this.filters.trueHD, TrueHDAtmos: this.filters.trueHDAtmos,
         DTSX: this.filters.dtsX, DTSHDMA: this.filters.dtsHDMA,
+        Video: this.filters.video, VideoDV: this.filters.videoDV, VideoHDR10Plus: this.filters.videoHDR10Plus,
+        VideoHDR10: this.filters.videoHDR10, VideoPQ: this.filters.videoPQ, VideoHLG: this.filters.videoHLG,
       };
     },
     // Per-snapshot helpers — each returns an independent deep-clone of

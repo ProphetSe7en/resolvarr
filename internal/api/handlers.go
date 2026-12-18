@@ -264,6 +264,8 @@ func (s *Server) handleGetConfig(w http.ResponseWriter, r *http.Request) {
 	// The dedicated /api/qbit-instances surface also masks; this
 	// covers any consumer still reading the broader config endpoint.
 	for i := range cfg.QbitInstances {
+		// A qui proxy address holds the login in its path.
+		cfg.QbitInstances[i].URL = maskQbitURL(cfg.QbitInstances[i].URL)
 		if cfg.QbitInstances[i].Password != "" {
 			cfg.QbitInstances[i].Password = maskSentinel
 		}
@@ -282,6 +284,9 @@ func (s *Server) handleGetConfig(w http.ResponseWriter, r *http.Request) {
 		if cfg.PlexInstances[i].Token != "" {
 			cfg.PlexInstances[i].Token = maskSentinel
 		}
+	}
+	for i := range cfg.AppConnections {
+		cfg.AppConnections[i] = maskAppConnection(cfg.AppConnections[i])
 	}
 	cfg.Discord.WebhookURL = maskSecret(cfg.Discord.WebhookURL, maskedDiscordWebhook)
 	// Mask credentials inside notification agents so the legacy /api/config

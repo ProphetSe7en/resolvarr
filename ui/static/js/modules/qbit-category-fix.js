@@ -163,7 +163,7 @@ function appQbitCategoryFix() {
       if (!r || !r.reconcile) return null;
       const ui = r.reconcileUi;
       if (!ui) return JSON.parse(JSON.stringify(r.reconcile));
-      const out = { targets: [], removeWaitingAfterHours: 0 };
+      const out = { targets: [], removeWaitingAfterHours: 0, blocklistRegrabs: !!r.reconcile.blocklistRegrabs && !(this.ruleEditor && this.ruleEditor.isQuickFix) };
       if (ui.move) {
         out.targets = (r.reconcile.targets || [])
           .filter(t => (t.qbitInstanceId || '').trim())
@@ -201,6 +201,7 @@ function appQbitCategoryFix() {
       }
       const h = body.removeWaitingAfterHours || 0;
       if (h > 0) parts.push((preview ? 'Preview: would remove' : 'Removes') + ' releases parked in the queue for more than ' + h + ' hour' + (h === 1 ? '' : 's'));
+      if (body.blocklistRegrabs) parts.push((preview ? 'Preview: would blocklist' : 'Blocklists') + ' releases that would be grabbed again');
       return parts.join('. ') + '.';
     },
 
@@ -321,8 +322,8 @@ function appQbitCategoryFix() {
           // and nothing to remove, an apply run would do nothing.
           if (!ui.move) {
             const runMode = ((this.editingRule.options || {}).runMode || '');
-            if (!parked && runMode !== 'preview') {
-              return 'Tick at least one of the two. To only list stuck downloads, set the rule to Preview.';
+            if (!parked && !sr.blocklistRegrabs && runMode !== 'preview') {
+              return 'Tick at least one of the choices. To only list stuck downloads, set the rule to Preview.';
             }
             return '';
           }

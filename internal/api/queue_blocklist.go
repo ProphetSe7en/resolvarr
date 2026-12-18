@@ -38,8 +38,9 @@ type blocklistStuckResult struct {
 
 // handleBlocklistStuckQueueItems blocklists stuck downloads
 // (POST /api/instances/{id}/queue/blocklist). It re-reads the queue and
-// only acts on rows that are still stuck, so a stale id can never touch
-// a download in progress. When a move was asked and fails, the row is
+// only acts on rows that are still stuck, or still waiting for a download
+// client that did not take them, so a stale id can never touch a download
+// in progress. When a move was asked and fails, the row is
 // not blocklisted, so the torrent is never left in its old category
 // without the Arr tracking it.
 func (s *Server) handleBlocklistStuckQueueItems(w http.ResponseWriter, r *http.Request) {
@@ -84,7 +85,17 @@ func (s *Server) handleBlocklistStuckQueueItems(w http.ResponseWriter, r *http.R
 	}
 	type stuckRow struct{ title, downloadID, client string }
 	stuck := map[int]stuckRow{}
+	// Releases that wait because qBittorrent already has them. They have no
+	// download of their own, so there is nothing to move.
+	waiting := map[int]string{}
+	waitingIDs := map[string][]int{}
 	for _, q := range queue {
+		if strings.EqualFold(q.Status, "downloadClientUnavailable") {
+			key := waitingKey(q.Title, q.Added, q.Indexer)
+			waiting[q.ID] = key
+			waitingIDs[key] = append(waitingIDs[key], q.ID)
+			continue
+		}
 		if reconcileIsStuckRow(q) {
 			stuck[q.ID] = stuckRow{title: q.Title, downloadID: strings.TrimSpace(q.DownloadID), client: q.DownloadClient}
 		}
@@ -94,12 +105,29 @@ func (s *Server) handleBlocklistStuckQueueItems(w http.ResponseWriter, r *http.R
 	var totals scanTotals
 	seen := map[int]bool{}
 	doneDownload := map[string]bool{}
+	waitingDone := map[string]error{}
 	results := make([]blocklistStuckResult, 0, len(req.QueueIDs))
 	for _, id := range req.QueueIDs {
 		if seen[id] {
 			continue
 		}
 		seen[id] = true
+		if key, ok := waiting[id]; ok {
+			res := blocklistStuckResult{QueueID: id}
+			res.Title, _, _ = strings.Cut(key, "|")
+			werr, done := waitingDone[key]
+			if !done {
+				werr = blocklistWaiting(ctx, client, waitingIDs[key], true)
+				waitingDone[key] = werr
+			}
+			if werr != nil {
+				res.Error = werr.Error()
+			} else {
+				res.Blocklisted, res.SameDownload = true, done
+			}
+			results = append(results, res)
+			continue
+		}
 		row, ok := stuck[id]
 		if !ok {
 			results = append(results, blocklistStuckResult{QueueID: id, Error: "no longer stuck in the queue"})
@@ -131,7 +159,7 @@ func (s *Server) handleBlocklistStuckQueueItems(w http.ResponseWriter, r *http.R
 			}
 			res.Moved, res.MovedTo, res.MovedWith = true, out.category, out.name
 		}
-		if berr := client.BlocklistQueueItem(ctx, id); berr != nil {
+		if berr := client.BlocklistQueueItem(ctx, id, true); berr != nil {
 			res.Error = berr.Error()
 			results = append(results, res)
 			continue

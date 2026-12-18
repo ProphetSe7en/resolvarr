@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"resolvarr/internal/apphealth"
 	"resolvarr/internal/arr"
 	"resolvarr/internal/core"
 )
@@ -31,14 +32,11 @@ type blocklistGuard struct {
 	read    bool
 	clients map[string]arr.ClientRemoval
 	fresh   time.Time // when the app last read its download clients
+	noFresh error     // why it did not; not tried again in this run
 }
 
 func newBlocklistGuard(settings clientSettings, inst *core.Instance, qbits *qbitFinder) *blocklistGuard {
-	app := "Radarr"
-	if inst.Type == "sonarr" {
-		app = "Sonarr"
-	}
-	return &blocklistGuard{arr: settings, app: app, qbitID: inst.DefaultQbitInstanceID, qbits: qbits}
+	return &blocklistGuard{arr: settings, app: apphealth.AppLabel(inst.Type), qbitID: inst.DefaultQbitInstanceID, qbits: qbits}
 }
 
 // check returns why a download in the queue cannot be blocklisted without
@@ -59,11 +57,12 @@ func (g *blocklistGuard) check(ctx context.Context, client, hash string) error {
 	}
 	// The app goes by what it saw last, which can be a torrent that was
 	// stopped then and has been started since.
-	if time.Since(g.fresh) > 20*time.Second {
-		if err := g.arr.RefreshDownloads(ctx); err != nil {
-			return fmt.Errorf("not blocklisted: %s did not check its downloads (%w), and could delete the torrent. %s", g.app, err, advice)
-		}
+	if g.noFresh == nil && time.Since(g.fresh) > 20*time.Second {
+		g.noFresh = g.arr.RefreshDownloads(ctx)
 		g.fresh = time.Now()
+	}
+	if g.noFresh != nil {
+		return fmt.Errorf("not blocklisted: %s did not check its downloads (%w), and could delete the torrent. %s", g.app, g.noFresh, advice)
 	}
 	found, _, err := g.qbits.holders(ctx, hash)
 	if err != nil {

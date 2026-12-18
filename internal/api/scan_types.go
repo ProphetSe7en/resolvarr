@@ -95,6 +95,13 @@ type scanRunRequest struct {
 	// above is merged in when it names another client.
 	ReconcileTargets []scanReconcileTarget `json:"reconcileTargets,omitempty"`
 
+	// ReconcileBlocklistRegrabs: apply-only, from a rule. A download that
+	// is moved is also blocklisted when the Arr would grab it again.
+	ReconcileBlocklistRegrabs bool `json:"reconcileBlocklistRegrabs,omitempty"`
+	// reconcileSkipLoopCheck: a schedule that does not blocklist. It runs
+	// as before, without asking qBittorrent about waiting releases.
+	reconcileSkipLoopCheck bool
+
 	// ReconcileOnlyMovieID / ReconcileOnlySeriesID narrow the sweep to
 	// one item (webhook). 0 = whole queue.
 	ReconcileOnlyMovieID  int `json:"reconcileOnlyMovieId,omitempty"`
@@ -184,6 +191,8 @@ type scanDecision struct {
 	QualityDetail   string `json:"qualityDetail,omitempty"`
 	Audio           string `json:"audio,omitempty"`
 	AudioDetail     string `json:"audioDetail,omitempty"`
+	Video           string `json:"video,omitempty"`
+	VideoDetail     string `json:"videoDetail,omitempty"`
 	Reason          string `json:"reason,omitempty"`
 	SecondaryAction string `json:"secondaryAction,omitempty"` // mirror action on secondary, or "missing" / ""
 	SecondaryHasTag bool   `json:"secondaryHasTag,omitempty"` // current state on secondary (when present)
@@ -360,6 +369,9 @@ type scanTotals struct {
 	ReconcileNeedsAttention int `json:"reconcileNeedsAttention,omitempty"` // not imported, or the stuck one is better
 	ReconcileLoops          int `json:"reconcileLoops,omitempty"`          // stuck items grabbed 2+ times without importing
 	ReconcileNameMismatch   int `json:"reconcileNameMismatch,omitempty"`   // stuck because the name's title is not one the Arr knows
+	ReconcileWaitingLoops    int `json:"reconcileWaitingLoops,omitempty"`    // waiting releases the download client refuses because it has them
+	ReconcileBlocklisted     int `json:"reconcileBlocklisted,omitempty"`     // releases a rule blocklisted
+	ReconcileBlocklistFailed int `json:"reconcileBlocklistFailed,omitempty"` // of those, the ones that failed
 	ReconcileWaitingOverdue int `json:"reconcileWaitingOverdue,omitempty"` // parked releases past the rule's limit
 	ReconcileWaitingRemoved int `json:"reconcileWaitingRemoved,omitempty"` // of those, removed from the queue (apply)
 	ReconcileWaitingFailed  int `json:"reconcileWaitingFailed,omitempty"`  // of those, removal failed
@@ -544,6 +556,13 @@ type scanReconcileItem struct {
 	QbitCategory     string `json:"qbitCategory,omitempty"`
 	// AlreadyInCategory: it was already there; nothing changed.
 	AlreadyInCategory bool `json:"alreadyInCategory,omitempty"`
+	// RegrabLikely: the Arr would probably grab this release again once the
+	// download is out of its queue, because its name scores higher than the
+	// file you have.
+	RegrabLikely bool `json:"regrabLikely,omitempty"`
+	// Apply only, when the rule asks for it: what the blocklisting did.
+	Blocklisted    bool   `json:"blocklisted,omitempty"`
+	BlocklistError string `json:"blocklistError,omitempty"`
 	// AutoMoveHold: why the automatic paths (and the page's pre-ticking)
 	// leave this download alone. Empty = it would be moved automatically.
 	AutoMoveHold string `json:"autoMoveHold,omitempty"`
@@ -881,4 +900,15 @@ type scanReconcileWaiting struct {
 	Overdue bool   `json:"overdue,omitempty"`
 	Removed bool   `json:"removed,omitempty"`
 	Error   string `json:"error,omitempty"`
+	// Loop: the download client already has this torrent and refuses it, so
+	// the Arr tries again at every RSS check and never gets further.
+	// LoopClient and LoopCategory are where the torrent is.
+	Loop         bool   `json:"loop,omitempty"`
+	LoopClient   string `json:"loopClient,omitempty"`
+	LoopCategory string `json:"loopCategory,omitempty"`
+	// AlsoFinished: the same download is in the queue, finished but not
+	// imported. That one must be solved first.
+	AlsoFinished bool `json:"alsoFinished,omitempty"`
+	// Blocklisted: a rule blocklisted it. A failure is in Error.
+	Blocklisted bool `json:"blocklisted,omitempty"`
 }

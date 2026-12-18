@@ -743,6 +743,8 @@ type HistoryRecord struct {
 		// type must then be inferred from SourceTitle). Tier 1 of the
 		// release-type recovery cascade.
 		ReleaseType string `json:"releaseType"`
+		// Indexer is the indexer a grab came from.
+		Indexer string `json:"indexer"`
 	} `json:"data"`
 }
 
@@ -1109,13 +1111,18 @@ func (c *Client) RemoveQueueItem(ctx context.Context, id int) error {
 
 // BlocklistQueueItem removes one queue row and adds its release to the
 // Arr's blocklist (DELETE /api/v3/queue/{id}?blocklist=true), so the Arr
-// stops grabbing it and searches for another release.
+// stops grabbing it. With search it may look for another release, when its
+// Redownload Failed setting is on. A release that only waits in the queue is
+// blocklisted the same way.
 //
 // removeFromClient=false is not enough to keep the download: the Arr takes a
 // blocklisted download for a failed one, and deletes a failed one that has
 // finished seeding when it is set to. See ClientsThatRemove.
-func (c *Client) BlocklistQueueItem(ctx context.Context, id int) error {
+func (c *Client) BlocklistQueueItem(ctx context.Context, id int, search bool) error {
 	path := fmt.Sprintf("/api/v3/queue/%d?removeFromClient=false&blocklist=true", id)
+	if !search {
+		path += "&skipRedownload=true"
+	}
 	resp, err := c.do(ctx, "DELETE", path, nil)
 	if err != nil {
 		return err

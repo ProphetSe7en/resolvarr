@@ -189,6 +189,12 @@
                         <template x-if="item.audioDetail">
                           <span class="rs-tag" style="color:var(--accent-orange)" x-text="item.audioDetail"></span>
                         </template>
+                        <!-- Only when the HDR or Dolby Vision requirement is on. -->
+                        <template x-if="item.videoDetail">
+                          <span class="rs-tag" :style="{ color: item.video === 'FAIL' ? 'var(--accent-red)' : 'var(--accent-green)' }"
+                                :title="item.video === 'FAIL' ? 'Does not meet the HDR or Dolby Vision requirement' : 'Meets the HDR or Dolby Vision requirement'"
+                                x-text="item.videoDetail"></span>
+                        </template>
                       </div>
                       <template x-if="scanRowExpanded[item.id]">
                         <div class="rs-detail">
@@ -200,6 +206,10 @@
                             <template x-if="item.audio === 'PASS' || item.audio === 'FAIL'"><dt>Audio</dt></template>
                             <template x-if="item.audio === 'PASS' || item.audio === 'FAIL'">
                               <dd><span :class="item.audio === 'PASS' ? 'v-add' : 'v-rem'" x-text="item.audio === 'PASS' ? 'passes' : 'fails'"></span> <span class="rs-muted" x-text="item.audioDetail || ''"></span></dd>
+                            </template>
+                            <template x-if="item.video === 'PASS' || item.video === 'FAIL'"><dt>Video</dt></template>
+                            <template x-if="item.video === 'PASS' || item.video === 'FAIL'">
+                              <dd><span :class="item.video === 'PASS' ? 'v-add' : 'v-rem'" x-text="item.video === 'PASS' ? 'passes' : 'fails'"></span> <span class="rs-muted" x-text="item.videoDetail || ''"></span></dd>
                             </template>
                             <template x-if="item.reason"><dt>Why</dt></template>
                             <template x-if="item.reason"><dd x-text="item.reason"></dd></template>

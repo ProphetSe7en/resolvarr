@@ -1278,6 +1278,15 @@ func summarizeReconcileResponse(resp *scanResponse) core.RunSummary {
 	if t.ReconcileLoops > 0 {
 		parts = append(parts, fmt.Sprintf("%d looping", t.ReconcileLoops))
 	}
+	if t.ReconcileWaitingLoops > 0 {
+		parts = append(parts, fmt.Sprintf("%d waiting but already in qBittorrent", t.ReconcileWaitingLoops))
+	}
+	if t.ReconcileBlocklisted > 0 {
+		parts = append(parts, fmt.Sprintf("%d blocklisted", t.ReconcileBlocklisted))
+	}
+	if t.ReconcileBlocklistFailed > 0 {
+		parts = append(parts, fmt.Sprintf("%d not blocklisted", t.ReconcileBlocklistFailed))
+	}
 	if t.ReconcileWaitingRemoved > 0 {
 		parts = append(parts, fmt.Sprintf("%d parked removed", t.ReconcileWaitingRemoved))
 	} else if t.ReconcileWaitingOverdue > 0 && !reconcileWaitingApplied(resp) {
@@ -1293,7 +1302,7 @@ func summarizeReconcileResponse(resp *scanResponse) core.RunSummary {
 		parts = append(parts, "no stuck downloads")
 	}
 	status := "ok"
-	if t.ReconcileFailed > 0 || t.ReconcileWaitingFailed > 0 {
+	if t.ReconcileFailed+t.ReconcileWaitingFailed+t.ReconcileBlocklistFailed > 0 {
 		status = "partial"
 	}
 	return core.RunSummary{Status: status, Summary: strings.Join(parts, ", ")}

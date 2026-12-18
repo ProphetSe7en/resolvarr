@@ -23,7 +23,8 @@ type reconcileClient struct {
 	client   *qbit.Client
 
 	url     string
-	seeding bool // the torrent asked for is finished and active there
+	login   string // changes when the address or the login does
+	seeding bool   // the torrent asked for is finished and active there
 }
 
 // reconcileClients holds the run's clients and a per-run hash lookup

@@ -271,6 +271,9 @@ function appDvDetailDrillin() {
           ];
           if (rt.reconcileRecategorised) parts.push(`${rt.reconcileRecategorised} moved`);
           if (rt.reconcileLoops) parts.push(`${rt.reconcileLoops} looping`);
+          if (rt.reconcileWaitingLoops) parts.push(`${rt.reconcileWaitingLoops} waiting but already in qBittorrent`);
+          if (rt.reconcileBlocklisted) parts.push(`${rt.reconcileBlocklisted} blocklisted`);
+          if (rt.reconcileBlocklistFailed) parts.push(`${rt.reconcileBlocklistFailed} not blocklisted`);
           if (rt.reconcileWaitingRemoved) parts.push(`${rt.reconcileWaitingRemoved} parked removed`);
           else if (rt.reconcileWaitingOverdue) parts.push(`${rt.reconcileWaitingOverdue} parked overdue`);
           if (p.response && p.response.reconcileWaitingNote) parts.push(p.response.reconcileWaitingNote);

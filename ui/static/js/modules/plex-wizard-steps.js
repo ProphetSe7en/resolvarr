@@ -31,7 +31,7 @@ function appPlexWizardSteps() {
       if (!r) return null;
       if (!this.ruleAffectsTag() && !this.ruleAffectsDiscover()) return null;
       const f = r.filters || {};
-      return (f.Quality || f.Audio) ? 'filtered' : 'simple';
+      return (f.Quality || f.Audio || f.Video) ? 'filtered' : 'simple';
     },
     // Same derivation but for an arbitrary saved schedule (list view).
     // Schedules with both masters off OR not affecting Tag/Discover get
@@ -42,7 +42,7 @@ function appPlexWizardSteps() {
       const touchesDiscover = sj.mode === 'discover' || (sj.mode === 'combined' && (sj.options?.combinedModes || []).includes('discover'));
       if (!touchesTag && !touchesDiscover) return null;
       const f = sj.filters || {};
-      return (f.Quality || f.Audio) ? 'filtered' : 'simple';
+      return (f.Quality || f.Audio || f.Video) ? 'filtered' : 'simple';
     },
     // Tab visibility: which sections show up in tabbed-edit + wizard.
     // RG + Filters apply to Tag and Discover phases; Extra tags is its
@@ -220,7 +220,7 @@ function appPlexWizardSteps() {
         // shared with normalizeWebhookRuleClientShape (see below) — if
         // you add a field here, mirror it in defaultWebhookRuleStructs()
         // so old rules loaded from the server backfill cleanly.
-        ...this.defaultWebhookRuleStructs(),
+        ...this.defaultWebhookRuleStructs(inst.type),
       };
       this.ruleEditor = {
         open: true,
@@ -406,10 +406,12 @@ function appPlexWizardSteps() {
     // FIRST, then reference via defaultWebhookRuleStructs()[fieldName]
     // wherever a fresh-default is needed. Keeps create + edit + load
     // paths from drifting apart silently.
-    defaultWebhookRuleStructs() {
+    // appType picks the rename target: a Sonarr rule renames the torrent
+    // and the episode files of a season pack, a Radarr rule the torrent.
+    defaultWebhookRuleStructs(appType) {
       return {
         grabRename: {
-          renameTarget: 'torrent',
+          renameTarget: appType === 'sonarr' ? 'both' : 'torrent',
           triggerOnMissingReleaseGroup: true,
           triggerOnMovieVersionMismatch: false,
           triggerOnSourceMismatch: false,
@@ -447,6 +449,7 @@ function appPlexWizardSteps() {
         stuckReconcile: {
           targets: [{ qbitInstanceId: '', postCategory: '' }],
           deferSeconds: 60,
+          blocklistRegrabs: false,
         },
         // Plex label sync — inline per-rule config. Same field shape
         // as standalone PlexLabelRule's Plex-side bits (instance +
@@ -475,7 +478,8 @@ function appPlexWizardSteps() {
     // Mutates + returns the same object for ergonomic chaining.
     normalizeWebhookRuleClientShape(rule) {
       if (!rule || typeof rule !== 'object') return rule;
-      const defaults = this.defaultWebhookRuleStructs();
+      const inst = (this.instances || []).find(i => i.id === rule.instanceId);
+      const defaults = this.defaultWebhookRuleStructs(inst ? inst.type : '');
       for (const key of Object.keys(defaults)) {
         if (rule[key] == null) {
           rule[key] = JSON.parse(JSON.stringify(defaults[key]));

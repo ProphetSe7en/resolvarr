@@ -270,11 +270,7 @@ func DispatchAgent(ctx context.Context, runtime Runtime, agent Agent, payload Pa
 		return
 	}
 
-	// Resolve defaults and provider-specific message overrides once per dispatch.
-	agentPayload := payload
-	agentPayload.Message = payload.messageFor(agent.Type)
-	agentPayload.Severity = payload.severityOrDefault()
-	agentPayload.Route = payload.routeOrDefault()
+	agentPayload := payload.resolvedFor(agent.Type)
 
 	send := func() {
 		if err := provider.Notify(ctx, runtime, agent, agentPayload); err != nil {
@@ -288,4 +284,22 @@ func DispatchAgent(ctx context.Context, runtime Runtime, agent Agent, payload Pa
 	}
 
 	send()
+}
+
+// SendAgent sends like DispatchAgent, but waits and returns what went wrong.
+func SendAgent(ctx context.Context, runtime Runtime, agent Agent, payload Payload) error {
+	provider, ok := GetProvider(agent.Type)
+	if !ok {
+		return unknownTypeError(agent.Type)
+	}
+	return provider.Notify(ctx, runtime, agent, payload.resolvedFor(agent.Type))
+}
+
+// resolvedFor fills in the defaults and the provider's own message text.
+func (p Payload) resolvedFor(agentType string) Payload {
+	out := p
+	out.Message = p.messageFor(agentType)
+	out.Severity = p.severityOrDefault()
+	out.Route = p.routeOrDefault()
+	return out
 }

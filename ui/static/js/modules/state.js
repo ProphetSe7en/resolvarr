@@ -726,6 +726,7 @@ function appState() {
       quality: true, maWebDL: true, playWebDL: true,
       audio: true, trueHD: true, trueHDAtmos: true,
       dtsX: true, dtsHDMA: true,
+      video: false, videoDV: true, videoHDR10Plus: true, videoHDR10: true, videoPQ: true, videoHLG: true,
     },
 
     // Extra tags state (M4). Per-bucket enabled + optional prefix; Sonarr

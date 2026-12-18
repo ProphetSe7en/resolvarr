@@ -110,6 +110,9 @@ func (s *Server) runDiscover(ctx context.Context, cfg core.Config, inst *core.In
 		if !engine.CheckAudio(filterCfg, combined) {
 			continue
 		}
+		if mf := movieFileOf(item); !engine.CheckVideo(filterCfg, mf.VideoRange, mf.MediaInfoKnown) {
+			continue
+		}
 
 		// Per-movie evaluation strings are reused below for both the
 		// group-level "first sample" fields and per-movie sample entries.

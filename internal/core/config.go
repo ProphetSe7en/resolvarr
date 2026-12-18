@@ -390,6 +390,45 @@ type Config struct {
 	// Standalone (not paired 1:1 with Arr) so a single Plex can be the
 	// target of multiple sync rules — same shape as QbitInstances.
 	PlexInstances []PlexInstance `json:"plexInstances,omitempty"`
+
+	// AppHealth is the App health page. Missing means off.
+	AppHealth AppHealthConfig `json:"appHealth,omitzero"`
+
+	// AppConnections are the apps only App health uses: Prowlarr, Bazarr,
+	// autobrr and qui.
+	AppConnections []AppConnection `json:"appConnections,omitempty"`
+}
+
+// AppHealthConfig says whether the connected apps are watched for errors
+// and warnings, and which of them are left out.
+type AppHealthConfig struct {
+	Enabled bool `json:"enabled"`
+	// HideLogos shows only the names of the apps.
+	HideLogos bool `json:"hideLogos,omitempty"`
+	// Hidden holds the apps left out, as "kind:id".
+	Hidden []string `json:"hidden,omitempty"`
+	// Muted holds the kinds of warnings turned off, by app as "kind:id".
+	Muted map[string][]string `json:"muted,omitempty"`
+	// Summary is the message about what is wrong now.
+	Summary AppHealthSummary `json:"summary,omitzero"`
+}
+
+// AppHealthSummary says when the App health summary is sent, and where.
+type AppHealthSummary struct {
+	Cron     string   `json:"cron"`     // empty means never
+	AgentIDs []string `json:"agentIds"` // the notifications it is sent to
+	WhenOK   bool     `json:"whenOk"`   // also when there is nothing to fix
+}
+
+// AppConnection is one app that is only read by App health. APIKey is a
+// bearer credential and is masked in every answer.
+type AppConnection struct {
+	ID           string `json:"id"`
+	Kind         string `json:"kind"` // prowlarr, bazarr, autobrr, qui or clonarr
+	Name         string `json:"name"`
+	URL          string `json:"url"`
+	APIKey       string `json:"apiKey"`
+	TrustedCerts bool   `json:"trustedCerts,omitempty"`
 }
 
 // QbitInstance is one user-configured qBittorrent connection.
@@ -676,7 +715,8 @@ func NewConfigStore(dir string) *ConfigStore {
 // matching their bash-era behavior.
 func filtersInitialized(f engine.FilterConfig) bool {
 	return f.Quality || f.MAWebDL || f.PlayWebDL ||
-		f.Audio || f.TrueHD || f.TrueHDAtmos || f.DTSX || f.DTSHDMA
+		f.Audio || f.TrueHD || f.TrueHDAtmos || f.DTSX || f.DTSHDMA ||
+		f.Video || f.VideoDV || f.VideoHDR10Plus || f.VideoHDR10 || f.VideoPQ || f.VideoHLG
 }
 
 // ExtraTagPrefixValid is the regex used to validate the per-bucket
@@ -1564,6 +1604,16 @@ func (s *ConfigStore) Get() Config {
 		}
 	}
 	out.Overview = cloneOverview(s.cfg.Overview)
+	out.AppHealth.Hidden = append([]string(nil), s.cfg.AppHealth.Hidden...)
+	out.AppHealth.Muted = nil
+	for app, kinds := range s.cfg.AppHealth.Muted {
+		if out.AppHealth.Muted == nil {
+			out.AppHealth.Muted = make(map[string][]string, len(s.cfg.AppHealth.Muted))
+		}
+		out.AppHealth.Muted[app] = append([]string(nil), kinds...)
+	}
+	out.AppHealth.Summary.AgentIDs = append([]string(nil), s.cfg.AppHealth.Summary.AgentIDs...)
+	out.AppConnections = append([]AppConnection(nil), s.cfg.AppConnections...)
 	// Deep-copy DiscoverNames for the same reason: SetStatus filters
 	// the slices, and a Discover run reads them while it walks.
 	if len(s.cfg.DiscoverNames) > 0 {

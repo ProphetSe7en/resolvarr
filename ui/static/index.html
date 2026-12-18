@@ -98,6 +98,9 @@
                  @mouseenter="navFlyoutOpen(it, $el)" @mouseleave="navFlyoutClose()">
                 <span class="sidebar-nav-icon" x-html="navIcon(it.id)"></span>
                 <span class="sidebar-nav-label" x-show="!sidebarIsCollapsed()" x-text="it.label"></span>
+                <template x-if="it.id === 'apphealth' && ah.count > 0">
+                  <span class="sidebar-count" :class="{ 'is-error': ahIn('open').some(i => i.severity === 'error') }" :aria-label="ah.count === 1 ? '1 issue that needs attention' : ah.count + ' issues that need attention'" x-text="ah.count"></span>
+                </template>
               </a>
               <div class="sidebar-subnav" x-show="navShowSub(it)">
                 <template x-for="sub in (it.sub || [])" :key="sub.to">
@@ -159,6 +162,8 @@
       </template>
     </div>
   </div>
+
+{{template "app-health.html" .}}
 
   <!-- ============ SETTINGS PAGE ============ -->
   <div class="page" x-show="currentPage === 'settings'" x-cloak>
@@ -789,6 +794,8 @@
             </div>
           </div>
         </div>
+
+{{template "app-health-settings.html" .}}
 
         <!-- Display -->
         <div x-show="section === 'display'">
@@ -3177,6 +3184,7 @@
                               <template x-if="it.importedGrabDate"><span style="color:var(--text-muted-secondary)"> · grabbed <span x-text="formatDate(it.importedGrabDate)"></span></span></template>
                             </div>
                             <template x-if="it.rejection"><div style="color:var(--text-muted-secondary);font-style:italic;margin-top:1px" x-text="it.rejection"></div></template>
+                            <template x-if="reconcileCanBlocklist(it) && !reconcileIsLoop(it)"><div style="color:var(--accent-orange);margin-top:1px"><span x-text="reconcileArrName()"></span> would probably grab this again after a move: the name scores higher than the file you have. Blocklist moves it and stops that.</div></template>
                             <template x-if="it.autoMoveHold && it.status === 'redundant'"><div style="color:var(--accent-orange);margin-top:1px">Not ticked automatically: <span x-text="it.autoMoveHold"></span>. Tick it yourself if you're sure.</div></template>
                           </div>
                         </div>
@@ -3186,13 +3194,15 @@
                         <template x-if="(reconcileBlocklistResult[it.queueId] || {}).error">
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
                         </template>
-                        <template x-if="reconcileIsLoop(it) && !it.nameMismatch && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
+                        <template x-if="reconcileCanBlocklist(it)">
                           <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
                         </template>
                         <template x-if="it.status === 'recategorised'">
                           <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">
                             <span x-text="it.alreadyInCategory ? '✓ already in' : '✓ moved to'"></span><template x-if="it.qbitCategory"><span> <code x-text="it.qbitCategory"></code></span></template>
                             <template x-if="it.qbitInstanceName"><span style="display:block;color:var(--text-muted-secondary)" x-text="it.qbitInstanceName"></span></template>
+                            <template x-if="it.blocklisted"><span style="display:block">✓ blocklisted</span></template>
+                            <template x-if="it.blocklistError"><span style="display:block;color:var(--accent-red)" x-text="'not blocklisted: ' + it.blocklistError"></span></template>
                           </span>
                         </template>
                         <template x-if="it.status === 'failed'">
@@ -3244,13 +3254,15 @@
                         <template x-if="(reconcileBlocklistResult[it.queueId] || {}).error">
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
                         </template>
-                        <template x-if="reconcileIsLoop(it) && !it.nameMismatch && !reconcileBlocklistDone(it) && it.status !== 'recategorised'">
+                        <template x-if="reconcileCanBlocklist(it)">
                           <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
                         </template>
                         <template x-if="it.status === 'recategorised'">
                           <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">
                             <span x-text="it.alreadyInCategory ? '✓ already in' : '✓ moved to'"></span><template x-if="it.qbitCategory"><span> <code x-text="it.qbitCategory"></code></span></template>
                             <template x-if="it.qbitInstanceName"><span style="display:block;color:var(--text-muted-secondary)" x-text="it.qbitInstanceName"></span></template>
+                            <template x-if="it.blocklisted"><span style="display:block">✓ blocklisted</span></template>
+                            <template x-if="it.blocklistError"><span style="display:block;color:var(--accent-red)" x-text="'not blocklisted: ' + it.blocklistError"></span></template>
                           </span>
                         </template>
                         <template x-if="it.status === 'failed'">
@@ -3306,7 +3318,7 @@
                   <div style="font-size:13px;font-weight:600;color:var(--text-body);margin-bottom:4px">
                     Waiting in <span x-text="reconcileArrName()"></span>: never sent to the download client
                   </div>
-                  <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;line-height:1.5"><span x-text="reconcileArrName()"></span> accepted these releases but kept them in its queue instead of sending them to qBittorrent. One that has waited far longer than your delay profile is usually stuck for good. Removing it only takes it out of the queue: nothing is downloaded, deleted or blocklisted, and a later search can still find it.</div>
+                  <div style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;line-height:1.5"><span x-text="reconcileArrName()"></span> accepted these releases but kept them in its queue instead of sending them to qBittorrent. One that has waited far longer than your delay profile is usually stuck for good. Removing one only takes it out of the queue: nothing is downloaded, deleted or blocklisted, and a later search can still find it.</div>
                   <div style="border:1px solid var(--border-subtle);border-radius:8px;overflow:hidden">
                     <template x-for="g in reconcileWaitingGroups()" :key="g.key">
                       <div style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-bottom:1px solid var(--bg-muted)">
@@ -3321,12 +3333,21 @@
                             <template x-if="g.ids.length > 1"><span> &middot; <span x-text="g.ids.length"></span> episodes</span></template>
                             <template x-if="g.indexer"><span> &middot; <span x-text="g.indexer"></span></span></template>
                           </div>
-                          <template x-if="(g.status || '').toLowerCase() === 'downloadclientunavailable'">
+                          <template x-if="g.loop && !reconcileWaitingGroupRemoved(g)">
+                            <div style="font-size:12px;color:var(--accent-red);margin-top:3px">Looping: <span x-text="g.loopClient"></span> already has this torrent<template x-if="g.loopCategory"><span> in the category <code x-text="g.loopCategory"></code></span></template>, so it says no each time, and <span x-text="reconcileArrName()"></span> tries again at every RSS check. Blocklist stops it. The torrent stays where it is.</div>
+                          </template>
+                          <template x-if="!g.loop && g.alsoFinished">
+                            <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">The same download is finished but not imported. Solve that one above first.</div>
+                          </template>
+                          <template x-if="!g.loop && !g.alsoFinished && (g.status || '').toLowerCase() === 'downloadclientunavailable'">
                             <div style="font-size:12px;color:var(--accent-orange);margin-top:3px"><span x-text="reconcileArrName()"></span> could not reach the download client when it tried to send this. Check the download client first; removing this does not fix that.</div>
                           </template>
                         </div>
                         <template x-if="reconcileWaitingGroupRemoved(g)">
-                          <span style="font-size:11px;color:var(--accent-green)">&#10003; removed</span>
+                          <span style="font-size:11px;color:var(--accent-green)" x-text="reconcileWaitingGroupBlocklisted(g) ? '✓ blocklisted' : '✓ removed'"></span>
+                        </template>
+                        <template x-if="g.loop && !reconcileWaitingGroupRemoved(g)">
+                          <button class="btn btn-sm" @click="blocklistReconcileWaiting(g)" :disabled="reconcileWaitingRemoving || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
                         </template>
                         <template x-if="!reconcileWaitingGroupRemoved(g) && reconcileWaitingGroupError(g)">
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileWaitingGroupError(g)"></span>
@@ -4302,7 +4323,13 @@
                       <label class="wz-check" :class="!filters.audio && 'is-disabled'"><input type="checkbox" x-model="filters[o[0]]" :disabled="!filters.audio" @change="scanTagSaveFilters()"><span x-text="o[1]"></span></label>
                     </template>
                   </div>
-                  <div class="wz-hint">Saved right away, and used the next time too. Rules have their own filters. Audio made from a lossy source (upmix) never passes.</div>
+                  <label class="wz-check" style="margin-top:12px"><input type="checkbox" x-model="filters.video" @change="videoTurnedOn(filters, 'lower'); scanTagSaveFilters()"><span>Must have HDR or Dolby Vision</span></label>
+                  <div class="wz-indent st-filter-opts">
+                    <template x-for="v in videoTypeList()" :key="v.lower">
+                      <label class="wz-check" :class="!filters.video && 'is-disabled'"><input type="checkbox" x-model="filters[v.lower]" :disabled="!filters.video" @change="scanTagSaveFilters()"><span x-text="v.label"></span></label>
+                    </template>
+                  </div>
+                  <div class="wz-hint">Saved right away, and used the next time too. Rules have their own filters. Audio made from a lossy source (upmix) never passes. HDR and Dolby Vision are read from the file, as Radarr read it on import.</div>
                 </div>
               </template>
             </div>
@@ -6303,6 +6330,8 @@
     </div>
   </div>
 
+{{template "app-health-modal.html" .}}
+
   <!-- ===== Webhook configuration wizard =====
        Two-step: Choices (Arr type + instance + functions) → Summary
        (URL + Connect events to enable in Sonarr/Radarr). Today only
@@ -7484,7 +7513,7 @@
           <div class="help-panel" x-show="helpOpen.ruleFilters" x-cloak>
             <div class="help-section">
               <h4>What filters do</h4>
-              <p>Filters decide which releases get a release-group tag. A release is tagged when it comes from one of your release groups and passes the filters you turn on here. Turn both off and every release from your groups is tagged.</p>
+              <p>Filters decide which releases get a release-group tag. A release is tagged when it comes from one of your release groups and passes the filters you turn on here. Turn them all off and every release from your groups is tagged.</p>
             </div>
             <div class="help-section">
               <h4>Groups set to Simple</h4>
@@ -7499,8 +7528,12 @@
               <p>Only the audio formats you tick pass. A release named as upmixed, transcoded or re-encoded fails, even if the format is lossless.</p>
             </div>
             <div class="help-section">
+              <h4>HDR or Dolby Vision</h4>
+              <p>Off by default. When on, the file must have one of the types you tick. This is read from the file, as Radarr or Sonarr read it on import, because a release name often does not say. A file without HDR or Dolby Vision fails, and so does a file the app has not read yet.</p>
+            </div>
+            <div class="help-section">
               <h4>Also used by Discover</h4>
-              <p>Discover uses the same filters when it looks for new release groups. Audio, Video and DV tags don't use them.</p>
+              <p>Discover uses the same filters when it looks for new release groups. The audio, video and Dolby Vision tag steps don't use them.</p>
             </div>
           </div>
 
@@ -7545,6 +7578,23 @@
                 <label class="wz-check" :class="!editingRule.filters.Audio && 'is-disabled'">
                   <input type="checkbox" x-model="editingRule.filters.DTSHDMA"> <span>DTS-HD Master Audio</span>
                 </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="wz-group">
+            <div class="form-group" style="margin:0">
+              <label class="wz-check">
+                <input type="checkbox" x-model="editingRule.filters.Video" @change="videoTurnedOn(editingRule.filters, 'key')">
+                <span>Require HDR or Dolby Vision</span>
+              </label>
+              <div class="wz-hint wz-indent">Only files with a type you tick pass. Checks the file itself, not the name.</div>
+              <div class="wz-indent wz-checklist">
+                <template x-for="v in videoTypeList()" :key="v.key">
+                  <label class="wz-check" :class="!editingRule.filters.Video && 'is-disabled'">
+                    <input type="checkbox" x-model="editingRule.filters[v.key]"> <span x-text="v.label"></span>
+                  </label>
+                </template>
               </div>
             </div>
           </div>
@@ -8318,9 +8368,16 @@
                 </label>
                 <template x-if="ruleEditorInstanceType() === 'sonarr'">
                   <label class="wz-radio">
+                    <input type="radio" name="rule-grabrename-target" value="both" x-model="editingRule.grabRename.renameTarget">
+                    <span><span class="wz-radio-label">The torrent name, and the files in season packs</span>
+                      <span class="wz-hint">Recommended. Sonarr finds the show by the torrent name, and scores each episode file in a season pack by its own name. Single episodes keep their file name.</span></span>
+                  </label>
+                </template>
+                <template x-if="ruleEditorInstanceType() === 'sonarr'">
+                  <label class="wz-radio">
                     <input type="radio" name="rule-grabrename-target" value="file" x-model="editingRule.grabRename.renameTarget">
                     <span><span class="wz-radio-label">The files inside the torrent</span>
-                      <span class="wz-hint">For season packs. Sonarr scores each episode file by its own name, so renaming the torrent is not enough when the files inside are named <code>web</code> instead of <code>WEB-DL</code>, or leave out <code>NF</code>. Single episodes work fine with the torrent name.</span></span>
+                      <span class="wz-hint">Only the episode files are renamed, the torrent name stays. Sonarr can then fail to find the show when the torrent name does not match it.</span></span>
                   </label>
                 </template>
               </div>
@@ -8788,6 +8845,16 @@
             </div>
           </div>
 
+          <template x-if="stuckReconcileCfg() && !ruleEditor.isQuickFix">
+            <div class="wz-group">
+              <label class="wz-check">
+                <input type="checkbox" x-model="stuckReconcileCfg().blocklistRegrabs">
+                <span>Blocklist releases that would be grabbed again</span>
+              </label>
+              <div class="wz-hint wz-indent">A download can score high on its name, but lower than the file you have once it is finished. After a move, <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> no longer sees it and can grab the same release over and over. This puts it on the blocklist as well.<span x-show="!ruleEditorIsWebhook()"> It also stops releases that have waited for an hour because qBittorrent already has them.</span></div>
+              <div class="wz-hint wz-indent">No new search is started, and nothing is deleted: a torrent that is not seeding is left out, since <span x-text="ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr'"></span> could delete it. Releases that only have the wrong name are left alone, since a new name lets them import.</div>
+            </div>
+          </template>
           <template x-if="stuckReconcileWarning()">
             <div class="wz-warn" style="margin:0 0 16px" x-text="stuckReconcileWarning()"></div>
           </template>
@@ -10458,6 +10525,7 @@
 <script src="/js/modules/library-overview.js"></script>
 <script src="/js/modules/sidebar-nav.js"></script>
 <script src="/js/modules/connections.js"></script>
+<script src="/js/modules/app-health.js"></script>
 <script src="/js/modules/page-template.js"></script>
 <script src="/js/modules/rule-page.js"></script>
 <script src="/js/modules/release-groups-page.js"></script>

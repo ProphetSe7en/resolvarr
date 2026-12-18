@@ -233,12 +233,13 @@ func (req *scheduleRequest) validate(cfg core.Config) *apiError {
 			return newAPIError(400, fmt.Sprintf("reconcile.removeWaitingAfterHours must be between 0 and %d", core.MaxRemoveWaitingAfterHours))
 		}
 		// Moving stuck downloads needs a download client and category; a
-		// rule that only removes parked releases lists no clients. A
+		// rule that only removes or blocklists waiting releases lists no
+		// clients. A
 		// combined rule with no run mode runs as apply.
 		runMode := strings.TrimSpace(req.Options.RunMode)
 		applyMode := strings.EqualFold(runMode, "apply") || (req.Mode == core.JobModeCombined && runMode == "")
 		moves := len(rc.Targets) > 0 || strings.TrimSpace(rc.QbitInstanceID) != ""
-		if e := validateReconcileConfig(rc, cfg, applyMode && (rc.RemoveWaitingAfterHours == 0 || moves)); e != nil {
+		if e := validateReconcileConfig(rc, cfg, applyMode && ((rc.RemoveWaitingAfterHours == 0 && !rc.BlocklistRegrabs) || moves)); e != nil {
 			return e
 		}
 	}

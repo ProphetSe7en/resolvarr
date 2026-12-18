@@ -257,6 +257,10 @@ type StuckReconcileDetail struct {
 	AlreadyMoved   int // already in the target category; nothing changed
 	NeedsAttention int
 	Failed         int
+	// Blocklisted: releases also blocklisted, so they are not grabbed again.
+	Blocklisted     int
+	BlocklistFailed int
+	BlocklistReason string
 	FailReason     string               // first failed download's error
 	SweepError     string               // set when the whole sweep failed
 	Moves          []StuckReconcileMove // capped at stuckReconcileMaxMovesInNotification

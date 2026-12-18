@@ -52,6 +52,92 @@ The cards are saved in resolvarr, one set for Radarr and one for Sonarr, so they
 
 ---
 
+## App health
+
+**What is it?**
+One page with the errors and warnings from your apps: Radarr, Sonarr, Prowlarr, Bazarr, autobrr, qui, Clonarr, qBittorrent and Plex.
+
+**Why would I use it?**
+You see in one place that an indexer is paused, a subtitle provider refuses your login or a root folder is missing, how long it has lasted, and what to do about it.
+
+**How do I set it up?**
+
+1. Go to **Settings → App health** and tick **Show App health**. It is off until you do.
+2. Radarr, Sonarr, qBittorrent and Plex are included when they are already connected.
+3. For Prowlarr, Bazarr, autobrr, qui and Clonarr, go to **Connections → Other apps**, click **+ Add app** and fill in the address and the API key. Click **Test**, then **Save**.
+   - For autobrr and qui, see [what the API key must be able to read](#what-the-api-key-must-be-able-to-read).
+4. Open **App health** under **Library** in the menu.
+
+**How does it work?**
+
+- The apps are read every 15 minutes, and when you click **Check now**. resolvarr only reads; it never changes anything in them.
+- Click an app at the top to see only what it reports. Click it again, or **Show all apps**, to see everything. Errors come first in the list, then the newest.
+- Click a row to see what to do and the message from the app. For Radarr, Sonarr and Prowlarr there is also a link to their wiki, which explains more.
+- The number in the menu counts errors, and warnings that have lasted more than an hour or keep coming back.
+- The menu on a row has **Ignore until it is solved** and **Always ignore**. What you ignored is under **Ignored**, where you can take it back.
+- To turn off a whole kind of warning for an app, such as updates, use **Turn off** in the same menu. Or click the app at the top and then **Edit warnings**, where you choose what it may tell you about. That an app does not answer, or refuses the API key, is always shown.
+- A problem is shown once, also when several apps report it. The row names the other apps, and an ignored row is ignored for all of them. A problem that was solved and comes back is shown as new, at the top. An indexer that fails in Prowlarr is shown under Prowlarr, since that is where you fix it.
+- For a paused indexer, App health finds the reason in the Prowlarr log, such as a refused login or a site that is down. When the log does not tell, only the pause is shown.
+- A problem that is gone at the next reading moves to **Solved** at once. Some come and go, such as a paused indexer: for a day it is watched, and if it comes back it is shown on the same row. One that has come back three times in a week stays on the list between the times.
+- Radarr and Sonarr pause an indexer for a while after an error, also when Prowlarr has no problem with it any more. Such a pause is shown as **Info**: it does not count, and it is not in the summary. After 6 hours it is a warning again, since then something else may be wrong.
+- An app that does not answer shows as **Not read** at once. It becomes an error when it has not answered for 10 minutes or more, so a restart is not listed as a problem.
+- autobrr does not tell why an RSS feed fails. App health watches whether each feed keeps running, and lists it after several missed runs, an hour at the least. The page must have been on for that long too.
+- A lost connection in autobrr or qui is listed at once, but counts in the menu only after 10 minutes. It can be a restart.
+- For Radarr and Sonarr, App health also looks in the queue. These are listed with a button to **Stuck downloads**, where you can do something about them:
+  - **Not imported:** a download that finished more than an hour ago, with the reason Radarr or Sonarr gives.
+  - **Possible grab loop:** a release that is grabbed again and again, see [Loop Guard](#releases-that-keep-looping-loop-guard).
+  - **Never sent to the download client:** a release that has waited for more than a day.
+- App health also shows your own rules in resolvarr that need attention, under the Radarr or Sonarr they belong to, with a button to **Rules**:
+  - **Needs attention:** a step lacks its settings, such as Sync Plex labels without a Plex server. The step is left out until you fill it in, and the other steps keep running.
+  - **Failed when it last ran:** with what went wrong. The row goes away when the rule runs without errors.
+  - Only rules that run by themselves are included: a webhook rule that is on, and a schedule that is on and has a time. Turn these rows off with **Rules in resolvarr** under **Edit warnings**.
+- For Clonarr (v3.6.0 or newer), App health shows profiles that could not be synced, profiles that were deleted in Radarr or Sonarr, and when the TRaSH Guides could not be updated. A failed sync is shown also when the rule is off, because Clonarr can turn a rule off itself when Radarr or Sonarr does not accept the profile. If you turned it off yourself, ignore the row.
+- For qBittorrent and Plex, resolvarr only checks that they answer. It logs in to qBittorrent only to see whether it has the torrent of a release that waits in a queue.
+- Under **Settings → App health** you can leave out apps you do not want on the page, and turn off the logos.
+
+### Get a summary on Discord or another service
+
+App health can send you a message with what is wrong at that moment. It is off until you choose a time.
+
+1. Add Discord, Gotify, ntfy, Pushover or Apprise under **Settings → Notifications** if you have not done so.
+2. Go to **Settings → App health → Send a summary** and choose every few hours, every day or every week, and the time.
+3. Tick where to send it. **Send now** shows you what the message looks like.
+
+- The apps are read again right before the message is made. What is solved by then is left out, and so is everything you ignored or turned off.
+- A problem is in every summary until it is solved or you ignore it.
+- When there is nothing to fix, no message is sent, unless you tick **Also when there is nothing to fix**. An app that could not be read is always mentioned.
+
+### What the API key must be able to read
+
+In autobrr and qui you choose what a key may do. Make one for resolvarr with **read access only**:
+
+| App | Read access to | Problems it shows |
+|---|---|---|
+| **autobrr** | IRC | Networks that are down, channels autobrr is not in |
+| | Matrix | Networks that are down or need a new login, rooms autobrr is not in |
+| | Feeds | Feeds that have stopped working |
+| | Lists | Lists that could not be updated |
+| | Indexers | Indexers autobrr no longer supports, but your filters still use |
+| **qui** | Instances | qBittorrent that is down, has no network or cannot be reached by other peers, and passwords qui cannot read |
+| | System | qui's own warnings, such as a full disk or a refused Redacted or Orpheus key |
+| | Backups | The last backup failed |
+| | Cross-seed | The last cross-seed run failed |
+| | Orphan scan | The last orphan scan failed |
+| | Dir Scan | The last Dir Scan failed |
+| | RSS | RSS feeds in qBittorrent that could not be updated |
+| | Indexers | Indexers where most searches from qui fail, seen over 7 days |
+
+- In qui, the key must at least have Instances. Do not limit it to some instances, or qui refuses parts of this.
+- If the key lacks some of this, App health says which. Do not use that part? Choose **Always ignore** on the row. The row comes back if the key loses more.
+- What is turned off in qui or autobrr is not checked.
+- Older versions do not let you choose. Their keys can do everything, so keep them safe.
+
+Radarr, Sonarr, Prowlarr, Bazarr and Clonarr have one key each, with full access. Nothing to choose there.
+
+**Don't need it?** Leave it off. Nothing is read, and the menu does not show it.
+
+---
+
 ## Connections → Radarr & Sonarr
 
 **What is it?**
@@ -144,19 +230,21 @@ With the release group as a tag you can filter in Radarr, and see which groups y
    - **Release group tags:** each group that is on gets its own tag, for example `flux`. A **Filtered** group tags only files that pass your filters. A **Simple** group tags every file.
    - **One tag for everything that passes the filters:** the release group does not matter. The name is `lossless-web` unless you change it.
 3. Pick what happens to groups that are not on your list: add them and tag their movies, add them switched off, or don't look for them.
-4. Click **Preview**. The result lists every movie that would change, the count per group, and the new groups. Click **Apply** to write it. To take only some of the new groups, tick them and click **Add** or **Add and tag**.
+4. Under **Filters**, click **Change** to pick what a file must have. A trusted web source and lossless audio are read from the name. **Must have HDR or Dolby Vision** is off unless you turn it on, and is read from the file itself.
+5. Click **Preview**. The result lists every movie that would change, the count per group, and the new groups. Click **Apply** to write it. To take only some of the new groups, tick them and click **Add** or **Add and tag**.
 
 **Notes:**
 - The one tag always needs the filters. A movie from a Simple group can therefore get its group tag without it.
 - To only count groups, untick both tags. Preview then lists the groups and changes nothing.
 - Groups you switched off stay off. Names that look like a message are never added on their own.
-- The list under **Your groups** shows three numbers for each Radarr, also for groups that are off. **Movies** is every movie from the group, with or without the tag. **Pass filters** is how many of those pass your quality and audio filters, so only those get the tag. **Tagged** is how many have the group's tag now.
+- The list under **Your groups** shows three numbers for each Radarr, also for groups that are off. **Movies** is every movie from the group, with or without the tag. **Pass filters** is how many of those pass your filters, so only those get the tag. **Tagged** is how many have the group's tag now.
 - With more than one Radarr, drag its name in the top row of the table to change the order. **Show first** under **Connections → Radarr & Sonarr** does the same, also for Sonarr. The first one comes first in the lists, and the pages start with it when you open resolvarr. Your rules are not changed.
 - When a run copies the tags to another Radarr, the one that gets the copy does not decide for itself. An arrow between the names shows which way the tags go. It shows only **Should have**, the movies it has whose file in the first Radarr gets the tag, and **Tagged**. A `-` means that tag is not copied.
 - After a **Preview**, the table shows what **Apply** would add and remove in each Radarr.
 - One tag for everything, such as `lossless-web`, has its own row at the top when a rule or a run uses it. **Movies** is then every movie with a file.
 - The **On** switch is for release group tags only. One tag for everything goes on every movie that passes the filters, whatever the group and whether it is on or off.
 - **Send a notification with the result** sends the same message a rule does.
+- **Must have HDR or Dolby Vision** uses what Radarr read from the file on import, because a release name often does not say whether a web release has HDR. Tick the types that count: Dolby Vision, HDR10+, HDR10, PQ and HLG. A file with none of them fails, and so does a file Radarr has not read yet. Use it when the tag decides what you keep, for example to delete a Remux only when the web release is as good. Rules have the same choice on their filter step.
 - A rule can tag both ways too: open its release group step and tick what you want.
 
 ### Change several groups at once
@@ -306,6 +394,14 @@ Everything left alone shows on the Stuck downloads page. **Nothing is ever delet
 
 It only compares the two names. It never looks at the year Sonarr/Radarr have for the movie or series.
 
+### What Grab rename renames on Sonarr
+
+**What it does:** a Sonarr rule can rename the torrent name, the episode files inside a season pack, or both. **The torrent name, and the files in season packs** is the default for new Sonarr rules: the torrent is renamed when a trigger fires, and in a season pack each episode file is renamed to the release name with its own episode number. A single episode keeps its file name.
+
+**Why:** Sonarr finds the show by the torrent name, so a torrent named with a title Sonarr does not know stops in the queue. In a season pack Sonarr scores each episode file by its own name, so files named `web` instead of `WEB-DL`, or without `NF`, score lower than the release that was grabbed. Renaming both covers both cases.
+
+**How to set it up:** open the Grab rename step on the rule and pick it under **Rename**. Rules made before this keep the choice they have. Radarr rules rename the torrent name only.
+
 ### Fixing torrents named with a title the Arr does not know
 
 **What it does:** the **Uses a title Radarr/Sonarr does not know** trigger on Grab rename swaps the title part of a torrent name for a title Radarr or Sonarr has for that movie or show, for example a French title when Radarr knows the movie by its English title. For a movie, when the year is wrong too (also in the release name), Radarr's year is tried as well. **Stuck downloads** finds downloads already sitting in the queue for this reason and offers **Fix name**.
@@ -316,11 +412,23 @@ It only compares the two names. It never looks at the year Sonarr/Radarr have fo
 
 ### Releases that keep looping (Loop Guard)
 
-**What it does:** the **Stuck downloads** page shows when Sonarr or Radarr keeps grabbing the same release and it fails each time, and marks it as **looping**. **Blocklist** adds the release to the Sonarr or Radarr blocklist and takes it out of the queue, so it is not grabbed again. You choose whether the download in qBittorrent moves to another category or stays where it is.
+**What it does:** shows when Sonarr or Radarr keeps grabbing the same release without getting it imported, and lets you stop it. The **Stuck downloads** page marks it as **looping**, and App health lists it as a possible grab loop. **Blocklist** adds the release to the Sonarr or Radarr blocklist and takes it out of the queue, so it is not grabbed again. You choose whether the download in qBittorrent moves to another category or stays where it is.
 
 **Why:** without it, the same broken release can be grabbed again and again, filling qBittorrent and never importing.
 
-**How:** open **Stuck downloads**, run **Find stuck downloads**, and use **Blocklist** on a looping row, or **Blocklist all looping**. When a new name would fix it (see the section above), **Fix name** is offered instead.
+**There are two kinds:**
+
+- **The release is grabbed several times,** and never imports.
+- **The torrent is already in qBittorrent.** The download finished, was refused by Sonarr or Radarr, and was then moved to another category, so they no longer see it. They find the release again, qBittorrent refuses it because it has the torrent, and they take that for a download client that is down. It waits in the queue and is tried again at every RSS check, which also downloads the torrent file from the tracker each time.
+
+**How:** open **Stuck downloads**, run **Find stuck downloads**, and use **Blocklist** on a looping row, or **Blocklist all looping**. When a new name would fix it (see the section above), **Fix name** is offered instead. **Blocklist** is also offered on a download that would probably be grabbed again after a move, because its name scores higher than the file you have.
+
+**Let a rule do it:** on the **Stuck downloads** step, tick **Blocklist releases that would be grabbed again**. It is off until you do.
+
+- In a rule that runs after an import, it blocklists what the rule moves, when it would be grabbed again. The loop never starts.
+- In a scheduled rule, it also blocklists releases that have waited for an hour because qBittorrent already has them.
+
+A rule starts no new search. To undo a blocklist, remove the release under **Activity → Blocklist** in Sonarr or Radarr.
 
 **Your files are safe:** Sonarr and Radarr can delete a blocklisted torrent with its files when it has finished seeding and is stopped. This happens when both **Remove Completed** and **Remove Failed** are on for the download client there. Resolvarr then only blocklists a torrent that is seeding, and tells you why when it says no. It must also know which qBittorrent the torrent is in, so give it the same name as the download client in Sonarr or Radarr.
 

@@ -18,6 +18,8 @@ function appSidebarNavModule() {
   const I = (d) => '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const ICONS = {
     overview: I('<path d="M3 3v18h18"/><path d="M7 16v-4"/><path d="M11 16V8"/><path d="M15 16v-6"/><path d="M19 16V5"/>'),
+    apphealth: I('<path d="M3 12h4l3-8 4 16 3-8h4"/>'),
+    apps:     I('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7"/><path d="M14 17.5h7"/>'),
     groups:   I('<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r="1.5"/>'),
     audio:    I('<path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/>'),
     video:    I('<rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 18v3"/>'),
@@ -44,6 +46,7 @@ function appSidebarNavModule() {
   //   tags     → Tag inventory
   //   webhooks → the event tabs of History (Webhooks page), webhookSection = to
   //   settings → Settings page, section = to
+  //   apphealth → App health. needsHealth: only shown while it is turned on
   // only: shown for that app type alone. global: not tied to Radarr or
   // Sonarr, so it shows in neutral colours. sub: rows shown under the item.
   const R = 'radarr', S = 'sonarr';
@@ -55,6 +58,7 @@ function appSidebarNavModule() {
   const NAV = [
     { group: 'Library', items: [
       { id: 'overview',  label: 'Overview',            kind: 'scan', to: 'overview' },
+      { id: 'apphealth', label: 'App health',          kind: 'apphealth', needsHealth: true },
     ]},
     { group: 'Tagging', items: [
       { id: 'groups',    label: 'Release groups',      kind: 'scan', to: 'groups' },
@@ -86,12 +90,14 @@ function appSidebarNavModule() {
       { id: 'arr',       label: 'Radarr & Sonarr',     kind: 'settings', to: 'instances' },
       { id: 'qbit',      label: 'qBittorrent',         kind: 'settings', to: 'qbit' },
       { id: 'plex',      label: 'Plex',                kind: 'settings', to: 'plex' },
+      { id: 'apps',      label: 'Other apps',          kind: 'settings', to: 'apps', needsHealth: true },
     ]},
     { group: '', global: true, items: [
       { id: 'settings',  label: 'Settings',            kind: 'settings', to: 'notifications', sub: [
         { label: 'Notifications', kind: 'settings', to: 'notifications' },
         { label: 'Security',      kind: 'settings', to: 'security' },
         { label: 'Display',       kind: 'settings', to: 'display' },
+        { label: 'App health',    kind: 'settings', to: 'apphealth' },
         { label: 'Logging',       kind: 'settings', to: 'logging' },
         { label: 'About',         kind: 'settings', to: 'about' },
       ]},
@@ -114,7 +120,7 @@ function appSidebarNavModule() {
     // are left out; a group left empty is dropped.
     navGroups() {
       const t = this.scanAppType;
-      return NAV.map(g => ({ ...g, items: g.items.filter(it => (!it.only || it.only === t) && (it.id !== 'overview' || this.ovEnabled())) }))
+      return NAV.map(g => ({ ...g, items: g.items.filter(it => (!it.only || it.only === t) && (it.id !== 'overview' || this.ovEnabled()) && (!it.needsHealth || this.ah.enabled)) }))
         .filter(g => g.items.length);
     },
 
@@ -160,7 +166,7 @@ function appSidebarNavModule() {
     // True on pages that aren't about Radarr or Sonarr (Connections,
     // Settings): the app shows neutral colours there.
     isGlobalPage() {
-      return this.currentPage === 'settings' || this.currentPage === 'lists';
+      return ['settings', 'lists', 'apphealth'].includes(this.currentPage);
     },
 
     // The data-app value on <body>: drives --app-color.
@@ -263,6 +269,9 @@ function appSidebarNavModule() {
         } else if (t.kind === 'webhooks') {
           if (this.currentPage !== 'webhooks') this.setCurrentPage('webhooks');
           this.setWebhookSection(t.to);
+        } else if (t.kind === 'apphealth') {
+          this.setCurrentPage('apphealth');
+          this.loadAppHealth();
         } else if (t.kind === 'settings') {
           if (this.currentPage !== 'settings') this.setCurrentPage('settings');
           this.setSettingsSection(t.to);
@@ -291,6 +300,7 @@ function appSidebarNavModule() {
       if (t.kind === 'scan') return this.currentPage === 'scan' && this.scanSection === t.to;
       if (t.kind === 'tags') return this.currentPage === 'tags';
       if (t.kind === 'webhooks') return this.currentPage === 'webhooks' && this.webhookSection === t.to;
+      if (t.kind === 'apphealth') return this.currentPage === 'apphealth';
       if (t.kind === 'settings') return this.currentPage === 'settings' && this.section === t.to;
       return false;
     },
@@ -310,6 +320,7 @@ function appSidebarNavModule() {
       if (t.kind === 'scan') return this.navHref('scan', { scanSection: t.to });
       if (t.kind === 'tags') return this.navHref('tags');
       if (t.kind === 'webhooks') return this.navHref('webhooks', { webhookSection: t.to });
+      if (t.kind === 'apphealth') return this.navHref('apphealth');
       if (t.kind === 'settings') return this.navHref('settings', { settingsSection: t.to });
       return '#';
     },

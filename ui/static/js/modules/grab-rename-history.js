@@ -85,6 +85,10 @@ function appGrabRenameHistory() {
       }
       m = t.match(/^custom: (.+)$/);
       if (m) return 'Custom tokens missing: ' + m[1].split('/').join(', ');
+      m = t.match(/^and (\d+) episode file\(s\) inside the pack$/);
+      if (m) return 'Also renamed ' + m[1] + ' episode ' + (m[1] === '1' ? 'file' : 'files') + ' inside the season pack';
+      m = t.match(/^(\d+) episode file\(s\) failed$/);
+      if (m) return m[1] + ' episode ' + (m[1] === '1' ? 'file' : 'files') + ' in the season pack could not be renamed';
       return t;
     },
 

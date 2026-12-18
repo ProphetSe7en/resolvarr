@@ -78,3 +78,28 @@ func TestBlocklistGuard(t *testing.T) {
 		}
 	}
 }
+
+type failingRefresh struct {
+	removeSettings
+	asked int
+}
+
+func (f *failingRefresh) RefreshDownloads(context.Context) error {
+	f.asked++
+	return errors.New("no answer")
+}
+
+// A refresh can take half a minute to fail. One is enough in a run.
+func TestBlocklistGuard_OneFailedRefresh(t *testing.T) {
+	s := blocklistServer(t, "http://127.0.0.1:1", "")
+	f := &failingRefresh{removeSettings: removeSettings{"qbit": {Removes: true}}}
+	g := newBlocklistGuard(f, &s.App.Config.Get().Instances[0], newQbitFinder(s))
+	for range 5 {
+		if err := g.check(context.Background(), "qbit", hashSingle); err == nil || !strings.Contains(err.Error(), "no answer") {
+			t.Errorf("got %v", err)
+		}
+	}
+	if f.asked != 1 {
+		t.Errorf("asked %d times", f.asked)
+	}
+}

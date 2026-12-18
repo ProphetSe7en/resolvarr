@@ -159,6 +159,15 @@ func reconcileModeField(summary core.RunSummary) agents.PayloadField {
 	if t.ReconcileLoops > 0 {
 		lines = append(lines, fmt.Sprintf("Looping (grabbed again and again, never imported): %d", t.ReconcileLoops))
 	}
+	if t.ReconcileWaitingLoops > 0 {
+		lines = append(lines, fmt.Sprintf("Waiting, but already in qBittorrent: %d", t.ReconcileWaitingLoops))
+	}
+	if t.ReconcileBlocklisted > 0 {
+		lines = append(lines, fmt.Sprintf("Blocklisted, so they are not grabbed again: %d", t.ReconcileBlocklisted))
+	}
+	if t.ReconcileBlocklistFailed > 0 {
+		lines = append(lines, fmt.Sprintf("Not blocklisted, it failed: %d", t.ReconcileBlocklistFailed))
+	}
 	if t.ReconcileWaitingRemoved > 0 {
 		lines = append(lines, fmt.Sprintf("Parked releases removed: %d", t.ReconcileWaitingRemoved))
 	} else if t.ReconcileWaitingOverdue > 0 && !reconcileWaitingApplied(resp) {
@@ -179,7 +188,7 @@ func reconcileFound(resp *scanResponse) bool {
 	}
 	t := resp.Totals
 	return t.ReconcileRedundant+t.ReconcileNeedsAttention+t.ReconcileRecategorised+t.ReconcileFailed+
-		t.ReconcileWaitingOverdue > 0 || resp.ReconcileWaitingNote != ""
+		t.ReconcileWaitingOverdue+t.ReconcileWaitingLoops > 0 || resp.ReconcileWaitingNote != ""
 }
 
 // reconcileWaitingApplied reports whether the run removed (or tried to

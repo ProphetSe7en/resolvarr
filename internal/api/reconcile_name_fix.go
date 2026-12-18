@@ -218,10 +218,14 @@ type qbitFinder struct {
 	// down holds the clients that did not answer. They are not asked again,
 	// so a wrong login is tried once and a dead client waited for once.
 	down map[string]error
+	// shared is what App health knows about the clients from other readings.
+	// Can be nil.
+	shared *qbitMemory
 }
 
 func newQbitFinder(s *Server) *qbitFinder { return &qbitFinder{s: s} }
 
+// setup connects to every configured instance once.
 func (f *qbitFinder) setup() {
 	if f.inited {
 		return
@@ -233,7 +237,7 @@ func (f *qbitFinder) setup() {
 			f.initErr = append(f.initErr, qi.Name)
 			continue
 		}
-		f.clients = append(f.clients, reconcileClient{id: qi.ID, name: qi.Name, url: qi.URL, client: c})
+		f.clients = append(f.clients, reconcileClient{id: qi.ID, name: qi.Name, url: qi.URL, login: qi.URL + "\n" + qi.Username + "\n" + qi.Password, client: c})
 	}
 }
 
@@ -244,15 +248,26 @@ func (f *qbitFinder) holders(ctx context.Context, hash string) (found []reconcil
 	if len(f.initErr) > 0 {
 		err = fmt.Errorf("could not connect to download client %s", strings.Join(f.initErr, ", "))
 	}
+	if f.shared != nil {
+		// One at a time, so several apps do not try the same login at once.
+		f.shared.mu.Lock()
+		defer f.shared.mu.Unlock()
+	}
 	for _, c := range f.clients {
 		var t qbit.Torrent
 		ok, gerr := false, f.down[c.id]
+		if gerr == nil && f.shared != nil {
+			gerr = f.shared.down(c, time.Now())
+		}
 		if gerr == nil {
 			if t, ok, gerr = c.client.GetTorrent(ctx, hash); gerr != nil && ctx.Err() == nil {
 				if f.down == nil {
 					f.down = map[string]error{}
 				}
 				f.down[c.id] = gerr
+				if f.shared != nil {
+					f.shared.failed(c, gerr, time.Now())
+				}
 			}
 		}
 		if gerr != nil {

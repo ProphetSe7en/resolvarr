@@ -604,7 +604,10 @@ function appWebhookConfigWizard() {
               qualityDetail: d.qualityDetail,
               audio: d.audio,
               audioDetail: d.audioDetail,
-              reason: d.reason,
+              video: d.video,
+              videoDetail: d.videoDetail,
+              // A failed Video filter names what the file has, such as SDR.
+              reason: d.video === 'FAIL' && d.videoDetail ? d.reason + ' (' + d.videoDetail + ')' : d.reason,
               secondaryAction: d.secondaryAction,
               secondaryHasTag: d.secondaryHasTag,
             });
@@ -689,6 +692,10 @@ function appWebhookConfigWizard() {
           trueHDAtmos: f.TrueHDAtmos !== false,
           dtsX: f.DTSX !== false,
           dtsHDMA: f.DTSHDMA !== false,
+          // Video is off unless turned on. Its types were never saved
+          // before it existed, so all of them count as ticked then.
+          video: f.Video === true,
+          ...videoTypesTicked(f, 'lower'),
         };
         // Snapshot the Sonarr block so we can round-trip it through
         // saveFilters without the user's checkbox toggles wiping the

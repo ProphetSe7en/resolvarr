@@ -342,15 +342,21 @@ function appReconcile() {
       for (const w of this.reconcileWaitingRows()) {
         const key = [w.title, w.added || '', (w.status || '').toLowerCase()].join('|');
         let g = byKey[key];
-        if (!g) { g = byKey[key] = { key, title: w.title, status: w.status, added: w.added, indexer: w.indexer, ids: [] }; groups.push(g); }
+        if (!g) { g = byKey[key] = { key, title: w.title, status: w.status, added: w.added, indexer: w.indexer, loop: !!w.loop, alsoFinished: !!w.alsoFinished, loopClient: w.loopClient, loopCategory: w.loopCategory, ids: [], done: true, blocklisted: false, error: '' }; groups.push(g); }
         g.ids.push(w.queueId);
+        // What a rule did with it, when this is the result of one.
+        g.done = g.done && !!(w.removed || w.blocklisted);
+        g.blocklisted = g.blocklisted || !!w.blocklisted;
+        g.error = g.error || w.error || '';
       }
       return groups;
     },
-    reconcileWaitingGroupRemoved(g) { return g.ids.every(id => (this.reconcileWaitingResult[id] || {}).removed); },
+    reconcileWaitingGroupRemoved(g) { return g.done || g.ids.every(id => (this.reconcileWaitingResult[id] || {}).removed); },
+    reconcileWaitingGroupBlocklisted(g) { return g.blocklisted || g.ids.some(id => (this.reconcileWaitingResult[id] || {}).blocklisted); },
+    reconcileWaitingLoopCount() { return this.reconcileWaitingGroups().filter(g => g.loop && !this.reconcileWaitingGroupRemoved(g)).length; },
     reconcileWaitingGroupError(g) {
       for (const id of g.ids) { const e = (this.reconcileWaitingResult[id] || {}).error; if (e) return e; }
-      return '';
+      return g.error;
     },
     reconcileWaitingGroupSelected(g) { return g.ids.some(id => !!this.reconcileWaitingSelected[id]); },
     reconcileWaitingToggle(g) {
@@ -383,6 +389,40 @@ function appReconcile() {
       return this.reconcileWaitingRows()
         .filter(w => this.reconcileWaitingSelected[w.queueId] && !(this.reconcileWaitingResult[w.queueId] || {}).removed)
         .map(w => w.queueId);
+    },
+    // A waiting release qBittorrent already has: removing it is not enough,
+    // since the next RSS check finds it again.
+    async blocklistReconcileWaiting(g) {
+      if (this.reconcileWaitingRemoving || !this.reconcileResults) return;
+      const arrName = this.reconcileArrName();
+      if (!await this.confirmDialog({
+        title:       'Blocklist this release?',
+        message:     g.title + '\n\n' + arrName + ' stops trying to grab it, and takes it out of its queue. The torrent in '
+                     + (g.loopClient || 'qBittorrent') + ' is not touched. You can undo it in ' + arrName + ' under Activity, Blocklist.',
+        confirmText: 'Blocklist',
+        kind:        'warning',
+      })) return;
+      const instId = (this.reconcileResults.instance && this.reconcileResults.instance.id) || this.reconcileInstanceId;
+      this.reconcileWaitingRemoving = true;
+      try {
+        const r = await this.apiFetch('/api/instances/' + encodeURIComponent(instId) + '/queue/blocklist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ queueIds: g.ids }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(d.error || 'HTTP ' + r.status);
+        for (const res of (d.results || [])) {
+          this.reconcileWaitingResult[res.queueId] = { removed: !!res.blocklisted, blocklisted: !!res.blocklisted, error: res.error || '' };
+          if (res.blocklisted) this.reconcileWaitingSelected[res.queueId] = false;
+        }
+        const ok = this.reconcileWaitingGroupRemoved(g);
+        this.showToast(ok ? 'Blocklisted. ' + arrName + ' will not grab it again.' : 'Not blocklisted: ' + this.reconcileWaitingGroupError(g), ok ? 'success' : 'error');
+      } catch (e) {
+        this.showToast('Blocklist failed: ' + (e.message || e), 'error');
+      } finally {
+        this.reconcileWaitingRemoving = false;
+      }
     },
     async removeReconcileWaiting() {
       const ids = this.reconcileWaitingSelectedIds();
@@ -430,6 +470,12 @@ function appReconcile() {
     // A stuck row is looping when the same release was grabbed 2+ times
     // without importing (counted by the backend).
     reconcileIsLoop(it) { return (it.loopGrabs || 0) >= 2; },
+    // Looping, or would start to after a move. Not when the name is the
+    // reason: a new name lets it import.
+    reconcileCanBlocklist(it) {
+      return (this.reconcileIsLoop(it) || !!it.regrabLikely) && !it.nameMismatch && !it.blocklisted
+        && !this.reconcileBlocklistDone(it) && it.status !== 'recategorised';
+    },
     reconcileLoopText(it) {
       let since = '';
       if (it.loopSince) {
@@ -440,7 +486,7 @@ function appReconcile() {
       }
       return 'Grabbed ' + it.loopGrabs + ' times' + since + ', never imported';
     },
-    reconcileBlocklistDone(it) { return !!(this.reconcileBlocklistResult[it.queueId] || {}).blocklisted; },
+    reconcileBlocklistDone(it) { return !!it.blocklisted || !!(this.reconcileBlocklistResult[it.queueId] || {}).blocklisted; },
     // Puts a reconcile result on the Stuck downloads page (a run from
     // this page, a schedule or Quick fix-all).
     // targets: the clients of the rule that produced the result, so Move
@@ -486,7 +532,7 @@ function appReconcile() {
     reconcileLoopTotal() {
       const rows = (this.reconcileResults && this.reconcileResults.reconcile || [])
         .filter(it => it.queueId && this.reconcileIsLoop(it) && !this.reconcileBlocklistDone(it) && it.status !== 'recategorised');
-      return new Set(rows.map(it => it.downloadId)).size;
+      return new Set(rows.map(it => it.downloadId)).size + this.reconcileWaitingLoopCount();
     },
     openReconcileBlocklist(rows) {
       rows = (rows || []).filter(it => it.queueId && !this.reconcileBlocklistDone(it));

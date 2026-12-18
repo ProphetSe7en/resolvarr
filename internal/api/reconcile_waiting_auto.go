@@ -134,7 +134,10 @@ func unitCount(n int, unit string) string {
 // runs as a preview; the parked-release removal follows mode on its own.
 func reconcileRequestFromJob(job core.ScheduledJob, mode string) scanRunRequest {
 	req := scanRunRequest{InstanceID: job.InstanceID, Mode: mode, Action: "reconcile"}
+	req.reconcileSkipLoopCheck = true
 	if rc := job.Reconcile; rc != nil {
+		req.ReconcileBlocklistRegrabs = rc.BlocklistRegrabs
+		req.reconcileSkipLoopCheck = !rc.BlocklistRegrabs
 		req.ReconcileQbitInstanceID = rc.QbitInstanceID
 		req.ReconcilePostCategory = rc.PostCategory
 		for _, t := range rc.Targets {
@@ -172,6 +175,9 @@ func (s *Server) runReconcileForJob(ctx context.Context, cfg core.Config, inst *
 	resp, apiErr := s.runReconcile(ctx, cfg, inst, appType, req)
 	if apiErr != nil {
 		return nil, req, apiErr
+	}
+	if rc := job.Reconcile; rc != nil && rc.BlocklistRegrabs && mode == "apply" {
+		blocklistWaitingLoops(ctx, s.arrClientFor(inst), resp, time.Now())
 	}
 	if rc := job.Reconcile; rc != nil && rc.RemoveWaitingAfterHours > 0 {
 		var client waitingRemover = s.arrClientFor(inst)

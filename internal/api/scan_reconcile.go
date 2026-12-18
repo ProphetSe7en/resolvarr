@@ -74,6 +74,8 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 	if err != nil {
 		return nil, newAPIError(502, "arr list queue: "+err.Error())
 	}
+	qbits := newQbitFinder(s)
+	loops := newWaitingLoops(client, appType, qbits, queue) // before rows are dropped
 	queueMayBeTruncated := len(queue) >= arr.QueuePageSize
 	queue = reconcileExpandUnknown(ctx, client, appType, queue)
 	nameFix := map[string]titleFixResult{} // downloadId -> name check
@@ -136,20 +138,35 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 	// and counted as 0.
 	var existingScoreUnknown []bool
 
+	guard := newBlocklistGuard(client, inst, qbits)
+
+	queueClient := map[string]string{} // downloadId -> the app's name for the client
+	for _, q := range queue {
+		queueClient[strings.TrimSpace(q.DownloadID)] = q.DownloadClient
+	}
+
 	narrowed := req.ReconcileOnlyMovieID > 0 || req.ReconcileOnlySeriesID > 0
 	for _, q := range queue {
 		// Releases the Arr parked instead of downloading are listed
 		// separately (full runs only) so they can be removed by hand.
 		if q.IsWaitingInQueue() {
 			if !narrowed {
-				resp.ReconcileWaiting = append(resp.ReconcileWaiting, scanReconcileWaiting{
+				row := scanReconcileWaiting{
 					QueueID:  q.ID,
 					Title:    q.Title,
 					Status:   q.Status,
 					Indexer:  q.Indexer,
 					Protocol: q.Protocol,
 					Added:    q.Added,
-				})
+				}
+				// When it cannot be checked, it is listed as before.
+				if !req.reconcileSkipLoopCheck {
+					if held, _ := loops.check(ctx, q); held != nil {
+						row.Loop, row.LoopClient, row.LoopCategory = true, held.client, held.category
+					}
+					row.AlsoFinished = loops.alsoFinished(q)
+				}
+				resp.ReconcileWaiting = append(resp.ReconcileWaiting, row)
 			}
 			continue
 		}
@@ -338,6 +355,8 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 		}
 		verdict := engine.ClassifyStuckDownload(effectiveScore, targets)
 		row.Status = string(verdict)
+		row.RegrabLikely = verdict == engine.StuckRedundant && !row.NameMismatch && !scoreUnknown &&
+			row.StuckScore > row.ImportedScore
 		if verdict == engine.StuckRedundant {
 			resp.Totals.ReconcileRedundant++
 		} else {
@@ -347,6 +366,14 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 		rows = append(rows, row)
 		verdicts = append(verdicts, verdict)
 		existingScoreUnknown = append(existingScoreUnknown, scoreUnknown)
+	}
+
+	waiting := map[string]bool{}
+	for _, w := range resp.ReconcileWaiting {
+		if key := waitingKey(w.Title, w.Added, w.Indexer); w.Loop && !waiting[key] {
+			waiting[key] = true
+			resp.Totals.ReconcileWaitingLoops++
+		}
 	}
 
 	// Downloads the automatic paths (no selection: "Run + move
@@ -362,6 +389,8 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 	// The reason is sent on every row (AutoMoveHold) so the page pre-ticks
 	// exactly what the automatic paths would move, from this one rule.
 	noAutoMove := map[string]string{} // downloadId -> first reason found
+	// Downloads the Arr would grab again, or already does.
+	comesBack := map[string]bool{}
 	for i := range rows {
 		reason := ""
 		switch {
@@ -375,6 +404,9 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 			reason = "no import score from Sonarr/Radarr"
 		case existingScoreUnknown[i]:
 			reason = "the score of the file on disk couldn't be read"
+		}
+		if !rows[i].NameMismatch && (rows[i].RegrabLikely || rows[i].LoopGrabs >= engine.GrabLoopMinGrabs) {
+			comesBack[rows[i].DownloadID] = true
 		}
 		if reason != "" && noAutoMove[rows[i].DownloadID] == "" {
 			noAutoMove[rows[i].DownloadID] = reason
@@ -404,7 +436,28 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 		}
 		out, done := categoryDone[row.DownloadID]
 		if !done {
+			wantBlock := req.ReconcileBlocklistRegrabs && comesBack[row.DownloadID]
+			// Looked up before the move: while qBittorrent moves the files, it
+			// does not say whether the torrent was stopped.
+			var berr error
+			if wantBlock {
+				berr = guard.check(ctx, queueClient[row.DownloadID], row.DownloadID)
+			}
 			out = applyStuckCategory(ctx, qclients, row.DownloadID, &resp.Totals)
+			// Moved first, like Blocklist on the page: a torrent must not be
+			// left in its old category without the Arr following it.
+			if wantBlock && out.status == "recategorised" {
+				if berr == nil {
+					berr = client.BlocklistQueueItem(ctx, row.QueueID, false)
+				}
+				if berr != nil {
+					out.blocklistErr = berr.Error()
+					resp.Totals.ReconcileBlocklistFailed++
+				} else {
+					out.blocklisted = true
+					resp.Totals.ReconcileBlocklisted++
+				}
+			}
 			categoryDone[row.DownloadID] = out
 		}
 		row.Status = out.status
@@ -412,6 +465,7 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 		row.QbitCategory = out.category
 		row.Error = out.err
 		row.AlreadyInCategory = out.already
+		row.Blocklisted, row.BlocklistError = out.blocklisted, out.blocklistErr
 	}
 
 	resp.Reconcile = rows
@@ -425,6 +479,9 @@ type categoryOutcome struct {
 	category string
 	err      string
 	already  bool // was already in the target category; nothing changed
+
+	blocklisted  bool // a rule also blocklisted the release
+	blocklistErr string
 }
 
 // applyStuckCategory moves one download to its client's target category
@@ -522,18 +579,26 @@ func reconcileIsStuckRow(q arr.QueueItem) bool {
 // reconcileMarkLoop fills the row's Loop Guard fields from the item's
 // history (episodeID > 0 keeps only that episode's events).
 func reconcileMarkLoop(row *scanReconcileItem, history []arr.HistoryRecord, episodeID int) {
+	loop := engine.DetectGrabLoop(loopEvents(history, episodeID), row.DownloadID)
+	row.LoopGrabs = loop.Grabs
+	if !loop.FirstGrab.IsZero() {
+		row.LoopSince = loop.FirstGrab.UTC().Format(time.RFC3339)
+	}
+}
+
+// loopEvents is the history as the engine reads it, of one episode when
+// episodeID > 0.
+func loopEvents(history []arr.HistoryRecord, episodeID int) []engine.LoopEvent {
 	events := make([]engine.LoopEvent, 0, len(history))
 	for _, h := range history {
 		if episodeID > 0 && h.EpisodeID != episodeID {
 			continue
 		}
-		events = append(events, engine.LoopEvent{Type: h.EventType, Date: h.Date, SourceTitle: h.SourceTitle, DownloadID: h.DownloadID})
+		events = append(events, engine.LoopEvent{
+			Type: h.EventType, Date: h.Date, SourceTitle: h.SourceTitle, DownloadID: h.DownloadID, Indexer: h.Data.Indexer,
+		})
 	}
-	loop := engine.DetectGrabLoop(events, row.DownloadID)
-	row.LoopGrabs = loop.Grabs
-	if !loop.FirstGrab.IsZero() {
-		row.LoopSince = loop.FirstGrab.UTC().Format(time.RFC3339)
-	}
+	return events
 }
 
 // reconcileIsImport reports whether an event type is an import event.

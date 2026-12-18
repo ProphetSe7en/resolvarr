@@ -7,6 +7,7 @@ function appHashRouting() {
     // Hash format:
     //   #scan/<appType>/<scanSection>[/<groupsSection>] — Tag Library
     //   #tags/<tagsAppType>                              — Tag inventory
+    //   #apphealth                                       App health
     //   #lists                                           — Lists (M5 placeholder)
     //   #webhooks/<webhookAppType>[/<webhookSection>]   Webhooks
     //   #settings/<section>                              — Settings sub-section
@@ -22,12 +23,13 @@ function appHashRouting() {
     validScanSections: ['run', 'groups', 'recover', 'audio', 'video', 'dvdetail',
       'missing-episodes', 'tba-refresh', 'plex-sync', 'qbit-se', 'reconcile',
       'release-type-overview', 'release-type-recover', 'profile-by-tag', 'history', 'overview'],
-    validSettingsSections: ['instances', 'qbit', 'plex', 'notifications', 'security', 'display', 'logging', 'about'],
+    validSettingsSections: ['instances', 'qbit', 'plex', 'apps', 'notifications', 'security', 'display', 'apphealth', 'logging', 'about'],
 
     buildNavHash() {
       const p = this.currentPage;
       if (p === 'tags')     return '#tags/' + (this.tagsAppType || 'radarr');
       if (p === 'lists')    return '#lists';
+      if (p === 'apphealth') return '#apphealth';
       if (p === 'webhooks') return '#webhooks/' + (this.webhookAppType || 'radarr') + '/' + (this.webhookSection || 'activity');
       if (p === 'settings') return '#settings/' + (this.section || 'instances');
       // 'scan' (Tag Library) — appType + scan section + optional groups sub.
@@ -46,6 +48,7 @@ function appHashRouting() {
     navHref(page, opts = {}) {
       if (page === 'tags')     return '#tags/' + (opts.tagsAppType || this.tagsAppType || 'radarr');
       if (page === 'lists')    return '#lists';
+      if (page === 'apphealth') return '#apphealth';
       if (page === 'webhooks') return '#webhooks/' + (opts.webhookAppType || this.webhookAppType || 'radarr') + '/' + (opts.webhookSection || this.webhookSection || 'activity');
       if (page === 'settings') return '#settings/' + (opts.settingsSection || this.section || 'instances');
       const app = opts.appType || this.scanAppType || 'radarr';
@@ -76,7 +79,7 @@ function appHashRouting() {
       const parts = hash.replace(/^#/, '').split('/').filter(Boolean);
       if (parts.length === 0) return false;
       const page = parts[0];
-      const validPages = ['scan', 'tags', 'lists', 'webhooks', 'settings'];
+      const validPages = ['scan', 'tags', 'lists', 'webhooks', 'settings', 'apphealth'];
       if (!validPages.includes(page)) return false;
       const validScanSections = this.validScanSections;
       const validGroupsSections = ['active', 'discovered'];
@@ -116,6 +119,9 @@ function appHashRouting() {
           if ((this.instances || []).length) this.tagsEnsureLoaded();
         } else if (page === 'lists') {
           this.currentPage = 'lists';
+        } else if (page === 'apphealth') {
+          this.currentPage = 'apphealth';
+          if (this.ahLoaded) this.loadAppHealth();
         } else if (page === 'webhooks' && parts[2] === 'setup') {
           // Webhook rules moved to Rules: old links and bookmarks land there.
           this.currentPage = 'scan';
@@ -162,6 +168,7 @@ function appHashRouting() {
         // as a sidebar click does.
         if (this.currentPage === 'scan' && this.scanSection === 'history') this.loadScanHistory();
         if (this.currentPage === 'settings' && this.section === 'qbit') this.loadQbitInstances();
+        if (this.currentPage === 'settings' && this.section === 'apps') this.loadAppConns();
         if (this.currentPage === 'settings' && this.section === 'plex') { this.loadPlexInstances(); this.loadConnectionUsage(); }
         // Mirror localStorage so a refresh without the hash also lands
         // back here — both surfaces stay aligned.

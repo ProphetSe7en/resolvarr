@@ -936,7 +936,7 @@ func appendStuckReconcileSection(fields []agents.PayloadField, d *StuckReconcile
 			Value: truncateField(e),
 		})
 	}
-	if d.Moved == 0 && d.Failed == 0 {
+	if d.Moved+d.Failed+d.Blocklisted+d.BlocklistFailed == 0 {
 		return fields
 	}
 	fields = append(fields, agents.PayloadField{
@@ -961,6 +961,19 @@ func appendStuckReconcileSection(fields []agents.PayloadField, d *StuckReconcile
 		fields = append(fields, agents.PayloadField{
 			Name:  "Moved",
 			Value: joinLinesWithinField(lines),
+		})
+	}
+	if d.Blocklisted > 0 {
+		fields = append(fields, agents.PayloadField{
+			Name:   "Blocklisted",
+			Value:  fmt.Sprintf("%d, so they are not grabbed again", d.Blocklisted),
+			Inline: true,
+		})
+	}
+	if d.BlocklistFailed > 0 {
+		fields = append(fields, agents.PayloadField{
+			Name:  "Not blocklisted",
+			Value: truncateField(fmt.Sprintf("%d: %s", d.BlocklistFailed, d.BlocklistReason)),
 		})
 	}
 	if d.NeedsAttention > 0 {

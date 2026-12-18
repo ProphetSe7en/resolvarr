@@ -46,6 +46,11 @@ type ReconcileConfig struct {
 	// they have waited this many hours. 0 = off. Refused at run time when
 	// shorter than the longest delay profile plus one hour.
 	RemoveWaitingAfterHours int `json:"removeWaitingAfterHours,omitempty"`
+
+	// BlocklistRegrabs blocklists releases the Arr would grab again: a
+	// download this run moves, and a waiting release the download client
+	// refuses because it already has it. Off by default.
+	BlocklistRegrabs bool `json:"blocklistRegrabs,omitempty"`
 }
 
 // MaxRemoveWaitingAfterHours caps RemoveWaitingAfterHours (90 days).

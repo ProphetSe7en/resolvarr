@@ -56,6 +56,9 @@ Push selected Radarr/Sonarr tags onto matching Plex movies and series as **Label
 ### Multi-instance
 Connect any number of Radarr and Sonarr instances. Per-instance feature visibility — Radarr-only features (DV detail, TMDb-based sync) don't show for Sonarr instances and vice-versa, so each picker presents only what's relevant for the selected instance type.
 
+### App health
+One page with the errors and warnings from Radarr, Sonarr, Prowlarr, Bazarr, autobrr, qui, Clonarr, qBittorrent and Plex, with how long each has lasted and what to do. It only reads from your apps. Off by default, under Settings → App health. The keys for autobrr and qui need [read access only](docs/how-to.md#what-the-api-key-must-be-able-to-read).
+
 ### Authentication
 Login required by default. Three modes:
 

@@ -122,6 +122,10 @@ func main() {
 	// container rebuild keeps the log.
 	server.AttachWebhookLog(filepath.Join(configDir, "webhook-events.json"))
 
+	// App health reads errors and warnings from the connected apps. Off
+	// until the user turns it on.
+	server.AttachAppHealth(ctx, filepath.Join(configDir, "app-health.json"))
+
 	// Scheduler (M3d) — wires cron-driven schedule firing through the
 	// api-side Runner adapter. Constructed AFTER the server because the
 	// adapter holds a reference back to server.runX methods. SafeGo'd

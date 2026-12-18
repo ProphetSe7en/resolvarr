@@ -36,9 +36,9 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.Handle("PUT /api/config/auth", auth.AuthRateLimitMiddleware(s.AuthStore)(http.HandlerFunc(s.handleUpdateAuth)))
 
 	// Instances
-	mux.HandleFunc("POST /api/instances", s.handleAddInstance)
-	mux.HandleFunc("PUT /api/instances/{id}", s.handleUpdateInstance)
-	mux.HandleFunc("DELETE /api/instances/{id}", s.handleDeleteInstance)
+	mux.HandleFunc("POST /api/instances", s.thenRefresh(s.handleAddInstance))
+	mux.HandleFunc("PUT /api/instances/{id}", s.thenRefresh(s.handleUpdateInstance))
+	mux.HandleFunc("DELETE /api/instances/{id}", s.thenRefresh(s.handleDeleteInstance))
 	mux.HandleFunc("POST /api/instances/order", s.handleInstanceOrder)
 	mux.HandleFunc("POST /api/instances/test", s.handleTestInstance)      // unsaved form
 	mux.HandleFunc("POST /api/instances/{id}/test", s.handleTestInstance) // saved instance
@@ -151,10 +151,10 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/schedules", s.handleListSchedules)
 	mux.HandleFunc("POST /api/schedules", s.handleCreateSchedule)
 	mux.HandleFunc("GET /api/schedules/{id}", s.handleGetSchedule)
-	mux.HandleFunc("PUT /api/schedules/{id}", s.handleUpdateSchedule)
-	mux.HandleFunc("DELETE /api/schedules/{id}", s.handleDeleteSchedule)
+	mux.HandleFunc("PUT /api/schedules/{id}", s.thenRefresh(s.handleUpdateSchedule))
+	mux.HandleFunc("DELETE /api/schedules/{id}", s.thenRefresh(s.handleDeleteSchedule))
 	mux.HandleFunc("POST /api/schedules/{id}/run", s.handleRunSchedule)
-	mux.HandleFunc("POST /api/schedules/{id}/pause", s.handlePauseSchedule)
+	mux.HandleFunc("POST /api/schedules/{id}/pause", s.thenRefresh(s.handlePauseSchedule))
 	mux.HandleFunc("GET /api/schedules/{id}/runs/{startedAt}/result", s.handleGetScheduleRunResult)
 
 	// Notification agents (multi-provider) — see internal/core/agents/
@@ -176,9 +176,9 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	// land. Standalone CRUD + Test Connection. Backlog scan (Service B)
 	// targets one of these directly without going through any Arr.
 	mux.HandleFunc("GET /api/qbit-instances", s.handleListQbitInstances)
-	mux.HandleFunc("POST /api/qbit-instances", s.handleCreateQbitInstance)
-	mux.HandleFunc("PUT /api/qbit-instances/{id}", s.handleUpdateQbitInstance)
-	mux.HandleFunc("DELETE /api/qbit-instances/{id}", s.handleDeleteQbitInstance)
+	mux.HandleFunc("POST /api/qbit-instances", s.thenRefresh(s.handleCreateQbitInstance))
+	mux.HandleFunc("PUT /api/qbit-instances/{id}", s.thenRefresh(s.handleUpdateQbitInstance))
+	mux.HandleFunc("DELETE /api/qbit-instances/{id}", s.thenRefresh(s.handleDeleteQbitInstance))
 	mux.HandleFunc("POST /api/qbit-instances/{id}/test", s.handleTestQbitInstance)
 	mux.HandleFunc("POST /api/qbit-instances/test", s.handleTestQbitInline)
 
@@ -248,9 +248,9 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/webhook-rules", s.handleCreateWebhookRule)
 	mux.HandleFunc("GET /api/webhook-rules/_meta", s.handleWebhookRulesMeta)
 	mux.HandleFunc("GET /api/webhook-rules/{id}", s.handleGetWebhookRule)
-	mux.HandleFunc("PUT /api/webhook-rules/{id}", s.handleUpdateWebhookRule)
-	mux.HandleFunc("DELETE /api/webhook-rules/{id}", s.handleDeleteWebhookRule)
-	mux.HandleFunc("POST /api/webhook-rules/{id}/pause", s.handlePauseWebhookRule)
+	mux.HandleFunc("PUT /api/webhook-rules/{id}", s.thenRefresh(s.handleUpdateWebhookRule))
+	mux.HandleFunc("DELETE /api/webhook-rules/{id}", s.thenRefresh(s.handleDeleteWebhookRule))
+	mux.HandleFunc("POST /api/webhook-rules/{id}/pause", s.thenRefresh(s.handlePauseWebhookRule))
 
 	// qBit S/E backlog-fix — wizard step 3c "Run backlog fix" button.
 	// Preview returns proposed tags; apply runs the same scan + writes.
@@ -260,15 +260,31 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/qbit-se/run/preview", s.handleQbitSeRunPreview)
 	mux.HandleFunc("POST /api/qbit-se/run/apply", s.handleQbitSeRunApply)
 
+	// App health
+	mux.HandleFunc("GET /api/app-health", s.handleAppHealth)
+	mux.HandleFunc("PUT /api/app-health/enabled", s.handleAppHealthEnabled)
+	mux.HandleFunc("PUT /api/app-health/logos", s.handleAppHealthLogos)
+	mux.HandleFunc("PUT /api/app-health/shown", s.handleAppHealthShown)
+	mux.HandleFunc("PUT /api/app-health/warnings", s.handleAppHealthWarnings)
+	mux.HandleFunc("PUT /api/app-health/summary", s.handleAppHealthSummary)
+	mux.HandleFunc("POST /api/app-health/summary/send", s.handleAppHealthSummarySend)
+	mux.HandleFunc("POST /api/app-health/check", s.handleAppHealthCheck)
+	mux.HandleFunc("POST /api/app-health/ignore", s.handleAppHealthIgnore)
+	mux.HandleFunc("GET /api/app-connections", s.handleListAppConnections)
+	mux.HandleFunc("POST /api/app-connections", s.handleCreateAppConnection)
+	mux.HandleFunc("PUT /api/app-connections/{id}", s.handleUpdateAppConnection)
+	mux.HandleFunc("DELETE /api/app-connections/{id}", s.handleDeleteAppConnection)
+	mux.HandleFunc("POST /api/app-connections/test", s.handleTestAppConnection)
+
 	// Plex instances + Plex label rules. Plex instances are managed
 	// standalone (same shape as qBit instances) so a single Plex can
 	// be referenced from multiple label rules. /test probes
 	// credentials; /fetch-libraries refreshes the Libraries cache
 	// from Plex's /library/sections.
 	mux.HandleFunc("GET /api/plex-instances", s.handleListPlexInstances)
-	mux.HandleFunc("POST /api/plex-instances", s.handleCreatePlexInstance)
-	mux.HandleFunc("PUT /api/plex-instances/{id}", s.handleUpdatePlexInstance)
-	mux.HandleFunc("DELETE /api/plex-instances/{id}", s.handleDeletePlexInstance)
+	mux.HandleFunc("POST /api/plex-instances", s.thenRefresh(s.handleCreatePlexInstance))
+	mux.HandleFunc("PUT /api/plex-instances/{id}", s.thenRefresh(s.handleUpdatePlexInstance))
+	mux.HandleFunc("DELETE /api/plex-instances/{id}", s.thenRefresh(s.handleDeletePlexInstance))
 	mux.HandleFunc("POST /api/plex-instances/{id}/test", s.handleTestPlexInstance)
 	mux.HandleFunc("POST /api/plex-instances/test", s.handleTestPlexInline)
 	mux.HandleFunc("POST /api/plex-instances/{id}/fetch-libraries", s.handleFetchPlexLibraries)

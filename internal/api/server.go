@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"resolvarr/internal/apphealth"
 	"resolvarr/internal/auth"
 	"resolvarr/internal/core"
 	"resolvarr/internal/core/dvdetect"
@@ -60,6 +61,10 @@ type Server struct {
 	stuckSweepPending map[string]time.Time
 	stuckSweepSlots   chan struct{}
 
+	// qBittorrent clients App health leaves alone for a while (see
+	// app_health_queue.go).
+	ahQbits qbitMemory
+
 	// WebhookLog is the per-instance Connect-event ring buffer. Set
 	// by main.go via AttachWebhookLog after server construction. Nil
 	// during early startup; webhook handlers no-op or return 503 in
@@ -99,6 +104,10 @@ type Server struct {
 	// directly keep working.
 	runJobs   *runJobs
 	runJobsMu sync.Mutex
+
+	// AppHealth reads the connected apps for the App health page. Nil in
+	// tests that don't use it.
+	AppHealth *apphealth.Monitor
 }
 
 // DvScanState is the atomic snapshot the progress endpoint returns.

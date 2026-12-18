@@ -124,3 +124,8 @@ func (app *App) DispatchNotificationAgent(agent NotificationAgent, payload Notif
 		utils.SafeGo(name, fn)
 	})
 }
+
+// SendNotificationAgent sends one payload and waits for the result.
+func (app *App) SendNotificationAgent(ctx context.Context, agent NotificationAgent, payload NotificationPayload) error {
+	return agents.SendAgent(ctx, app.notificationRuntime(), agent, payload)
+}

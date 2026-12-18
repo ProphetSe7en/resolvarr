@@ -395,15 +395,14 @@ func validateGrabRenameCriteria(c *core.GrabRenameCriteria, appType string) *api
 	if !core.ValidGrabRenameTarget(c.RenameTarget) {
 		return newAPIError(400, "grabRename.renameTarget must be 'torrent', 'file', 'both', or empty (defaults to torrent)")
 	}
-	// "file" renames each episode file inside the torrent — wired for
-	// Sonarr only (it fixes season-pack per-file scoring, where Sonarr
-	// parses each file by its own name). Reject it on Radarr, where it
-	// isn't wired. "both" isn't wired anywhere yet.
+	// "file" renames each episode file inside the torrent and "both" the
+	// torrent plus the files of a season pack. Sonarr scores a pack by
+	// each file's own name, so both are wired for Sonarr only.
 	if c.RenameTarget == core.GrabRenameTargetFile && !strings.EqualFold(appType, "sonarr") {
 		return newAPIError(400, "grabRename.renameTarget 'file' is Sonarr-only: it renames each episode file inside a season pack so Sonarr scores it correctly at import")
 	}
-	if c.RenameTarget == core.GrabRenameTargetBoth {
-		return newAPIError(400, "grabRename.renameTarget 'both' not yet supported; use 'torrent', or 'file' on a Sonarr rule")
+	if c.RenameTarget == core.GrabRenameTargetBoth && !strings.EqualFold(appType, "sonarr") {
+		return newAPIError(400, "grabRename.renameTarget 'both' is Sonarr-only: it renames the torrent and the episode files inside a season pack")
 	}
 	// Movie-version trigger is Radarr-only — applies to movie versions
 	// like Director's Cut / IMAX / Theatrical that TV releases don't use.

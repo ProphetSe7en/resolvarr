@@ -599,7 +599,8 @@ func pickDvDetailConfig(rule *core.WebhookRule, cfg core.Config) core.DvDetailCo
 //   4. Build combined-fields filter input (lowercased relativePath +
 //      sceneName + rg) — same as Library scan's runDiscover at
 //      scan_discover.go:87-89.
-//   5. Run engine.CheckQuality + engine.CheckAudio against rule.Filters.
+//   5. Run engine.CheckQuality + engine.CheckAudio + engine.CheckVideo
+//      against rule.Filters.
 //      Pass-through → discovery succeeds; reject → silent skip.
 //   6. Insert new ReleaseGroup into cfg.ReleaseGroups via ConfigStore.
 //      Update. Enabled=DiscoverAutoEnable (rule field; default false →
@@ -689,11 +690,17 @@ func (s *Server) dispatchDiscover(
 		strings.ToLower(ed.MediaInfo.SceneName) + " " +
 		rgLower
 	filterCfg := pickFiltersConfig(rule, cfg)
+	if !s.eventVideoReady(ctx, cfg, rule, &ed, filterCfg) {
+		return functionResult{Function: core.WebhookFnDiscover, OK: true, Summary: videoNotReadSkip}
+	}
 	if !engine.CheckQuality(filterCfg, combined) {
 		return functionResult{Function: core.WebhookFnDiscover, OK: true, Summary: "skipped (failed quality filter)"}
 	}
 	if !engine.CheckAudio(filterCfg, combined) {
 		return functionResult{Function: core.WebhookFnDiscover, OK: true, Summary: "skipped (failed audio filter)"}
+	}
+	if !engine.CheckVideo(filterCfg, ed.MediaInfo.VideoDynamicRangeType, ed.HasMediaInfo) {
+		return functionResult{Function: core.WebhookFnDiscover, OK: true, Summary: "skipped (failed video filter)"}
 	}
 
 	// Build the new ReleaseGroup. Tag uses the name in Radarr's characters (the
@@ -1189,6 +1196,9 @@ func (s *Server) dispatchSyncToSecondary(
 	//   - active / per-group: walk resolveRuleReleaseGroups with
 	//     engine.DecideTag (legacy default)
 	filterCfg := pickFiltersConfig(rule, cfg)
+	if !s.eventVideoReady(ctx, cfg, rule, &ed, filterCfg) {
+		return functionResult{Function: core.WebhookFnSyncToSecondary, OK: true, Summary: videoNotReadSkip}
+	}
 	var desired []string
 	managed := map[string]string{}
 
@@ -1197,10 +1207,8 @@ func (s *Server) dispatchSyncToSecondary(
 		if tag == "" {
 			return functionResult{Function: core.WebhookFnSyncToSecondary, OK: false, Summary: "filterOnlyTag required for filter-only mode"}
 		}
-		combined := strings.ToLower(ed.MediaInfo.RelativePath) + " " +
-			strings.ToLower(ed.MediaInfo.SceneName) + " " +
-			strings.ToLower(ed.ReleaseGroup)
-		shouldHave := engine.CheckQuality(filterCfg, combined) && engine.CheckAudio(filterCfg, combined)
+		// Same decision as the Library scan's filter-only tag.
+		shouldHave := engine.DecideFilterTag(eventMovieFile(ed), true, filterCfg).ShouldHave
 		managed[tag] = "filterOnly"
 		if shouldHave {
 			desired = append(desired, tag)
@@ -1210,11 +1218,7 @@ func (s *Server) dispatchSyncToSecondary(
 		if len(groups) == 0 && !rule.AlsoFilterTag {
 			return functionResult{Function: core.WebhookFnSyncToSecondary, OK: true, Summary: "skipped (no active release groups for this rule)"}
 		}
-		mf := engine.MovieFile{
-			RelativePath: ed.MediaInfo.RelativePath,
-			SceneName:    ed.MediaInfo.SceneName,
-			ReleaseGroup: ed.ReleaseGroup,
-		}
+		mf := eventMovieFile(ed)
 		for _, g := range groups {
 			// Always include in managed when computing desired so we can
 			// emit ShouldHave decisions; whether managed flows into
@@ -1356,6 +1360,9 @@ func (s *Server) dispatchTagReleaseGroups(
 	client := s.arrClientFor(inst)
 
 	filterCfg := pickFiltersConfig(rule, cfg)
+	if !s.eventVideoReady(ctx, cfg, rule, &ed, filterCfg) {
+		return functionResult{Function: core.WebhookFnTagReleaseGroups, OK: true, Summary: videoNotReadSkip}
+	}
 
 	// Filter-only branch — single tag emitted (or removed) per item
 	// based on quality + audio filter pass. Mirrors Library scan's
@@ -1368,10 +1375,8 @@ func (s *Server) dispatchTagReleaseGroups(
 		if tag == "" {
 			return functionResult{Function: core.WebhookFnTagReleaseGroups, OK: false, Summary: "filterOnlyTag required for filter-only mode"}
 		}
-		combined := strings.ToLower(ed.MediaInfo.RelativePath) + " " +
-			strings.ToLower(ed.MediaInfo.SceneName) + " " +
-			strings.ToLower(ed.ReleaseGroup)
-		shouldHave := engine.CheckQuality(filterCfg, combined) && engine.CheckAudio(filterCfg, combined)
+		// Same decision as the Library scan's filter-only tag.
+		shouldHave := engine.DecideFilterTag(eventMovieFile(ed), true, filterCfg).ShouldHave
 		var desired []string
 		if shouldHave {
 			desired = []string{tag}
@@ -1402,11 +1407,7 @@ func (s *Server) dispatchTagReleaseGroups(
 		return functionResult{Function: core.WebhookFnTagReleaseGroups, OK: true, Summary: "skipped (no active release groups for this rule)"}
 	}
 
-	mf := engine.MovieFile{
-		RelativePath: ed.MediaInfo.RelativePath,
-		SceneName:    ed.MediaInfo.SceneName,
-		ReleaseGroup: ed.ReleaseGroup,
-	}
+	mf := eventMovieFile(ed)
 
 	// Walk the resolved groups, computing desired (ShouldHave=true) +
 	// managed (every group, for cleanup safety bound).
@@ -1920,11 +1921,13 @@ func (s *Server) dispatchPlexLabelSync(
 	// Inline config required. Validator gates this at save-time when
 	// the function flag is set; defensive check here for tampered or
 	// upgraded-from-legacy rules.
+	// Without its settings the step is left out, so the rest of the rule
+	// keeps working. App health and the rule's card say what is missing.
 	syncCfg := rule.PlexLabelSync
 	if syncCfg == nil {
 		return functionResult{
-			Function: core.WebhookFnPlexLabelSync, OK: false,
-			Summary: "Plex sync config missing. Re-edit the rule to configure target Plex + libraries + labels",
+			Function: core.WebhookFnPlexLabelSync, OK: true,
+			Summary: "skipped (needs its settings: pick a Plex server, libraries and tags)",
 		}
 	}
 
@@ -2173,6 +2176,45 @@ func sonarrEpisodeInput(ef arr.EpisodeFile) (engine.EpisodeInput, bool) {
 	return engine.EpisodeInput{Info: mi, QualityResolution: qr}, ok
 }
 
+
+// eventMovieFile is the part of an event's file every tag decision
+// reads, the same fields movieFileOf takes from the Arr API, so the
+// webhook and the Library scan decide alike.
+func eventMovieFile(ed extractedDownload) engine.MovieFile {
+	return engine.MovieFile{
+		RelativePath:   ed.MediaInfo.RelativePath,
+		SceneName:      ed.MediaInfo.SceneName,
+		ReleaseGroup:   ed.ReleaseGroup,
+		VideoRange:     ed.MediaInfo.VideoDynamicRangeType,
+		MediaInfoKnown: ed.HasMediaInfo,
+	}
+}
+
+// videoNotReadSkip is the summary when the Video filter is on and the
+// Arr has not read the file yet.
+const videoNotReadSkip = "skipped (the Video filter is on and the file is not read yet; tags are set on the next event)"
+
+// eventVideoReady makes sure the Video filter has the file's own media
+// info. The Connect event can come before the Arr has read the file, so
+// when the filter is on the media info is read from the Arr API, like
+// the Library scan does. Only the video fields are taken; the names the
+// other filters read stay as the event sent them. Returns false when
+// the filter is on and the file is still not read: deciding then would
+// take tags off that a later scan puts back. With the filter off it
+// does nothing and returns true.
+func (s *Server) eventVideoReady(ctx context.Context, cfg core.Config, rule *core.WebhookRule, ed *extractedDownload, filterCfg engine.FilterConfig) bool {
+	if !filterCfg.Video {
+		return true
+	}
+	if inst := findInstanceByID(cfg, rule.InstanceID); inst != nil {
+		read := *ed
+		s.refreshFileMedia(ctx, s.arrClientFor(inst), rule.AppType, &read)
+		if read.HasMediaInfo {
+			ed.MediaInfo.VideoDynamicRangeType, ed.HasMediaInfo = read.MediaInfo.VideoDynamicRangeType, true
+		}
+	}
+	return ed.HasMediaInfo
+}
 
 // engineMediaInfo converts an Arr mediaInfo block to the engine's
 // shape. The Library scan and the webhook both go through here, so

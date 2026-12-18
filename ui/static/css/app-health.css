@@ -1,0 +1,71 @@
+/* App health (app-health.js) */
+.ah { max-width: 1080px; margin: 0 auto; }
+.ah-headline { margin: 0 0 4px; font-size: 20px; font-weight: 600; line-height: 1.3; color: var(--text-primary); }
+.ah-apps { list-style: none; margin: 16px 0 20px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+.ah-apps li { display: flex; }
+.ah-app { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 9px 12px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; font: inherit; font-size: 13px; text-align: left; color: inherit; cursor: pointer; transition: border-color .15s; }
+.ah-app:hover { border-color: var(--text-muted); }
+.ah-app.is-on { border-color: var(--accent-blue); background: var(--bg-muted); }
+.ah-logo { flex: none; width: 30px; height: 30px; object-fit: contain; }
+.ah-logo-sm { width: 14px; height: 14px; object-fit: contain; vertical-align: -2px; margin: 0 4px 0 1px; }
+[data-theme="light"] .ah-apps img[src$="/qui.svg"], [data-theme="light"] .ah-when img[src$="/qui.svg"] { filter: invert(1) hue-rotate(180deg); } /* drawn for dark pages */
+.ah-only { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: var(--text-secondary); }
+.ah-only .ah-in { margin-left: -4px; }
+.ah-edit { margin: 0 0 12px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; }
+.ah-edit-text { font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+.ah-edit-kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; font-size: 13px; }
+.ah-edit-kinds label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.ah-edit-kinds input { accent-color: var(--accent-blue); }
+.ah-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--text-muted); }
+.ah-dot.is-good { background: var(--accent-green); }
+.ah-dot.is-warning { background: var(--accent-orange); }
+.ah-dot.is-error { background: var(--accent-red); }
+.ah-app-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ah-app-name { font-weight: 500; color: var(--text-primary); overflow-wrap: anywhere; }
+.ah-app-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+.ah-app-state.is-warning, .ah-sev.is-warning { color: var(--accent-orange); }
+.ah-app-state.is-error, .ah-sev.is-error { color: var(--accent-red); }
+.ah-tabs { margin-bottom: 12px; }
+
+.ah-list { list-style: none; margin: 0; padding: 0; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; }
+.ah-list > li + li { border-top: 1px solid var(--bg-muted); }
+.ah-row { display: flex; align-items: center; gap: 10px 14px; padding: 10px 16px; }
+.ah-main { flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 12px; padding: 2px 0; border: 0; background: none; font: inherit; text-align: left; color: var(--text-primary); cursor: pointer; }
+.ah-mark { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+.ah-mark.is-good { background: var(--accent-green-bg); color: var(--accent-green); }
+.ah-mark.is-warning { background: var(--accent-orange-bg); color: var(--accent-orange); }
+.ah-mark.is-error { background: var(--accent-red-bg); color: var(--accent-red); }
+.ah-mark.is-info { background: var(--bg-muted); color: var(--text-secondary); }
+.ah-sev.is-info { color: var(--text-secondary); }
+.ah-what { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ah-title { font-size: 14px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.ah-when { font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
+.ah-sev { font-weight: 600; }
+.ah-in { color: var(--text-body); }
+.ah-turn { margin-left: auto; flex: none; color: var(--text-secondary); font-size: 18px; line-height: 22px; transition: transform .15s; }
+.ah-turn.is-open { transform: rotate(90deg); }
+.ah-acts { display: flex; align-items: center; gap: 8px; flex: none; }
+.ah-more { padding: 0 18px 16px 50px; display: flex; flex-direction: column; gap: 12px; font-size: 13.5px; line-height: 1.55; color: var(--text-body); }
+.ah-more > div { max-width: 760px; }
+.ah-open-phone { display: none; }
+.ah-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); margin-bottom: 3px; }
+.ah-msg { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12.5px; background: var(--bg-page); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 8px 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ah-none { padding: 36px 20px; text-align: center; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; font-size: 13.5px; color: var(--text-secondary); }
+.ah-foot { margin: 16px 2px 0; font-size: 12.5px; color: var(--text-secondary); }
+.ah-result { padding: 8px 12px; margin-bottom: 12px; border-radius: 6px; font-size: 12.5px; line-height: 1.45; border: 1px solid; }
+.ah-result.is-good { color: var(--accent-green); background: var(--accent-green-bg); }
+.ah-result.is-error { color: var(--accent-red); background: var(--accent-red-bg); }
+
+/* The number in the menu. */
+.sidebar-nav-item { position: relative; }
+.sidebar-count { min-width: 20px; padding: 1px 6px; border-radius: 999px; text-align: center; font-size: 11.5px; font-weight: 600; background: var(--accent-orange-bg); color: var(--accent-orange); }
+.sidebar-count.is-error { background: var(--accent-red-bg); color: var(--accent-red); }
+.sidebar.collapsed .sidebar-count { position: absolute; top: 2px; right: 6px; min-width: 16px; padding: 0 4px; font-size: 10px; }
+
+@media (max-width: 760px) {
+  .ah-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ah-row { align-items: flex-start; gap: 10px; padding: 12px; }
+  .ah-open-link { display: none; }
+  .ah-open-phone { display: block; }
+  .ah-more { padding: 0 12px 14px 46px; }
+}

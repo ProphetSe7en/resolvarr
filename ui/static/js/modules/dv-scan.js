@@ -425,6 +425,12 @@ function appDvScan() {
           TrueHDAtmos: this.filters.trueHDAtmos,
           DTSX: this.filters.dtsX,
           DTSHDMA: this.filters.dtsHDMA,
+          Video: this.filters.video,
+          VideoDV: this.filters.videoDV,
+          VideoHDR10Plus: this.filters.videoHDR10Plus,
+          VideoHDR10: this.filters.videoHDR10,
+          VideoPQ: this.filters.videoPQ,
+          VideoHLG: this.filters.videoHLG,
         };
         const sonarrBlock = this._savedSonarrFilters || {
           Quality: true, MAWebDL: true, PlayWebDL: true, Audio: true,

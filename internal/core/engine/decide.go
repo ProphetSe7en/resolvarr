@@ -11,6 +11,11 @@ type MovieFile struct {
 	RelativePath string
 	SceneName    string
 	ReleaseGroup string
+	// VideoRange is the Arr's mediaInfo.videoDynamicRangeType and
+	// MediaInfoKnown whether the Arr has read the file. Only the Video
+	// filter uses them.
+	VideoRange     string
+	MediaInfoKnown bool
 }
 
 // GroupConfig is one entry from the user's RELEASE_GROUPS config,
@@ -62,6 +67,9 @@ type Decision struct {
 	QualityDetail string // human-readable, e.g. "MA WEB-DL" or "AMZN (not MA/Play)"
 	AudioResult   string
 	AudioDetail   string
+	// VideoResult / VideoDetail are set only when the Video filter is on.
+	VideoResult string `json:",omitempty"`
+	VideoDetail string `json:",omitempty"`
 
 	// Reason explains ShouldHave=false in user-facing terms. Emitted
 	// as-is in removal notifications and debug logs. Values:
@@ -69,6 +77,8 @@ type Decision struct {
 	//   "Failed quality"        — quality filter fail (audio passed)
 	//   "Failed audio"          — audio filter fail (quality passed)
 	//   "Failed quality & audio" — both failed
+	//   "Failed video", "Failed quality & video", ...: the same with
+	//                              the Video filter, when it is on
 	// Empty when ShouldHave=true.
 	Reason string
 }
@@ -136,21 +146,48 @@ func DecideTag(mf MovieFile, group GroupConfig, cfg FilterConfig) Decision {
 		d.AudioDetail = AudioDetailFail(combined)
 	}
 
-	if qOK && aOK {
+	vOK := d.setVideo(cfg, mf)
+
+	if qOK && aOK && vOK {
 		d.ShouldHave = true
 		return d
 	}
 
 	d.ShouldHave = false
-	switch {
-	case !qOK && !aOK:
-		d.Reason = "Failed quality & audio"
-	case !qOK:
-		d.Reason = "Failed quality"
-	default: // !aOK
-		d.Reason = "Failed audio"
-	}
+	d.Reason = failReason(qOK, aOK, vOK)
 	return d
+}
+
+// setVideo runs the Video filter on mf and records the result when the
+// filter is on. Returns whether the file passes.
+func (d *Decision) setVideo(cfg FilterConfig, mf MovieFile) bool {
+	ok := CheckVideo(cfg, mf.VideoRange, mf.MediaInfoKnown)
+	if cfg.Video {
+		d.VideoResult, d.VideoDetail = ResultFail, VideoDetail(mf.VideoRange, mf.MediaInfoKnown)
+		if ok {
+			d.VideoResult = ResultPass
+		}
+	}
+	return ok
+}
+
+// failReason names the filters a file failed, such as "Failed quality
+// & audio". Empty when all passed.
+func failReason(qOK, aOK, vOK bool) string {
+	var failed []string
+	if !qOK {
+		failed = append(failed, "quality")
+	}
+	if !aOK {
+		failed = append(failed, "audio")
+	}
+	if !vOK {
+		failed = append(failed, "video")
+	}
+	if len(failed) == 0 {
+		return ""
+	}
+	return "Failed " + strings.Join(failed, " & ")
 }
 
 // DecideFilterTag is the decision for the one tag that goes on every
@@ -163,7 +200,9 @@ func DecideFilterTag(mf MovieFile, hasFile bool, cfg FilterConfig) Decision {
 	}
 	combined := strings.ToLower(mf.RelativePath) + " " + strings.ToLower(mf.SceneName) + " " + strings.ToLower(mf.ReleaseGroup)
 	qOK, aOK := CheckQuality(cfg, combined), CheckAudio(cfg, combined)
-	d := Decision{ShouldHave: qOK && aOK, Matched: qOK && aOK}
+	d := Decision{}
+	vOK := d.setVideo(cfg, mf)
+	d.ShouldHave, d.Matched = qOK && aOK && vOK, qOK && aOK && vOK
 	if qOK {
 		d.QualityResult, d.QualityDetail = ResultPass, QualityDetailPass(combined)
 	} else {
@@ -174,13 +213,6 @@ func DecideFilterTag(mf MovieFile, hasFile bool, cfg FilterConfig) Decision {
 	} else {
 		d.AudioResult, d.AudioDetail = ResultFail, AudioDetailFail(combined)
 	}
-	switch {
-	case !qOK && !aOK:
-		d.Reason = "Failed quality & audio"
-	case !qOK:
-		d.Reason = "Failed quality"
-	case !aOK:
-		d.Reason = "Failed audio"
-	}
+	d.Reason = failReason(qOK, aOK, vOK)
 	return d
 }

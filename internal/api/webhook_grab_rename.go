@@ -18,8 +18,8 @@ package api
 // qBit. NEVER walk all torrents, NEVER fan out across the qBit
 // library.
 //
-// v1: torrent display rename only. File rename (task #8b) lands if
-// torrent rename proves insufficient on real-world testing.
+// Rename target: the torrent name (default), the episode files inside
+// a Sonarr season pack ("file"), or both ("both", Sonarr only).
 
 import (
 	"context"
@@ -119,26 +119,24 @@ func (s *Server) dispatchGrabRename(
 	}
 	criteria := rule.GrabRename
 
-	// RenameTarget gate — defence-in-depth against pre-validator-saved
-	// rules still on disk where target was set to "file" / "both" (the
-	// save-time validator at webhook_rules.go:268-270 rejects those now,
-	// but a config from before that gate landed could still slip
-	// through). Default empty → "torrent". Any other value short-
-	// circuits BEFORE qBit calls so the dispatcher logs the reason
-	// without generating API traffic.
+	// RenameTarget gate: the save-time validator refuses targets a rule
+	// cannot use, this guards older configs on disk. Empty means
+	// "torrent". Anything else stops BEFORE any qBit call.
 	renameTarget := strings.TrimSpace(criteria.RenameTarget)
 	if renameTarget == "" {
 		renameTarget = core.GrabRenameTargetTorrent
 	}
-	// "file" target renames each episode file inside the torrent — wired
-	// for Sonarr only (it exists to fix season-pack per-file scoring,
-	// where Sonarr parses each file by its own name). "both" + Radarr
-	// file rename aren't wired yet.
-	filesMode := renameTarget == core.GrabRenameTargetFile && strings.EqualFold(rule.AppType, "sonarr")
-	if renameTarget != core.GrabRenameTargetTorrent && !filesMode {
+	// "file" renames each episode file inside the torrent, "both" renames
+	// the torrent and, for a season pack, the episode files inside too.
+	// Both are wired for Sonarr only: Sonarr scores a pack by each file's
+	// own name. Radarr has the torrent name only.
+	isSonarr := strings.EqualFold(rule.AppType, "sonarr")
+	filesMode := renameTarget == core.GrabRenameTargetFile && isSonarr
+	bothMode := renameTarget == core.GrabRenameTargetBoth && isSonarr
+	if renameTarget != core.GrabRenameTargetTorrent && !filesMode && !bothMode {
 		return functionResult{
 			Function: core.WebhookFnGrabRename, OK: false,
-			Summary: fmt.Sprintf("rename target %q not supported (use 'torrent', or 'file' on a Sonarr rule for season packs)", renameTarget),
+			Summary: fmt.Sprintf("rename target %q not supported (use 'torrent', or 'file' or 'both' on a Sonarr rule)", renameTarget),
 		}
 	}
 
@@ -217,7 +215,27 @@ func (s *Server) dispatchGrabRename(
 		return s.dispatchGrabRenameFiles(ctx, client, hash, grabTitle, rg, criteria, qbitInst.Name)
 	}
 
-	currentName := current.Name
+	tr := s.grabRenameTorrentName(ctx, cfg, rule, &payload, client, hash, current.Name, grabTitle, rg, criteria, qbitInst.Name)
+	if !bothMode || !tr.OK {
+		return tr
+	}
+	// "both": the torrent name is done; a season pack also gets its
+	// episode files renamed. A single episode keeps its file name, the
+	// torrent name is enough for Sonarr there.
+	files, err := client.ListTorrentFiles(ctx, hash)
+	if err != nil {
+		return combineGrabRename(tr, functionResult{Function: core.WebhookFnGrabRename, OK: false, Summary: "qbit list files", Err: err}, 0, 0)
+	}
+	if countEpisodeFiles(files) < 2 {
+		return tr
+	}
+	fr, n, failed := s.renameEpisodeFiles(ctx, client, hash, files, grabTitle, rg, criteria, qbitInst.Name)
+	return combineGrabRename(tr, fr, n, failed)
+}
+
+// grabRenameTorrentName runs the triggers on the torrent name and
+// renames the torrent in qBit when one of them fires.
+func (s *Server) grabRenameTorrentName(ctx context.Context, cfg core.Config, rule *core.WebhookRule, payload *grabEventPayload, client *qbit.Client, hash, currentName, grabTitle, rg string, criteria *core.GrabRenameCriteria, qbitInstName string) functionResult {
 
 	// Trigger evaluation — collect reasons; rename fires when ≥1 trigger
 	// has a diff (or TriggerAlways=true). No early "already equals grab"
@@ -260,7 +278,7 @@ func (s *Server) dispatchGrabRename(
 	// their tokens are kept and only the title part changes.
 	titleCheckErr := ""
 	if criteria.TriggerOnTitleMismatch {
-		fixed, reason, errMsg := s.grabRenameTitleFix(ctx, cfg, rule, &payload, target)
+		fixed, reason, errMsg := s.grabRenameTitleFix(ctx, cfg, rule, payload, target)
 		if fixed != "" {
 			target = fixed
 			reasons = append(reasons, reason)
@@ -296,7 +314,7 @@ func (s *Server) dispatchGrabRename(
 			From:            currentName,
 			To:              target,
 			Triggers:        reasons,
-			QbitInstance:    qbitInst.Name,
+			QbitInstance:    qbitInstName,
 			GroupRecovered:  groupRecovered,
 			TokensRecovered: tokensRecovered,
 			NameCleanup:     nameCleanup,
@@ -599,6 +617,64 @@ func (s *Server) dispatchGrabRenameFiles(ctx context.Context, client *qbit.Clien
 	if len(files) == 0 {
 		return functionResult{Function: core.WebhookFnGrabRename, OK: true, Summary: "skipped (torrent has no files listed yet)"}
 	}
+	res, _, _ := s.renameEpisodeFiles(ctx, client, hash, files, grabTitle, rg, criteria, qbitInstName)
+	return res
+}
+
+// countEpisodeFiles counts the video files in a torrent that carry their
+// own episode number. Two or more means a season pack (or a multi-file
+// release), where Sonarr reads each file by its own name.
+func countEpisodeFiles(files []qbit.TorrentFile) int {
+	seen := map[string]bool{}
+	for _, f := range files {
+		if !videoFileRE.MatchString(f.Name) {
+			continue
+		}
+		if token, _, ok := engine.ParseSeasonEpisodeToken(path.Base(f.Name)); ok {
+			seen[strings.ToUpper(token)] = true
+		}
+	}
+	return len(seen)
+}
+
+// combineGrabRename joins the torrent result and the episode file result
+// of the "both" target into one line for the rule's history. n is the
+// number of episode files renamed, failed the number qBit refused.
+func combineGrabRename(tr, fr functionResult, n, failed int) functionResult {
+	switch {
+	case !fr.OK:
+		if !tr.Changed {
+			return fr
+		}
+		// The dispatcher prints Err in place of Summary, so the error
+		// goes into the summary to keep the torrent rename visible.
+		out := tr
+		out.OK = false
+		out.Err = nil
+		msg := fr.Summary
+		if fr.Err != nil {
+			msg += ": " + fr.Err.Error()
+		}
+		out.Summary = strings.ReplaceAll("renamed the torrent, but the episode files failed: "+msg, "; ", ", ")
+		return out
+	case tr.Changed && fr.Changed:
+		out := tr
+		extra := fmt.Sprintf(", and %d episode file(s) inside the pack", n)
+		if failed > 0 {
+			extra += fmt.Sprintf(", %d episode file(s) failed", failed)
+		}
+		out.Summary = strings.TrimSuffix(tr.Summary, ")") + extra + ")"
+		return out
+	case fr.Changed:
+		return fr
+	}
+	return tr
+}
+
+// renameEpisodeFiles renames the episode files of a season pack (see
+// dispatchGrabRenameFiles) and returns the result plus how many files
+// it renamed and how many qBit refused.
+func (s *Server) renameEpisodeFiles(ctx context.Context, client *qbit.Client, hash string, files []qbit.TorrentFile, grabTitle, rg string, criteria *core.GrabRenameCriteria, qbitInstName string) (functionResult, int, int) {
 
 	var renamed, skipped, failed int
 	var lastErr error
@@ -670,12 +746,12 @@ func (s *Server) dispatchGrabRenameFiles(ctx context.Context, client *qbit.Clien
 			return functionResult{
 				Function: core.WebhookFnGrabRename, OK: false,
 				Summary: fmt.Sprintf("no files renamed (%d failed)", failed), Err: lastErr,
-			}
+			}, 0, failed
 		}
 		return functionResult{
 			Function: core.WebhookFnGrabRename, OK: true,
-			Summary: fmt.Sprintf("skipped (no episode files needed renaming; %d files examined)", len(files)),
-		}
+			Summary: fmt.Sprintf("skipped (no episode files needed renaming, %d files examined)", len(files)),
+		}, 0, 0
 	}
 
 	reasonList := make([]string, 0, len(reasonSet))
@@ -702,7 +778,7 @@ func (s *Server) dispatchGrabRenameFiles(ctx context.Context, client *qbit.Clien
 			Triggers:     reasonList,
 			QbitInstance: qbitInstName,
 		},
-	}
+	}, renamed, failed
 }
 
 // compileCustomTokens converts the rule's user-supplied "Label:regex"

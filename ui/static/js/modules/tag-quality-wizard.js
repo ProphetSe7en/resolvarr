@@ -52,6 +52,7 @@ function appTagQualityWizard() {
       const parts = [];
       if (q) parts.push('Source: ' + (q.join(', ') || 'none picked'));
       if (a) parts.push('Audio: ' + (a.join(', ') || 'none picked'));
+      if (f.video) parts.push('Video: ' + (VIDEO_TYPES.filter(v => f[v.lower]).map(v => v.label).join(', ') || 'none picked'));
       return parts.join(' · ') || 'No filters on';
     },
     scanTagCollides() {
@@ -68,7 +69,7 @@ function appTagQualityWizard() {
         if (this.scanTagCollides()) return 'A release group already uses the tag ' + w.filterTag.trim() + '. Pick another name.';
       }
       const needsFilter = w.filterOn || w.newGroups || this.groupsFilteredByInstanceType().some(g => g.enabled && g.mode !== 'simple');
-      if (needsFilter && !(this.filters.quality || this.filters.audio)) return 'Turn on at least one filter first.';
+      if (needsFilter && !(this.filters.quality || this.filters.audio || this.filters.video)) return 'Turn on at least one filter first.';
       if (w.groupTags && !w.filterOn && w.newGroups !== 'tag' && !this.groupsFilteredByInstanceType().some(g => g.enabled)) {
         return 'No release group is switched on, so there is nothing to tag. Find new groups and tag them, or switch one on.';
       }

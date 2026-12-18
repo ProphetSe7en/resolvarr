@@ -176,6 +176,38 @@ func (c *Client) apiURL(path string) string {
 	return c.baseURL + path
 }
 
+// loginRefused is the error when qBit does not accept the login.
+type loginRefused struct {
+	text   string
+	banned bool
+}
+
+func (e loginRefused) Error() string { return e.text }
+
+// IsLoginRefused reports whether err is a refused login. Trying the same
+// login over and over gets the address banned.
+func IsLoginRefused(err error) bool {
+	var e loginRefused
+	return errors.As(err, &e)
+}
+
+// IsBanned reports whether qBit refuses every login from this address for a
+// while, after too many wrong ones. The login itself may be right.
+func IsBanned(err error) bool {
+	var e loginRefused
+	return errors.As(err, &e) && e.banned
+}
+
+// IsSeeding reports whether the torrent is finished and active. One that is
+// stopped, being moved or checked, or in a state we do not know is not.
+func (t Torrent) IsSeeding() bool {
+	switch t.State {
+	case "uploading", "stalledUP", "forcedUP", "queuedUP":
+		return true
+	}
+	return false
+}
+
 // Login authenticates against qBit and caches the session cookie
 // in the client's jar. Idempotent on success — subsequent calls
 // short-circuit if a cookie is already present. Callers don't
@@ -228,7 +260,7 @@ func (c *Client) loginLocked(ctx context.Context) error {
 		// qBit returns 403 when auth is locked due to too many
 		// failures (default: 1 hour ban after N bad attempts).
 		c.cookieReady = false
-		return errors.New("qbit login forbidden; auth might be temporarily banned (qBit's 'too many failed attempts' lockout)")
+		return loginRefused{"qbit login forbidden; auth might be temporarily banned (qBit's 'too many failed attempts' lockout)", true}
 	}
 	if resp.StatusCode == 204 {
 		// Auth is bypassed for this client: qBit's "bypass authentication
@@ -243,13 +275,17 @@ func (c *Client) loginLocked(ctx context.Context) error {
 	}
 	if resp.StatusCode != 200 {
 		c.cookieReady = false
-		return fmt.Errorf("qbit login HTTP %d: %s", resp.StatusCode, bodyStr)
+		text := fmt.Sprintf("qbit login HTTP %d: %s", resp.StatusCode, bodyStr)
+		if resp.StatusCode == 401 {
+			return loginRefused{text: text}
+		}
+		return errors.New(text)
 	}
 	// qBit returns the literal text "Ok." on success and "Fails."
 	// on bad credentials — both with HTTP 200, distinguish by body.
 	if bodyStr != "Ok." {
 		c.cookieReady = false
-		return fmt.Errorf("qbit login rejected: %s", bodyStr)
+		return loginRefused{text: "qbit login rejected: " + bodyStr}
 	}
 	c.cookieReady = true
 	return nil
@@ -336,16 +372,6 @@ type Torrent struct {
 	Tags     string `json:"tags"` // comma-separated; "" when none
 	Category string `json:"category"`
 	State    string `json:"state"`
-}
-
-// IsSeeding reports whether the torrent is finished and active. One that is
-// stopped, being moved or checked, or in a state we do not know is not.
-func (t Torrent) IsSeeding() bool {
-	switch t.State {
-	case "uploading", "stalledUP", "forcedUP", "queuedUP":
-		return true
-	}
-	return false
 }
 
 // listTorrentsMaxBytes caps the response decode for ListTorrents.

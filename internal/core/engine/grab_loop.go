@@ -8,6 +8,7 @@ package engine
 // live in the API layer.
 
 import (
+	"sort"
 	"strings"
 	"time"
 	"unicode"
@@ -23,6 +24,7 @@ type LoopEvent struct {
 	Date        time.Time
 	SourceTitle string
 	DownloadID  string
+	Indexer     string
 }
 
 // GrabLoop is what DetectGrabLoop found. Grabs counts the grabs of the
@@ -84,6 +86,38 @@ func DetectGrabLoop(events []LoopEvent, downloadID string) GrabLoop {
 		out.Grabs++
 		if out.FirstGrab.IsZero() || (!e.Date.IsZero() && e.Date.Before(out.FirstGrab)) {
 			out.FirstGrab = e.Date
+		}
+	}
+	return out
+}
+
+// EarlierGrabs returns the ids of the downloads the Arr already got from
+// the same release, the newest first. It is the same release when the name
+// matches and it comes from the same indexer: another indexer has another
+// torrent under that name. Imported or not does not matter, since the
+// download client refuses a torrent it still has either way.
+func EarlierGrabs(events []LoopEvent, title, indexer string) []string {
+	name := normaliseReleaseName(title)
+	if name == "" {
+		return nil
+	}
+	var grabs []LoopEvent
+	for _, e := range events {
+		if e.Type != "grabbed" || strings.TrimSpace(e.DownloadID) == "" || normaliseReleaseName(e.SourceTitle) != name {
+			continue
+		}
+		if e.Indexer != "" && indexer != "" && !strings.EqualFold(e.Indexer, indexer) {
+			continue
+		}
+		grabs = append(grabs, e)
+	}
+	sort.SliceStable(grabs, func(i, j int) bool { return grabs[i].Date.After(grabs[j].Date) })
+	var out []string
+	seen := map[string]bool{}
+	for _, e := range grabs {
+		if id := strings.ToLower(strings.TrimSpace(e.DownloadID)); !seen[id] {
+			seen[id] = true
+			out = append(out, id)
 		}
 	}
 	return out

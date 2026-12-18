@@ -168,13 +168,20 @@ function appRulePageModule() {
         const filters = f.length ? 'Filters: ' + f.join(', ') : 'No filters';
         return k === 'tag' || k === 'fnTagReleaseGroups' ? this.rulePageTagTarget(r.options || {}) + '. ' + filters : filters;
       }
-      if (has('stuckreconcile') && r.reconcile && !this.ruleEditorIsWebhook()) {
-        const t = (r.reconcile.targets || []).filter(x => x.qbitInstanceId);
+      if (has('stuckreconcile') && this.stuckReconcileCfg()) {
+        const cfg = this.stuckReconcileCfg(), ui = this.ruleEditorIsWebhook() ? null : this.reconcileUi();
+        const move = !ui || ui.move;
+        const t = move ? (cfg.targets || []).filter(x => x.qbitInstanceId) : [];
         const names = t.map(x => {
           const q = (this.qbitInstances || []).find(y => y.id === x.qbitInstanceId);
           return (q ? q.name : 'qBittorrent') + (x.postCategory ? ' → ' + x.postCategory : '');
         });
-        return names.length ? names.join(', ') : 'No download client picked yet';
+        const parts = [];
+        if (names.length) parts.push(names.join(', '));
+        else if (move) parts.push('No download client picked yet');
+        if (ui && ui.parked) parts.push('Removes releases that wait too long');
+        if (cfg.blocklistRegrabs && !this.ruleEditor.isQuickFix) parts.push('Blocklists what would be grabbed again');
+        return parts.join('. ') || 'Only lists them';
       }
       const qbitName = (cfg) => {
         const q = cfg && (this.qbitInstances || []).find(y => y.id === cfg.qbitInstanceId);

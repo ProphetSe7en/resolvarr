@@ -2,11 +2,11 @@
   "all-triggers": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "renamed",
@@ -23,11 +23,11 @@
   "always": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "renamed",
@@ -43,11 +43,11 @@
   "always-and-file-extension": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "renamed",
@@ -63,109 +63,109 @@
   "audio": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+      "summary": "skipped (no episode files needed renaming, 4 files examined)"
     }
   },
   "bad-naming": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+      "summary": "skipped (no episode files needed renaming, 4 files examined)"
     }
   },
   "custom": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+      "summary": "skipped (no episode files needed renaming, 4 files examined)"
     }
   },
   "file-extension": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+      "summary": "skipped (no episode files needed renaming, 4 files examined)"
     }
   },
   "hdr": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+      "summary": "skipped (no episode files needed renaming, 4 files examined)"
     }
   },
   "language": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+      "summary": "skipped (no episode files needed renaming, 4 files examined)"
     }
   },
   "missing-group": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+      "summary": "skipped (no episode files needed renaming, 4 files examined)"
     }
   },
   "scene": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "renamed",
@@ -181,11 +181,11 @@
   "source": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "renamed",
@@ -201,15 +201,15 @@
   "year-mismatch": {
     "clean-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 2 files examined)"
+      "summary": "skipped (no episode files needed renaming, 2 files examined)"
     },
     "no-season-token": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 1 files examined)"
+      "summary": "skipped (no episode files needed renaming, 1 files examined)"
     },
     "stripped-pack": {
       "result": "skipped",
-      "summary": "skipped (no episode files needed renaming; 4 files examined)"
+      "summary": "skipped (no episode files needed renaming, 4 files examined)"
     }
   }
 }

@@ -1,0 +1,45 @@
+  <!-- Add or edit an app under Connections → Other apps. A click outside
+       does not close it. -->
+  <template x-if="appConnModal.open">
+    <div class="modal-overlay" @keydown.escape.window="closeAppConn()">
+      <form class="modal" style="width:520px;max-width:95vw" role="dialog" aria-modal="true" aria-labelledby="ac-title"
+            x-init="$nextTick(() => document.getElementById(appConnModal.id ? 'ac-name' : 'ac-kind').focus())" @input="appConnModal.result = ''" @submit.prevent="appConnReady() && saveAppConn()">
+        <div class="modal-title" id="ac-title" x-text="appConnModal.id ? 'Edit ' + appConnModal.name : 'Add app'"></div>
+        <div class="form-group" x-show="!appConnModal.id">
+          <label class="label" for="ac-kind">App</label>
+          <select class="input" id="ac-kind" x-model="appConnModal.kind">
+            <template x-for="k in appConnKinds()" :key="k.id"><option :value="k.id" x-text="k.label" :selected="k.id === appConnModal.kind"></option></template>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="label" for="ac-name">Name</label>
+          <input class="input" id="ac-name" x-model="appConnModal.name" :placeholder="appConnKind().label" autocomplete="off">
+        </div>
+        <div class="form-group">
+          <label class="label" for="ac-url">Address</label>
+          <input class="input" id="ac-url" x-model="appConnModal.url" :placeholder="'http://192.168.1.100:' + appConnKind().port" autocomplete="off">
+          <div class="pg-hint" style="margin-top:4px">The address resolvarr can reach it on. With a base URL in the app, add it at the end.</div>
+        </div>
+        <div class="form-group">
+          <label class="label" for="ac-key">API key</label>
+          <input class="input" id="ac-key" type="password" x-model="appConnModal.apiKey" :placeholder="appConnModal.id ? 'Saved. Leave empty to keep it.' : ''" autocomplete="new-password">
+          <div class="pg-hint" style="margin-top:4px;line-height:1.5"><span x-text="appConnKind().key"></span>
+            <span x-show="appConnKind().full">A key with full access can also change things in the app. Resolvarr only reads, and never shows the key again.</span></div>
+        </div>
+        <div class="form-group" x-show="/^https:/i.test(appConnModal.url)">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+            <input type="checkbox" x-model="appConnModal.trustedCerts" style="accent-color:var(--accent-blue)">
+            <span>Accept a certificate that cannot be checked</span>
+          </label>
+          <div class="pg-hint" style="margin-top:4px;line-height:1.5">Only for a self-signed certificate on your own network. Others on the network could then read the API key.</div>
+        </div>
+        <div class="ah-result" :class="appConnModal.ok ? 'is-good' : 'is-error'" role="status" x-show="appConnModal.result" x-text="appConnModal.result"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn" @click="closeAppConn()" :disabled="!!appConnModal.busy">Cancel</button>
+          <button type="button" class="btn" @click="testAppConn()" :disabled="!appConnReady()" x-text="appConnModal.testing ? 'Testing…' : 'Test'"></button>
+          <div style="flex:1"></div>
+          <button type="submit" class="btn btn-primary" :disabled="!appConnReady()" x-text="appConnModal.busy ? 'Saving…' : 'Save'"></button>
+        </div>
+      </form>
+    </div>
+  </template>

@@ -213,15 +213,9 @@ func (s *Server) runTag(ctx context.Context, cfg core.Config, inst *core.Instanc
 		// Note: this only affects movies that were ALREADY tagged. A
 		// no-file movie that never had the tag stays tag-free
 		// (composeAction(false, false) = "skip", no-op).
-		var mf engine.MovieFile
+		mf := movieFileOf(item)
 		hasFile := item.MovieFile != nil
-		if hasFile {
-			mf = engine.MovieFile{
-				RelativePath: item.MovieFile.RelativePath,
-				SceneName:    item.MovieFile.SceneName,
-				ReleaseGroup: item.MovieFile.ReleaseGroup,
-			}
-		} else {
+		if !hasFile {
 			resp.Totals.NoFile++
 		}
 		// Which tag IDs does Arr currently have on this item?
@@ -344,6 +338,8 @@ func (s *Server) runTag(ctx context.Context, cfg core.Config, inst *core.Instanc
 				QualityDetail:   d.QualityDetail,
 				Audio:           d.AudioResult,
 				AudioDetail:     d.AudioDetail,
+				Video:           d.VideoResult,
+				VideoDetail:     d.VideoDetail,
 				Reason:          d.Reason,
 				SecondaryAction: secondaryAction,
 				SecondaryHasTag: secondaryHasTag,
@@ -765,16 +761,7 @@ func (s *Server) runTagFilterOnly(ctx context.Context, cfg core.Config, inst *co
 	// Per-movie decision pass.
 	for _, item := range items {
 		hasFile := item.MovieFile != nil
-		var combined string
-		if hasFile {
-			// Same combined-string construction as engine.DecideTag —
-			// space-joined to prevent two fields' tokens from bleeding
-			// into a false match (e.g. "MA" + "WEB" → "MAWEB").
-			rel := strings.ToLower(item.MovieFile.RelativePath)
-			scene := strings.ToLower(item.MovieFile.SceneName)
-			rg := strings.ToLower(item.MovieFile.ReleaseGroup)
-			combined = rel + " " + scene + " " + rg
-		} else {
+		if !hasFile {
 			resp.Totals.NoFile++
 		}
 		hasTagID := make(map[int]struct{}, len(item.Tags))
@@ -789,33 +776,11 @@ func (s *Server) runTagFilterOnly(ctx context.Context, cfg core.Config, inst *co
 			}
 		}
 
-		// Filter pass. Empty combined (no-file movie) → both filters
-		// return false → ShouldHave=false → "remove" if tag present,
-		// "skip" otherwise. Symmetric with runTag's no-file handling.
-		shouldHave := false
-		var qualityResult, qualityDetail, audioResult, audioDetail string
-		if hasFile {
-			qOK := engine.CheckQuality(filterCfg, combined)
-			aOK := engine.CheckAudio(filterCfg, combined)
-			if qOK {
-				qualityResult = engine.ResultPass
-				qualityDetail = engine.QualityDetailPass(combined)
-			} else {
-				qualityResult = engine.ResultFail
-				qualityDetail = engine.QualityDetailFail(combined)
-			}
-			if aOK {
-				audioResult = engine.ResultPass
-				audioDetail = engine.AudioDetailPass(combined)
-			} else {
-				audioResult = engine.ResultFail
-				audioDetail = engine.AudioDetailFail(combined)
-			}
-			shouldHave = qOK && aOK
-		} else {
-			qualityResult = engine.ResultNA
-			audioResult = engine.ResultNA
-		}
+		// Filter pass: the same engine call the group path uses. A movie
+		// with no file never qualifies, so the tag is removed if present
+		// and skipped otherwise. Symmetric with runTag's no-file handling.
+		d := engine.DecideFilterTag(movieFileOf(item), hasFile, filterCfg)
+		shouldHave := d.ShouldHave
 
 		currentID, existsInArr := labelToID[tag]
 		hasTagOnItem := existsInArr
@@ -875,19 +840,6 @@ func (s *Server) runTagFilterOnly(ctx context.Context, cfg core.Config, inst *co
 		// Per-decision detail row. Filter-only emits ONE decision per
 		// movie (no group fan-out). Reason follows the per-group format
 		// so the existing UI drill-down renders without changes.
-		var reason string
-		if !shouldHave && hasFile {
-			qOK := qualityResult == engine.ResultPass
-			aOK := audioResult == engine.ResultPass
-			switch {
-			case !qOK && !aOK:
-				reason = "Failed quality & audio"
-			case !qOK:
-				reason = "Failed quality"
-			case !aOK:
-				reason = "Failed audio"
-			}
-		}
 		row := scanItem{
 			ID:          item.ID,
 			TmdbID:      item.TmdbID,
@@ -903,11 +855,13 @@ func (s *Server) runTagFilterOnly(ctx context.Context, cfg core.Config, inst *co
 				Action:          action,
 				Matched:         shouldHave, // filter pass acts as the "match" verdict
 				MatchLocation:   "",
-				Quality:         qualityResult,
-				QualityDetail:   qualityDetail,
-				Audio:           audioResult,
-				AudioDetail:     audioDetail,
-				Reason:          reason,
+				Quality:         d.QualityResult,
+				QualityDetail:   d.QualityDetail,
+				Audio:           d.AudioResult,
+				AudioDetail:     d.AudioDetail,
+				Video:           d.VideoResult,
+				VideoDetail:     d.VideoDetail,
+				Reason:          d.Reason,
 				SecondaryAction: secondaryAction,
 				SecondaryHasTag: secondaryHasTag,
 			}},

@@ -219,6 +219,9 @@ function appRuleEditorCore() {
       if (f.TrueHDAtmos) out.push('TrueHD Atmos');
       if (f.DTSX)        out.push('DTS:X');
       if (f.DTSHDMA)     out.push('DTS-HD MA');
+      if (f.Video) {
+        out.push('Video: ' + (VIDEO_TYPES.filter(v => f[v.key]).map(v => v.label).join(', ') || 'none picked'));
+      }
       return out;
     },
 

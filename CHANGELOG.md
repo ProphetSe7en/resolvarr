@@ -2,6 +2,26 @@
 
 > ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
 
+## v0.6.97-dev: App health, an HDR or Dolby Vision filter, and grab loops (2026-12-18)
+
+### Added
+
+- **App health.** One page with the errors and warnings from Radarr, Sonarr, Prowlarr, Bazarr, autobrr, qui, Clonarr, qBittorrent and Plex: how long each has lasted and what to do about it. It is off until you tick **Show App health** under **Settings → App health**. Resolvarr only reads from the apps, it never changes anything in them.
+  - Ignore a row until it is solved, or always. Turn off a kind of warning for one app.
+  - A problem several apps report is shown once.
+  - Solved problems are listed as solved.
+  - Rules in Resolvarr that need attention or failed when they last ran are listed too.
+  - A summary of what is wrong can be sent at set times to the notifications you choose.
+- **Must have HDR or Dolby Vision**, a new filter next to quality and audio. Off by default. When on, a file must have one of the types you tick, read from the file as Radarr or Sonarr read it, not from the release name. On import, Resolvarr reads the file before it decides.
+- **Scan and tag shows the video result** on each movie when the filter is on.
+- **Grab loops are found.** A release that Radarr or Sonarr keeps grabbing again, or that waits because qBittorrent already has the torrent, is shown on Stuck downloads and in App health.
+- **Stuck downloads can blocklist releases that would be grabbed again.** A new tick in the rule step, off by default. No new search is started and nothing is deleted.
+- **Grab rename on Sonarr can rename the torrent and the files in season packs.** Sonarr scores each episode file in a pack by its own name, so a file with a stripped name can fail to import. New Sonarr rules use this choice. Saved rules keep what they had.
+
+### Changed
+
+- **A Plex step without its settings no longer fails every import.** The webhook rule says the step was skipped and why. The other steps run as before.
+
 ## v0.6.96-dev: A rule can always be paused (2026-12-14)
 
 ### Fixed

@@ -119,7 +119,7 @@ func (s *Server) handleScanGroupsRun(w http.ResponseWriter, r *http.Request) {
 	cfg := s.App.Config.Get()
 	// Without a filter every file passes, so the shared tag, new groups and
 	// Filtered groups would cover the whole library.
-	if f := cfg.Filters.Radarr; !f.Quality && !f.Audio && (req.FilterTag != "" || req.NewGroups != newGroupsIgnore || hasFilteredGroup(cfg, inst.Type)) {
+	if f := cfg.Filters.Radarr; !f.Quality && !f.Audio && !f.Video && (req.FilterTag != "" || req.NewGroups != newGroupsIgnore || hasFilteredGroup(cfg, inst.Type)) {
 		writeError(w, 400, "Turn on at least one filter first.")
 		return
 	}
@@ -391,7 +391,22 @@ func engineFile(it *arr.Item) (engine.MovieFile, bool) {
 	if it.MovieFile == nil {
 		return engine.MovieFile{}, false
 	}
-	return engine.MovieFile{RelativePath: it.MovieFile.RelativePath, SceneName: it.MovieFile.SceneName, ReleaseGroup: it.MovieFile.ReleaseGroup}, true
+	return movieFileOf(*it), true
+}
+
+// movieFileOf is the part of a movie's file every tag decision reads:
+// the names for the quality and audio filters, and the media info the
+// Arr read from the file for the Video filter. Empty without a file.
+func movieFileOf(it arr.Item) engine.MovieFile {
+	f := it.MovieFile
+	if f == nil {
+		return engine.MovieFile{}
+	}
+	mf := engine.MovieFile{RelativePath: f.RelativePath, SceneName: f.SceneName, ReleaseGroup: f.ReleaseGroup}
+	if f.MediaInfo != nil {
+		mf.VideoRange, mf.MediaInfoKnown = f.MediaInfo.VideoDynamicRangeType, true
+	}
+	return mf
 }
 
 // tagOrigin says who decides which movies in an instance get a tag: another

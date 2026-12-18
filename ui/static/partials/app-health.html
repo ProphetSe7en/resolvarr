@@ -1,0 +1,115 @@
+  <!-- ============ APP HEALTH PAGE ============ -->
+  <div class="page" x-show="currentPage === 'apphealth'" x-cloak>
+    <template x-if="ahLoaded && !ah.enabled">
+      <div>
+        <div class="pg-title">App health</div>
+        <p class="pg-desc" style="margin-bottom:14px">Shows errors and warnings from your apps on one page. It is turned off.</p>
+        <button type="button" class="btn" @click="navGo({ kind: 'settings', to: 'apphealth' })">Open the setting</button>
+      </div>
+    </template>
+    <template x-if="!ahLoaded && ahError"><div class="pg-error" x-text="'Could not load App health: ' + ahError"></div></template>
+    <template x-if="ahLoaded && ah.enabled">
+      <div class="ah">
+        <div class="pg-head">
+          <div>
+            <h1 class="ah-headline" x-text="ahHeadline()"></h1>
+            <p class="pg-desc" aria-live="polite" x-text="ahReadLine()"></p>
+          </div>
+          <div class="pg-actions">
+            <button type="button" class="btn btn-primary" @click="ahCheck()" :disabled="!!ahBusy || !ahWatched().length" x-text="ahBusy ? 'Checking…' : 'Check now'"></button>
+          </div>
+        </div>
+        <div class="pg-error" x-show="ahError" x-text="'Could not update the page: ' + ahError"></div>
+
+        <ul class="ah-apps" aria-label="Connected apps. Choose one to see only that app.">
+          <template x-for="a in ahWatched()" :key="a.id">
+            <li>
+              <button type="button" class="ah-app" :class="{ 'is-on': ahOnly === a.id }" :title="ahAppTitle(a)" :aria-pressed="ahOnly === a.id ? 'true' : 'false'" @click="ahPick(a.id)">
+                <template x-if="ahLogo(a.kind)"><img class="ah-logo" :src="ahLogo(a.kind)" alt=""></template>
+                <span class="ah-app-text"><span class="ah-app-name" x-text="a.name"></span><span class="ah-app-state" :class="'is-' + ahAppTone(a)"><span class="ah-dot" :class="'is-' + ahAppTone(a)" aria-hidden="true"></span><span x-text="ahAppText(a)"></span></span></span>
+              </button>
+            </li>
+          </template>
+        </ul>
+
+        <div class="rg-toolbar ah-tabs">
+          <template x-for="t in ahTabs()" :key="t.id">
+            <button type="button" class="rg-chip" :class="{ 'is-on': ahTab === t.id }" :aria-pressed="ahTab === t.id ? 'true' : 'false'"
+                    @click="ahTab = t.id; ahOpen = ''; ahMenu = ''"><span x-text="t.label"></span> <span class="rg-chip-n" x-text="t.n"></span></button>
+          </template>
+          <span class="ah-only"><span role="status" x-text="ahOnly ? 'Only ' + ahApp(ahOnly).name : ''"></span>
+            <button type="button" class="btn btn-sm" x-show="ahOnly && (ahApp(ahOnly).kinds || []).length" :aria-expanded="ahEdit ? 'true' : 'false'" aria-controls="ah-edit" @click="ahEdit = !ahEdit"
+                    x-text="'Edit warnings' + ((ahApp(ahOnly).muted || []).length ? ' (' + ahApp(ahOnly).muted.length + ' off)' : '')"></button>
+            <button type="button" class="btn btn-sm" x-show="ahOnly" @click="document.querySelector('.ah-app.is-on')?.focus(); ahPick('')">Show all apps</button></span>
+        </div>
+
+        <div class="ah-edit" id="ah-edit" role="group" :aria-label="'Warnings from ' + ahApp(ahOnly).name" x-show="ahOnly && ahEdit">
+          <div class="ah-edit-text">What <span x-text="ahApp(ahOnly).name"></span> can tell you about. Untick what you do not want to see here. Errors of that kind are hidden too.</div>
+          <div class="ah-edit-kinds">
+            <template x-for="k in (ahApp(ahOnly).kinds || [])" :key="k.id">
+              <label><input type="checkbox" :checked="!ahMuted(ahOnly, k.id)" @change="ahSetWarning([ahOnly], k.id, $event.target.checked)"> <span x-text="k.label"></span></label>
+            </template>
+          </div>
+          <div class="ah-edit-text" x-show="ahApp(ahOnly).kind === 'prowlarr'">Indexers turned off here are also hidden for Radarr and Sonarr, when they warn about the same indexer.</div>
+          <div class="ah-edit-text">That it does not answer, or refuses the API key, is always shown. To leave out the whole app, use <a class="conn-link" :href="navHrefFor({ kind: 'settings', to: 'apphealth' })" @click="navClick($event, { kind: 'settings', to: 'apphealth' })">Settings, App health</a>.</div>
+        </div>
+
+        <ul class="ah-list" x-show="ahList(ahTab).length">
+          <template x-for="i in ahList(ahTab)" :key="ahId(i)">
+            <li>
+              <div class="ah-row">
+                <button type="button" class="ah-main" :aria-expanded="ahOpen === ahId(i) ? 'true' : 'false'" @click="ahOpen = ahOpen === ahId(i) ? '' : ahId(i)">
+                  <span class="ah-mark" :class="'is-' + (i.solvedAt ? 'good' : i.severity)" aria-hidden="true" x-text="i.solvedAt ? '✓' : (i.severity === 'info' ? 'i' : '!')"></span>
+                  <span class="ah-what">
+                    <span class="ah-title" x-text="i.title"></span>
+                    <span class="ah-when"><span class="ah-sev" :class="'is-' + i.severity" x-text="i.severity === 'error' ? 'Error' : (i.severity === 'info' ? 'Info' : 'Warning')"></span> in <template x-if="ahLogo(ahApp(i.app).kind)"><img class="ah-logo-sm" :src="ahLogo(ahApp(i.app).kind)" alt=""></template><span class="ah-in" x-text="ahApp(i.app).name"></span>, <span x-text="ahWhen(i)"></span></span>
+                    <span class="ah-when" x-show="ahAlso(i)" x-text="'Also in ' + ahAlso(i)"></span>
+                  </span>
+                  <span class="ah-turn" :class="{ 'is-open': ahOpen === ahId(i) }" aria-hidden="true">›</span>
+                </button>
+                <div class="ah-acts">
+                  <template x-if="ahInQueue(i) && !i.solvedAt">
+                    <button type="button" class="btn btn-sm ah-open-link" @click="ahOpenQueue(i)">Open Stuck downloads</button>
+                  </template>
+                  <template x-if="ahIsRule(i)">
+                    <button type="button" class="btn btn-sm ah-open-link" @click="ahOpenRules(i)">Open Rules</button>
+                  </template>
+                  <template x-if="!ahIsRule(i) && (!ahInQueue(i) || i.solvedAt) && ahApp(i.app).openUrl">
+                    <a class="btn btn-sm ah-open-link" :href="ahApp(i.app).openUrl" target="_blank" rel="noopener noreferrer" x-text="'Open ' + ahKind(ahApp(i.app).kind)"></a>
+                  </template>
+                  <template x-if="!i.solvedAt || i.ignored">
+                    <div class="rl-pop" @click.outside="if (ahMenu === ahId(i)) ahMenu = ''"
+                         @keydown.escape="if (ahMenu === ahId(i)) { ahMenu = ''; $el.querySelector('button').focus() }"
+                         @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget) && ahMenu === ahId(i)) ahMenu = ''">
+                      <button type="button" class="btn btn-sm" aria-label="More for this issue" :aria-expanded="ahMenu === ahId(i) ? 'true' : 'false'" @click="ahMenu = ahMenu === ahId(i) ? '' : ahId(i)">•••</button>
+                      <div class="rl-menu rl-menu-right" x-show="ahMenu === ahId(i)" x-cloak>
+                        <button type="button" class="rl-menu-item" x-show="!i.ignored" @click="ahIgnore(i, 'solved')">Ignore until it is solved</button>
+                        <button type="button" class="rl-menu-item" x-show="!i.ignored" @click="ahIgnore(i, 'always')">Always ignore</button>
+                        <button type="button" class="rl-menu-item" x-show="i.kind" @click="ahMuteRow(i)" x-text="ahMuteText(i)"></button>
+                        <button type="button" class="rl-menu-item" x-show="i.ignored" @click="ahIgnore(i, '')">Stop ignoring</button>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+              <template x-if="ahOpen === ahId(i)">
+                <div class="ah-more">
+                  <div x-show="i.help || ahUntil(i)"><div class="ah-label">What to do</div><div><span x-text="i.help"></span> <span x-text="ahUntil(i)"></span></div></div>
+                  <template x-if="i.link"><div><a class="conn-link" :href="i.link" target="_blank" rel="noopener noreferrer" x-text="'Read about it in the ' + ahKind(ahApp(i.app).kind) + ' wiki'"></a></div></template>
+                  <div x-show="i.message"><div class="ah-label" x-text="i.key.startsWith('app:') || ahIsRule(i) ? 'What happened' : 'Message from ' + ahApp(i.app).name"></div><div class="ah-msg" x-text="i.message"></div></div>
+                  <template x-if="ahInQueue(i) && !i.solvedAt"><div class="ah-open-phone"><button type="button" class="btn btn-sm" @click="ahOpenQueue(i)">Open Stuck downloads</button></div></template>
+                  <template x-if="ahIsRule(i)"><div class="ah-open-phone"><button type="button" class="btn btn-sm" @click="ahOpenRules(i)">Open Rules</button></div></template>
+                  <template x-if="!ahIsRule(i) && (!ahInQueue(i) || i.solvedAt) && ahApp(i.app).openUrl"><div class="ah-open-phone"><a class="btn btn-sm" :href="ahApp(i.app).openUrl" target="_blank" rel="noopener noreferrer" x-text="'Open ' + ahKind(ahApp(i.app).kind)"></a></div></template>
+                  <div class="conn-muted" x-show="i.ignored" x-text="i.ignored === 'always' ? 'Always ignored. It comes back on the list if it gets worse.' : 'Ignored until it is solved. It comes back on the list if it gets worse.'"></div>
+                  <div class="conn-muted" x-show="!i.help && !i.link && !i.message && !ahUntil(i)" x-text="'Open ' + ahKind(ahApp(i.app).kind) + ' to see more.'"></div>
+                </div>
+              </template>
+            </li>
+          </template>
+        </ul>
+        <div class="ah-none" x-show="!ahList(ahTab).length" x-text="ahEmptyText()"></div>
+        <p class="ah-foot">Resolvarr only reads from your apps. It never changes anything in them.
+          <a class="conn-link" :href="navHrefFor({ kind: 'settings', to: 'apps' })" @click="navClick($event, { kind: 'settings', to: 'apps' })">Add more apps</a></p>
+      </div>
+    </template>
+  </div>

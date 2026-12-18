@@ -387,13 +387,12 @@ type GrabRenameCriteria struct {
 	ExcludeSceneReleases bool `json:"excludeSceneReleases,omitempty"`
 }
 
-// GrabRenameTarget enumerates the supported rename surfaces for a
-// Grab Rename rule. v1 only "torrent" is wired; the other values are
-// declared so the wire-shape stays stable when "file" / "both" land.
+// GrabRenameTarget enumerates the rename surfaces for a Grab Rename
+// rule. "file" and "both" are Sonarr-only.
 const (
-	GrabRenameTargetTorrent = "torrent" // qBit display name only (v1; safest, no disk impact)
-	GrabRenameTargetFile    = "file"    // qBit's largest video file (renames on disk)
-	GrabRenameTargetBoth    = "both"    // torrent + file
+	GrabRenameTargetTorrent = "torrent" // qBit display name only, no disk impact
+	GrabRenameTargetFile    = "file"    // each episode file inside a season pack (renames on disk)
+	GrabRenameTargetBoth    = "both"    // the torrent name, plus the episode files of a season pack
 )
 
 // ValidGrabRenameTarget returns true when t is one of the supported
@@ -689,6 +688,10 @@ type StuckReconcileRules struct {
 	// replies at once and the losing download has settled into its stuck
 	// state. 0 = 60s; capped at 600s.
 	DeferSeconds int `json:"deferSeconds,omitempty"`
+
+	// BlocklistRegrabs also blocklists a moved download when the Arr
+	// would grab the same release again (off by default).
+	BlocklistRegrabs bool `json:"blocklistRegrabs,omitempty"`
 }
 
 // WebhookRule is one saved webhook workflow — InstanceID + Functions +

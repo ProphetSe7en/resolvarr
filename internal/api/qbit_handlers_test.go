@@ -783,7 +783,7 @@ func TestQbitInstance_WebhookSecretMaskedInListAndConfig(t *testing.T) {
 		c.QbitInstances = append(c.QbitInstances, core.QbitInstance{
 			ID:            "test-instance",
 			Name:          "test",
-			URL:           "http://qbit:8080",
+			URL:           "http://qui:7476/proxy/0123456789abcdef0123456789abcdef",
 			Password:      "p",
 			WebhookSecret: "secret-that-must-never-leak",
 		})
@@ -798,6 +798,9 @@ func TestQbitInstance_WebhookSecretMaskedInListAndConfig(t *testing.T) {
 	if rr.Code != http.StatusOK {
 		t.Fatalf("List: status %d", rr.Code)
 	}
+	if strings.Contains(rr.Body.String(), "0123456789abcdef0123456789abcdef") {
+		t.Errorf("proxy token leaked in body: %s", rr.Body.String())
+	}
 	if strings.Contains(rr.Body.String(), "secret-that-must-never-leak") {
 		t.Errorf("List endpoint leaked WebhookSecret in body: %s", rr.Body.String())
 	}
@@ -808,6 +811,9 @@ func TestQbitInstance_WebhookSecretMaskedInListAndConfig(t *testing.T) {
 	s.handleGetConfig(rr, req)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("Config: status %d", rr.Code)
+	}
+	if strings.Contains(rr.Body.String(), "0123456789abcdef0123456789abcdef") {
+		t.Errorf("proxy token leaked in body: %s", rr.Body.String())
 	}
 	if strings.Contains(rr.Body.String(), "secret-that-must-never-leak") {
 		t.Errorf("/api/config leaked WebhookSecret in body: %s", rr.Body.String())

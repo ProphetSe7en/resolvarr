@@ -7,7 +7,10 @@
 // build a FilterConfig and a Movie, then ask the engine to decide.
 package engine
 
-import "regexp"
+import (
+	"regexp"
+	"strings"
+)
 
 // FilterConfig mirrors the bash ENABLE_* flags 1:1. Each field maps directly
 // to one option in tagarr.conf / tagarr_import.conf.
@@ -29,6 +32,21 @@ type FilterConfig struct {
 	DTSX bool
 	// DTSHDMA accepts DTS-HD Master Audio.
 	DTSHDMA bool
+
+	// Video master switch. When false, CheckVideo always returns true.
+	// Off in DefaultFilterConfig and in every config written before it
+	// existed, so turning it on is the only way it changes a decision.
+	Video bool
+	// VideoDV accepts Dolby Vision.
+	VideoDV bool
+	// VideoHDR10Plus accepts HDR10+.
+	VideoHDR10Plus bool
+	// VideoHDR10 accepts HDR10.
+	VideoHDR10 bool
+	// VideoPQ accepts PQ (HDR without HDR10 metadata).
+	VideoPQ bool
+	// VideoHLG accepts HLG.
+	VideoHLG bool
 }
 
 // DefaultFilterConfig returns the configuration equivalent to an unedited
@@ -116,4 +134,74 @@ func CheckAudio(cfg FilterConfig, text string) bool {
 		return true
 	}
 	return false
+}
+
+// Video types the Video filter knows, in the order they are shown.
+const (
+	VideoTypeDV        = "dv"
+	VideoTypeHDR10Plus = "hdr10plus"
+	VideoTypeHDR10     = "hdr10"
+	VideoTypePQ        = "pq"
+	VideoTypeHLG       = "hlg"
+)
+
+// VideoTypes reads the video types in the Arr's videoDynamicRangeType,
+// such as "DV HDR10" (dv and hdr10) or "HDR10Plus". An empty value or
+// "SDR" gives none.
+func VideoTypes(rangeType string) []string {
+	var out []string
+	for _, t := range strings.Fields(strings.ToLower(rangeType)) {
+		switch t {
+		case "dv":
+			out = append(out, VideoTypeDV)
+		case "hdr10plus", "hdr10+":
+			out = append(out, VideoTypeHDR10Plus)
+		case "hdr10":
+			out = append(out, VideoTypeHDR10)
+		case "pq":
+			out = append(out, VideoTypePQ)
+		case "hlg":
+			out = append(out, VideoTypeHLG)
+		}
+	}
+	return out
+}
+
+// CheckVideo returns true when the file passes the Video filter. It
+// reads the file's own media info, never the name: rangeType is the
+// Arr's videoDynamicRangeType and known says whether the Arr has read
+// the file at all. When Video is false it returns true. Otherwise a
+// file the Arr has not read fails, and a read file passes when it has
+// at least one ticked type.
+func CheckVideo(cfg FilterConfig, rangeType string, known bool) bool {
+	if !cfg.Video {
+		return true
+	}
+	if !known {
+		return false
+	}
+	for _, t := range VideoTypes(rangeType) {
+		switch {
+		case t == VideoTypeDV && cfg.VideoDV,
+			t == VideoTypeHDR10Plus && cfg.VideoHDR10Plus,
+			t == VideoTypeHDR10 && cfg.VideoHDR10,
+			t == VideoTypePQ && cfg.VideoPQ,
+			t == VideoTypeHLG && cfg.VideoHLG:
+			return true
+		}
+	}
+	return false
+}
+
+// VideoDetail describes the file's video for a decision: the Arr's
+// own value, "SDR" when it has none, or a note that the file was not
+// read yet.
+func VideoDetail(rangeType string, known bool) string {
+	switch {
+	case !known:
+		return "Not read by the Arr yet"
+	case strings.TrimSpace(rangeType) == "":
+		return "SDR"
+	}
+	return strings.TrimSpace(rangeType)
 }

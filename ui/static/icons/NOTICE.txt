@@ -1,0 +1,8 @@
+The icons for autobrr, Bazarr, Plex, Prowlarr, qBittorrent and qui come from
+Dashboard Icons, https://github.com/homarr-labs/dashboard-icons, licensed under
+the Apache License 2.0, http://www.apache.org/licenses/LICENSE-2.0.
+
+The icon for Clonarr comes from Clonarr, https://github.com/ProphetSe7en/clonarr.
+
+The logos belong to their owners. They are only used to show which app is
+meant. Resolvarr is not made or approved by any of them.

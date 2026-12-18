@@ -18,6 +18,7 @@ function app() {
     ...appRunsModule(),
     ...appSidebarNavModule(),
     ...appConnectionsModule(),
+    ...appHealthModule(),
     ...appPageTemplateModule(),
     ...appRulePageModule(),
     ...appReleaseGroupsPageModule(),
@@ -138,7 +139,7 @@ function app() {
       // refreshes land where the user left off. Validated against known values
       // to guard against stale keys from older versions.
       const savedPage = localStorage.getItem('resolvarr-page');
-      if (['scan','tags','webhooks','settings'].includes(savedPage)) this.currentPage = savedPage;
+      if (['scan','tags','webhooks','settings','apphealth'].includes(savedPage)) this.currentPage = savedPage;
       // Migrate stale 'groups' → 'scan' with groups sub-tab active.
       if (savedPage === 'groups') {
         this.currentPage = 'scan';
@@ -222,6 +223,7 @@ function app() {
       this.applyUIScale();
       this.loadActionRegistry();
       this.startRunsPoll();
+      this.initAppHealth();
       try {
         const r = await this.apiFetch('/api/version');
         const d = await r.json();
@@ -284,7 +286,7 @@ function app() {
         }
       }
       // Load notification agents when landing on Settings → Notifications.
-      if (this.currentPage === 'settings' && this.section === 'notifications') {
+      if (this.currentPage === 'settings' && ['notifications', 'apphealth'].includes(this.section)) {
         this.loadAgents();
       }
       // Same lazy-load for the Security panel.
@@ -304,6 +306,7 @@ function app() {
       if (this.currentPage === 'settings' && this.section === 'qbit') {
         this.loadQbitInstances();
       }
+      if (this.currentPage === 'settings' && this.section === 'apps') this.loadAppConns();
       // Connections → Radarr & Sonarr cards: webhooks, rules, qBit.
       if (this.currentPage === 'settings' && this.section === 'instances') {
         this.loadConnectionsPage();
@@ -395,7 +398,7 @@ function app() {
       // Lazy-load notification agents the first time the user lands on
       // the section. Future opens still re-fetch so changes from
       // another tab / Direct API edit are picked up.
-      if (section === 'notifications') {
+      if (section === 'notifications' || section === 'apphealth') {
         this.loadAgents();
       }
       if (section === 'security') {
@@ -414,6 +417,8 @@ function app() {
         this.loadPlexInstances();
         this.loadConnectionUsage();
       }
+      if (section === 'apps') this.loadAppConns();
+      if (section === 'apps' || section === 'apphealth') this.loadAppHealth();
       this.pushNav();
     },
 

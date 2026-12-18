@@ -1,0 +1,131 @@
+        <!-- Connections → Other apps: only used by App health. -->
+        <div x-show="section === 'apps'" x-cloak>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px">
+            <div>
+              <div class="settings-section-title">Other apps</div>
+              <div class="settings-section-desc">Prowlarr, Bazarr, autobrr, qui and Clonarr. Only used by App health, and only read from. Add the ones you want to watch.</div>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" style="white-space:nowrap" x-show="ah.enabled" @click="openAppConn()">+ Add app</button>
+          </div>
+          <template x-if="ahLoaded && !ah.enabled">
+            <div class="pg-empty">App health is turned off, so nothing here is used.
+              <a class="conn-link" :href="navHrefFor({ kind: 'settings', to: 'apphealth' })" @click="navClick($event, { kind: 'settings', to: 'apphealth' })">Open the setting</a></div>
+          </template>
+          <div class="pg-error" x-show="appConnsError" x-text="'Could not load the apps: ' + appConnsError"></div>
+          <template x-if="ah.enabled && appConnsLoaded && !appConns.length"><div class="pg-empty">No apps added yet. Radarr, Sonarr, qBittorrent and Plex are already included when they are connected.</div></template>
+          <div class="conn-list">
+            <template x-for="c in appConns" :key="c.id">
+              <div class="conn-card">
+                <div class="conn-card-head">
+                  <div class="conn-card-name" x-text="c.name"></div>
+                  <span class="conn-muted" style="font-size:12px" x-show="ahKind(c.kind) !== c.name" x-text="ahKind(c.kind)"></span>
+                  <span class="conn-status" style="margin-left:auto" x-show="ah.enabled" :title="ahAppTitle(appConnState(c))">
+                    <span class="ah-dot" :class="'is-' + (appConnState(c).status === 'unread' ? 'error' : ['ok', 'issues'].includes(appConnState(c).status) ? 'good' : 'none')" aria-hidden="true"></span>
+                    <span x-text="({ unread: 'Not read', waiting: 'Not read yet', off: 'Not shown' })[appConnState(c).status] || 'Connected'"></span>
+                  </span>
+                  <button type="button" class="btn btn-sm" @click="openAppConn(c)">Edit</button>
+                  <button type="button" class="btn btn-sm btn-quiet-danger" @click="deleteAppConn(c)">Delete</button>
+                </div>
+                <div class="conn-rows">
+                  <div class="conn-row"><div class="conn-label">Address</div><div class="conn-value" style="overflow-wrap:anywhere" x-text="c.url"></div></div>
+                  <div class="conn-row" x-show="appConnState(c).status === 'unread'"><div class="conn-label">Problem</div><div class="conn-value conn-error" x-text="appConnState(c).error"></div></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Settings → App health: the switch, and which apps to show. -->
+        <div x-show="section === 'apphealth'" x-cloak>
+          <div class="settings-section-title">App health</div>
+          <div class="settings-section-desc">Shows errors and warnings from your apps on one page, with how long they have lasted and what to do.</div>
+          <div class="setting-row">
+            <div class="setting-label">App health</div>
+            <div class="setting-value">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+                <input type="checkbox" :checked="ah.enabled" :disabled="!ahLoaded" @change="ahSetEnabled($event.target.checked)" style="accent-color:var(--accent-blue)">
+                <span>Show App health</span>
+              </label>
+              <div class="pg-hint" style="margin-top:6px;line-height:1.5">Reads your apps every 15 minutes and never changes anything in them. Adds App health and Other apps to the menu. Turned off, nothing is read; what you added is kept.</div>
+              <div class="pg-error" style="margin-top:8px" x-show="!ahLoaded && ahError" x-text="'Could not load the setting: ' + ahError"></div>
+            </div>
+          </div>
+          <div class="setting-row" x-show="ah.enabled">
+            <div class="setting-label">Logos</div>
+            <div class="setting-value">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+                <input type="checkbox" :checked="ah.logos" @change="ahSetLogos($event.target.checked)" style="accent-color:var(--accent-blue)">
+                <span>Show the logo of each app</span>
+              </label>
+            </div>
+          </div>
+          <div class="setting-row" x-show="ah.enabled && ah.apps.length">
+            <div class="setting-label">Apps to show</div>
+            <div class="setting-value" style="display:flex;flex-direction:column;gap:8px">
+              <template x-for="a in ah.apps" :key="a.id">
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+                  <input type="checkbox" :checked="a.status !== 'off'" @change="ahSetShown(a, $event.target.checked)" style="accent-color:var(--accent-blue)">
+                  <span x-text="a.name"></span><span class="conn-muted" x-show="ahKind(a.kind) !== a.name" x-text="ahKind(a.kind)"></span>
+                </label>
+              </template>
+            </div>
+          </div>
+          <div class="setting-row" x-show="ah.enabled">
+            <div class="setting-label">Send a summary</div>
+            <div class="setting-value" style="display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px">
+                <select class="input" id="ah-sum-often" aria-label="How often" @change="ahSumTime({ often: $event.target.value })">
+                  <option value="" :selected="ahSum().often === ''">Never</option>
+                  <option value="hours" :selected="ahSum().often === 'hours'">Every few hours</option>
+                  <option value="daily" :selected="ahSum().often === 'daily'">Every day</option>
+                  <option value="weekly" :selected="ahSum().often === 'weekly'">Every week</option>
+                  <template x-if="ahSum().often === 'other'"><option value="other" selected>At other times</option></template>
+                </select>
+                <template x-if="ahSum().often === 'hours'">
+                  <select class="input" aria-label="Hours between" @change="ahSumTime({ every: +$event.target.value })">
+                    <template x-for="n in [1, 2, 3, 4, 6, 8, 12]" :key="n"><option :value="n" :selected="ahSum().every === n" x-text="n === 1 ? 'every hour' : 'every ' + n + ' hours'"></option></template>
+                  </select>
+                </template>
+                <template x-if="ahSum().often === 'weekly'">
+                  <select class="input" aria-label="Day" @change="ahSumTime({ dow: +$event.target.value })">
+                    <template x-for="(d, n) in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']" :key="d"><option :value="(n + 1) % 7" :selected="ahSum().dow === (n + 1) % 7" x-text="d"></option></template>
+                  </select>
+                </template>
+                <template x-if="['daily', 'weekly'].includes(ahSum().often)">
+                  <span style="display:flex;align-items:center;gap:6px">
+                    <span>at</span>
+                    <select class="input" aria-label="Hour" @change="ahSumTime({ hour: +$event.target.value })">
+                      <template x-for="o in ahSumHours()" :key="o.h"><option :value="o.h" :selected="ahSum().hour === o.h" x-text="o.label"></option></template>
+                    </select>
+                    <span>:</span>
+                    <select class="input" aria-label="Minute" @change="ahSumTime({ minute: +$event.target.value })">
+                      <template x-for="n in ahSumMinutes()" :key="n"><option :value="n" :selected="ahSum().minute === n" x-text="String(n).padStart(2, '0')"></option></template>
+                    </select>
+                  </span>
+                </template>
+              </div>
+              <div class="pg-hint" style="line-height:1.5">A message with what is wrong at that moment. The apps are read again first, so what is solved is left out, and so is everything you ignored or turned off.</div>
+              <template x-if="ah.summary.cron">
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <template x-for="a in agents" :key="a.id">
+                    <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+                      <input type="checkbox" :checked="ah.summary.agentIds.includes(a.id)" @change="ahSumTo(a.id, $event.target.checked)" style="accent-color:var(--accent-blue)">
+                      <span x-text="'Send to ' + a.name"></span><span class="conn-muted" x-show="!a.enabled">turned off under Notifications</span>
+                    </label>
+                  </template>
+                  <div class="pg-error" x-show="agentsLoadError" x-text="'Could not load the notifications: ' + agentsLoadError"></div>
+                  <div style="font-size:13px" x-show="!agents.length && !agentsLoading && !agentsLoadError">You have no notifications yet.
+                    <a class="conn-link" :href="navHrefFor({ kind: 'settings', to: 'notifications' })" @click="navClick($event, { kind: 'settings', to: 'notifications' })">Add one</a></div>
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+                    <input type="checkbox" :checked="ah.summary.whenOk" @change="ahSumSave({ whenOk: $event.target.checked })" style="accent-color:var(--accent-blue)">
+                    <span>Also when there is nothing to fix</span>
+                  </label>
+                  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px">
+                    <button type="button" class="btn btn-sm" :disabled="!!ahSending || !ahSumAgents().length" @click="ahSumSend()" x-text="ahSending ? 'Sending' : 'Send now'"></button>
+                    <span class="pg-hint" x-text="ahSumHint()"></span>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
