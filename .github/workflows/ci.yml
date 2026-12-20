@@ -66,9 +66,9 @@ jobs:
           go-version-file: go.mod
           cache-dependency-path: go.sum
       - name: install gosec
-        # Pinned to v2.29.0. Dependabot does not track it; we
+        # Pinned to v2.30.0. Dependabot does not track it; we
         # audit and bump it explicitly so a compromised
         # release of gosec can't quietly land here.
-        run: go install github.com/securego/gosec/v2/cmd/gosec@v2.29.0
+        run: go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
       - name: scan
         run: gosec -severity high -quiet -fmt=text ./...

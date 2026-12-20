@@ -138,7 +138,7 @@ func (s *Server) handleGetOverviewLogo(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	f, err := os.Open(filepath.Join(s.overviewLogoDir(), name))
+	f, err := os.Open(filepath.Join(s.overviewLogoDir(), name)) // #nosec G703 -- name matched overviewLogoFileRe above: hex id, optional -keep, .png, no path separators
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -362,7 +362,7 @@ func removeBackground(img *image.NRGBA, bg color.NRGBA) *image.NRGBA {
 			out.Pix[i+3] = 0
 			queue = append(queue, y*w+x) // spread from here
 		case d < 2*t:
-			out.Pix[i+3] = uint8(int(out.Pix[i+3]) * (d - t) / t)
+			out.Pix[i+3] = uint8(int(out.Pix[i+3]) * (d - t) / t) // #nosec G115 -- t <= d < 2t, so the result is below the old alpha (0-255)
 		}
 	}
 	for x := 0; x < w; x++ {
@@ -414,7 +414,7 @@ func shrink(img *image.NRGBA, w, h int) *image.NRGBA {
 				}
 			}
 			if a > 0 {
-				out.SetNRGBA(dx, dy, color.NRGBA{uint8(r / a), uint8(g / a), uint8(bl / a), uint8(a / n)})
+				out.SetNRGBA(dx, dy, color.NRGBA{uint8(r / a), uint8(g / a), uint8(bl / a), uint8(a / n)}) // #nosec G115 -- averages of 0-255 channel values stay in 0-255
 			}
 		}
 	}

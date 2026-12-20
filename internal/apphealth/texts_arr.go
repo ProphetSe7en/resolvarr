@@ -51,7 +51,7 @@ var arrByWiki = map[string]string{
 }
 
 // arrByCheck is for checks that report one thing.
-var arrByCheck = map[string]string{
+var arrByCheck = map[string]string{ // #nosec G101 -- help texts for health checks, no credentials
 	"RemovedSeriesCheck": "Remove the series without deleting the files, search for the right one and add that instead.",
 	"RemovedMovieCheck":  "Remove the movie without deleting the files, then search for it and add it again.",
 

@@ -449,7 +449,7 @@ func (s *Server) handleStartRun(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 429, fmt.Sprintf("%d runs are already running; wait for one to finish or cancel one", runJobMaxManual))
 		return
 	}
-	inner, err := http.NewRequestWithContext(ctx, http.MethodPost, r.URL.Path, bytes.NewReader(body))
+	inner, err := http.NewRequestWithContext(ctx, http.MethodPost, r.URL.Path, bytes.NewReader(body)) // #nosec G704 -- handed straight to the handler below in this process, never sent over the network
 	if err != nil {
 		j.finish(500, nil, err)
 		writeError(w, 500, err.Error())
