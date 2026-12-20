@@ -26,7 +26,7 @@
 <script src="/js/theme-init.js"></script>
 <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body x-data="app()" x-init="init()" class="has-sidebar" :data-app="appTheme()" :class="{ 'sidebar-is-collapsed': sidebarIsCollapsed(), 'sidebar-open': sidebarMobile && sidebarOpen }">
+<body x-data="app()" x-init="init()" data-version="{{.Version}}" class="has-sidebar" :data-app="appTheme()" :class="{ 'sidebar-is-collapsed': sidebarIsCollapsed(), 'sidebar-open': sidebarMobile && sidebarOpen }">
   <!-- Dev-only section-id badge — shows the stable section-id of the
        active page/sub-tab so a bug
        report names the same section we read in the code. Fixed corner,
@@ -43,6 +43,13 @@
       <span style="font-size:14px">🧪</span>
       <span style="flex:1">Development build <strong x-text="version"></strong>. Things can change between versions and some features aren't fully tested yet, so use it at your own risk.</span>
       <button @click="dismissDevBanner()" title="Hide until the next dev version" style="flex:none;background:transparent;border:none;cursor:pointer;color:var(--text-muted-secondary);font-size:16px;line-height:1;padding:2px 6px">✕</button>
+    </div>
+  </template>
+  <!-- A new version runs on the server while this page is still the old one. -->
+  <template x-if="newVersion">
+    <div class="version-bar" role="status">
+      <span class="version-bar-text">A new version of Resolvarr is running (<strong x-text="newVersion"></strong>). Reload the page to use it.</span>
+      <button type="button" class="btn btn-sm" @click="reloadForNewVersion()">Reload</button>
     </div>
   </template>
   <!-- ============ SIDEBAR ============
@@ -10526,6 +10533,7 @@
 <script src="/js/modules/sidebar-nav.js"></script>
 <script src="/js/modules/connections.js"></script>
 <script src="/js/modules/app-health.js"></script>
+<script src="/js/modules/version-check.js"></script>
 <script src="/js/modules/page-template.js"></script>
 <script src="/js/modules/rule-page.js"></script>
 <script src="/js/modules/release-groups-page.js"></script>

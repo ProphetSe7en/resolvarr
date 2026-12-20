@@ -33,6 +33,7 @@
 
   .dev-section-id { display: none; }
   .dev-banner { padding: 5px 12px !important; font-size: 11.5px !important; }
+  .version-bar { padding: 5px 12px; font-size: 11.5px; }
 
   /* ---- Less space around the content ---- */
   .page { padding: 12px 10px; }

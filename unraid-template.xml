@@ -1,39 +1,41 @@
 <?xml version="1.0"?>
 <Container version="2">
   <Name>resolvarr</Name>
-  <Repository>ghcr.io/prophetse7en/resolvarr:dev</Repository>
+  <Repository>ghcr.io/prophetse7en/resolvarr:latest</Repository>
   <Registry>https://github.com/prophetse7en/resolvarr/pkgs/container/resolvarr</Registry>
   <Branch>
+    <Tag>latest</Tag>
+    <TagDescription>Stable release (recommended)</TagDescription>
+  </Branch>
+  <Branch>
     <Tag>dev</Tag>
-    <TagDescription>Development build (early access — may contain bugs or breaking changes between updates)</TagDescription>
+    <TagDescription>Development builds, may contain bugs or breaking changes</TagDescription>
   </Branch>
   <Network>bridge</Network>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
   <Support>https://github.com/prophetse7en/resolvarr/issues</Support>
   <Project>https://github.com/prophetse7en/resolvarr</Project>
-  <Overview>Helper container for Radarr and Sonarr. Tags releases by group, recovers missing release groups from grab history, discovers new groups in your library, mirrors tag decisions between instances, and runs scheduled scans through a web UI on port 6075.&#xD;
+  <Overview>Helper app for Radarr and Sonarr with a web UI. Tags movies and series by release group, fills in missing release groups from the grab history, finds new groups in your library and keeps tags in step between instances.&#xD;
 &#xD;
-Optional Audio / Video / HDR / Dolby Vision detail tagging from the MediaInfo data Radarr/Sonarr already extract. Multi-agent notifications (Discord, Gotify, NTFY, Pushover, Apprise). Quick fix-all wizard chains multiple actions in one run.&#xD;
-&#xD;
-**Status — early access.** This image is published as `:dev` only while a small group of testers shake it down. Occasional breaking changes between dev builds are expected. A first stable `:latest` will land after a soak period. Listing in Community Apps will follow once `:latest` is published.</Overview>
+Can also tag audio, video and HDR details (and Dolby Vision details in Radarr), copy tags to Plex as labels, find missing episodes, fix stuck downloads and rename torrents Radarr or Sonarr cannot import. Everything can run by hand with a preview first, on a schedule or from Radarr, Sonarr and qBittorrent webhooks. Notifications to Discord, Gotify, ntfy, Pushover and Apprise. An optional App health page shows the errors and warnings from Radarr, Sonarr, Prowlarr, Bazarr, autobrr, qui and more in one place.</Overview>
   <Category>MediaApp:Other</Category>
   <WebUI>http://[IP]:[PORT:6075]</WebUI>
-  <TemplateURL>https://raw.githubusercontent.com/prophetse7en/resolvarr/main/unraid-template.xml</TemplateURL>
+  <TemplateURL>https://raw.githubusercontent.com/prophetse7en/unraid-templates/main/resolvarr.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/prophetse7en/resolvarr/main/ui/static/icons/resolvarr.png</Icon>
-  <Date>2026-05-04</Date>
+  <ReadMe>https://raw.githubusercontent.com/prophetse7en/resolvarr/main/README.md</ReadMe>
   <Changes>
-### 2026-05-03
-- v0.3.0-dev: First public early-access build. Tag library, Discover, Recover, Cleanup, Multi-instance sync, Audio / Video / Dolby Vision detail tags, Quick fix-all wizard, Schedules with per-rule snapshots, Tag inventory drill-down + compare, Scan history viewer, multi-agent notifications (Discord / Gotify / NTFY / Pushover / Apprise), authentication with brute-force protection, mid-scan Cancel button for long Dolby Vision runs.
+For release notes and full version history, see the changelog on GitHub:
+https://github.com/prophetse7en/resolvarr/blob/main/CHANGELOG.md
   </Changes>
   <ExtraParams/>
   <PostArgs/>
   <DonateText>Resolvarr is free and open source. If you like it, you can support its development on Ko-fi.</DonateText>
   <DonateLink>https://ko-fi.com/prophetse7en</DonateLink>
-  <Requires>Sonarr 4+ and/or Radarr 5+ (Radarr 6 supported) with API access. For Dolby Vision detail tagging only: read access to your media library (mounted into the container) and a Path Mapping configured under Settings → Instances so the container's view of the file path matches what Radarr/Sonarr report.</Requires>
+  <Requires>Sonarr 4 or newer and/or Radarr 5 or newer (Radarr 6 supported), with API access. Only for the Dolby Vision detail scan (Radarr): read access to your media library, mounted into the container (see the Media path below).</Requires>
   <Config Name="WebUI" Target="6075" Default="6075" Mode="tcp" Description="Web UI port" Type="Port" Display="always" Required="true" Mask="false">6075</Config>
   <Config Name="Config Path" Target="/config" Default="/mnt/user/appdata/resolvarr" Mode="rw" Description="Configuration, scan history logs, and schedule data" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/resolvarr</Config>
-  <Config Name="Media (read-only — only needed for Dolby Vision detail)" Target="/data/media" Default="/mnt/user/data/media" Mode="ro" Description="Optional: mount your media library here so resolvarr can read files for dovi_tool. Read-only is sufficient. Leave empty if you're not using Dolby Vision detail tagging. Default container path is /data/media which matches the TRaSH-Guides / Servarr standard layout — if your Radarr/Sonarr mounts the same share at /data/media (the typical case), no Path Mapping is needed inside resolvarr. If your Radarr/Sonarr uses a different in-container path (e.g. /movies), change the container path here to match, OR keep this default and add a Path Mapping under Settings → Instances inside the web UI to translate Radarr's path prefix into /data/media." Type="Path" Display="always" Required="false" Mask="false">/mnt/user/data/media</Config>
+  <Config Name="Media (read-only, only for the Dolby Vision detail scan)" Target="/data/media" Default="/mnt/user/data/media" Mode="ro" Description="Optional. Mount your media library here so resolvarr can read files for the Dolby Vision detail scan (Radarr). Read-only is enough. Leave it empty if you do not use that scan. The default container path /data/media matches the TRaSH Guides layout: if Radarr and Sonarr see the same share at /data/media, nothing else is needed. If they use another path (for example /movies), set the same container path here, or keep this one and add a path mapping on the Radarr or Sonarr connection in resolvarr (Connections, Radarr and Sonarr)." Type="Path" Display="always" Required="false" Mask="false">/mnt/user/data/media</Config>
   <Config Name="PUID" Target="PUID" Default="99" Description="User ID for file ownership" Type="Variable" Display="advanced" Required="false" Mask="false">99</Config>
   <Config Name="PGID" Target="PGID" Default="100" Description="Group ID for file ownership" Type="Variable" Display="advanced" Required="false" Mask="false">100</Config>
   <Config Name="TRUSTED_NETWORKS" Target="TRUSTED_NETWORKS" Default="" Description="Optional: lock Trusted Networks at host level. Comma-separated IPs/CIDRs (e.g. 192.168.0.0/24, 10.0.0.0/24). When set, the field in the Security panel becomes read-only and can only be changed by editing this template and restarting. Leave empty to configure via the web UI. Loopback is always trusted regardless." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>

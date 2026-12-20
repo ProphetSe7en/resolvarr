@@ -19,6 +19,7 @@ function app() {
     ...appSidebarNavModule(),
     ...appConnectionsModule(),
     ...appHealthModule(),
+    ...appVersionCheckModule(),
     ...appPageTemplateModule(),
     ...appRulePageModule(),
     ...appReleaseGroupsPageModule(),
@@ -224,6 +225,7 @@ function app() {
       this.loadActionRegistry();
       this.startRunsPoll();
       this.initAppHealth();
+      this.startVersionCheck(document.body.dataset.version);
       try {
         const r = await this.apiFetch('/api/version');
         const d = await r.json();

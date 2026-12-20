@@ -2,81 +2,51 @@
 
 ![GitHub Release](https://img.shields.io/github/v/release/prophetse7en/resolvarr?label=latest) ![GitHub last commit](https://img.shields.io/github/last-commit/prophetse7en/resolvarr/main?label=last%20commit)
 
-A helper container for Radarr and Sonarr. Tags releases by group, recovers missing release groups from grab history, discovers groups in your library, mirrors tag decisions between instances, and runs scheduled scans — all through a web UI on port 6075.
+A helper app for Radarr and Sonarr with a web UI. It tags your movies and series by release group, audio, video and Dolby Vision, fills in missing release groups, copies tags to Plex, and fixes the downloads and names that Radarr and Sonarr get stuck on.
 
-Resolvarr is the next step for the [tagarr](https://github.com/prophetse7en/tagarr) bash toolkit — same matching and recovery logic, now wrapped in a web UI with scheduling, drill-down inspection, multi-agent notifications, and a wizard for chaining actions together. The bash scripts continue to work and you can run both side by side.
-
-Free, open source, and self-hosted.
-
-> ⚠️ **Status — early access (`:dev` only).** Active development is ongoing — expect occasional bugs, UI quirks, and **changes between dev builds that aren't always backwards-compatible with earlier versions**. Existing rules get auto-converted on first start so you don't lose work, but the wizard controls and the rule shape can shift between versions. A first stable `:latest` lands after a soak period; Community Apps listing follows that. **Please open an [issue](https://github.com/prophetse7en/resolvarr/issues) if you hit anything** — that's the whole point of this stage.
+Resolvarr is free and open source. If you like it, you can support it on [GitHub Sponsors](https://github.com/sponsors/ProphetSe7en) or [Ko-fi](https://ko-fi.com/prophetse7en).
 
 ## Features
 
-### Scan and tag
-One run through your Radarr library. It can tag each movie with its release group, set one shared tag on everything that passes your filters (`lossless-web` by default), or both. It can also find release groups that are not on your list yet and add them. Preview shows every change first, and nothing is written until you click Apply.
+Everything can run by hand with a **Preview** first (nothing changes until you click **Apply**), on a schedule, or straight away when Radarr, Sonarr or qBittorrent reports a grab or an import.
 
-### Recover missing release groups
-For movies and series where Radarr/Sonarr lost the release group during import, resolvarr walks the grab history to find which group originally provided the file and writes it back. Results are split into six clear buckets (would-fix / fixed / fix-failed / flagged / no-release-group / no-history / failed-verify) with per-row exclude checkboxes so you can skip individual items before applying.
+### Library
+- **Overview:** what your library holds at a glance, as cards you pick yourself: how much is Dolby Vision, lossless audio, Atmos, Remux or 4K, how many movies are missing, or anything you can describe with tags. Click a card to list the titles behind it.
 
-### Cleanup unused tags
-Removes release-group tags from Radarr/Sonarr that no longer match anything in your config. Safety boundary: only iterates tags derived from your configured release groups — quality-profile tags, manually-added tags, and tags from other tools are never touched.
+### Tagging
+- **Release groups (Radarr):** **Scan and tag** tags movies with the group that released them, sets one tag on everything that passes your filters (such as `lossless-web`), or both. Which movies pass is up to your filters on quality, audio and, if you want, HDR or Dolby Vision. It can also find groups in your library that are not on your list yet. **Clean up** removes group tags that no longer match anything. Other tags are never touched.
+- **Recover missing release groups:** when Radarr or Sonarr lost the release group on import, Resolvarr finds it in the grab history and writes it back.
+- **Audio and Video:** tag codecs, channel layouts, resolution and HDR formats, read from the media information Radarr and Sonarr already have. Pick which values you want, with an optional prefix.
+- **Dolby Vision (Radarr):** read the Dolby Vision details from the file itself (profile, FEL or MEL, CM version, Profile 8.1 or 8.4), so custom formats can prefer one over another.
+- **qBittorrent Season/Episode tags (Sonarr):** tag each download in qBittorrent as a season pack or an episode, judged by what the torrent holds.
+- **Plex labels:** copy chosen Radarr and Sonarr tags to Plex as labels or collections. Labels you set in Plex yourself are left alone.
+- **Tag inventory:** every tag with how many items carry it. Find items by tag, see what set each tag, save filters you use often, compare tags between two instances, and rename or delete tags.
+- **Sync to a second Radarr:** keep the tags on a second instance (for example a 4K one) in step with the first.
 
-### Multi-instance sync
-Mirrors tag decisions from a primary Radarr to a secondary one (e.g. a 4K instance) by matching on TmdbID. Each instance keeps its own tag set; the sync just makes sure they agree. Optional orphan-cleanup pass removes tags from secondary movies the primary no longer tags. Sync can be skipped per-rule when you want one-off scans without touching the secondary.
+### Library fixes
+- **Stuck downloads:** find downloads that finished but never imported, move the ones you no longer need to a cleanup category, and remove releases parked in the Radarr or Sonarr queue. **Loop Guard** spots a release that keeps getting grabbed again, or waits because qBittorrent already has it, and can blocklist it. Nothing is ever deleted from disk.
+- **Grab rename:** rename a torrent right after the grab when its name would stop the import, for example a wrong year or a title Radarr or Sonarr does not know. On Sonarr it can also rename the episode files inside a season pack.
+- **Profile switcher:** move movies or series to another quality profile based on the tags they carry.
+- **Missing episodes, TBA titles and Release types (Sonarr):** find episodes you are missing, rename files imported with a TBA title, and correct the season pack or single episode type Sonarr stored.
 
-### Audio tags
-Tags movies/series with their audio configuration — codec (TrueHD, DTS-HD MA, DDP, etc.) and channel layout (`5-1`, `7-1`, `mono`, `stereo`) — read from Radarr/Sonarr's mediaInfo data. Per-bucket toggle, optional tag prefix, and per-value allow-list let you opt into only the tags you care about.
-
-### Video tags
-Tags movies/series with video format info — codec (h264, h265, AV1) and HDR variant (HDR10, HDR10+, HLG, DV) — read from Radarr/Sonarr's mediaInfo data. Same per-bucket / per-value controls as Audio tags.
-
-### Dolby Vision detail
-When the optional `ENABLE_DV_TOOLS=true` env var is set, dovi_tool is installed at container startup and used to extract Dolby Vision specifics — profile (P5 / P7 / P8), layer (FEL / MEL), CM version (CM2 / CM4) — from the file's RPU. These get emitted as additional tags so quality profiles can prefer specific DV variants. Live progress banner shows current file + processed/total during DV scans, with a Cancel button that works mid-scan and from any tab in the UI.
-
-Unlike the other tag types (which read pre-extracted MediaInfo data via the Radarr/Sonarr API), DV detail needs **read access to the actual media files** because dovi_tool inspects the file's first frame directly. That means the container must have your media library mounted, and you need to configure **Path mappings** under Settings → Instances so resolvarr can translate the file paths Radarr/Sonarr report into paths the container can open. Read-only is sufficient — resolvarr never writes to your media files.
-
-### Quick fix-all wizard
-Run several actions back-to-back in one configurable chain — Tag library, Recover, Cleanup, Audio/Video/DV scans, sync to secondary — in any combination. Each chain leaves a result panel you can drill into per phase. Re-fire the same chain in apply mode without re-walking the wizard via the Apply button on the result panel.
-
-### Schedules
-Save any combination of actions, filters, release groups, and extra-tag rules as a reusable rule. Schedule it on a cron expression or save as Manual-only and trigger on demand. Each rule keeps its own snapshot of filters/groups/extra-tag-config so changing your global defaults doesn't perturb already-saved schedules. Per-rule history with the last 7 runs persisted, viewable in the Activity tab.
-
-### Tag inventory drill-down
-Browse every tag known to your Radarr/Sonarr, click any tag to see exactly which movies/series carry it (with file context — release group, scene name, relative path highlighted in each row). Compare two tags side-by-side with a Venn-style diff (in-both / only-A / only-B) — useful for sanity-checking decisions or finding overlap between groups.
-
-### Scan history
-Every scan dumps its decisions to a JSON file under `/config/logs/`. Browse them in the Activity tab, filter by action type, click a row to hydrate its result panel for review. The Apply button is automatically disabled when viewing a historical snapshot — run a fresh Preview before applying. Old dumps prune automatically once retention limits are hit.
-
-### Multi-agent notifications
-Configure one or more notification agents — Discord, Gotify, NTFY, Pushover, Apprise — and pick which events fire to each. Per-agent test buttons. Discord embeds carry a coloured sidebar matching event severity and auto-chunk long detail messages.
-
-### Plex label sync
-Push selected Radarr/Sonarr tags onto matching Plex movies and series as **Labels** or **Collections** (or both). Whitelist-strict by design — manual Plex labels outside the whitelist are never touched. Per-tag display override lets you render Radarr's `atmos` as Plex's `Atmos`. Real-time per-item sync on webhook import / delete events, plus on-demand Run with Preview / Apply mode. Inspired by [DAPS labelarr](https://github.com/Drazzilb08/daps/blob/dev/modules/labelarr.py) — same idea, rewritten in Go with per-event triggers, dual Label/Collection target, and inline webhook integration.
-
-### Multi-instance
-Connect any number of Radarr and Sonarr instances. Per-instance feature visibility — Radarr-only features (DV detail, TMDb-based sync) don't show for Sonarr instances and vice-versa, so each picker presents only what's relevant for the selected instance type.
+### Automation
+- **Rules:** combine any of the steps above into a rule that runs on a schedule, by hand, or from a Radarr, Sonarr or qBittorrent webhook. Each rule keeps its own settings.
+- **History:** every run, webhook event and qBittorrent event, with what each step did.
+- **Notifications** to Discord, Gotify, ntfy, Pushover and Apprise.
+- **Login** with a password by default, with trusted networks, a reverse proxy mode and an API key for scripts and dashboards.
 
 ### App health
-One page with the errors and warnings from Radarr, Sonarr, Prowlarr, Bazarr, autobrr, qui, Clonarr, qBittorrent and Plex, with how long each has lasted and what to do. It only reads from your apps. Off by default, under Settings → App health. The keys for autobrr and qui need [read access only](docs/how-to.md#what-the-api-key-must-be-able-to-read).
+- One page with the errors and warnings from Radarr, Sonarr, Prowlarr, Bazarr, autobrr, qui, Clonarr, qBittorrent and Plex, with how long each has lasted and what to do about it. It only reads from your apps. Off by default, under **Settings → App health**. The keys for autobrr and qui need [read access only](docs/how-to.md#what-the-api-key-must-be-able-to-read).
 
-### Authentication
-Login required by default. Three modes:
+See [`docs/how-to.md`](docs/how-to.md) for how to set up each part.
 
-- **Forms** (default) — standard username/password form + session cookie
-- **Basic** — HTTP Basic Auth (for upstream reverse-proxy login)
-- **None** — disables auth entirely (requires password confirmation to enable, blast radius is catastrophic)
+## Quick start
 
-Trusted Networks list lets devices on your LAN skip the login page (Radarr-parity defaults: all RFC1918 + link-local + loopback). Brute-force protection on `/setup`, `/login`, and password-change endpoints (5 attempts/IP/minute → 429 + `Retry-After`). API key for scripts and dashboards (Homepage, Uptime Kuma, etc.).
+### Unraid
 
-## Quick Start
+Search for **resolvarr** in Community Apps and install it. Most users can keep the defaults: port `6075` and config in `/mnt/user/appdata/resolvarr`. The media path is only needed for the Dolby Vision scan (see [Volumes](#volumes)).
 
-Pick the install path that matches your setup:
-
-- **Plain Docker** — copy the `docker run` command below.
-- **Docker Compose** — copy the YAML in [Docker Compose](#docker-compose).
-- **Unraid** — see the [Unraid](#unraid) section for a one-line `curl` that drops the template onto your boot disk so you can add the container from the Docker tab as usual.
-
-### 1. Run with Docker
+### Docker
 
 ```bash
 docker run -d \
@@ -86,56 +56,15 @@ docker run -d \
   -v /path/to/config:/config \
   -v /path/to/media:/data/media:ro \
   -e PUID=99 -e PGID=100 -e TZ=Etc/UTC \
-  ghcr.io/prophetse7en/resolvarr:dev
+  ghcr.io/prophetse7en/resolvarr:latest
 ```
 
-The `/data/media` mount is only needed if you plan to use Dolby Vision detail tagging — the other tag types don't need file access. The container path defaults to `/data/media` to match the standard TRaSH-Guides / Servarr layout — if your Radarr/Sonarr already mount the share at `/data/media`, no Path Mapping is needed inside resolvarr. Add `-e ENABLE_DV_TOOLS=true` to enable DV tagging (see Environment Variables below).
-
-Open the Web UI at `http://your-host:6075`.
-
-### 2. Initial setup
-
-1. Open `http://your-host:6075` — you'll be redirected to `/setup` on first run to create an admin account
-2. After login, go to **Settings** and add your Radarr/Sonarr instance (URL + API key)
-3. Switch to **Library scan**, configure your **Release Groups** and **Filters** under the relevant sub-tabs
-4. Click **Run** in **Preview** mode to see what would happen, then **Apply** when you're satisfied
-
-## Docker
-
-### Environment Variables
-
-| Variable | Required | Default | Description |
-|----------|----------|---------|-------------|
-| `TZ` | No | `UTC` | Your timezone, for example `Europe/Amsterdam`. Decides when rules run and how dates are written |
-| `PUID` | No | `99` | User ID for file ownership |
-| `PGID` | No | `100` | Group ID for file ownership |
-| `PORT` | No | `6075` | Web UI port (inside container) |
-| `CONFIG_DIR` | No | `/config` | Persistent config root. If changed, mount the same path as a volume. |
-| `ENABLE_DV_TOOLS` | No | *(unset)* | Set to `true` to install dovi_tool at container startup, enabling Dolby Vision detail tags (profile / layer / CM version). Adds ~50 MB to the runtime image. Leave unset if you don't need DV-detail tagging. |
-| `TRUSTED_NETWORKS` | No | *(empty — uses Radarr-parity defaults)* | Lock **Trusted Networks** at host level. Comma-separated IPs/CIDRs. When set, the UI field is disabled and can only be changed by editing the template and restarting. |
-| `TRUSTED_PROXIES` | No | *(empty)* | Lock **Trusted Proxies** at host level. Same UI-disabled behavior as `TRUSTED_NETWORKS`. Only needed when resolvarr sits behind a reverse proxy that terminates TLS. |
-
-### Volumes
-
-| Container Path | Purpose |
-|---------------|---------|
-| `/config` | Configuration, scan history logs, schedule data |
-| `/data/media` (default — matches TRaSH/Servarr layout) | **Only required for Dolby Vision detail.** Mount your media library so resolvarr can read files for dovi_tool. Read-only (`:ro`) is sufficient. The default container path `/data/media` matches the standard TRaSH-Guides / Servarr layout, so if your Radarr/Sonarr also mount the share at `/data/media` (the typical case), no Path Mapping is needed inside resolvarr. If your Radarr/Sonarr uses a different in-container path, either change the container path here to match, or keep `/data/media` and add a Path Mapping under Settings → Instances inside the web UI to translate Radarr's path prefix into `/data/media`. Skip this volume entirely if you're not using DV detail tagging. |
-
-### Ports
-
-| Port | Purpose |
-|------|---------|
-| `6075` | Web UI and API |
-
 ### Docker Compose
-
-Save the YAML below as `docker-compose.yml`, then run `docker compose up -d` from the same directory. The relative `./resolvarr-config` path creates a folder next to the compose file the first time the container starts.
 
 ```yaml
 services:
   resolvarr:
-    image: ghcr.io/prophetse7en/resolvarr:dev
+    image: ghcr.io/prophetse7en/resolvarr:latest
     container_name: resolvarr
     restart: unless-stopped
     ports:
@@ -144,95 +73,84 @@ services:
       - TZ=Etc/UTC
       - PUID=99
       - PGID=100
-      # - ENABLE_DV_TOOLS=true   # Uncomment to enable Dolby Vision detail tagging
     volumes:
       - ./resolvarr-config:/config
-      # Only needed for Dolby Vision detail tagging — read-only is fine.
-      # Default container path is /data/media (matches TRaSH/Servarr
-      # layout). If your Radarr/Sonarr uses a different in-container
-      # path, either change /data/media here to match, or add a Path
-      # Mapping under Settings → Instances inside the web UI.
+      # Only for the Dolby Vision scan (Radarr). Read-only is enough.
       # - /path/to/media:/data/media:ro
 ```
 
-**Updating** — `docker compose pull && docker compose up -d` pulls the newest `:dev` image and recreates the container. Your config folder persists across updates.
+Run `docker compose up -d` in the same folder. To update, run `docker compose pull && docker compose up -d`; your config folder is kept.
 
-### Building from source
+### First start
 
-```bash
-git clone https://github.com/prophetse7en/resolvarr.git
-cd resolvarr
-docker build -t resolvarr .
-docker run -d --name resolvarr -p 6075:6075 \
-  -v ./config:/config resolvarr
-```
+1. Open `http://your-server:6075`. The first time, you create a username and password.
+2. Under **Connections → Radarr & Sonarr**, add each instance with its URL and API key, and click **Test**.
+3. Pick a page in the sidebar, for example **Audio**, choose what to tag, and click **Preview**. When the result looks right, click **Apply**.
+4. To keep things up to date on their own, add a rule under **Automation → Rules**.
 
-### Healthcheck
+## Configuration
 
-The container includes a built-in healthcheck that verifies the web UI is responsive. Docker (and platforms like Unraid / Portainer) will show the container as healthy when the API responds.
+### Environment variables
 
-### Unraid
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `TZ` | `UTC` | Time zone, used for schedules and times in the UI |
+| `PUID` | `99` | User ID that owns the files in `/config` |
+| `PGID` | `100` | Group ID that owns the files in `/config` |
+| `PORT` | `6075` | Web UI port inside the container |
+| `CONFIG_DIR` | `/config` | Where settings and history are kept. Leave it at `/config` unless you have a reason to change it; file ownership (PUID/PGID) is only set on `/config`. |
+| `TRUSTED_NETWORKS` | *(empty)* | Lock **Trusted networks** here instead of in the UI. Comma-separated IPs or CIDRs. When set, the field in the UI can't be changed. |
+| `TRUSTED_PROXIES` | *(empty)* | Lock **Trusted proxies** the same way. Only needed behind a reverse proxy such as SWAG or Traefik. |
 
-While we're in early access, resolvarr is **not** yet listed in Community Apps. Install the template manually:
+### Volumes
 
-1. Open the Unraid terminal (or SSH in as `root`) and run this one-liner — it downloads our template and saves it to the user-templates folder on the persistent boot disk (`/boot/...`), so it survives reboots:
+| Container path | What it is for |
+|----------------|----------------|
+| `/config` | Settings, rules, history and logs |
+| `/data/media` | **Only for the Dolby Vision scan (Radarr).** Your media library, read-only is enough. Every other feature reads through the Radarr and Sonarr API and needs no files. If Radarr sees the same share at `/data/media` (the TRaSH Guides layout), nothing else is needed. If it uses another path, such as `/movies`, mount the library at that same path, or keep `/data/media` and add a path mapping on the Radarr connection under **Connections → Radarr & Sonarr**. |
 
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/prophetse7en/resolvarr/main/unraid-template.xml \
-     -o /boot/config/plugins/dockerMan/templates-user/my-resolvarr.xml
-   ```
+### Ports
 
-2. In the Unraid web UI, go to the **Docker** tab → **Add Container** → open the **Template** dropdown at the top of the form and pick **resolvarr** from the list.
-3. The form fills in with the defaults from the template — port `6075`, config path `/mnt/user/appdata/resolvarr`, optional `/data/media` mount (defaults to `/mnt/user/data/media`) for Dolby Vision detail. Most users can leave everything as-is. Click **Apply** to create and start the container.
-4. Open the WebUI link Unraid shows for the container (or `http://your-unraid-ip:6075`) to land on the first-run setup wizard.
+| Port | What it is for |
+|------|----------------|
+| `6075` | Web UI and API |
 
-To update the template later (when we ship a new version with new env vars or paths), just re-run the same `curl` command — it overwrites the file with the latest version. Existing container settings are preserved; only the template definition changes. To pick up a new image, click the resolvarr container icon in the Docker tab and select **Force Update**.
+The container has a built-in health check, so Docker, Unraid and Portainer show it as healthy when the web UI answers.
 
-Listing in Community Apps will follow once `:latest` is published and a soak period has confirmed stability.
+## qBittorrent behind a VPN
 
-### qBittorrent behind a VPN
+If qBittorrent runs through a VPN container, its "run on add" message often can't reach Resolvarr at the usual address. Give Resolvarr a name qBittorrent can reach on your Docker network:
 
-If qBittorrent runs through a VPN container, its "run on add" notification often can't reach resolvarr at the usual address (the plain container name and your LAN IP typically don't work from inside the VPN). Give resolvarr a name qBittorrent can reach on your Docker network:
+1. Add `--network-alias resolvarr.internal` to Resolvarr's **Extra Parameters** and restart it.
+2. Set the qBittorrent webhook address to `http://resolvarr.internal:6075` (or Resolvarr's Docker IP).
+3. Click **Test** in the qBittorrent webhook setup under **Connections → qBittorrent**. Torrents it reports show under **History → qBit events**.
 
-1. Add `--network-alias resolvarr.internal` to resolvarr's **Extra Parameters** and restart it.
-2. Set the qBittorrent webhook address to `http://resolvarr.internal:6075` (or resolvarr's Docker IP).
-3. Use the **Test** button in the qBittorrent webhook setup (**Connections → qBittorrent**) to confirm it works. Torrents it reports show under **History → qBit events**.
+Everything stays on your Docker network, so no ports need to be opened.
 
-Everything stays on your Docker network, so no extra ports need to be opened. See [`docs/how-to.md`](docs/how-to.md) for more.
+## Using it with the tagarr scripts
 
-## Coexistence with tagarr scripts
-
-Resolvarr does what `tagarr.sh`, `tagarr_recover.sh`, and the discovery flag together do — plus features the scripts don't have (web UI, multi-agent notifications, scheduling, scan history, drill-down inventory, audio/video/DV auto-tags, multi-instance sync UI, Dolby Vision detail).
-
-The [tagarr bash scripts](https://github.com/prophetse7en/tagarr) continue to be maintained for users who prefer cron-driven, file-based workflows. The two don't share state but target the same tag patterns, so you can run both side by side or migrate from one to the other gradually.
-
-## Acknowledgments
-
-Resolvarr is built on top of:
-
-- **[Radarr](https://radarr.video/) / [Sonarr](https://sonarr.tv/)** — Every read and write goes through their REST API. Tested against Sonarr 4+ and Radarr 5+ (Radarr 6 supported). The audio/video/HDR tag values come from the MediaInfo data Radarr/Sonarr already extract from your files.
-- **[MediaInfo](https://mediaarea.net/en/MediaInfo)** — Source of the codec, audio, channel-layout, and HDR information surfaced through Radarr/Sonarr.
-- **[dovi_tool](https://github.com/quietvoid/dovi_tool)** — When `ENABLE_DV_TOOLS=true` is set, dovi_tool extracts Dolby Vision RPU details (profile / layer / CM version) from the file. The tagging concept for codec / audio / Dolby Vision detail is inspired by similar community tagging tools.
-- **[tagarr (bash)](https://github.com/prophetse7en/tagarr)** — Origin of the matching, recovery, and discovery logic. The Go engine in resolvarr is a direct port of `tagarr.sh` and `tagarr_recover.sh` with byte-for-byte parity on tag decisions.
-- **[DAPS](https://github.com/Drazzilb08/daps)** — The Plex label sync feature is inspired by DAPS' `labelarr` module. Resolvarr's implementation is an independent rewrite in Go with the same core idea (Arr tags → Plex labels) plus real-time per-event triggers, dual Label/Collection targets, per-tag display overrides, and inline webhook integration.
+Resolvarr grew out of the [tagarr](https://github.com/prophetse7en/tagarr) bash scripts and makes the same tag decisions, with a web UI and much more on top. The scripts still work, but new features only come to Resolvarr; the scripts get a fix if something breaks. The two don't share settings but use the same tags, so you can run both side by side or move over gradually.
 
 ## Disclaimer
 
-While resolvarr is tested before each release, it modifies Radarr/Sonarr metadata (tags, release groups) and a successful tag write can trigger Radarr/Sonarr's own renaming workflows depending on your settings. Always run in **Preview** mode first and review the result panel before clicking **Apply**. Keep backups of your Radarr/Sonarr databases.
-
-The authors are not responsible for any unintended changes to your media automation setup. **Use at your own risk.**
+Resolvarr changes tags, release groups, quality profiles and qBittorrent categories, and a change can start Radarr's or Sonarr's own renaming depending on your settings. Run a **Preview** first and check the result before you click **Apply**, and keep backups of your Radarr and Sonarr databases. Use at your own risk.
 
 ## Support
 
-- **GitHub:** [prophetse7en/resolvarr/issues](https://github.com/prophetse7en/resolvarr/issues) — bug reports and feature requests
+Report bugs and ask for features in [GitHub issues](https://github.com/prophetse7en/resolvarr/issues).
 
-## Development
-
-Resolvarr is developed with active AI assistance (Claude, Anthropic) under human direction. Architectural decisions, code review, testing against real Radarr/Sonarr instances, and releases are done by ProphetSe7en. Issues and pull requests go through human review.
-
-## Sponsoring
+## Support the project
 
 Resolvarr is free and open source. If you like it and want to support its development, you can sponsor it on [GitHub Sponsors](https://github.com/sponsors/ProphetSe7en) or [Ko-fi](https://ko-fi.com/prophetse7en), once or monthly. Thank you either way.
+
+## Acknowledgments
+
+- **[Radarr](https://radarr.video/) and [Sonarr](https://sonarr.tv/):** every read and write goes through their API. Tested with Sonarr 4 and Radarr 5 and 6. Audio, video and HDR values come from the media information they already read from your files with [MediaInfo](https://mediaarea.net/en/MediaInfo).
+- **[dovi_tool](https://github.com/quietvoid/dovi_tool):** reads the Dolby Vision details for the Dolby Vision scan.
+- **[tagarr](https://github.com/prophetse7en/tagarr):** where the release group matching, recovery and discovery come from.
+- **[DAPS](https://github.com/Drazzilb08/daps):** the Plex labels feature is inspired by its `labelarr` module and written anew in Go.
+
+Resolvarr is developed with AI assistance (Claude, Anthropic) under human direction. Design decisions, review, testing against real Radarr and Sonarr instances, and releases are done by ProphetSe7en, and issues and pull requests are reviewed by a person.
 
 ## License
 

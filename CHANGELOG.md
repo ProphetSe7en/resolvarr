@@ -1,6 +1,23 @@
 # Changelog
 
-> ⚠️ **`:dev` is a moving target.** Between dev builds, some changes are not always backwards-compatible with previous versions — your existing rules get auto-converted on first start, but the shape and the controls in the wizard can change. If you're running `:dev`, plan for the occasional adjustment. The first stable `:latest` will be locked down with normal upgrade discipline.
+From v1.0.0, `:latest` is the stable release and the default in the Unraid template. `:dev` gets every change first and can still change between builds.
+
+## v1.0.0: First stable release (2026-12-20)
+
+The first stable release of Resolvarr, now also in Unraid Community Apps. If you ran a `:dev` build, your settings, rules and history carry over as they are.
+
+### Highlights
+
+- **Tags by release group, audio, video, HDR and Dolby Vision**, read from what Radarr and Sonarr already know about your files, with a Preview before anything changes.
+- **Missing release groups filled in** from the grab history, and new groups in your library found for you.
+- **Stuck downloads and grab loops** found and cleared, and torrents renamed right after the grab when their name would stop the import.
+- **Rules** that run any of this on a schedule or straight away when Radarr, Sonarr or qBittorrent reports a grab or an import.
+- **App health**: the errors and warnings from Radarr, Sonarr, Prowlarr, Bazarr, autobrr, qui, Clonarr, qBittorrent and Plex on one page.
+- **Plex labels, a second Radarr kept in step, quality profiles switched by tag**, and notifications to Discord, Gotify, ntfy, Pushover and Apprise.
+
+### New
+
+- **The page tells you when a new version is running.** After an update, a tab that was already open shows a bar at the top with **Reload**. It never reloads by itself, so nothing you are editing is lost.
 
 ## v0.6.97-dev: App health, an HDR or Dolby Vision filter, and grab loops (2026-12-18)
 
