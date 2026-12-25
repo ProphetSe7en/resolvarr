@@ -34,6 +34,7 @@ type chainState struct {
 
 	lines  []string // summary lines, joined with "; "
 	result combinedScheduleResult
+	phase  core.JobMode // the step running now, for its notification
 }
 
 func (st *chainState) runMode() string { return defaultMode(st.job.Options.RunMode, "apply") }
@@ -331,15 +332,15 @@ func chainAutoTagSecondary(action string) func(st *chainState) error {
 		case "audiotags":
 			st.lines = append(st.lines, "audiotags ("+secInst.Name+"): "+summarizeAutoTagsResponse(resp2, "audio tags").Summary)
 			st.result.AudioTagsSecondary = resp2
-			st.note(scanChanged(resp2), autoTagsModeFields(secInst, core.RunSummary{Result: resp2}, "Audio tags")...)
+			st.noteSecondary(secInst, scanChanged(resp2), autoTagsModeFields(secInst, core.RunSummary{Result: resp2}, "Audio tags")...)
 		case "videotags":
 			st.lines = append(st.lines, "videotags ("+secInst.Name+"): "+summarizeAutoTagsResponse(resp2, "video tags").Summary)
 			st.result.VideoTagsSecondary = resp2
-			st.note(scanChanged(resp2), autoTagsModeFields(secInst, core.RunSummary{Result: resp2}, "Video tags")...)
+			st.noteSecondary(secInst, scanChanged(resp2), autoTagsModeFields(secInst, core.RunSummary{Result: resp2}, "Video tags")...)
 		case "dvdetail":
 			st.lines = append(st.lines, "dvdetail ("+secInst.Name+"): "+summarizeDvDetailResponse(resp2).Summary)
 			st.result.DvDetailSecondary = resp2
-			st.note(dvFound(resp2), dvDetailModeFields(secInst, core.RunSummary{Result: resp2})...)
+			st.noteSecondary(secInst, dvFound(resp2), dvDetailModeFields(secInst, core.RunSummary{Result: resp2})...)
 		}
 		return nil
 	}

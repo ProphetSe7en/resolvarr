@@ -3,7 +3,9 @@ package core
 import (
 	"context"
 	"fmt"
+	"log"
 	"strings"
+	"time"
 
 	"resolvarr/internal/core/agents"
 	"resolvarr/internal/utils"
@@ -122,6 +124,35 @@ func TestNotificationAgent(ctx context.Context, app *App, agent NotificationAgen
 func (app *App) DispatchNotificationAgent(agent NotificationAgent, payload NotificationPayload) {
 	agents.DispatchAgent(context.Background(), app.notificationRuntime(), agent, payload, func(name string, fn func()) {
 		utils.SafeGo(name, fn)
+	})
+}
+
+// notificationSequenceGap is the pause between the messages of one
+// sequence. Discord allows a webhook about five posts per two seconds
+// and a message with a list is two or more posts, so the pause keeps a
+// run with several steps from being cut off.
+var notificationSequenceGap = 2 * time.Second
+
+// DispatchNotificationSequence sends several payloads through one agent
+// in the background, one after the other in the given order. A single
+// payload goes the usual way.
+func (app *App) DispatchNotificationSequence(agent NotificationAgent, payloads []NotificationPayload) {
+	if !agent.Enabled || len(payloads) == 0 {
+		return
+	}
+	if len(payloads) == 1 {
+		app.DispatchNotificationAgent(agent, payloads[0])
+		return
+	}
+	utils.SafeGo("notify-sequence", func() {
+		for i, p := range payloads {
+			if i > 0 {
+				time.Sleep(notificationSequenceGap)
+			}
+			if err := app.SendNotificationAgent(context.Background(), agent, p); err != nil {
+				log.Printf("Notification %q send failed: %v", agent.Name, err)
+			}
+		}
 	})
 }
 

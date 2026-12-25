@@ -26,11 +26,12 @@ function appRulePageModule() {
     fnTagAudio: ['audio'], fnTagVideo: ['video'], fnTagDvDetail: ['dvdetail'],
     fnPlexLabelSync: ['plexlabelsync'], fnGrabRename: ['grabrename'], fnQbitSeTag: ['qbitse'],
     fnStuckReconcile: ['stuckreconcile'], fnQbitCategoryFix: ['qbitcategoryfix'],
+    fnHardlinkCheck: [],
   };
   // Webhook steps in the order they happen: the grab-time steps first,
   // then the import-time ones in the server's run order
   // (canonicalFunctionOrder in webhook_dispatch.go).
-  const WEBHOOK_ORDER = ['fnGrabRename', 'fnQbitSeTag', 'fnRecover', 'fnDiscover', 'fnTagReleaseGroups',
+  const WEBHOOK_ORDER = ['fnGrabRename', 'fnQbitSeTag', 'fnHardlinkCheck', 'fnRecover', 'fnDiscover', 'fnTagReleaseGroups',
     'fnTagAudio', 'fnTagVideo', 'fnTagDvDetail', 'fnPlexLabelSync', 'fnQbitCategoryFix', 'fnStuckReconcile'];
 
   return {
@@ -94,8 +95,27 @@ function appRulePageModule() {
       // The parked-release delay is for saved rules only.
       if (!this.ruleEditor.isQuickFix) this.reconcileLoadDelay();
     },
+    // Each step of a schedule rule sends its own notification; the card
+    // switch turns one off (options.notifyMutedSteps). Not on webhook
+    // rules or Run once.
+    rulePageNotifyShown() {
+      return !this.ruleEditorIsWebhook() && !(this.ruleEditor && this.ruleEditor.isQuickFix);
+    },
+    rulePageNotifyOn(a) {
+      const o = (this.editingRule && this.editingRule.options) || {};
+      return !(o.notifyMutedSteps || []).includes(a.key);
+    },
+    rulePageNotifySet(a, on) {
+      const o = this.editingRule.options;
+      const muted = (o.notifyMutedSteps || []).filter(k => k !== a.key);
+      if (!on) muted.push(a.key);
+      o.notifyMutedSteps = muted;
+    },
+
     rulePageRemove(a) {
       if (this.ruleEditor.pageOpen === a.key) this.ruleEditor.pageOpen = '';
+      // A step added back later starts with its notification on.
+      if (this.rulePageNotifyShown()) this.rulePageNotifySet(a, true);
       this.rulePageSetAction(a, false);
     },
 
@@ -192,6 +212,7 @@ function appRulePageModule() {
       if (has('qbitcategoryfix')) return qbitName(r.qbitCategoryFix);
       if (has('plexsync') || has('plexlabelsync')) return this.reviewPlexTagsSummary(this.reviewPlexCfg());
       if (k === 'recover' || k === 'fnRecover') return 'Fills in missing release groups from the grab history';
+      if (k === 'fnHardlinkCheck') return 'Warns when an import was copied instead of hardlinked';
       if (this.rulePageSections(a).length === 0) return 'Nothing to set';
       return '';
     },

@@ -102,6 +102,12 @@ func buildNotificationPayload(
 		Severity:     agents.SeverityInfo,
 		Route:        agents.RouteDefault,
 	}
+	for _, r := range filterResultsByFunctions(results, allowedFunctions) {
+		if r.Warning {
+			payload.Severity = agents.SeverityWarning
+			break
+		}
+	}
 	return payload, true
 }
 

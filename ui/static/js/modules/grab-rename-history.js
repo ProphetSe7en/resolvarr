@@ -140,14 +140,15 @@ function appGrabRenameHistory() {
     // can shout louder than mere changes.
     webhookRuleRunCounts(run) {
       const rows = this.parseRuleRunSummary(run && run.summary);
-      let changes = 0, errors = 0, skipped = 0, noop = 0;
+      let changes = 0, errors = 0, warnings = 0, skipped = 0, noop = 0;
       for (const r of rows) {
         if (r.status === 'error') errors++;
+        else if (r.status === 'warning') warnings++;
         else if (r.status === 'change' || r.status === 'change-add' || r.status === 'change-remove') changes++;
         else if (r.status === 'skipped') skipped++;
         else if (r.status === 'noop') noop++;
       }
-      return { changes, errors, skipped, noop, total: rows.length };
+      return { changes, errors, warnings, skipped, noop, total: rows.length };
     },
 
     // Single chip text for the collapsed header. Errors-first so the
@@ -156,6 +157,7 @@ function appGrabRenameHistory() {
     webhookRuleRunHeadlineLabel(run) {
       const c = this.webhookRuleRunCounts(run);
       if (c.errors > 0) return c.errors === 1 ? '1 error' : c.errors + ' errors';
+      if (c.warnings > 0) return c.warnings === 1 ? '1 warning' : c.warnings + ' warnings';
       if (c.changes > 0) return c.changes === 1 ? '1 change' : c.changes + ' changes';
       return 'no changes';
     },
@@ -166,6 +168,7 @@ function appGrabRenameHistory() {
     webhookRuleRunHeadlineColors(run) {
       const c = this.webhookRuleRunCounts(run);
       if (c.errors > 0) return { bg: 'var(--alpha-red)', fg: 'var(--accent-red)' };
+      if (c.warnings > 0) return { bg: 'var(--alpha-orange)', fg: 'var(--accent-orange)' };
       if (c.changes > 0) return { bg: 'var(--alpha-green)', fg: 'var(--accent-green)' };
       return { bg: 'var(--bg-muted)', fg: 'var(--text-secondary)' };
     },

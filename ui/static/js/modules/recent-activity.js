@@ -112,13 +112,16 @@ function appRecentActivity() {
         ruleName: o.ruleName || '(unnamed rule)',
         status:   o.status || 'ok',
         changed:  !!o.changed,
+        warning:  !!o.warning,
         summary:  o.summary || '',
         symbol:   o.status === 'error'   ? '✗'
                 : o.status === 'partial' ? '~'
+                : o.warning              ? '!'
                 : o.changed              ? '✓'
                 : '·',
         color:    o.status === 'error'   ? 'var(--accent-red)'
                 : o.status === 'partial' ? 'var(--accent-orange)'
+                : o.warning              ? 'var(--accent-orange)'
                 : o.changed              ? 'var(--accent-green)'
                 : 'var(--text-muted-secondary)',
       }));
@@ -141,6 +144,7 @@ function appRecentActivity() {
     eventOutcomeState(o) {
       if (o.status === 'error') return { label: 'Failed', cls: 'red' };
       if (o.status === 'partial') return { label: 'Partly failed', cls: 'amber' };
+      if (o.warning) return { label: 'Warning', cls: 'amber' };
       if (o.changed) return { label: 'Changed', cls: 'green' };
       return { label: 'No change', cls: 'gray' };
     },
@@ -270,8 +274,8 @@ function appRecentActivity() {
       if (!f || f === 'all') return true;
       if (f === 'no-rule')  return outcomes.length === 0;
       if (f === 'changed')  return outcomes.some(o => o.changed && o.status !== 'error');
-      if (f === 'no-change') return outcomes.length > 0 && outcomes.every(o => !o.changed && o.status !== 'error');
-      if (f === 'errors')   return outcomes.some(o => o.status === 'error' || o.status === 'partial');
+      if (f === 'no-change') return outcomes.length > 0 && outcomes.every(o => !o.changed && !o.warning && o.status !== 'error');
+      if (f === 'errors')   return outcomes.some(o => o.status === 'error' || o.status === 'partial' || o.warning);
       return true;
     },
 

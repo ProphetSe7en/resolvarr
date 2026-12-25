@@ -107,6 +107,8 @@ var actionRegistry = []ActionDef{
 		WebhookFn: WebhookFnGrabRename},
 	{ID: "qbitCategoryFix", Label: "qBit category fix", AppliesTo: appsBoth,
 		WebhookFn: WebhookFnQbitCategoryFix},
+	{ID: "hardlinkCheck", Label: "Hardlink check", AppliesTo: appsBoth,
+		WebhookFn: WebhookFnHardlinkCheck},
 }
 
 // Actions returns a copy of the registry.

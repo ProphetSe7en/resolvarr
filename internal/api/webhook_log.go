@@ -89,6 +89,7 @@ type WebhookEventOutcome struct {
 	RuleName  string    `json:"ruleName,omitempty"`
 	Status    string    `json:"status"` // "ok" | "partial" | "error"
 	Changed   bool      `json:"changed,omitempty"`
+	Warning   bool      `json:"warning,omitempty"`
 	Summary   string    `json:"summary,omitempty"`
 	StartedAt time.Time `json:"startedAt"`
 }

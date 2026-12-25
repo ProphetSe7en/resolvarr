@@ -57,19 +57,9 @@ func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.Sch
 		return 0
 	}
 
-	title := fmt.Sprintf("Resolvarr: %s", job.Name)
-	fields := buildScheduleFields(inst, job, summary, runErr, duration)
-	plainMessage := buildPlainScheduleMessage(fields)
-	detail := buildScheduleDetail(job, summary, runErr)
-
-	payload := core.NotificationPayload{
-		Title:    title,
-		Message:  plainMessage,
-		Color:    scheduleEmbedColor(inst, severity),
-		Severity: severity,
-		Route:    core.NotificationRouteDefault,
-		Fields:   fields,
-		Detail:   detail,
+	payloads := buildSchedulePayloads(inst, job, summary, runErr, duration, severity)
+	if len(payloads) == 0 {
+		return 0
 	}
 
 	sent := 0
@@ -80,10 +70,133 @@ func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.Sch
 		if !scheduleEventMatches(agent, runErr) {
 			continue
 		}
-		r.server.App.DispatchNotificationAgent(agent, payload)
+		r.server.App.DispatchNotificationSequence(agent, payloads)
 		sent++
 	}
 	return sent
+}
+
+// buildSchedulePayloads builds the messages for one run. A rule with
+// several steps sends one message per step that found something, in run
+// order, so each kind of result reads on its own and the rule can turn
+// off the steps the user does not want to hear about
+// (Options.NotifyMutedSteps). Options.NotifyRunSummary adds one message
+// with the whole run's totals, sent last, with or without the step
+// messages. The run's time goes on the last message.
+// Rules saved from the rule page are always combined, so a rule with
+// one step also gets the step's name in its title. A failed run sends
+// one message with the error and is never muted.
+func buildSchedulePayloads(inst *core.Instance, job core.ScheduledJob, summary core.RunSummary, runErr error, duration time.Duration, severity core.NotificationSeverity) []core.NotificationPayload {
+	base := core.NotificationPayload{
+		Title:    fmt.Sprintf("Resolvarr: %s", job.Name),
+		Color:    scheduleEmbedColor(inst, severity),
+		Severity: severity,
+		Route:    core.NotificationRouteDefault,
+	}
+	one := func() []core.NotificationPayload {
+		p := base
+		p.Fields = buildScheduleFields(inst, job, summary, runErr, duration)
+		p.Message = buildPlainScheduleMessage(p.Fields)
+		p.Detail = buildScheduleDetail(job, summary, runErr)
+		return []core.NotificationPayload{p}
+	}
+	if runErr != nil {
+		return one()
+	}
+	if job.Mode != core.JobModeCombined {
+		if job.Options.StepMuted(job.Mode) && !job.Options.NotifyAlways {
+			return nil
+		}
+		return one()
+	}
+	cr, ok := summary.Result.(combinedScheduleResult)
+	if !ok {
+		return one()
+	}
+
+	var out []core.NotificationPayload
+	for _, o := range cr.outcomes {
+		if !o.found && !job.Options.NotifyAlways {
+			continue
+		}
+		if job.Options.StepMuted(o.mode) && !job.Options.NotifyAlways {
+			continue
+		}
+		p := base
+		if label := stepTitle(o); label != "" {
+			p.Title = fmt.Sprintf("Resolvarr: %s · %s", job.Name, label)
+		}
+		p.Fields = append([]agents.PayloadField(nil), o.fields...)
+		p.Detail = stepDetail(job, summary, cr, o)
+		out = append(out, p)
+	}
+	// The run summary: every step's totals in one message, muted steps
+	// included, without the lists. Only the count per release group
+	// comes along, when the rule asks for it.
+	if job.Options.NotifyRunSummary {
+		if fields := combinedFields(cr, job.Options.NotifyAlways); len(fields) > 0 {
+			p := base
+			p.Title = fmt.Sprintf("Resolvarr: %s · Summary", job.Name)
+			p.Fields = fields
+			p.Detail = groupCountsDetail(job, cr.Tag)
+			out = append(out, p)
+		}
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	last := &out[len(out)-1]
+	last.Fields = append(last.Fields, agents.PayloadField{
+		Name:   "Runtime",
+		Value:  formatRuntimeValue(job, duration),
+		Inline: false,
+	})
+	for i := range out {
+		out[i].Message = buildPlainScheduleMessage(out[i].Fields)
+	}
+	return out
+}
+
+// stepTitle names a step for its message title: the action's label, and
+// the instance when an auto-tag step ran on the second one.
+func stepTitle(o chainOutcome) string {
+	if o.mode == "" {
+		return ""
+	}
+	label := string(o.mode)
+	if def, ok := core.ActionByJobMode(o.mode); ok {
+		label = def.Label
+	}
+	if o.secondary != "" {
+		label += " on " + o.secondary
+	}
+	return label
+}
+
+// stepDetail is the follow-up list for one step's message: the same
+// blocks the single combined message used to stack, split by step.
+func stepDetail(job core.ScheduledJob, summary core.RunSummary, cr combinedScheduleResult, o chainOutcome) string {
+	pick := func(primary, secondary *scanResponse) *scanResponse {
+		if o.secondary != "" {
+			return secondary
+		}
+		return primary
+	}
+	switch o.mode {
+	case core.JobModeDiscover:
+		return buildCombinedDiscoverDetail(summary)
+	case core.JobModeTag:
+		return joinDetail(groupCountsDetail(job, cr.Tag), buildTagDetailFromCombined(summary))
+	case core.JobModeAudioTags:
+		return buildAutoTagsDetailFromResponse(pick(cr.AudioTags, cr.AudioTagsSecondary), "Audio tags")
+	case core.JobModeVideoTags:
+		return buildAutoTagsDetailFromResponse(pick(cr.VideoTags, cr.VideoTagsSecondary), "Video tags")
+	case core.JobModeDvDetail:
+		if resp := pick(cr.DvDetail, cr.DvDetailSecondary); resp != nil {
+			return buildDvDetailDetail(core.RunSummary{Result: resp})
+		}
+	}
+	return ""
 }
 
 // scheduleRunFoundNothing reports whether a successful run found

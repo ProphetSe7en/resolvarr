@@ -96,6 +96,11 @@ func (req *scheduleRequest) validate(cfg core.Config) *apiError {
 			return newAPIError(400, "options.combinedModes entries must be one of discover/recover/tag/audiotags/videotags/dvdetail/missingepisodes/plexsync/tbarefresh/qbitsetag/reconcile")
 		}
 	}
+	for _, m := range req.Options.NotifyMutedSteps {
+		if _, ok := core.ActionByJobMode(core.JobMode(m)); !ok {
+			return newAPIError(400, "options.notifyMutedSteps has an unknown step: "+m)
+		}
+	}
 	if req.Options.RunMode != "" && req.Options.RunMode != "preview" && req.Options.RunMode != "apply" {
 		return newAPIError(400, "options.runMode must be preview or apply")
 	}

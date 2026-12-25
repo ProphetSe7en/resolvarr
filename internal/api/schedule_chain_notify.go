@@ -22,14 +22,28 @@ import (
 // series with gaps, torrents to tag, labels to sync, failures. A run
 // that only confirms what is already in place says nothing.
 
-// chainOutcome is one phase's share of the notification.
+// chainOutcome is one phase's share of the notification. Each phase
+// that found something sends its own message (scheduler_notify.go).
 type chainOutcome struct {
-	fields []agents.PayloadField
-	found  bool
+	mode core.JobMode // the step; "" in tests that build outcomes by hand
+	// secondary names the second instance an auto-tag step ran on, or "".
+	secondary string
+	fields    []agents.PayloadField
+	found     bool
 }
 
 func (st *chainState) note(found bool, fields ...agents.PayloadField) {
-	st.result.outcomes = append(st.result.outcomes, chainOutcome{fields: fields, found: found})
+	st.result.outcomes = append(st.result.outcomes, chainOutcome{mode: st.phase, fields: fields, found: found})
+}
+
+// noteSecondary is note for an auto-tag step that ran on the second
+// instance.
+func (st *chainState) noteSecondary(inst *core.Instance, found bool, fields ...agents.PayloadField) {
+	name := "second instance"
+	if inst != nil && inst.Name != "" {
+		name = inst.Name
+	}
+	st.result.outcomes = append(st.result.outcomes, chainOutcome{mode: st.phase, secondary: name, fields: fields, found: found})
 }
 
 // scanChanged reports whether a tag-writing scan (tag, audio, video,

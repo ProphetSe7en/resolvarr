@@ -5472,7 +5472,7 @@
                   <option value="changed">Made changes</option>
                   <option value="no-change">No change (rule fired but no-op)</option>
                   <option value="no-rule">No rule matched</option>
-                  <option value="errors">Errors only</option>
+                  <option value="errors">Errors and warnings</option>
                 </select>
                 <span style="color:var(--text-muted-secondary)" x-text="webhookEventsFiltered().length + ' of ' + (webhookEvents[webhookActivityInstanceId] || []).length + ' events'"></span>
               </div>
@@ -9416,11 +9416,28 @@
               <div class="rp-card-title" x-text="a.label"></div>
               <div class="rp-card-sum" x-text="rulePageSummary(a)"></div>
             </div>
+            <template x-if="rulePageNotifyShown()">
+              <label class="rp-notify" title="Send a notification when this step changes something. A failed run always notifies.">
+                <input type="checkbox" :checked="rulePageNotifyOn(a)" @change="rulePageNotifySet(a, $event.target.checked)">
+                <span>Notify</span>
+              </label>
+            </template>
             <template x-if="rulePageSections(a).length > 0">
               <button type="button" class="btn btn-sm" @click="rulePageToggleOpen(a)" x-text="ruleEditor.pageOpen === a.key ? 'Done' : 'Edit'"></button>
             </template>
             <button type="button" class="btn btn-sm rp-remove" @click="rulePageRemove(a)" :title="'Remove ' + a.label" :aria-label="'Remove ' + a.label">&times;</button>
           </div>
+      </template>
+      <!-- One message with the whole run's totals, with or without the
+           step messages (options.notifyRunSummary). -->
+      <template x-if="ruleEditorPageMode() && rulePageNotifyShown() && editingRule.mode === 'combined' && rulePageOnActions().length > 0">
+        <div class="form-group" style="order:899;margin-top:4px">
+          <label class="wz-check">
+            <input type="checkbox" :checked="!!editingRule.options.notifyRunSummary" @change="editingRule.options.notifyRunSummary = $event.target.checked">
+            <span>Send a summary of the whole run</span>
+          </label>
+          <div class="wz-hint wz-indent">One message with the totals from every step, including steps with Notify off, without the long lists. Use it with the step messages or on its own: untick Notify on every step to get only the summary.</div>
+        </div>
       </template>
       <template x-if="ruleEditorPageMode()">
         <div style="order:900">

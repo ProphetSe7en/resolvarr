@@ -964,6 +964,7 @@ func (r *schedulerRunner) runCombinedSchedule(ctx context.Context, cfg core.Conf
 		}
 		seen[p.mode] = true
 		reportRunPhase(ctx, label, i+1, len(running))
+		st.phase = p.mode
 		if err := p.run(st); err != nil {
 			phaseErr = err
 			break

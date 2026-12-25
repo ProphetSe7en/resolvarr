@@ -1880,6 +1880,7 @@ type extractedDownload struct {
 	ReleaseGroup      string // movieFile.releaseGroup or episodeFile.releaseGroup — empty when the release didn't carry one
 	FileID            int    // movieFile.id / episodeFile.id — for adapters that PUT to /api/v3/moviefile/{id}
 	FilePath          string // absolute path Arr reports — translated through Instance.PathMappings by adapters that open the file (Tag DV Details)
+	SourcePath        string // where the file was imported from (download folder); only the import webhook carries it. Hardlink check compares it with FilePath
 	DownloadID        string // event-level download_id — Recover pins history-walk to the exact Grab event that produced this import
 	TmdbID            int    // movie.tmdbId from event — Sync-to-secondary uses to find the matching movie on the target instance
 }
@@ -2112,6 +2113,7 @@ func extractDownload(appType string, p downloadEventPayload) extractedDownload {
 		ItemID:       itemID,
 		FileID:       file.ID,
 		FilePath:     file.Path,
+		SourcePath:   file.SourcePath,
 		ReleaseGroup: file.ReleaseGroup,
 		DownloadID:   p.DownloadID,
 		TmdbID:       tmdbID,

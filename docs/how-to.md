@@ -182,6 +182,8 @@ So you know what happened without watching resolvarr. Optional.
 
 A rule only sends a message when it changes something or fails, and only when **Send a notification when this rule changes something** is on for that rule.
 
+A rule that runs on a schedule sends one message for each step that changed something, with the step's name in the title. To stop the messages from one step, untick **Notify** on that step's card in the rule. **Send a summary of the whole run**, under the steps, adds one message with the totals from every step. Use it with the step messages or on its own. A failed run always sends a message.
+
 ---
 
 ## Settings → Display
@@ -377,6 +379,27 @@ Everything left alone shows on the Stuck downloads page. **Nothing is ever delet
 **When it runs:** in the background about a minute after the import (adjustable). Imports of the same item arriving meanwhile share one check, which waits for the last of them. A download still downloading at that point is picked up by the next import, by **Find stuck downloads** on the Stuck downloads page, or by a scheduled rule with the Stuck downloads step.
 
 **Notifications:** you are told when something moved or failed; quiet otherwise. This needs **Send a notification when this rule changes something** on the rule, and a notification under **Settings → Notifications** that is on, with **Radarr or Sonarr imports a file** ticked. If that notification uses **Only some actions**, tick this action there too.
+
+### Warning when an import was copied instead of hardlinked
+
+**What it does:** after each import, checks that the file in your media folder is a hardlink of the download, not a second copy. When it was copied, you are told which file, how big it is and the likely reason.
+
+**Why:** when a hardlink fails, Radarr and Sonarr copy the file without saying so. The file then takes up its space twice for as long as the torrent seeds, and nobody notices until the disk fills up.
+
+**How to set it up:**
+
+1. On a webhook rule for the instance, add the **Hardlink check** step with **+ Add steps**. It has nothing to set.
+2. Resolvarr must see both your media folder and your download folder, at the paths Radarr or Sonarr use, or through a path mapping on the connection. With the TRaSH Guides layout, mount the whole data share (for example `/mnt/user/data`) at `/data`. Read-only is enough.
+3. In Sonarr/Radarr → Settings → Connect, enable **On File Import** and **On File Upgrade**.
+
+**The likely reason:** resolvarr reads **Use Hardlinks instead of Copy** under Settings → Media Management in Radarr or Sonarr.
+
+- **Off:** turn it on.
+- **On:** making the link failed. A hardlink only works within one disk, pool or share, and within one Docker mount. Usually the download folder and the media folder are on different disks or shares, or are mapped into Radarr or Sonarr as two separate folders (such as `/downloads` and `/movies`) instead of one (`/data`).
+
+**What is left alone:** Usenet downloads, which are never hardlinked, other downloads that are gone after the import, since there is nothing to compare, and manual imports from a folder, where Radarr or Sonarr do not say where the file came from. The check only reads; it never changes a file or a setting.
+
+**Where you see it:** every check shows under **History → Webhook events**. A copied file shows as a warning, and if resolvarr can't see one of the two folders, the event says which one to mount. You get a notification only when a file was copied, once per download, so a copied season pack gives one notification. This needs **Send a notification when this rule changes something** on the rule, and a notification under **Settings → Notifications** that is on, with **Radarr or Sonarr imports a file** ticked. If that notification uses **Only some actions**, tick this action there too.
 
 ### Fixing torrents named with the wrong year
 

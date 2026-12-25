@@ -306,6 +306,16 @@ function appState() {
         webhookOnly: true,
         requiresQbit: true,
       },
+      hardlinkCheck: {
+        id: 'hardlinkCheck',
+        optionFlag: 'fnHardlinkCheck',
+        label: 'Hardlink check',
+        summary: 'After an import, checks that the file in your media folder is a hardlink of the download, not a copy. A copy takes up the space twice while the torrent seeds. Radarr and Sonarr copy without telling you when the hardlink fails. This tells you, with the likely reason. Only reads, changes nothing. Needs the media folder and the download folder mounted in resolvarr.',
+        summaryWebhook: 'On import, warns when the file was copied instead of hardlinked, with the likely reason. Only reads, changes nothing.',
+        triggers: ['On File Import', 'On File Upgrade'],
+        appliesTo: 'both',
+        webhookOnly: true,
+      },
     },
     scanInstanceId: '',           // primary instance for a run; picked per-run, not persistent
     // Tag is always-on for the Run scan button on the Tag library card
@@ -690,6 +700,7 @@ function appState() {
       { id: 'qbitSeTag',        label: 'qBit Season/Episode tags (Sonarr)' },
       { id: 'qbitCategoryFix',  label: 'qBit category fix' },
       { id: 'stuckReconcile',   label: 'Stuck downloads' },
+      { id: 'hardlinkCheck',    label: 'Hardlink check' },
     ],
     deleteAgentTarget: null,
     deleteAgentBusy: false,

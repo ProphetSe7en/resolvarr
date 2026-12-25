@@ -51,6 +51,11 @@ var canonicalFunctionOrder = []core.WebhookFunction{
 	// payload independently, so Discover sees the ORIGINAL rg until
 	// chain-state is wired (TODO). The declared order matches bash
 	// regardless so the future fix lands without re-shuffling.
+	//
+	// Hardlink check goes first: Recover can rename the imported file,
+	// and the check stats the path on the event. A rename keeps the
+	// inode, but the old path is gone by then.
+	core.WebhookFnHardlinkCheck,
 	core.WebhookFnRecover,
 	core.WebhookFnDiscover,
 	core.WebhookFnTagReleaseGroups,
@@ -123,9 +128,13 @@ type functionResult struct {
 	// is then "partial", as WebhookRuleRun documents.
 	ItemErrors bool
 	Changed    bool
-	Summary    string
-	Err        error
-	Detail     any
+	// Warning: nothing changed, but the user should hear about it (an
+	// import that was copied instead of hardlinked). Notified like a
+	// change; shown as a warning, not as a change, in History.
+	Warning bool
+	Summary string
+	Err     error
+	Detail  any
 }
 
 // pendingRuleRun pairs a fired rule with its run summary for the batched
@@ -247,6 +256,7 @@ func buildEventOutcomes(cfg core.Config, pending []pendingRuleRun) []WebhookEven
 			RuleName:  nameByID[p.ruleID],
 			Status:    p.run.Status,
 			Changed:   p.run.Changed,
+			Warning:   p.run.Warning,
 			Summary:   p.run.Summary,
 			StartedAt: p.run.StartedAt,
 		})
@@ -549,6 +559,10 @@ var webhookRunners = map[core.WebhookFunction]webhookRunner{
 	core.WebhookFnQbitCategoryFix: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
 		return s.dispatchQbitCategoryFix(ctx, rule, cfg, env, body)
 	}},
+	// Hardlink check reads the imported file and the download; no tags.
+	core.WebhookFnHardlinkCheck: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
+		return s.dispatchHardlinkCheck(ctx, rule, cfg, env, body)
+	}},
 	// Normally deferred by executeWebhookRule.
 	core.WebhookFnStuckReconcile: {run: func(s *Server, ctx context.Context, rule *core.WebhookRule, cfg core.Config, _ []arr.TagDetail, env *connectEventEnvelope, body []byte) functionResult {
 		return s.dispatchStuckReconcile(ctx, rule, cfg, env, body)
@@ -611,7 +625,7 @@ func (s *Server) tagDetailsFor(
 //   - "error"   every function failed
 func buildWebhookRuleRun(env *connectEventEnvelope, body []byte, started time.Time, results []functionResult) core.WebhookRuleRun {
 	var okCount, errCount int
-	changed, itemErrors := false, false
+	changed, warning, itemErrors := false, false, false
 	parts := make([]string, 0, len(results))
 	for _, r := range results {
 		if r.OK {
@@ -628,6 +642,9 @@ func buildWebhookRuleRun(env *connectEventEnvelope, body []byte, started time.Ti
 		// no-op success (e.g. "tag already correct") keep Changed=false.
 		if r.Changed {
 			changed = true
+		}
+		if r.Warning {
+			warning = true
 		}
 		// Prefix non-OK summaries with "error: " so the frontend's
 		// per-function status classifier (parseRuleRunSummary +
@@ -665,6 +682,7 @@ func buildWebhookRuleRun(env *connectEventEnvelope, body []byte, started time.Ti
 		FilePath:     filePath,
 		Summary:      strings.Join(parts, "; "),
 		Changed:      changed,
+		Warning:      warning,
 	}
 }
 
@@ -772,4 +790,3 @@ func (s *Server) appendWebhookRuleRunsBatch(pending []pendingRuleRun) {
 		fmt.Fprintf(os.Stderr, "resolvarr: webhook rule history persist failed: %v\n", err)
 	}
 }
-

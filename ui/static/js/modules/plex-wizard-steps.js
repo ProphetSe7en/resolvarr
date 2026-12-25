@@ -113,7 +113,7 @@ function appPlexWizardSteps() {
       if (o.fnTagReleaseGroups || o.fnDiscover || o.fnTagAudio || o.fnTagVideo
           || o.fnTagDvDetail || o.fnRecover || o.fnSyncToSecondary
           || o.fnGrabRename || o.fnQbitSeTag || o.fnQbitCategoryFix
-          || o.fnStuckReconcile || o.fnPlexLabelSync) {
+          || o.fnStuckReconcile || o.fnPlexLabelSync || o.fnHardlinkCheck) {
         return true;
       }
       // Per-bucket strip-on-delete also counts as a rule action — a
@@ -183,6 +183,7 @@ function appPlexWizardSteps() {
           fnQbitCategoryFix:  false,
           fnStuckReconcile:   false,
           fnPlexLabelSync:    false,
+          fnHardlinkCheck:    false,
           // Per-action shared options the schedule editor seeds —
           // mirrored here so the per-step UIs (RG / Filters / Audio /
           // Video / DV) read the same shape and don't NaN on undefined.
@@ -321,6 +322,7 @@ function appPlexWizardSteps() {
         fnQbitCategoryFix:  false,
         fnStuckReconcile:   false,
         fnPlexLabelSync:    false,
+        fnHardlinkCheck:    false,
         // Per-action shared options.
         tagSource: '',
         filterOnlyTag: 'lossless-web',
@@ -353,6 +355,7 @@ function appPlexWizardSteps() {
       copy.options.fnQbitCategoryFix  = fnSet.has('qbitCategoryFix');
       copy.options.fnStuckReconcile   = fnSet.has('stuckReconcile');
       copy.options.fnPlexLabelSync    = fnSet.has('plexLabelSync');
+      copy.options.fnHardlinkCheck    = fnSet.has('hardlinkCheck');
       // Hoist top-level rule fields that the wizard binds via
       // options.*. The save flow re-emits these as top-level keys
       // on PUT (saveWebhookRuleEditor handles the inverse mapping

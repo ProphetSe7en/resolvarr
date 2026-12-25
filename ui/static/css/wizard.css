@@ -152,6 +152,7 @@ body.has-sidebar.sidebar-is-collapsed .modal-overlay.wz-pagemode { left: var(--s
 .rp-card-title { font-weight: 600; font-size: 14px; color: var(--text-body); }
 .rp-card-sum { font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rp-remove { padding: 2px 9px; }
+.rp-notify { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
 .rp-add { border: 1px dashed var(--border-subtle); border-radius: 8px; padding: 12px; }
 .rp-add-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 12px; }
 .rp-add-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 4px; cursor: pointer; font-size: 13.5px; }

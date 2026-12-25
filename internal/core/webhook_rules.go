@@ -58,6 +58,10 @@ const (
 	// required. Fires on Download + *FileDelete events so additions
 	// (post-import) and removals (file gone) both propagate.
 	WebhookFnPlexLabelSync WebhookFunction = "plexLabelSync" // Both Arrs
+	// WebhookFnHardlinkCheck: after an import, checks that the file in
+	// the media folder is a hardlink of the file in the download folder
+	// and warns when it was copied instead. Reads only. No config.
+	WebhookFnHardlinkCheck WebhookFunction = "hardlinkCheck" // Both Arrs
 )
 
 // allWebhookFunctions enumerates every defined function. Used by the
@@ -86,6 +90,7 @@ var allWebhookFunctions = []WebhookFunction{
 	WebhookFnQbitCategoryFix,
 	WebhookFnStuckReconcile,
 	WebhookFnPlexLabelSync,
+	WebhookFnHardlinkCheck,
 }
 
 // ValidWebhookFunction returns true when fn is one of the canonical
@@ -173,7 +178,7 @@ func EventsForFunction(fn WebhookFunction, appType string) []WebhookConnectEvent
 	switch fn {
 	case WebhookFnTagReleaseGroups, WebhookFnDiscover, WebhookFnTagAudio, WebhookFnTagVideo,
 		WebhookFnTagDvDetail, WebhookFnRecover, WebhookFnSyncToSecondary, WebhookFnQbitCategoryFix,
-		WebhookFnStuckReconcile:
+		WebhookFnStuckReconcile, WebhookFnHardlinkCheck:
 		return []WebhookConnectEvent{WebhookEventDownload}
 	case WebhookFnPlexLabelSync:
 		// Fires on Download (post-import — Tag* functions on the
@@ -869,6 +874,10 @@ type WebhookRuleRun struct {
 	// default — lets users see only rows where something actually
 	// happened, hiding the noise of "rule fired but produced no diff".
 	Changed bool `json:"changed,omitempty"`
+	// Warning: a function found something the user should know about
+	// without changing anything (an import copied instead of
+	// hardlinked). Shown as a warning in Recent Activity.
+	Warning bool `json:"warning,omitempty"`
 }
 
 // FunctionsAppliesToCheck returns the first function on the rule that

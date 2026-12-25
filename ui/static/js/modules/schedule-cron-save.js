@@ -369,6 +369,7 @@ function appScheduleCronSave() {
       if (o.fnQbitSeTag)        fnList.push('qbitSeTag');
       if (o.fnQbitCategoryFix)  fnList.push('qbitCategoryFix');
       if (o.fnStuckReconcile)   fnList.push('stuckReconcile');
+      if (o.fnHardlinkCheck)    fnList.push('hardlinkCheck');
       if (o.fnPlexLabelSync)    fnList.push('plexLabelSync');
       const body = {
         name: r.name.trim(),
@@ -532,7 +533,7 @@ function appScheduleCronSave() {
       // Keep in sync with core.EventsForFunction (Download events).
       const importLike = ['tagReleaseGroups', 'discover', 'tagAudio', 'tagVideo',
                           'tagDvDetail', 'recover', 'syncToSecondary', 'qbitCategoryFix',
-                          'stuckReconcile', 'plexLabelSync'];
+                          'stuckReconcile', 'plexLabelSync', 'hardlinkCheck'];
       if (importLike.some(f => fnSet.has(f))) {
         events.add('On File Import');
         events.add('On File Upgrade');
@@ -604,6 +605,7 @@ function appScheduleCronSave() {
       if (o.fnQbitSeTag)        fnSet.add('qbitSeTag');
       if (o.fnQbitCategoryFix)  fnSet.add('qbitCategoryFix');
       if (o.fnStuckReconcile)   fnSet.add('stuckReconcile');
+      if (o.fnHardlinkCheck)    fnSet.add('hardlinkCheck');
       if (o.fnPlexLabelSync)    fnSet.add('plexLabelSync');
       const inst = (this.instances || []).find(i => i.id === r.instanceId);
       const isSonarr = inst ? inst.type === 'sonarr' : false;
@@ -841,6 +843,10 @@ function appScheduleCronSave() {
       if (r.startsWith('skipped')) return 'skipped';
       if (r.startsWith('failed') || r.startsWith('error') || r.includes('err:')) return 'error';
       if (r.startsWith('no change') || r.startsWith('no diff') || r === 'noop') return 'noop';
+      // Hardlink check: a good import is a check that passed; a copy
+      // is a warning, not a change.
+      if (r.startsWith('hardlinked')) return 'noop';
+      if (r.startsWith('copied')) return 'warning';
       if (r.startsWith('+')) return 'change-add';
       if (r.startsWith('-')) return 'change-remove';
       if (r.startsWith('renamed') || r.startsWith('changed') || r.startsWith('applied') ||
@@ -867,6 +873,7 @@ function appScheduleCronSave() {
         qbitSeTag: 'qBit Season/Episode tags',
         qbitCategoryFix: 'qBit category fix',
         stuckReconcile: 'Stuck downloads',
+        hardlinkCheck: 'Hardlink check',
         fileDeleteClean: 'File-delete strip',
         autoStripTagRgOnDelete: 'Auto-strip on delete',
       };
@@ -883,6 +890,7 @@ function appScheduleCronSave() {
         case 'change-remove': return '▼'; // ▼
         case 'noop': return '✓';        // ✓
         case 'skipped': return '⚠';     // ⚠
+        case 'warning': return '!';
         case 'error': return '✕';       // ✕
         default: return '·';            // ·
       }
@@ -903,6 +911,7 @@ function appScheduleCronSave() {
         case 'noop':
           return { bg: 'var(--bg-muted)', fg: 'var(--text-secondary)' };
         case 'skipped':
+        case 'warning':
           return { bg: 'var(--alpha-orange)', fg: 'var(--accent-orange)' };
         case 'error':
           return { bg: 'var(--alpha-red)', fg: 'var(--accent-red)' };

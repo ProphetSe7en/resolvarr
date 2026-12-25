@@ -344,6 +344,7 @@ var titleDisplayOrder = map[core.WebhookFunction]int{
 	core.WebhookFnQbitSeTag:       60,
 	core.WebhookFnQbitCategoryFix: 70,
 	core.WebhookFnStuckReconcile:  75, // qBit-side, and downstream of the import that made the loser redundant
+	core.WebhookFnHardlinkCheck:   80, // a warning about the import itself
 	// Plex label sync surfaces AFTER all the Arr-side tagging functions
 	// (it's downstream of them) but BEFORE the qBit-side functions —
 	// it's the "and the tags propagated to Plex too" half of an
@@ -402,7 +403,7 @@ func composeTitle(event core.WebhookConnectEvent, results []functionResult, item
 	entries := []labelEntry{}
 	seen := map[string]bool{}
 	for _, r := range results {
-		if !r.Changed {
+		if !r.Changed && !r.Warning {
 			continue
 		}
 		label := titleLabelForFunctionAndEvent(r.Function, event)
@@ -507,6 +508,8 @@ func titleLabelForFunctionAndEvent(fn core.WebhookFunction, event core.WebhookCo
 		return "Category fixed"
 	case core.WebhookFnStuckReconcile:
 		return "Stuck downloads cleared"
+	case core.WebhookFnHardlinkCheck:
+		return "Copied, not hardlinked"
 	case core.WebhookFnPlexLabelSync:
 		return "Synced to Plex"
 	case core.WebhookFnSyncToSecondary:

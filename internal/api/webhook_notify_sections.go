@@ -125,9 +125,10 @@ func composeFields(event core.WebhookConnectEvent, results []functionResult, all
 	var stuckRec *StuckReconcileDetail
 	var fileDel *FileDeleteDetail
 	var plexSync *PlexSyncDetail
+	var hardlink *HardlinkDetail
 
 	for _, r := range results {
-		if !r.Changed {
+		if !r.Changed && !r.Warning {
 			continue
 		}
 		switch r.Function {
@@ -174,6 +175,10 @@ func composeFields(event core.WebhookConnectEvent, results []functionResult, all
 		case core.WebhookFnPlexLabelSync:
 			if d, ok := r.Detail.(PlexSyncDetail); ok {
 				plexSync = &d
+			}
+		case core.WebhookFnHardlinkCheck:
+			if d, ok := r.Detail.(HardlinkDetail); ok {
+				hardlink = &d
 			}
 		}
 		// File-delete details: TWO dispatchers fire on the same
@@ -313,6 +318,7 @@ func composeFields(event core.WebhookConnectEvent, results []functionResult, all
 		detail = appendQbitSeSection(detail, qbitSe)
 		detail = appendQbitCategoryFixSection(detail, qbitCat)
 		detail = appendStuckReconcileSection(detail, stuckRec)
+		detail = appendHardlinkSection(detail, hardlink)
 	}
 
 	if len(detail) == 0 {
@@ -1135,4 +1141,25 @@ func joinNonEmpty(items []string, sep string) string {
 		}
 	}
 	return strings.Join(cleaned, sep)
+}
+
+// appendHardlinkSection renders a copied import:
+//
+//	Copied file   Movie.2024.2160p.mkv
+//	Size          23.52 GiB
+//	Why           Hardlinks are off in Radarr. Turn on ...
+func appendHardlinkSection(fields []agents.PayloadField, d *HardlinkDetail) []agents.PayloadField {
+	if d == nil {
+		return fields
+	}
+	if f := strings.TrimSpace(d.File); f != "" {
+		fields = append(fields, agents.PayloadField{Name: "Copied file", Value: f})
+	}
+	if d.Size > 0 {
+		fields = append(fields, agents.PayloadField{Name: "Size", Value: formatFileSize(d.Size) + ", stored twice while the torrent seeds", Inline: false})
+	}
+	if r := strings.TrimSpace(d.Reason); r != "" {
+		fields = append(fields, agents.PayloadField{Name: "Why", Value: r})
+	}
+	return fields
 }

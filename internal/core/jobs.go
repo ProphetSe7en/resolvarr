@@ -142,6 +142,17 @@ type JobOptions struct {
 	// default.
 	NotifyGroupCounts bool `json:"notifyGroupCounts,omitempty"`
 
+	// NotifyMutedSteps lists the steps (JobMode values) that send no
+	// notification of their own. Each step of a rule sends its own
+	// message, so a user can keep the ones they care about. Empty means
+	// every step notifies. A failed run always notifies.
+	NotifyMutedSteps []string `json:"notifyMutedSteps,omitempty"`
+
+	// NotifyRunSummary sends one more message with the totals of every
+	// step that changed something, muted or not, and no long lists. With
+	// every step muted, it is the only message. Off by default.
+	NotifyRunSummary bool `json:"notifyRunSummary,omitempty"`
+
 	// Per-bucket instance targets for the auto-tag phases. Each is one
 	// of: "primary" (default) | "secondary" | "both". Drives the
 	// "A-chain → B-chain" execution model — the head phases (discover/
@@ -381,4 +392,15 @@ type JobRun struct {
 	Summary    string    `json:"summary"`              // short, e.g. "14 tags added, 2 removed"
 	LogPath    string    `json:"logPath,omitempty"`    // path to the per-run log file on disk
 	ResultPath string    `json:"resultPath,omitempty"` // path to the per-run scan-response JSON on disk
+}
+
+// StepMuted reports whether the rule turned off the notification for
+// the given step.
+func (o JobOptions) StepMuted(mode JobMode) bool {
+	for _, m := range o.NotifyMutedSteps {
+		if JobMode(m) == mode {
+			return true
+		}
+	}
+	return false
 }

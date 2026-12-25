@@ -14,7 +14,7 @@
   <Network>bridge</Network>
   <Shell>sh</Shell>
   <Privileged>false</Privileged>
-  <Support>https://github.com/prophetse7en/resolvarr/issues</Support>
+  <Support>https://discordapp.com/channels/492590071455940612/1495686165741703229</Support>
   <Project>https://github.com/prophetse7en/resolvarr</Project>
   <Overview>Helper app for Radarr and Sonarr with a web UI. Tags movies and series by release group, fills in missing release groups from the grab history, finds new groups in your library and keeps tags in step between instances.&#xD;
 &#xD;

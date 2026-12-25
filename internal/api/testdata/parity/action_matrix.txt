@@ -26,3 +26,5 @@ grabRename             radarr  -       -         -         grabRename
 grabRename             sonarr  -       -         -         grabRename
 qbitCategoryFix        radarr  -       -         -         qbitCategoryFix
 qbitCategoryFix        sonarr  -       -         -         qbitCategoryFix
+hardlinkCheck          radarr  -       -         -         hardlinkCheck
+hardlinkCheck          sonarr  -       -         -         hardlinkCheck

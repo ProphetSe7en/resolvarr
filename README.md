@@ -26,6 +26,7 @@ Everything can run by hand with a **Preview** first (nothing changes until you c
 ### Library fixes
 - **Stuck downloads:** find downloads that finished but never imported, move the ones you no longer need to a cleanup category, and remove releases parked in the Radarr or Sonarr queue. **Loop Guard** spots a release that keeps getting grabbed again, or waits because qBittorrent already has it, and can blocklist it. Nothing is ever deleted from disk.
 - **Grab rename:** rename a torrent right after the grab when its name would stop the import, for example a wrong year or a title Radarr or Sonarr does not know. On Sonarr it can also rename the episode files inside a season pack.
+- **Hardlink check:** after an import, tells you when Radarr or Sonarr copied the file instead of hardlinking it, so it takes up the space twice, with the likely reason.
 - **Profile switcher:** move movies or series to another quality profile based on the tags they carry.
 - **Missing episodes, TBA titles and Release types (Sonarr):** find episodes you are missing, rename files imported with a TBA title, and correct the season pack or single episode type Sonarr stored.
 

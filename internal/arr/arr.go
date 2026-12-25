@@ -341,6 +341,11 @@ type MovieFile struct {
 	// Always emitted by Radarr's API; absent on the older Sonarr
 	// episodeFile shape (Sonarr scan-handler is deferred anyway).
 	Path string `json:"path,omitempty"`
+	// SourcePath is where the file was imported from (the file in the
+	// download folder). Only the import webhook carries it; the API
+	// file endpoints leave it empty. The hardlink check compares it
+	// with Path.
+	SourcePath string `json:"sourcePath,omitempty"`
 	// Size is the file size in bytes. Used together with ID as the
 	// dvdetect cache key — same ID can reuse after re-import, but
 	// the size will differ and self-invalidate the stale entry.
@@ -1385,6 +1390,30 @@ func (c *Client) QbitImportCategories(ctx context.Context) (preImport, postImpor
 		}
 	}
 	return fbPre, fbPost, nil
+}
+
+// UsesHardlinks reports the "Use Hardlinks instead of Copy" setting
+// under Settings > Media Management (copyUsingHardlinks). Radarr and
+// Sonarr share the endpoint and the field. Read only.
+func (c *Client) UsesHardlinks(ctx context.Context) (bool, error) {
+	resp, err := c.do(ctx, "GET", "/api/v3/config/mediamanagement", nil)
+	if err != nil {
+		return false, err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		return false, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
+	var mm struct {
+		CopyUsingHardlinks *bool `json:"copyUsingHardlinks"`
+	}
+	if derr := json.NewDecoder(resp.Body).Decode(&mm); derr != nil {
+		return false, fmt.Errorf("parse media management settings: %w", derr)
+	}
+	if mm.CopyUsingHardlinks == nil {
+		return false, fmt.Errorf("media management settings have no copyUsingHardlinks field")
+	}
+	return *mm.CopyUsingHardlinks, nil
 }
 
 // SonarrRenameRecord is the subset of /api/v3/rename we need. Sonarr
