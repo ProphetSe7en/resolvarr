@@ -21,8 +21,16 @@ import (
 func (s *Server) AttachAppHealth(ctx context.Context, historyPath string) {
 	s.AppHealth = apphealth.New(historyPath, s.appHealthSource)
 	s.AppHealth.More = s.appHealthMore
-	utils.SafeGo("app-health-timer", func() { s.AppHealth.Run(ctx) })
-	utils.SafeGo("app-health-summary", func() { s.runAppHealthSummary(ctx) })
+	s.ahRunning.Add(2)
+	utils.SafeGo("app-health-timer", func() { defer s.ahRunning.Done(); s.AppHealth.Run(ctx) })
+	utils.SafeGo("app-health-summary", func() { defer s.ahRunning.Done(); s.runAppHealthSummary(ctx) })
+}
+
+// waitAppHealth waits, after the ctx given to AttachAppHealth has ended,
+// until App health has stopped and its last reading is saved.
+func (s *Server) waitAppHealth() {
+	s.ahRunning.Wait()
+	s.AppHealth.Wait()
 }
 
 // appHealthSource lists every connected app. Radarr, Sonarr, qBittorrent

@@ -108,6 +108,8 @@ type Server struct {
 	// AppHealth reads the connected apps for the App health page. Nil in
 	// tests that don't use it.
 	AppHealth *apphealth.Monitor
+	// ahRunning counts the App health goroutines AttachAppHealth started.
+	ahRunning sync.WaitGroup
 }
 
 // DvScanState is the atomic snapshot the progress endpoint returns.

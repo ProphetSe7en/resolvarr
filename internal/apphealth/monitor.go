@@ -137,6 +137,16 @@ func (m *Monitor) Check(ctx context.Context) error {
 	}
 }
 
+// Wait waits for the reading under way, if there is one.
+func (m *Monitor) Wait() {
+	m.mu.Lock()
+	done := m.running
+	m.mu.Unlock()
+	if done != nil {
+		<-done
+	}
+}
+
 type result struct {
 	issues []Issue
 	err    error

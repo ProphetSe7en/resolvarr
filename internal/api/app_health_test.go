@@ -26,7 +26,9 @@ func newAppHealthServer(t *testing.T) (*Server, http.Handler, string) {
 	}
 	s := &Server{App: &core.App{Config: store, HTTPClient: http.DefaultClient}}
 	ctx, cancel := context.WithCancel(context.Background())
-	t.Cleanup(cancel)
+	// A reading started by the test can still be saving when it ends: wait
+	// for it, or the temporary folder cannot be removed.
+	t.Cleanup(func() { cancel(); s.waitAppHealth() })
 	s.AttachAppHealth(ctx, filepath.Join(dir, "app-health.json"))
 	mux := http.NewServeMux()
 	s.RegisterRoutes(mux)
