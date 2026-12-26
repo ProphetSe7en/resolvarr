@@ -389,3 +389,30 @@ func TestOpenURL(t *testing.T) {
 		}
 	}
 }
+
+// A watched value that a reading looked at and did not report has changed,
+// so standing still is counted again from the next time it is reported.
+// One the reading did not look at keeps its time.
+func TestHistoryStuckResetsWhenGone(t *testing.T) {
+	h := newHistory()
+	fw := []Issue{Issue{Key: "connection:firewalled", Severity: SevWarning}.Lasting(30 * time.Minute)}
+	h.good("q", fw, at(0))
+	h.good("q", nil, at(15*time.Minute)) // connected
+	h.good("q", fw, at(30*time.Minute))
+	h.good("q", fw, at(45*time.Minute))
+	if r := h.find("q", "connection:firewalled"); r != nil {
+		t.Fatalf("only 15 minutes since it came back: %+v", r)
+	}
+	h.good("q", fw, at(60*time.Minute))
+	if r := h.find("q", "connection:firewalled"); r == nil || !r.Since.Equal(at(30*time.Minute)) {
+		t.Fatalf("lasted 30 minutes from 00:30: %+v", r)
+	}
+
+	h2 := newHistory()
+	h2.good("q", fw, at(0))
+	h2.good("q", []Issue{NotLooked("connection:")}, at(15*time.Minute)) // not read
+	h2.good("q", fw, at(30*time.Minute))
+	if r := h2.find("q", "connection:firewalled"); r == nil || !r.Since.Equal(at(0)) {
+		t.Fatalf("a reading that did not look keeps the time: %+v", r)
+	}
+}

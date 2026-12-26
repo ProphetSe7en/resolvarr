@@ -92,7 +92,12 @@ You see in one place that an indexer is paused, a subtitle provider refuses your
   - **Failed when it last ran:** with what went wrong. The row goes away when the rule runs without errors.
   - Only rules that run by themselves are included: a webhook rule that is on, and a schedule that is on and has a time. Turn these rows off with **Rules in resolvarr** under **Edit warnings**.
 - For Clonarr (v3.6.0 or newer), App health shows profiles that could not be synced, profiles that were deleted in Radarr or Sonarr, and when the TRaSH Guides could not be updated. A failed sync is shown also when the rule is off, because Clonarr can turn a rule off itself when Radarr or Sonarr does not accept the profile. If you turned it off yourself, ignore the row.
-- For qBittorrent and Plex, resolvarr only checks that they answer. It logs in to qBittorrent only to see whether it has the torrent of a release that waits in a queue.
+- For qBittorrent, App health logs in with the login under **Connections → qBittorrent** and reads its connection state:
+  - **Firewalled:** no one from outside has been able to connect, so the listening port is most likely closed, for example in the VPN. qBittorrent says this after every restart until someone connects, so it is only listed when it has lasted at least 30 minutes.
+  - **No network connection:** qBittorrent cannot listen at all. Listed when it is still so at the next reading.
+  - **resolvarr cannot log in:** the username or password is wrong, or qBittorrent wants a login while none is set. A login qBittorrent refused is not tried again until you change it, since qBittorrent refuses an address after several wrong logins.
+  - Turn these off under **Edit warnings** if you cannot open a port. If qui is connected too, qui can report the same thing for its qBittorrent.
+- For Plex, resolvarr only checks that it answers.
 - Under **Settings → App health** you can leave out apps you do not want on the page, and turn off the logos.
 
 ### Get a summary on Discord or another service

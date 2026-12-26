@@ -3,8 +3,8 @@
 // Scope: just enough to support the M-Webhook qBit-touching functions
 // (S/E tag on Sonarr Grab + qBit grab rename + the future backlog
 // scan). Keep the surface small — login, list torrents, add tags,
-// rename torrent. Read-only metadata queries (transfer/info etc.)
-// are out of scope.
+// rename torrent, plus the connection state App health reads
+// (transfer.go).
 //
 // Auth model: cookie-session login (POST /api/v2/auth/login →
 // `SID=...` Set-Cookie header). Cached per-Client. On a 401 we

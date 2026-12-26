@@ -31,6 +31,7 @@ const (
 // reports.
 func (s *Server) appHealthMore(ctx context.Context, a apphealth.App, found []apphealth.Issue) []apphealth.Issue {
 	out := s.appHealthQueue(ctx, a, found)
+	out = append(out, s.appHealthQbit(ctx, a)...)
 	return append(out, s.appHealthRules(a)...)
 }
 

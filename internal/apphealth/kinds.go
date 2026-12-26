@@ -67,6 +67,10 @@ var warningKinds = map[string][]kindRule{
 		{WarningKind{"gone", "Profiles that are gone"}, []string{"gone:"}},
 		{WarningKind{"guides", "TRaSH Guides"}, []string{"guides"}},
 	},
+	KindQbit: {
+		{WarningKind{"connection", "Firewalled or no connection"}, []string{"connection:"}},
+		{WarningKind{"login", "resolvarr cannot log in"}, []string{"login"}},
+	},
 	KindQui: {
 		{WarningKind{"instances", "qBittorrent instances"}, []string{"instance:"}},
 		{WarningKind{"notices", "Warnings from qui itself"}, []string{"notice:"}},

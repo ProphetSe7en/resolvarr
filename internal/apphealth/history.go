@@ -142,7 +142,7 @@ func (h *history) state(app string) *appState {
 func (h *history) good(app string, issues []Issue, now time.Time) {
 	st := h.state(app)
 	*st = appState{LastRead: &now}
-	seen := map[string]bool{}
+	seen, marked := map[string]bool{}, map[string]bool{}
 	var skipped []unread
 	for _, i := range issues {
 		skipped = append(skipped, i.unread...)
@@ -151,6 +151,7 @@ func (h *history) good(app string, issues []Issue, now time.Time) {
 		}
 		first := now
 		if i.mark != "" {
+			marked[i.Key] = true
 			since, stuck := h.stuck(app, i, now)
 			if !stuck {
 				continue
@@ -172,6 +173,19 @@ func (h *history) good(app string, issues []Issue, now time.Time) {
 		if now.Sub(w.Seen) > sameAgain && !open[k] {
 			delete(h.Watches, k)
 		}
+	}
+	// A watched value this reading looked at and did not report has
+	// changed: the next time it stands still is counted from then.
+	prefix := app + "|"
+	for k := range h.Watches {
+		key, ok := strings.CutPrefix(k, prefix)
+		if !ok || marked[key] {
+			continue
+		}
+		if slices.ContainsFunc(skipped, func(u unread) bool { return u.coversKey(key) }) {
+			continue
+		}
+		delete(h.Watches, k)
 	}
 }
 

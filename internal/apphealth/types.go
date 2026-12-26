@@ -105,8 +105,12 @@ type unread struct {
 }
 
 func (u unread) covers(r *record, now time.Time) bool {
-	same := r.Key == u.keys || (strings.HasSuffix(u.keys, ":") && strings.HasPrefix(r.Key, u.keys))
-	return same && (u.max == 0 || now.Sub(r.LastSeen) < u.max)
+	return u.coversKey(r.Key) && (u.max == 0 || now.Sub(r.LastSeen) < u.max)
+}
+
+// coversKey says whether key is one of the keys u names.
+func (u unread) coversKey(key string) bool {
+	return key == u.keys || (strings.HasSuffix(u.keys, ":") && strings.HasPrefix(key, u.keys))
 }
 
 // notLooked says that a reading tells nothing about these problems.
