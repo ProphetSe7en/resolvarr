@@ -906,6 +906,9 @@ type scanReconcileWaiting struct {
 	Loop         bool   `json:"loop,omitempty"`
 	LoopClient   string `json:"loopClient,omitempty"`
 	LoopCategory string `json:"loopCategory,omitempty"`
+	// LoopByName: the torrent was found by name and size, not by the hash
+	// of the Arr's own grab. Shown and offered, never blocklisted by a rule.
+	LoopByName bool `json:"loopByName,omitempty"`
 	// AlsoFinished: the same download is in the queue, finished but not
 	// imported. That one must be solved first.
 	AlsoFinished bool `json:"alsoFinished,omitempty"`

@@ -372,6 +372,8 @@ type Torrent struct {
 	Tags     string `json:"tags"` // comma-separated; "" when none
 	Category string `json:"category"`
 	State    string `json:"state"`
+	// TotalSize is the size of all the torrent's files, in bytes.
+	TotalSize int64 `json:"total_size"`
 }
 
 // listTorrentsMaxBytes caps the response decode for ListTorrents.

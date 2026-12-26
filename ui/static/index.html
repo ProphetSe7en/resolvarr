@@ -3579,7 +3579,7 @@
                             <template x-if="g.indexer"><span> &middot; <span x-text="g.indexer"></span></span></template>
                           </div>
                           <template x-if="g.loop && !reconcileWaitingGroupRemoved(g)">
-                            <div style="font-size:12px;color:var(--accent-red);margin-top:3px">Looping: <span x-text="g.loopClient"></span> already has this torrent<template x-if="g.loopCategory"><span> in the category <code x-text="g.loopCategory"></code></span></template>, so it says no each time, and <span x-text="reconcileArrName()"></span> tries again at every RSS check. Blocklist stops it. The torrent stays where it is.</div>
+                            <div style="font-size:12px;color:var(--accent-red);margin-top:3px"><span x-text="g.loopByName ? 'Possibly looping' : 'Looping'"></span>: <span x-text="g.loopClient"></span> already has <span x-text="g.loopByName ? 'a torrent with the same name and size' : 'this torrent'"></span><template x-if="g.loopCategory"><span> in the category <code x-text="g.loopCategory"></code></span></template><span x-text="g.loopByName ? '. If it is the same torrent, qBittorrent says no each time,' : ', so it says no each time,'"></span> and <span x-text="reconcileArrName()"></span> tries again at every RSS check. Blocklist stops it. The torrent stays where it is.</div>
                           </template>
                           <template x-if="!g.loop && g.alsoFinished">
                             <div style="font-size:12px;color:var(--text-secondary);margin-top:3px">The same download is finished but not imported. Solve that one above first.</div>

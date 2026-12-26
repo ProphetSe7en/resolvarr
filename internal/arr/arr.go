@@ -1055,6 +1055,10 @@ type QueueItem struct {
 	// "importPending" / "importBlocked" when finished-but-not-imported
 	// (the stuck case), "imported" when done, "downloading" when in flight.
 	Status               string `json:"status"`
+	// Size is the release size in bytes as the indexer gave it, or the
+	// download's size. Sonarr and Radarr send it as a number with a
+	// fraction.
+	Size float64 `json:"size,omitempty"`
 	TrackedDownloadState string `json:"trackedDownloadState"`
 	CustomFormatScore    int    `json:"customFormatScore"`
 	SeriesID             int    `json:"seriesId,omitempty"`

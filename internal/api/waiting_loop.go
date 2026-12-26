@@ -30,12 +30,18 @@ type heldTorrent struct {
 	hash     string
 	client   string
 	category string
+	// byName: found by name and size, not by the hash of the Arr's own
+	// grab. Likely the same release, but not certain, so nothing acts on
+	// it by itself.
+	byName bool
 }
 
 type waitingAnswer struct {
 	held     *heldTorrent
 	finished bool // the same download is in the queue already
 	err      error
+	// nameUnread: a client's list could not be read for the name match.
+	nameUnread bool
 }
 
 // waitingLoops checks the waiting releases of one queue. The history of an
@@ -63,6 +69,12 @@ func newWaitingLoops(client itemHistory, appType string, qbits *qbitFinder, queu
 		}
 	}
 	return l
+}
+
+// nameUnread says whether the name match of a checked release could not
+// look in every client.
+func (l *waitingLoops) nameUnread(q arr.QueueItem) bool {
+	return l.answers[waitingKey(q.Title, q.Added, q.Indexer)].nameUnread
 }
 
 // alsoFinished says whether the download of a waiting release that was
@@ -118,6 +130,19 @@ func (l *waitingLoops) check(ctx context.Context, q arr.QueueItem) (*heldTorrent
 			}
 		}
 	}
+	// Not one of the app's own grabs: another tool (cross-seed, or by
+	// hand) may have added the same release. Then the name and size tell.
+	if a.held == nil && !a.finished && a.err == nil {
+		c, t, ok, unread := l.qbits.byName(ctx, q.Title, q.Size)
+		a.nameUnread = unread
+		if ok {
+			if l.inQueue[strings.ToLower(t.Hash)] {
+				a = waitingAnswer{finished: true}
+			} else {
+				a.held = &heldTorrent{hash: t.Hash, client: c.name, category: t.Category, byName: true}
+			}
+		}
+	}
 	l.answers[key] = a
 	return a.held, a.err
 }
@@ -150,7 +175,8 @@ func blocklistWaitingLoops(ctx context.Context, client waitingBlocklister, resp 
 	groups := map[string][]int{}
 	var order []string
 	for i, w := range resp.ReconcileWaiting {
-		if !w.Loop || waitedFor(w.Added, now) < waitingLoopMinAge {
+		// A loop found only by name is shown, not blocklisted by a rule.
+		if !w.Loop || w.LoopByName || waitedFor(w.Added, now) < waitingLoopMinAge {
 			continue
 		}
 		key := waitingKey(w.Title, w.Added, w.Indexer)

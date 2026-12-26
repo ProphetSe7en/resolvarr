@@ -221,6 +221,10 @@ type qbitFinder struct {
 	// shared is what App health knows about the clients from other readings.
 	// Can be nil.
 	shared *qbitMemory
+	// lists holds each client's torrents once read by byName; listFailed
+	// the clients whose list could not be read, so that is tried once.
+	lists      map[string][]qbit.Torrent
+	listFailed map[string]bool
 }
 
 func newQbitFinder(s *Server) *qbitFinder { return &qbitFinder{s: s} }
@@ -285,6 +289,91 @@ func (f *qbitFinder) holders(ctx context.Context, hash string) (found []reconcil
 		}
 	}
 	return found, torrent, err
+}
+
+// byName finds a torrent with the release's exact name and a size within
+// sameSizeShare of the release's. A torrent another tool added
+// (cross-seed, by hand) is not in the Arr's history, so its hash is not
+// known. A name match is weaker than a hash: a copy from another tracker
+// has its own hash, and qBittorrent would take that one. Callers show it
+// as a likely loop, never act on it by themselves.
+//
+// It reads each client's list at most once per qbitDownWait (kept in the
+// shared memory when there is one). A client that cannot be listed is
+// skipped: this only adds a hint, so it never marks a client as down,
+// except for a refused login or a ban, which must not be tried again.
+//
+// unread is true when a client was skipped, so no match says less.
+func (f *qbitFinder) byName(ctx context.Context, name string, size float64) (found reconcileClient, torrent qbit.Torrent, ok, unread bool) {
+	name = strings.TrimSpace(name)
+	if name == "" || size <= 0 {
+		return found, torrent, false, false
+	}
+	f.setup()
+	if f.shared != nil {
+		f.shared.mu.Lock()
+		defer f.shared.mu.Unlock()
+	}
+	now := time.Now()
+	for _, c := range f.clients {
+		if f.down[c.id] != nil || f.listFailed[c.id] {
+			unread = true
+			continue
+		}
+		list, listed := f.lists[c.id]
+		if !listed && f.shared != nil {
+			if f.shared.down(c, now) != nil {
+				unread = true
+				continue
+			}
+			list, listed = f.shared.list(c, now)
+		}
+		if !listed {
+			var err error
+			if list, err = c.client.ListTorrents(ctx, ""); err != nil {
+				if f.shared != nil && (qbit.IsLoginRefused(err) || qbit.IsBanned(err)) {
+					f.shared.failed(c, err, now)
+				}
+				if f.listFailed == nil {
+					f.listFailed = map[string]bool{}
+				}
+				f.listFailed[c.id] = true
+				unread = true
+				continue
+			}
+			if f.lists == nil {
+				f.lists = map[string][]qbit.Torrent{}
+			}
+			f.lists[c.id] = list
+			if f.shared != nil {
+				f.shared.keepList(c, list, now)
+			}
+		}
+		for _, t := range list {
+			if strings.EqualFold(strings.TrimSpace(t.Name), name) && sameSize(size, t.TotalSize) {
+				c.seeding = t.IsSeeding()
+				return c, t, true, false
+			}
+		}
+	}
+	return found, torrent, false, unread
+}
+
+// sameSizeShare is how far a torrent's size may be from the size the
+// indexer gave for the release: indexers round, and a cross-seeded copy
+// can differ by a small file such as an .nfo.
+const sameSizeShare = 0.01
+
+// sameSize needs both sizes: a torrent without its metadata yet reports 0.
+func sameSize(release float64, torrent int64) bool {
+	if release <= 0 || torrent <= 0 {
+		return false
+	}
+	d := release - float64(torrent)
+	if d < 0 {
+		d = -d
+	}
+	return d <= release*sameSizeShare
 }
 
 func (f *qbitFinder) find(ctx context.Context, hash string) (reconcileClient, qbit.Torrent, error) {

@@ -342,7 +342,7 @@ function appReconcile() {
       for (const w of this.reconcileWaitingRows()) {
         const key = [w.title, w.added || '', (w.status || '').toLowerCase()].join('|');
         let g = byKey[key];
-        if (!g) { g = byKey[key] = { key, title: w.title, status: w.status, added: w.added, indexer: w.indexer, loop: !!w.loop, alsoFinished: !!w.alsoFinished, loopClient: w.loopClient, loopCategory: w.loopCategory, ids: [], done: true, blocklisted: false, error: '' }; groups.push(g); }
+        if (!g) { g = byKey[key] = { key, title: w.title, status: w.status, added: w.added, indexer: w.indexer, loop: !!w.loop, alsoFinished: !!w.alsoFinished, loopClient: w.loopClient, loopCategory: w.loopCategory, loopByName: !!w.loopByName, ids: [], done: true, blocklisted: false, error: '' }; groups.push(g); }
         g.ids.push(w.queueId);
         // What a rule did with it, when this is the result of one.
         g.done = g.done && !!(w.removed || w.blocklisted);

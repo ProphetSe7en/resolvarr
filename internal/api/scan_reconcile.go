@@ -162,7 +162,7 @@ func (s *Server) runReconcile(ctx context.Context, cfg core.Config, inst *core.I
 				// When it cannot be checked, it is listed as before.
 				if !req.reconcileSkipLoopCheck {
 					if held, _ := loops.check(ctx, q); held != nil {
-						row.Loop, row.LoopClient, row.LoopCategory = true, held.client, held.category
+						row.Loop, row.LoopClient, row.LoopCategory, row.LoopByName = true, held.client, held.category, held.byName
 					}
 					row.AlsoFinished = loops.alsoFinished(q)
 				}

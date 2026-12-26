@@ -171,7 +171,10 @@ func (r queueReading) waiting(ctx context.Context, q arr.QueueItem) []apphealth.
 		}
 		help := "The torrent is already in " + where + ", so qBittorrent says no each time, and " + r.app +
 			" tries again at every RSS check. Open Stuck downloads and use Blocklist on it."
-		if !r.tips.stopsLoops {
+		if held.byName {
+			help = "A torrent with the same name and size is already in " + where + ", for example added by cross-seed. If it is the same torrent, qBittorrent says no each time, and " + r.app +
+				" tries again at every RSS check. qBittorrent's log then says it detected an attempt to add a duplicate torrent. Open Stuck downloads and use Blocklist on it."
+		} else if !r.tips.stopsLoops {
 			help += " A scheduled rule with the Stuck downloads step can do it for you: tick Blocklist releases that would be grabbed again."
 		}
 		return []apphealth.Issue{{
@@ -187,16 +190,22 @@ func (r queueReading) waiting(ctx context.Context, q arr.QueueItem) []apphealth.
 		// Nobody knows which it is: leave what was found before.
 		return []apphealth.Issue{apphealth.NotLooked(ahKeyLoop, key)}
 	}
-	if age < ahWaitingAfter {
-		return nil
+	var out []apphealth.Issue
+	if r.loops.nameUnread(q) {
+		// A loop found by name before stays as it was, but the release is
+		// still told about below.
+		out = append(out, apphealth.NotLooked(ahKeyLoop))
 	}
-	return []apphealth.Issue{{
+	if age < ahWaitingAfter {
+		return out
+	}
+	return append(out, apphealth.Issue{
 		Key:      key,
 		Severity: apphealth.SevWarning,
 		Title:    "Never sent to the download client: " + q.Title,
 		Help: r.app + " has tried for more than a day. Check the download client under Settings, Download Clients in " + r.app +
 			", and whether it already has this download. You can take it out of the queue under Stuck downloads.",
-	}}
+	})
 }
 
 // queueReason is why the app does not import the download, in its own
@@ -258,6 +267,31 @@ func (s *Server) ahQbitFinder() *qbitFinder {
 type qbitMemory struct {
 	mu   sync.Mutex
 	rows map[string]qbitDown
+	// lists holds each client's torrent list for a short while, so the
+	// Arrs read in one round share it (see qbitFinder.byName).
+	lists map[string]qbitList
+}
+
+type qbitList struct {
+	login    string
+	at       time.Time
+	torrents []qbit.Torrent
+}
+
+// list and keepList need mu.
+func (m *qbitMemory) list(c reconcileClient, now time.Time) ([]qbit.Torrent, bool) {
+	l, ok := m.lists[c.id]
+	if !ok || l.login != c.login || now.Sub(l.at) > qbitDownWait {
+		return nil, false
+	}
+	return l.torrents, true
+}
+
+func (m *qbitMemory) keepList(c reconcileClient, torrents []qbit.Torrent, now time.Time) {
+	if m.lists == nil {
+		m.lists = map[string]qbitList{}
+	}
+	m.lists[c.id] = qbitList{login: c.login, at: now, torrents: torrents}
 }
 
 type qbitDown struct {
