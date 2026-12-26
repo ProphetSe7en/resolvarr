@@ -64,7 +64,10 @@ function appSidebarNavModule() {
       { id: 'groups',    label: 'Release groups',      kind: 'scan', to: 'groups' },
       { id: 'audio',     label: 'Audio',               kind: 'scan', to: 'audio' },
       { id: 'video',     label: 'Video',               kind: 'scan', to: 'video' },
-      { id: 'dv',        label: 'Dolby Vision',        kind: 'scan', to: 'dvdetail', only: R },
+      { id: 'dv',        label: 'Dolby Vision',        kind: 'scan', to: 'dvdetail', only: R, sub: [
+        { label: 'Tags',         kind: 'scan', to: 'dvdetail' },
+        { label: 'FEL/MEL list', kind: 'scan', to: 'dvlist' },
+      ]},
       { id: 'qbitse',    label: 'qBit Season/Episode', kind: 'scan', to: 'qbit-se', only: S },
       { id: 'plexsync',  label: 'Plex labels',         kind: 'scan', to: 'plex-sync' },
       { id: 'inventory', label: 'Tag inventory',       kind: 'tags' },

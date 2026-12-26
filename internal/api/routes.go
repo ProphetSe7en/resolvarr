@@ -104,6 +104,9 @@ func (s *Server) RegisterRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/runs/{id}/cancel", s.handleCancelRun)
 	mux.HandleFunc("GET /api/scan/dvdetail/progress", s.handleDvScanProgress)
 	mux.HandleFunc("POST /api/scan/dvdetail/cancel", s.handleDvScanCancel)
+	// FEL/MEL list: export this library's FEL and MEL movies, or compare
+	// a shared list with it. Read-only (dv_list.go).
+	mux.HandleFunc("POST /api/dv-list/run", s.handleDvListRun)
 	// Adhoc-scan history — lists/serves the JSON dumps every scan
 	// handler writes to /config/logs/scan-{action}-*.json. Powers
 	// the History viewer under Activity.

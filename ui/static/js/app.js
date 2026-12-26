@@ -51,6 +51,7 @@ function app() {
     ...appQbitSeBacklog(),
     ...appReconcile(),
     ...appTbaRefresh(),
+    ...appDvList(),
     ...appMissingEpisodes(),
     ...appRecoverRunMode(),
     ...appCleanupGroups(),

@@ -116,6 +116,7 @@ function appPageTemplateModule() {
       this.missingEpisodesPreview = null;
       this.tbaRefreshPreview = null;
       this.tbaRefreshSelected = {};
+      if (this.dvlClearResults) this.dvlClearResults();
       this.tbaRefreshError = '';
       this.releaseTypeResults = null;
       this.releaseTypeError = '';

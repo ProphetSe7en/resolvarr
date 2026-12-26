@@ -409,6 +409,7 @@ func (s *Server) oneOffRunHandlers() map[string]http.HandlerFunc {
 		"/api/scan/tba-refresh/preview":      s.handleTbaRefreshPreview,
 		"/api/qbit-se/run/preview":           s.handleQbitSeRunPreview,
 		"/api/profile-by-tag/run":            s.handleRunProfileByTag,
+		"/api/dv-list/run":                   s.handleDvListRun,
 	}
 }
 

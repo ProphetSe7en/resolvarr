@@ -20,7 +20,7 @@ function appHashRouting() {
     // when present (handled in init via restoreFromHash).
 
     // Every section a link or a saved "last visited" value may name.
-    validScanSections: ['run', 'groups', 'recover', 'audio', 'video', 'dvdetail',
+    validScanSections: ['run', 'groups', 'recover', 'audio', 'video', 'dvdetail', 'dvlist',
       'missing-episodes', 'tba-refresh', 'plex-sync', 'qbit-se', 'reconcile',
       'release-type-overview', 'release-type-recover', 'profile-by-tag', 'history', 'overview'],
     validSettingsSections: ['instances', 'qbit', 'plex', 'apps', 'notifications', 'security', 'display', 'apphealth', 'logging', 'about'],

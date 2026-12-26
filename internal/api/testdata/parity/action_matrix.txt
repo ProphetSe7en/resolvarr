@@ -28,3 +28,4 @@ qbitCategoryFix        radarr  -       -         -         qbitCategoryFix
 qbitCategoryFix        sonarr  -       -         -         qbitCategoryFix
 hardlinkCheck          radarr  -       -         -         hardlinkCheck
 hardlinkCheck          sonarr  -       -         -         hardlinkCheck
+dvlist                 radarr  own     -         -         -

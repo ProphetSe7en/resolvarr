@@ -109,6 +109,8 @@ var actionRegistry = []ActionDef{
 		WebhookFn: WebhookFnQbitCategoryFix},
 	{ID: "hardlinkCheck", Label: "Hardlink check", AppliesTo: appsBoth,
 		WebhookFn: WebhookFnHardlinkCheck},
+	{ID: "dvlist", Label: "FEL/MEL list", AppliesTo: appsRadarr,
+		OneOffPath: "/api/dv-list/run"},
 }
 
 // Actions returns a copy of the registry.

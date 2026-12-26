@@ -274,6 +274,25 @@ The Dolby Vision scan reads the files themselves, so resolvarr needs your media 
 
 ---
 
+## Dolby Vision: FEL/MEL list
+
+**What is it?**
+A page that makes a list of the movies in your library with Dolby Vision FEL or MEL, and checks a list someone else made against your library.
+
+**Why would I use it?**
+FEL (full enhancement layer) and MEL (minimal enhancement layer) are only found on profile 7, from UHD Blu-ray, and few lists say which movies have them. A shared list shows which of your movies can be upgraded to FEL or MEL, and which movies on the list you don't have yet.
+
+**How do I set it up?**
+
+1. Open **Dolby Vision → FEL/MEL list** (Radarr).
+2. To make a list, click **Read library**. It reads your Dolby Vision files the same way the Dolby Vision tags do, using the cache for files already read. Tags are not used, so a tag changed by hand does not affect the list.
+3. Pick FEL, MEL or both, how much detail to include, and CSV or JSON, then click **Download list**. Title, year and TMDB id are enough for others to use it. Release group and file name can show where your files came from, so leave them out if you share the list publicly.
+4. To check a list, choose the file under **Check a shared list** and click **Compare with my library**. The result has three tabs: **Can be upgraded** (you have the movie, but not with that layer), **Not in Radarr**, and **Already have**. Each tab can be downloaded as CSV.
+
+Only the TMDB id, layer, title and year are read from a shared list. Nothing on this page changes anything in Radarr.
+
+---
+
 ## Profile switcher
 
 **What is it?**

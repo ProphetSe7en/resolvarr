@@ -124,7 +124,7 @@ function appState() {
     // at the top of a sub-tab to expand a longer "How it works" panel.
     // Not persisted — fresh page load = closed again. Keys: run / groups /
     // filters / extra / tags (the standalone Tag inventory page).
-    helpOpen: { run: false, groups: false, filters: false, recover: false, sonarrRecover: false, audio: false, video: false, dvdetail: false, missingEpisodes: false, tags: false, history: false,
+    helpOpen: { run: false, groups: false, filters: false, recover: false, sonarrRecover: false, audio: false, video: false, dvdetail: false, dvlist: false, missingEpisodes: false, tags: false, history: false,
       // Webhooks page-level help.
       webhooks: false,
       // Connections pages.

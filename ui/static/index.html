@@ -2576,6 +2576,244 @@
 
         </div>
 
+        <!-- ===== FEL/MEL list (Radarr only) =====
+             Export the library's FEL and MEL movies to a file to share,
+             or compare a shared list with the library. Read-only: the
+             layer is read from the files (dv-list.js, dv_list.go). -->
+        <div x-show="scanSection === 'dvlist'" x-cloak>
+          <div class="pg-head">
+            <div>
+              <div class="pg-title">FEL/MEL list</div>
+              <p class="pg-desc">Make a list of the movies in your library that have Dolby Vision with FEL or MEL, to share with others. Or check a list someone shared against your library, to see what you can upgrade or add.</p>
+            </div>
+          </div>
+          <div class="pg-meta">
+            <div class="pg-instance" x-show="pgInstances().length">
+              <img :src="iconUrl(scanAppType, (pgInstance() || {}).iconVariant || 'standard')" alt="">
+              <span>Radarr:</span>
+              <template x-if="pgInstances().length === 1">
+                <strong x-text="pgInstance() ? pgInstance().name : 'none picked'"></strong>
+              </template>
+              <template x-if="pgInstances().length > 1">
+                <select class="input" :value="scanInstanceId" @change="pgSetInstance($event.target.value)"
+                        :disabled="dvlBusy" :title="dvlBusy ? 'Wait until the current run finishes' : ''">
+                  <template x-for="i in pgInstances()" :key="i.id">
+                    <option :value="i.id" x-text="i.name" :selected="i.id === scanInstanceId"></option>
+                  </template>
+                </select>
+              </template>
+            </div>
+            <button class="help-toggle" :class="helpOpen.dvlist && 'is-open'" @click="helpOpen.dvlist = !helpOpen.dvlist">
+              <span class="help-icon">i</span>
+              <span x-text="helpOpen.dvlist ? 'Hide help' : 'How it works'"></span>
+            </button>
+          </div>
+          <div class="help-panel" x-show="helpOpen.dvlist" x-cloak>
+            <div class="help-section">
+              <h4>What FEL and MEL are</h4>
+              <p>Dolby Vision profile 7 is found on UHD Blu-ray. It has an enhancement layer that is either full (FEL) or minimal (MEL). FEL carries more picture information, and many collectors look for it. Few lists say which movies have it, so this page lets you make one from your own library and share it.</p>
+            </div>
+            <div class="help-section">
+              <h4>Make a list</h4>
+              <p><strong>Read library</strong> reads every file Radarr marks as Dolby Vision, the same way the Dolby Vision tag page does, and finds the movies with FEL or MEL. Files read before are taken from the cache, which knows when a file has been replaced. Tags are not used, so a tag changed by hand does not affect the list.</p>
+              <p>Then pick what to include and download the list as CSV (opens in a spreadsheet) or JSON. <strong>Title, year and TMDB id</strong> is enough for others to use the list. Release group and file name can tell others where your files came from, so only include them if you are fine with that.</p>
+            </div>
+            <div class="help-section">
+              <h4>Check a shared list</h4>
+              <p>Pick a list file made here (CSV or JSON). resolvarr matches the movies on TMDB id and reads your own files to see what you have:</p>
+              <ul>
+                <li><strong>Can be upgraded:</strong> you have the movie, but not with the layer on the list. MEL counts as an upgrade when the list has FEL. A movie in Radarr without a file is here too.</li>
+                <li><strong>Not in Radarr:</strong> the movie is on the list, but not in this Radarr.</li>
+                <li><strong>Already have:</strong> you have it with the layer on the list, or FEL when the list says MEL.</li>
+              </ul>
+              <p>Only the TMDB id, layer, title and year are read from a shared list. Anything else in the file is ignored.</p>
+              <p>Reading uses the same tools as the Dolby Vision tags, so a list and a Dolby Vision scan never run at the same time. A scheduled Dolby Vision rule that starts while a list is being read is skipped with an error in History.</p>
+            </div>
+            <div class="help-tip"><strong>Good to know:</strong> a movie on a list means someone found it with FEL or MEL. Different releases of the same movie can differ, and Radarr grabs what your quality profile asks for. Nothing on this page changes anything in Radarr.</div>
+          </div>
+
+          <template x-if="!dvTools.installed && dvTools.checked">
+            <div class="wz-warn" style="margin-bottom:12px">The Dolby Vision tools are not ready, so files can't be read. See Details on the Dolby Vision tag page.</div>
+          </template>
+
+          <!-- Make a list -->
+          <div class="pg-card">
+            <div class="pg-card-title">Make a list from your library</div>
+            <label class="wz-check">
+              <input type="checkbox" x-model="dvlReadAgain">
+              <span>Read every file again instead of using the cache (slow)</span>
+            </label>
+            <div class="pg-card-foot">
+              <button class="btn btn-primary btn-sm" @click="dvlRunExport()"
+                      :disabled="dvlBusy || !scanInstanceId || !dvTools.installed"
+                      :title="!dvTools.installed ? 'The Dolby Vision tools are not ready' : 'Only reads. Nothing is changed in Radarr'">
+                <span x-show="!dvlBusy">Read library</span>
+                <span x-show="dvlBusy">Running…</span>
+              </button>
+            </div>
+
+            <template x-if="dvlExport">
+              <div style="margin-top:14px">
+                <div class="rs-summary rs-summary-page">
+                  <div class="rs-summary-text">
+                    <span x-text="dvlExport.checked + (dvlExport.checked === 1 ? ' file checked' : ' files checked')"></span>
+                    <span><span class="rs-dot">·</span> <strong x-text="dvlCount('fel')"></strong> FEL</span>
+                    <span><span class="rs-dot">·</span> <strong x-text="dvlCount('mel')"></strong> MEL</span>
+                    <template x-if="(dvlExport.unread || []).length">
+                      <span class="wz-warn-inline"><span class="rs-dot">·</span> <span x-text="dvlExport.unread.length"></span> could not be read</span>
+                    </template>
+                  </div>
+                </div>
+                <template x-if="(dvlExport.unread || []).length">
+                  <details class="pg-details" style="margin-top:8px">
+                    <summary>Files that could not be read (left out of the list)</summary>
+                    <ul class="pg-list">
+                      <template x-for="(u, i) in dvlExport.unread" :key="i">
+                        <li><span x-text="u.title + (u.year ? ' (' + u.year + ')' : '')"></span>: <span x-text="u.reason"></span></li>
+                      </template>
+                    </ul>
+                  </details>
+                </template>
+
+                <template x-if="(dvlExport.movies || []).length">
+                  <div class="pg-fields" style="margin-top:14px">
+                    <label>Include</label>
+                    <div class="pg-field pg-checks">
+                      <label><input type="checkbox" x-model="dvlLayers.fel"> FEL</label>
+                      <label><input type="checkbox" x-model="dvlLayers.mel"> MEL</label>
+                    </div>
+                    <label>Details</label>
+                    <div class="pg-field">
+                      <select class="input" x-model="dvlDetail">
+                        <option value="basic">Title, year and TMDB id</option>
+                        <option value="group">Also the release group</option>
+                        <option value="file">Also the release group and file name</option>
+                      </select>
+                    </div>
+                    <label>Format</label>
+                    <div class="pg-field">
+                      <select class="input" x-model="dvlFormat">
+                        <option value="csv">CSV (opens in a spreadsheet)</option>
+                        <option value="json">JSON</option>
+                      </select>
+                    </div>
+                  </div>
+                </template>
+                <template x-if="dvlDetail !== 'basic' && (dvlExport.movies || []).length">
+                  <div class="wz-warn">Release group and file name can show others where your files came from. Leave them out if you share the list publicly.</div>
+                </template>
+                <template x-if="(dvlExport.movies || []).length">
+                  <div class="pg-card-foot">
+                    <button class="btn btn-sm" @click="dvlDownload()" :disabled="!dvlPicked().length">
+                      Download list (<span x-text="dvlPicked().length"></span>)
+                    </button>
+                  </div>
+                </template>
+                <template x-if="!(dvlExport.movies || []).length">
+                  <p class="pg-note">No movies with FEL or MEL were found in this library.</p>
+                </template>
+              </div>
+            </template>
+          </div>
+
+          <!-- Check a shared list -->
+          <div class="pg-card">
+            <div class="pg-card-title">Check a shared list</div>
+            <div class="pg-fields">
+              <label>List file</label>
+              <div class="pg-field">
+                <label class="btn btn-sm" style="cursor:pointer;color:var(--text-body)">
+                  Choose file
+                  <input type="file" accept=".csv,.json,text/csv,application/json" style="display:none" @change="dvlPickFile($event)">
+                </label>
+                <span class="pg-hint" x-text="dvlCmpName || 'No file picked'"></span>
+              </div>
+            </div>
+            <label class="wz-check" style="margin-top:10px">
+              <input type="checkbox" x-model="dvlCmpReadAgain">
+              <span>Read my files again instead of using the cache (slow)</span>
+            </label>
+            <div class="pg-card-foot">
+              <button class="btn btn-sm" @click="dvlRunCompare()"
+                      :disabled="dvlBusy || !scanInstanceId || !dvlCmpText || !dvTools.installed"
+                      :title="!dvlCmpText ? 'Pick a list file first' : 'Only reads. Nothing is changed in Radarr'">
+                <span x-show="!dvlBusy">Compare with my library</span>
+                <span x-show="dvlBusy">Running…</span>
+              </button>
+            </div>
+          </div>
+
+          <template x-if="dvlError">
+            <div class="wz-warn" style="margin-bottom:12px" x-text="dvlError"></div>
+          </template>
+
+          <template x-if="dvlCompare">
+            <div>
+              <div class="rs-summary rs-summary-page">
+                <div class="rs-summary-text">
+                  <span x-text="dvlCompare.listCount + (dvlCompare.listCount === 1 ? ' movie on the list' : ' movies on the list')"></span>
+                  <span><span class="rs-dot">·</span> <strong x-text="(dvlCompare.upgrade || []).length"></strong> can be upgraded</span>
+                  <span><span class="rs-dot">·</span> <strong x-text="(dvlCompare.missing || []).length"></strong> not in Radarr</span>
+                  <span><span class="rs-dot">·</span> <strong x-text="(dvlCompare.have || []).length"></strong> already have</span>
+                  <template x-if="(dvlCompare.unread || []).length">
+                    <span class="wz-warn-inline"><span class="rs-dot">·</span> <span x-text="dvlCompare.unread.length"></span> could not be checked</span>
+                  </template>
+                </div>
+              </div>
+              <template x-if="(dvlCompare.unread || []).length">
+                <details class="pg-details" style="margin-top:8px">
+                  <summary>Movies that could not be checked</summary>
+                  <ul class="pg-list">
+                    <template x-for="(u, i) in dvlCompare.unread" :key="i">
+                      <li><span x-text="u.title + (u.year ? ' (' + u.year + ')' : '')"></span>: <span x-text="u.reason"></span></li>
+                    </template>
+                  </ul>
+                </details>
+              </template>
+
+              <nav class="pg-tabs" aria-label="Compare result" style="margin-top:14px">
+                <template x-for="t in ['upgrade', 'missing', 'have']" :key="t">
+                  <a class="pg-tab" href="#" :class="dvlTab === t && 'is-active'" @click.prevent="dvlTab = t"
+                     x-text="dvlTabLabel(t) + ' (' + dvlTabRows(t).length + ')'"></a>
+                </template>
+              </nav>
+              <div class="rs-actions" style="margin-bottom:10px">
+                <span class="rs-muted">On the list as</span>
+                <select class="input" x-model="dvlCmpLayer" style="width:auto">
+                  <option value="all">FEL or MEL</option>
+                  <option value="fel">FEL</option>
+                  <option value="mel">MEL</option>
+                </select>
+                <div style="flex:1"></div>
+                <button class="btn btn-sm" @click="dvlDownloadTab()" :disabled="!dvlTabRows().length">Download this tab</button>
+              </div>
+
+              <template x-if="dvlTabRows().length">
+                <div class="data-table">
+                  <div class="data-table-head" :style="{ gridTemplateColumns: dvlTab === 'missing' ? '1fr 110px' : '1fr 110px 150px' }">
+                    <span>Movie</span>
+                    <span>On the list</span>
+                    <span x-show="dvlTab !== 'missing'">You have</span>
+                  </div>
+                  <template x-for="r in dvlTabRows()" :key="r.tmdbId">
+                    <div class="data-table-row" :style="{ gridTemplateColumns: dvlTab === 'missing' ? '1fr 110px' : '1fr 110px 150px' }">
+                      <span>
+                        <a :href="'https://www.themoviedb.org/movie/' + Number(r.tmdbId)" target="_blank" rel="noopener noreferrer"
+                           title="Open on TMDB" x-text="(r.title || ('TMDB ' + r.tmdbId)) + (r.year ? ' (' + r.year + ')' : '')"></a>
+                      </span>
+                      <span x-text="r.listLayer.toUpperCase()"></span>
+                      <span x-show="dvlTab !== 'missing'" x-text="r.current || ''"></span>
+                    </div>
+                  </template>
+                </div>
+              </template>
+              <template x-if="!dvlTabRows().length">
+                <p class="pg-note">Nothing here.</p>
+              </template>
+            </div>
+          </template>
+        </div>
+
         <!-- ===== Missing episodes sub-tab (Sonarr-only) =====
              Walks every monitored Sonarr series, flags seasons that are
              fully aired + at-or-above the coverage threshold + have at
@@ -10525,6 +10763,7 @@
 <script src="/js/modules/qbit-se-backlog.js"></script>
 <script src="/js/modules/reconcile.js"></script>
 <script src="/js/modules/tba-refresh.js"></script>
+<script src="/js/modules/dv-list.js"></script>
 <script src="/js/modules/missing-episodes.js"></script>
 <script src="/js/modules/recover-runmode.js"></script>
 <script src="/js/modules/cleanup-groups.js"></script>
