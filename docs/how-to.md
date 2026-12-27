@@ -189,6 +189,14 @@ A rule only sends a message when it changes something or fails, and only when **
 
 A rule that runs on a schedule sends one message for each step that changed something, with the step's name in the title. To stop the messages from one step, untick **Notify** on that step's card in the rule. **Send a summary of the whole run**, under the steps, adds one message with the totals from every step. Use it with the step messages or on its own. A failed run always sends a message.
 
+**Sending actions to different channels**
+
+Each notification sends every action by default. To pick, turn off **Send every action to this webhook** under **What to send** and tick the actions you want. Your choice covers the action everywhere: on webhook rules and on scheduled rules. **Run summary** is the totals message of a scheduled rule.
+
+On Discord, one notification can use several channels. Paste a channel's webhook next to an action to send that action there, for example renames to one channel and Discover to another. An action with an empty field uses the main webhook, so you only enter each extra webhook where you want it. **Test** sends a test message to every channel. A scheduled rule that fails always goes to the main webhook.
+
+For Gotify, ntfy, Pushover and Apprise, make one notification per place you want messages to go, and tick the actions for each.
+
 ---
 
 ## Settings → Display
@@ -402,7 +410,7 @@ Everything left alone shows on the Stuck downloads page. **Nothing is ever delet
 
 **When it runs:** in the background about a minute after the import (adjustable). Imports of the same item arriving meanwhile share one check, which waits for the last of them. A download still downloading at that point is picked up by the next import, by **Find stuck downloads** on the Stuck downloads page, or by a scheduled rule with the Stuck downloads step.
 
-**Notifications:** you are told when something moved or failed; quiet otherwise. This needs **Send a notification when this rule changes something** on the rule, and a notification under **Settings → Notifications** that is on, with **Radarr or Sonarr imports a file** ticked. If that notification uses **Only some actions**, tick this action there too.
+**Notifications:** you are told when something moved or failed; quiet otherwise. This needs **Send a notification when this rule changes something** on the rule, and a notification under **Settings → Notifications** that is on, with **Radarr or Sonarr imports a file** ticked. If that notification does not use **Send every action**, tick this action there too.
 
 ### Warning when an import was copied instead of hardlinked
 
@@ -423,7 +431,7 @@ Everything left alone shows on the Stuck downloads page. **Nothing is ever delet
 
 **What is left alone:** Usenet downloads, which are never hardlinked, other downloads that are gone after the import, since there is nothing to compare, and manual imports from a folder, where Radarr or Sonarr do not say where the file came from. The check only reads; it never changes a file or a setting.
 
-**Where you see it:** every check shows under **History → Webhook events**. A copied file shows as a warning, and if resolvarr can't see one of the two folders, the event says which one to mount. You get a notification only when a file was copied, once per download, so a copied season pack gives one notification. This needs **Send a notification when this rule changes something** on the rule, and a notification under **Settings → Notifications** that is on, with **Radarr or Sonarr imports a file** ticked. If that notification uses **Only some actions**, tick this action there too.
+**Where you see it:** every check shows under **History → Webhook events**. A copied file shows as a warning, and if resolvarr can't see one of the two folders, the event says which one to mount. You get a notification only when a file was copied, once per download, so a copied season pack gives one notification. This needs **Send a notification when this rule changes something** on the rule, and a notification under **Settings → Notifications** that is on, with **Radarr or Sonarr imports a file** ticked. If that notification does not use **Send every action**, tick this action there too.
 
 ### Fixing torrents named with the wrong year
 

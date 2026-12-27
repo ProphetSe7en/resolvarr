@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -1538,6 +1539,12 @@ func (s *ConfigStore) Get() Config {
 			out.NotificationAgents[i] = a
 			if len(a.Config.AppriseURLs) > 0 {
 				out.NotificationAgents[i].Config.AppriseURLs = append([]string(nil), a.Config.AppriseURLs...)
+			}
+			if len(a.Config.DiscordActionWebhooks) > 0 {
+				out.NotificationAgents[i].Config.DiscordActionWebhooks = maps.Clone(a.Config.DiscordActionWebhooks)
+			}
+			if len(a.Functions) > 0 {
+				out.NotificationAgents[i].Functions = append([]string(nil), a.Functions...)
 			}
 		}
 	}

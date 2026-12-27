@@ -200,19 +200,19 @@ func (s *Server) fireWebhookNotifications(
 		return
 	}
 	for _, a := range recipients {
-		// Per-agent payload build. Each agent's Functions whitelist
-		// filters which results contribute to title/color/fields, so
-		// "Discord Tag-only" and "Discord Cleanup-only" agents get
-		// different embeds from the same fire. Empty Functions
-		// (= "all") preserves backward-compat behaviour.
-		payload, fire := buildNotificationPayload(rule, inst, event, results, body, run, a.Functions)
-		if !fire {
-			// composeTitle returned empty AND debug-mode off: this
-			// agent's filter eliminated all changed sections from
-			// this fire. Honours the "only actual changes" rule at
-			// per-agent granularity — silent skip is correct.
-			continue
+		// One message per channel of the agent. Each channel's actions
+		// filter which results make its title, colour and fields, so
+		// tag changes and renames can go to different channels. An
+		// agent that sends every action has one channel and no filter.
+		for _, dest := range agentDestinations(a) {
+			payload, fire := buildNotificationPayload(rule, inst, event, results, body, run, dest.functions)
+			if !fire {
+				// None of this channel's actions changed anything on
+				// this fire: only actual changes notify.
+				continue
+			}
+			payload.Route = dest.route
+			s.App.DispatchNotificationAgent(a, payload)
 		}
-		s.App.DispatchNotificationAgent(a, payload)
 	}
 }

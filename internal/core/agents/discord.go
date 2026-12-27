@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"sort"
 	"strings"
 	"time"
 )
@@ -44,6 +45,15 @@ func (discordProvider) Async() bool {
 func (discordProvider) MaskConfig(cfg Config) Config {
 	cfg.DiscordWebhook = maskSecret(cfg.DiscordWebhook, maskedDiscordWebhook)
 	cfg.DiscordWebhookUpdates = maskSecret(cfg.DiscordWebhookUpdates, maskedDiscordWebhook)
+	if len(cfg.DiscordActionWebhooks) > 0 {
+		// A new map: cfg shares the stored one, and masking it in place
+		// would overwrite the real webhooks.
+		masked := make(map[string]string, len(cfg.DiscordActionWebhooks))
+		for action, webhook := range cfg.DiscordActionWebhooks {
+			masked[action] = maskSecret(webhook, maskedDiscordWebhook)
+		}
+		cfg.DiscordActionWebhooks = masked
+	}
 	return cfg
 }
 
@@ -51,6 +61,18 @@ func (discordProvider) MaskConfig(cfg Config) Config {
 func (discordProvider) PreserveConfig(incoming, existing Config) Config {
 	incoming.DiscordWebhook = preserveIfMasked(strings.TrimSpace(incoming.DiscordWebhook), existing.DiscordWebhook, maskedDiscordWebhook)
 	incoming.DiscordWebhookUpdates = preserveIfMasked(strings.TrimSpace(incoming.DiscordWebhookUpdates), existing.DiscordWebhookUpdates, maskedDiscordWebhook)
+	var actions map[string]string
+	for action, webhook := range incoming.DiscordActionWebhooks {
+		webhook = preserveIfMasked(strings.TrimSpace(webhook), existing.DiscordActionWebhooks[action], maskedDiscordWebhook)
+		if webhook == "" {
+			continue
+		}
+		if actions == nil {
+			actions = map[string]string{}
+		}
+		actions[action] = webhook
+	}
+	incoming.DiscordActionWebhooks = actions
 	return incoming
 }
 
@@ -75,6 +97,18 @@ func (discordProvider) Validate(agent Agent) error {
 			return fmt.Errorf("discord updates webhook must start with https://discord.com/api/webhooks/ or https://discordapp.com/api/webhooks/")
 		}
 	}
+	for _, action := range sortedKeys(agent.Config.DiscordActionWebhooks) {
+		u := strings.TrimSpace(agent.Config.DiscordActionWebhooks[action])
+		if u == "" {
+			continue
+		}
+		if isLiteralPlaceholder(u) {
+			return fmt.Errorf("the discord webhook for %s is the masked placeholder; re-enter the real webhook URL", action)
+		}
+		if !isDiscordWebhookURL(u) {
+			return fmt.Errorf("the discord webhook for %s must start with https://discord.com/api/webhooks/ or https://discordapp.com/api/webhooks/", action)
+		}
+	}
 	return nil
 }
 
@@ -91,7 +125,7 @@ func (d discordProvider) Test(ctx context.Context, runtime Runtime, agent Agent)
 
 	results := make([]TestResult, 0, 2)
 
-	res := TestResult{Label: "Sync webhook", Status: statusOK}
+	res := TestResult{Label: "Webhook", Status: statusOK}
 	if err := d.sendWebhook(ctx, runtime, mainWebhook, testTitle, testMessage("Discord"), testColor, nil, "", "", time.Time{}); err != nil {
 		res.Status = statusError
 		res.Error = err.Error()
@@ -101,6 +135,28 @@ func (d discordProvider) Test(ctx context.Context, runtime Runtime, agent Agent)
 	if updatesWebhook != "" && updatesWebhook != mainWebhook {
 		res := TestResult{Label: "Updates webhook", Status: statusOK}
 		if err := d.sendWebhook(ctx, runtime, updatesWebhook, testTitle, testMessage("Discord"), testColor, nil, "", "", time.Time{}); err != nil {
+			res.Status = statusError
+			res.Error = err.Error()
+		}
+		results = append(results, res)
+	}
+
+	// Every other channel once, labelled with the actions that use it.
+	byWebhook := map[string][]string{}
+	var order []string
+	for _, action := range sortedKeys(cfg.DiscordActionWebhooks) {
+		webhook := strings.TrimSpace(cfg.DiscordActionWebhooks[action])
+		if webhook == "" || webhook == mainWebhook {
+			continue
+		}
+		if _, seen := byWebhook[webhook]; !seen {
+			order = append(order, webhook)
+		}
+		byWebhook[webhook] = append(byWebhook[webhook], action)
+	}
+	for _, webhook := range order {
+		res := TestResult{Label: "Webhook for " + strings.Join(byWebhook[webhook], ", "), Status: statusOK}
+		if err := d.sendWebhook(ctx, runtime, webhook, testTitle, testMessage("Discord"), testColor, nil, "", "", time.Time{}); err != nil {
 			res.Status = statusError
 			res.Error = err.Error()
 		}
@@ -209,8 +265,14 @@ func chunkDetail(detail string, limit int) []string {
 	return chunks
 }
 
-// resolveWebhook chooses the updates webhook for RouteUpdates, falling back to main.
+// resolveWebhook chooses the updates webhook for RouteUpdates and an
+// action's own webhook for its ActionRoute, falling back to main.
 func (discordProvider) resolveWebhook(agent Agent, route Route) string {
+	if action := RouteAction(route); action != "" {
+		if webhook := strings.TrimSpace(agent.Config.DiscordActionWebhooks[action]); webhook != "" {
+			return webhook
+		}
+	}
 	if route == RouteUpdates {
 		if webhook := strings.TrimSpace(agent.Config.DiscordWebhookUpdates); webhook != "" {
 			return webhook
@@ -308,4 +370,15 @@ func (discordProvider) sendWebhook(ctx context.Context, runtime Runtime, webhook
 func isDiscordWebhookURL(raw string) bool {
 	return strings.HasPrefix(raw, "https://discord.com/api/webhooks/") ||
 		strings.HasPrefix(raw, "https://discordapp.com/api/webhooks/")
+}
+
+// sortedKeys returns a map's keys in order, so checks and tests run the
+// same way every time.
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }

@@ -60,6 +60,11 @@ func filterResultsByFunctions(results []functionResult, allowedFunctions []strin
 	for _, f := range allowedFunctions {
 		allowed[f] = true
 	}
+	// The automatic quality-tag strip on file delete shows in the same
+	// message as the tag removal, so it follows that choice.
+	if allowed[string(core.WebhookFnFileDeleteClean)] {
+		allowed[string(webhookFnAutoStripTagRgOnDelete)] = true
+	}
 	out := make([]functionResult, 0, len(results))
 	for _, r := range results {
 		if allowed[string(r.Function)] {

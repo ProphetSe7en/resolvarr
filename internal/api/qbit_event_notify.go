@@ -107,7 +107,11 @@ func (s *Server) notifyQbitAddResult(ruleID string, results []qbitTagResult, sta
 		Inline: false,
 	}
 
+	fn := string(core.WebhookFnQbitSeTag)
 	for _, a := range recipients {
+		if !agentSends(a, fn) {
+			continue
+		}
 		// "{}" stands in for the absent Connect body; the qBit-add path
 		// has no release payload, so filename/poster extraction yield
 		// empty and those fields simply omit, matching a Connect grab.
@@ -117,6 +121,7 @@ func (s *Server) notifyQbitAddResult(ruleID string, results []qbitTagResult, sta
 		}
 		payload.Title = title
 		payload.Fields = append(payload.Fields, torrentField)
+		payload.Route = agentRoute(a, fn)
 		s.App.DispatchNotificationAgent(a, payload)
 	}
 }

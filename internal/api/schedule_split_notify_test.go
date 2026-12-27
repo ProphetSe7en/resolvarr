@@ -4,6 +4,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"resolvarr/internal/core"
 )
@@ -40,7 +41,7 @@ func payloadTitles(ps []core.NotificationPayload) []string {
 func TestSplitNotify_OneMessagePerStep(t *testing.T) {
 	run := discoverTagRun(t)
 	run.job.Name = "nightly"
-	ps := buildSchedulePayloads(run.inst, run.job, run.sum, nil, 0, core.NotificationSeverityInfo)
+	ps := allSchedulePayloads(run.inst, run.job, run.sum, nil, 0, core.NotificationSeverityInfo)
 	want := []string{"Resolvarr: nightly · Discover new release groups", "Resolvarr: nightly · Tag quality releases"}
 	if got := payloadTitles(ps); strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("titles = %v, want %v", got, want)
@@ -69,7 +70,7 @@ func TestSplitNotify_OneMessagePerStep(t *testing.T) {
 func TestSplitNotify_MutedStep(t *testing.T) {
 	run := discoverTagRun(t)
 	run.job.Options.NotifyMutedSteps = []string{string(core.JobModeTag)}
-	ps := buildSchedulePayloads(run.inst, run.job, run.sum, nil, 0, core.NotificationSeverityInfo)
+	ps := allSchedulePayloads(run.inst, run.job, run.sum, nil, 0, core.NotificationSeverityInfo)
 	if len(ps) != 1 || !strings.HasSuffix(ps[0].Title, "· Discover new release groups") {
 		t.Fatalf("titles = %v", payloadTitles(ps))
 	}
@@ -78,7 +79,7 @@ func TestSplitNotify_MutedStep(t *testing.T) {
 	}
 
 	run.job.Options.NotifyMutedSteps = []string{string(core.JobModeTag), string(core.JobModeDiscover)}
-	if ps := buildSchedulePayloads(run.inst, run.job, run.sum, nil, 0, core.NotificationSeverityInfo); len(ps) != 0 {
+	if ps := allSchedulePayloads(run.inst, run.job, run.sum, nil, 0, core.NotificationSeverityInfo); len(ps) != 0 {
 		t.Fatalf("all steps muted should send nothing, got %v", payloadTitles(ps))
 	}
 }
@@ -87,7 +88,7 @@ func TestSplitNotify_MutedStep(t *testing.T) {
 func TestSplitNotify_ErrorIgnoresMute(t *testing.T) {
 	run := discoverTagRun(t)
 	run.job.Options.NotifyMutedSteps = []string{string(core.JobModeTag), string(core.JobModeDiscover)}
-	ps := buildSchedulePayloads(run.inst, run.job, run.sum, errors.New("boom"), 0, core.NotificationSeverityCritical)
+	ps := allSchedulePayloads(run.inst, run.job, run.sum, errors.New("boom"), 0, core.NotificationSeverityCritical)
 	if len(ps) != 1 || fieldValue(ps[0].Fields, "Error") != "boom" {
 		t.Fatalf("got %+v", ps)
 	}
@@ -98,12 +99,12 @@ func TestSplitNotify_SingleStepRule(t *testing.T) {
 	inst := &core.Instance{ID: "r", Name: "Radarr", Type: "radarr"}
 	job := core.ScheduledJob{Name: "dv", Mode: core.JobModeDvDetail}
 	sum := core.RunSummary{Result: newDvDetailResponse()}
-	ps := buildSchedulePayloads(inst, job, sum, nil, 0, core.NotificationSeverityInfo)
+	ps := allSchedulePayloads(inst, job, sum, nil, 0, core.NotificationSeverityInfo)
 	if len(ps) != 1 || ps[0].Title != "Resolvarr: dv" || !strings.Contains(ps[0].Detail, "DV detail added") {
 		t.Fatalf("got %+v", ps)
 	}
 	job.Options.NotifyMutedSteps = []string{string(core.JobModeDvDetail)}
-	if ps := buildSchedulePayloads(inst, job, sum, nil, 0, core.NotificationSeverityInfo); len(ps) != 0 {
+	if ps := allSchedulePayloads(inst, job, sum, nil, 0, core.NotificationSeverityInfo); len(ps) != 0 {
 		t.Fatalf("muted single step should send nothing, got %v", payloadTitles(ps))
 	}
 }
@@ -125,7 +126,7 @@ func TestSplitNotify_SecondInstanceStep(t *testing.T) {
 	st.noteSecondary(sec, true, autoTagsModeFields(sec, core.RunSummary{Result: second}, "Video tags")...)
 
 	job := core.ScheduledJob{Name: "n", Mode: core.JobModeCombined}
-	ps := buildSchedulePayloads(inst, job, core.RunSummary{Result: st.result}, nil, 0, core.NotificationSeverityInfo)
+	ps := allSchedulePayloads(inst, job, core.RunSummary{Result: st.result}, nil, 0, core.NotificationSeverityInfo)
 	want := []string{"Resolvarr: n · Tag video", "Resolvarr: n · Tag video on Radarr 4K"}
 	if got := payloadTitles(ps); strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("titles = %v, want %v", got, want)
@@ -151,7 +152,7 @@ func TestSplitNotify_RunSummary(t *testing.T) {
 	run := discoverTagRun(t)
 	run.job.Name = "nightly"
 	run.job.Options.NotifyRunSummary = true
-	ps := buildSchedulePayloads(run.inst, run.job, run.sum, nil, 0, core.NotificationSeverityInfo)
+	ps := allSchedulePayloads(run.inst, run.job, run.sum, nil, 0, core.NotificationSeverityInfo)
 	want := []string{"Resolvarr: nightly · Discover new release groups", "Resolvarr: nightly · Tag quality releases", "Resolvarr: nightly · Summary"}
 	if got := payloadTitles(ps); strings.Join(got, "|") != strings.Join(want, "|") {
 		t.Fatalf("titles = %v, want %v", got, want)
@@ -165,7 +166,7 @@ func TestSplitNotify_RunSummary(t *testing.T) {
 
 	// Summary only: every step muted.
 	run.job.Options.NotifyMutedSteps = []string{string(core.JobModeDiscover), string(core.JobModeTag)}
-	ps = buildSchedulePayloads(run.inst, run.job, run.sum, nil, 0, core.NotificationSeverityInfo)
+	ps = allSchedulePayloads(run.inst, run.job, run.sum, nil, 0, core.NotificationSeverityInfo)
 	if len(ps) != 1 || ps[0].Title != "Resolvarr: nightly · Summary" {
 		t.Fatalf("titles = %v", payloadTitles(ps))
 	}
@@ -175,4 +176,9 @@ func TestSplitNotify_RunSummary(t *testing.T) {
 	if ps[0].Detail != "" {
 		t.Errorf("summary has no lists without group counts, got %q", ps[0].Detail)
 	}
+}
+
+// allSchedulePayloads is what an agent that sends every action gets.
+func allSchedulePayloads(inst *core.Instance, job core.ScheduledJob, sum core.RunSummary, runErr error, d time.Duration, sev core.NotificationSeverity) []core.NotificationPayload {
+	return buildSchedulePayloads(inst, job, sum, runErr, d, sev).forAgent(core.NotificationAgent{})
 }

@@ -57,8 +57,8 @@ func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.Sch
 		return 0
 	}
 
-	payloads := buildSchedulePayloads(inst, job, summary, runErr, duration, severity)
-	if len(payloads) == 0 {
+	msgs := buildSchedulePayloads(inst, job, summary, runErr, duration, severity)
+	if len(msgs.list) == 0 {
 		return 0
 	}
 
@@ -70,10 +70,56 @@ func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.Sch
 		if !scheduleEventMatches(agent, runErr) {
 			continue
 		}
+		payloads := msgs.forAgent(agent)
+		if len(payloads) == 0 {
+			continue
+		}
 		r.server.App.DispatchNotificationSequence(agent, payloads)
 		sent++
 	}
 	return sent
+}
+
+// scheduleMessage is one message of a run and the notification choice
+// it belongs to ("" for a failed run, which every agent that wants
+// failures gets).
+type scheduleMessage struct {
+	function string
+	payload  core.NotificationPayload
+}
+
+// scheduleMessages is a run's messages before they are sent. When
+// runtime is set, each agent's last message gets the run's time, so it
+// ends what the agent receives even when the agent skips some steps.
+type scheduleMessages struct {
+	list    []scheduleMessage
+	runtime *agents.PayloadField
+}
+
+// forAgent picks the messages an agent sends, each routed to the
+// channel the agent chose for its action.
+func (m scheduleMessages) forAgent(a core.NotificationAgent) []core.NotificationPayload {
+	var out []core.NotificationPayload
+	for _, msg := range m.list {
+		p := msg.payload
+		if msg.function != "" {
+			if !agentSends(a, msg.function) {
+				continue
+			}
+			p.Route = agentRoute(a, msg.function)
+		}
+		p.Fields = append([]agents.PayloadField(nil), p.Fields...)
+		out = append(out, p)
+	}
+	if len(out) == 0 || m.runtime == nil {
+		return out
+	}
+	last := &out[len(out)-1]
+	last.Fields = append(last.Fields, *m.runtime)
+	for i := range out {
+		out[i].Message = buildPlainScheduleMessage(out[i].Fields)
+	}
+	return out
 }
 
 // buildSchedulePayloads builds the messages for one run. A rule with
@@ -82,39 +128,43 @@ func (r *schedulerRunner) notifyScheduleResult(inst *core.Instance, job core.Sch
 // off the steps the user does not want to hear about
 // (Options.NotifyMutedSteps). Options.NotifyRunSummary adds one message
 // with the whole run's totals, sent last, with or without the step
-// messages. The run's time goes on the last message.
+// messages. Each message carries the notification choice it belongs
+// to, so an agent gets only the steps it chose; the run's time goes on
+// the last message the agent gets.
 // Rules saved from the rule page are always combined, so a rule with
 // one step also gets the step's name in its title. A failed run sends
 // one message with the error and is never muted.
-func buildSchedulePayloads(inst *core.Instance, job core.ScheduledJob, summary core.RunSummary, runErr error, duration time.Duration, severity core.NotificationSeverity) []core.NotificationPayload {
+func buildSchedulePayloads(inst *core.Instance, job core.ScheduledJob, summary core.RunSummary, runErr error, duration time.Duration, severity core.NotificationSeverity) scheduleMessages {
 	base := core.NotificationPayload{
 		Title:    fmt.Sprintf("Resolvarr: %s", job.Name),
 		Color:    scheduleEmbedColor(inst, severity),
 		Severity: severity,
 		Route:    core.NotificationRouteDefault,
 	}
-	one := func() []core.NotificationPayload {
+	one := func(function string) scheduleMessages {
 		p := base
 		p.Fields = buildScheduleFields(inst, job, summary, runErr, duration)
 		p.Message = buildPlainScheduleMessage(p.Fields)
 		p.Detail = buildScheduleDetail(job, summary, runErr)
-		return []core.NotificationPayload{p}
+		return scheduleMessages{list: []scheduleMessage{{function: function, payload: p}}}
 	}
 	if runErr != nil {
-		return one()
+		return one("")
 	}
 	if job.Mode != core.JobModeCombined {
 		if job.Options.StepMuted(job.Mode) && !job.Options.NotifyAlways {
-			return nil
+			return scheduleMessages{}
 		}
-		return one()
+		return one(core.AgentFunctionForJobMode(job.Mode))
 	}
 	cr, ok := summary.Result.(combinedScheduleResult)
 	if !ok {
-		return one()
+		// No step produced a result: a plain message that belongs to
+		// no single action, so every agent gets it as before.
+		return one("")
 	}
 
-	var out []core.NotificationPayload
+	var out []scheduleMessage
 	for _, o := range cr.outcomes {
 		if !o.found && !job.Options.NotifyAlways {
 			continue
@@ -128,7 +178,7 @@ func buildSchedulePayloads(inst *core.Instance, job core.ScheduledJob, summary c
 		}
 		p.Fields = append([]agents.PayloadField(nil), o.fields...)
 		p.Detail = stepDetail(job, summary, cr, o)
-		out = append(out, p)
+		out = append(out, scheduleMessage{function: core.AgentFunctionForJobMode(o.mode), payload: p})
 	}
 	// The run summary: every step's totals in one message, muted steps
 	// included, without the lists. Only the count per release group
@@ -139,22 +189,17 @@ func buildSchedulePayloads(inst *core.Instance, job core.ScheduledJob, summary c
 			p.Title = fmt.Sprintf("Resolvarr: %s · Summary", job.Name)
 			p.Fields = fields
 			p.Detail = groupCountsDetail(job, cr.Tag)
-			out = append(out, p)
+			out = append(out, scheduleMessage{function: core.AgentFunctionRunSummary, payload: p})
 		}
 	}
 	if len(out) == 0 {
-		return nil
+		return scheduleMessages{}
 	}
-	last := &out[len(out)-1]
-	last.Fields = append(last.Fields, agents.PayloadField{
+	return scheduleMessages{list: out, runtime: &agents.PayloadField{
 		Name:   "Runtime",
 		Value:  formatRuntimeValue(job, duration),
 		Inline: false,
-	})
-	for i := range out {
-		out[i].Message = buildPlainScheduleMessage(out[i].Fields)
-	}
-	return out
+	}}
 }
 
 // stepTitle names a step for its message title: the action's label, and

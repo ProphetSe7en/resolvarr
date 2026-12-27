@@ -674,6 +674,7 @@ function appState() {
       // pre-pivot behaviour). Non-empty = whitelist; THIS agent only
       // renders embed sections for these function constants.
       functions: [],
+      chooseActions: false,
       config: {},
       busy: false,
       testing: false,
@@ -681,26 +682,38 @@ function appState() {
       testResult: '',
       error: '',
     },
-    // Display catalog for the agent-edit Functions section. IDs match
-    // the WebhookFunction constants in internal/core/webhook_rules.go
-    // (`tagReleaseGroups`, `tagAudio`, etc.); the backend validator
-    // rejects anything else. Labels are plain-language; order matches
-    // the user-scan path on a Download event (Tag-Q-R headline →
-    // Auto-tags → auxiliary actions → qBit-side).
-    agentFunctionOptions: [
-      { id: 'tagReleaseGroups', label: 'Tag quality releases' },
-      { id: 'tagAudio',         label: 'Tag audio' },
-      { id: 'tagVideo',         label: 'Tag video' },
-      { id: 'tagDvDetail',      label: 'Tag Dolby Vision' },
-      { id: 'discover',         label: 'Discover new release groups' },
-      { id: 'recover',          label: 'Recover missing release groups' },
-      { id: 'syncToSecondary',  label: 'Sync to secondary instance' },
-      { id: 'fileDeleteClean',  label: 'Remove tags when a file is deleted' },
-      { id: 'grabRename',       label: 'Grab rename' },
-      { id: 'qbitSeTag',        label: 'qBit Season/Episode tags (Sonarr)' },
-      { id: 'qbitCategoryFix',  label: 'qBit category fix' },
-      { id: 'stuckReconcile',   label: 'Stuck downloads' },
-      { id: 'hardlinkCheck',    label: 'Hardlink check' },
+    // What a notification can send, grouped for the agent modal. IDs
+    // match the backend's notification choices (core.ValidAgentFunction):
+    // webhook functions, which also cover the same action on scheduled
+    // rules, schedule-only actions, and the run summary.
+    agentFunctionGroups: [
+      { label: 'Tags', items: [
+        { id: 'tagReleaseGroups', label: 'Tag quality releases' },
+        { id: 'tagAudio',         label: 'Tag audio' },
+        { id: 'tagVideo',         label: 'Tag video' },
+        { id: 'tagDvDetail',      label: 'Tag Dolby Vision' },
+        { id: 'syncToSecondary',  label: 'Sync to secondary instance' },
+        { id: 'fileDeleteClean',  label: 'Remove tags when a file is deleted' },
+      ] },
+      { label: 'Release groups', items: [
+        { id: 'discover',         label: 'Discover new release groups' },
+        { id: 'recover',          label: 'Recover missing release groups' },
+      ] },
+      { label: 'Downloads', items: [
+        { id: 'grabRename',       label: 'Grab rename' },
+        { id: 'qbitCategoryFix',  label: 'qBit category fix' },
+        { id: 'qbitSeTag',        label: 'qBit Season/Episode tags' },
+        { id: 'stuckReconcile',   label: 'Stuck downloads' },
+        { id: 'hardlinkCheck',    label: 'Hardlink check' },
+      ] },
+      { label: 'Library', items: [
+        { id: 'plexLabelSync',    label: 'Sync Plex labels' },
+        { id: 'tbarefresh',       label: 'Fix TBA titles' },
+        { id: 'missingepisodes',  label: 'Find missing episodes' },
+      ] },
+      { label: 'Scheduled rules', items: [
+        { id: 'runSummary',       label: 'Run summary' },
+      ] },
     ],
     deleteAgentTarget: null,
     deleteAgentBusy: false,

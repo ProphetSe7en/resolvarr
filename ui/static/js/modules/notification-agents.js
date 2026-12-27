@@ -51,7 +51,10 @@ function appNotificationAgents() {
           enabled: !!a.enabled,
           events: Object.assign({}, eventDefaults, a.events || {}),
           functions: Array.isArray(a.functions) ? a.functions.slice() : [],
-          config: Object.assign({}, a.config || {}),
+          chooseActions: Array.isArray(a.functions) && a.functions.length > 0,
+          config: Object.assign({}, a.config || {}, {
+            discordActionWebhooks: Object.assign({}, (a.config || {}).discordActionWebhooks || {}),
+          }),
           busy: false,
           testing: false,
           testPassed: true, // existing agent — was tested before save
@@ -66,7 +69,8 @@ function appNotificationAgents() {
           enabled: true,
           events: Object.assign({}, eventDefaults),
           functions: [],
-          config: {},
+          chooseActions: false,
+          config: { discordActionWebhooks: {} },
           busy: false,
           testing: false,
           testPassed: false,
@@ -77,6 +81,64 @@ function appNotificationAgents() {
       this.showAgentModal = true;
     },
 
+    // Every choice in the modal's order, for "pick actions" and labels.
+    agentFunctionIds() {
+      return this.agentFunctionGroups.flatMap(g => g.items.map(i => i.id));
+    },
+
+    agentFunctionLabel(id) {
+      for (const g of this.agentFunctionGroups) {
+        const item = g.items.find(i => i.id === id);
+        if (item) return item.label;
+      }
+      return id;
+    },
+
+    // "Send every action" on clears the choices. Off starts with every
+    // action ticked, so nothing stops arriving until the user unticks it.
+    setAgentSendsEverything(on) {
+      this.agentModal.chooseActions = !on;
+      if (!on && this.agentModal.functions.length === 0) {
+        this.agentModal.functions = this.agentFunctionIds();
+      }
+      // Webhooks typed earlier come back with the choices: test again.
+      if (!on && this.agentModal.type === 'discord' &&
+          this.agentModal.functions.some(id => this.agentActionWebhook(id).trim())) {
+        this.agentModal.testPassed = false;
+      }
+    },
+
+    agentActionWebhook(id) {
+      return ((this.agentModal.config || {}).discordActionWebhooks || {})[id] || '';
+    },
+
+    setAgentActionWebhook(id, value) {
+      const hooks = Object.assign({}, this.agentModal.config.discordActionWebhooks || {});
+      hooks[id] = value;
+      this.agentModal.config.discordActionWebhooks = hooks;
+      this.agentModal.testPassed = false;
+    },
+
+    // One line under an agent's name: what it sends, and how many of
+    // those actions have their own Discord channel. Webhooks arrive
+    // masked, so actions are counted, not distinct channels.
+    agentSendsSummary(agent) {
+      const fns = agent.functions || [];
+      if (fns.length === 0) return 'Every action';
+      const hooks = (agent.config || {}).discordActionWebhooks || {};
+      const own = agent.type === 'discord' ? fns.filter(f => hooks[f]).length : 0;
+      const what = fns.length === 1 ? this.agentFunctionLabel(fns[0]) : fns.length + ' actions';
+      return own > 0 ? `${what}, ${own} to another channel` : what;
+    },
+
+    // Test labels name actions by id ("Webhook for discover, recover");
+    // show them by their labels.
+    agentTestLabel(label) {
+      const m = /^Webhook for (.+)$/.exec(label || '');
+      if (!m) return label;
+      return 'Webhook for ' + m[1].split(', ').map(id => this.agentFunctionLabel(id)).join(', ');
+    },
+
     // Functions checkbox handler — adds/removes the function ID from
     // the agentModal.functions array. Empty array (= no filter) is
     // the default; non-empty acts as a whitelist.
@@ -84,6 +146,10 @@ function appNotificationAgents() {
       if (checked) {
         if (!this.agentModal.functions.includes(id)) {
           this.agentModal.functions.push(id);
+        }
+        // A webhook typed earlier comes back with the tick: test again.
+        if (this.agentModal.type === 'discord' && this.agentActionWebhook(id).trim()) {
+          this.agentModal.testPassed = false;
         }
       } else {
         this.agentModal.functions = this.agentModal.functions.filter(f => f !== id);
@@ -99,7 +165,7 @@ function appNotificationAgents() {
       // Switching type wipes any provider-specific creds the user typed
       // for the old type — they don't apply to the new one. Reset
       // testPassed too since fresh config needs verification.
-      this.agentModal.config = {};
+      this.agentModal.config = { discordActionWebhooks: {} };
       this.agentModal.testPassed = false;
       this.agentModal.testResult = '';
       this.agentModal.error = '';
@@ -128,6 +194,7 @@ function appNotificationAgents() {
     canSaveAgent() {
       if (!(this.agentModal.name || '').trim()) return false;
       if (!this.agentTypeFilled()) return false;
+      if (this.agentModal.chooseActions && this.agentModal.functions.length === 0) return false;
       return this.agentModal.testPassed;
     },
 
@@ -137,15 +204,33 @@ function appNotificationAgents() {
     // not yet exposed in the modal: onImport / onGrab / onUpgrade /
     // onFileDelete). This Object.assign preserves them so a save round-
     // trip doesn't wipe webhook flags set by future UI surfaces.
+    // Choices are sent in the modal's order; action webhooks only for
+    // ticked actions on Discord, and none when every action is sent.
     agentRequestBody() {
+      const functions = this.agentModal.chooseActions
+        ? this.agentFunctionIds().filter(id => this.agentModal.functions.includes(id))
+        : [];
+      const config = Object.assign({}, this.agentModal.config);
+      const hooks = {};
+      if (this.agentModal.type === 'discord') {
+        for (const id of functions) {
+          const v = (this.agentActionWebhook(id) || '').trim();
+          if (v) hooks[id] = v;
+        }
+      }
+      if (Object.keys(hooks).length > 0) {
+        config.discordActionWebhooks = hooks;
+      } else {
+        delete config.discordActionWebhooks;
+      }
       return {
         id:        this.agentModal.id,
         name:      (this.agentModal.name || '').trim(),
         type:      this.agentModal.type,
         enabled:   !!this.agentModal.enabled,
         events:    Object.assign({}, this.agentModal.events),
-        functions: (this.agentModal.functions || []).slice(),
-        config:    Object.assign({}, this.agentModal.config),
+        functions,
+        config,
       };
     },
 
@@ -180,7 +265,7 @@ function appNotificationAgents() {
             : `${results.length} channel(s) verified.`;
         } else {
           this.agentModal.testPassed = false;
-          this.agentModal.testResult = failed.map(f => (f.label ? f.label + ': ' : '') + (f.error || 'failed')).join(' · ');
+          this.agentModal.testResult = failed.map(f => (f.label ? this.agentTestLabel(f.label) + ': ' : '') + (f.error || 'failed')).join(' · ');
         }
       } catch (e) {
         this.agentModal.testResult = e.message || 'Test failed';

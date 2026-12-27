@@ -177,3 +177,39 @@ func JobModesFor(appType string) []JobMode {
 	}
 	return out
 }
+
+// AgentFunctionRunSummary is the notification choice for a scheduled
+// rule's run summary, the one message with every step's totals.
+const AgentFunctionRunSummary = "runSummary"
+
+// AgentFunctionForJobMode names the notification choice a schedule
+// step's message belongs to: the action's webhook function, so one
+// choice covers the action on both rule kinds, or the action's own id
+// when it only runs on a schedule. "" for an unknown mode.
+func AgentFunctionForJobMode(m JobMode) string {
+	a, ok := ActionByJobMode(m)
+	if !ok {
+		return ""
+	}
+	if a.WebhookFn != "" {
+		return string(a.WebhookFn)
+	}
+	return a.ID
+}
+
+// ValidAgentFunction reports whether v is a notification choice an
+// agent can list in Functions: a webhook function, a schedule-only
+// action, tag removal on file delete, or the run summary.
+func ValidAgentFunction(v string) bool {
+	// Tag removal on file delete reports under its own function, which
+	// a rule can no longer pick but whose messages are still sent.
+	if v == AgentFunctionRunSummary || v == string(WebhookFnFileDeleteClean) || ValidWebhookFunction(WebhookFunction(v)) {
+		return true
+	}
+	for _, a := range actionRegistry {
+		if a.JobMode != "" && a.WebhookFn == "" && a.ID == v {
+			return true
+		}
+	}
+	return false
+}

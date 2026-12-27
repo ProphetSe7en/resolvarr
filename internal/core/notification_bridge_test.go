@@ -31,12 +31,12 @@ func TestValidateAgentFunctions(t *testing.T) {
 		{"empty entry rejected", []string{"tagAudio", ""}, "empty entry"},
 		{"whitespace-only entry rejected", []string{"  "}, "empty entry"},
 		{"duplicate entry rejected", []string{"tagAudio", "tagAudio"}, "duplicate entry: tagAudio"},
-		// fileDeleteClean is intentionally NOT in allWebhookFunctions
-		// (retired in C7/C8 of the M-webhook delete-semantics refactor —
-		// per-bucket StripOnFileDelete + AutoStripTagRgOnDelete replace
-		// it). The constant exists for legacy-rule migration but no
-		// new agent should subscribe to it. Lock the rejection.
-		{"retired fileDeleteClean rejected", []string{"fileDeleteClean"}, "unknown function: fileDeleteClean"},
+		// fileDeleteClean is retired as a rule function, but tag removal
+		// on file delete still reports under it, so a notification can
+		// choose it. Rules are validated on their own.
+		{"fileDeleteClean accepted as a notification choice", []string{"fileDeleteClean"}, ""},
+		{"schedule-only action accepted", []string{"tbarefresh", "runSummary"}, ""},
+		{"unknown entry rejected", []string{"bogus"}, "unknown function: bogus"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"slices"
 	"strings"
 	"time"
 
@@ -81,7 +82,42 @@ func ValidateNotificationAgent(agent NotificationAgent) error {
 	if err := agents.ValidateAgent(agent); err != nil {
 		return err
 	}
-	return validateAgentFunctions(agent.Functions)
+	if err := validateAgentFunctions(agent.Functions); err != nil {
+		return err
+	}
+	for action := range agent.Config.DiscordActionWebhooks {
+		if !slices.Contains(agent.Functions, action) {
+			return fmt.Errorf("a webhook is set for %s, which this notification does not send", action)
+		}
+	}
+	return nil
+}
+
+// NormalizeNotificationAgent drops action webhooks that cannot be used:
+// all of them when the agent sends every action or is not Discord, those
+// for actions it does not send, and those that repeat the main webhook.
+// Called before an agent is saved, after masked values are restored.
+func NormalizeNotificationAgent(agent *NotificationAgent) {
+	hooks := agent.Config.DiscordActionWebhooks
+	if len(hooks) == 0 {
+		return
+	}
+	if agent.Type != "discord" || len(agent.Functions) == 0 {
+		agent.Config.DiscordActionWebhooks = nil
+		return
+	}
+	main := strings.TrimSpace(agent.Config.DiscordWebhook)
+	kept := map[string]string{}
+	for action, webhook := range hooks {
+		webhook = strings.TrimSpace(webhook)
+		if slices.Contains(agent.Functions, action) && webhook != "" && webhook != main {
+			kept[action] = webhook
+		}
+	}
+	if len(kept) == 0 {
+		kept = nil
+	}
+	agent.Config.DiscordActionWebhooks = kept
 }
 
 // validateAgentFunctions enforces the per-agent Functions whitelist
@@ -104,7 +140,7 @@ func validateAgentFunctions(funcs []string) error {
 			return fmt.Errorf("agent functions contains duplicate entry: %s", v)
 		}
 		seen[v] = true
-		if !ValidWebhookFunction(WebhookFunction(v)) {
+		if !ValidAgentFunction(v) {
 			return fmt.Errorf("agent functions references unknown function: %s", v)
 		}
 	}

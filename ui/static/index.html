@@ -624,6 +624,7 @@
               <img class="inst-icon" :src="agentIconSrc(agent.type)" :alt="agent.type">
               <div style="font-size:13px;font-weight:500;min-width:120px" x-text="agent.name || agent.type"></div>
               <div style="font-size:12px;color:var(--text-secondary);text-transform:capitalize;margin-right:4px" x-text="agent.type"></div>
+              <div style="font-size:12px;color:var(--text-muted);margin-right:4px" x-text="agentSendsSummary(agent)"></div>
               <!-- Enable toggle -->
               <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);margin-left:4px" @click.stop>
                 <input type="checkbox" :checked="agent.enabled" @change="toggleAgentEnabled(agent)" :disabled="agentBusyId === agent.id" style="accent-color:var(--accent-blue)">
@@ -638,7 +639,7 @@
                   <span style="display:inline-flex;align-items:center;gap:6px;font-size:12px">
                     <template x-for="r in agentTestStatus[agent.id].results" :key="r.label">
                       <span :style="r.status === 'ok' ? 'color:var(--accent-green)' : 'color:var(--accent-red)'"
-                        x-text="agentTestStatus[agent.id].results.length > 1 ? r.label + ': ' + (r.status === 'ok' ? '✓' : '✗') : (r.status === 'ok' ? 'Sent!' : (r.error || 'Failed'))"></span>
+                        x-text="agentTestStatus[agent.id].results.length > 1 ? agentTestLabel(r.label) + ': ' + (r.status === 'ok' ? '✓' : '✗') : (r.status === 'ok' ? 'Sent!' : (r.error || 'Failed'))"></span>
                     </template>
                   </span>
                 </template>
@@ -10527,26 +10528,39 @@
         <div class="form-hint">Webhook rules only send a message when their <strong>Send a notification</strong> option is on.</div>
       </div>
 
-      <!-- ===== Functions ===== -->
-      <div class="form-group" x-data="{ open: false }">
-        <label class="form-label" style="display:flex;align-items:center;justify-content:space-between">
-          <span>Only some actions <span style="font-weight:400">(optional)</span></span>
-          <button type="button" @click="open = !open" :title="open ? 'Collapse' : 'Expand'" style="font-size:11px;color:var(--text-muted);background:none;border:none;padding:0;cursor:pointer">
-            <span x-show="!open">▸ Show options</span>
-            <span x-show="open">▾ Hide options</span>
-          </button>
+      <!-- ===== What to send ===== -->
+      <div class="form-group">
+        <label class="form-label">What to send</label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+          <input type="checkbox" :checked="!agentModal.chooseActions" @change="setAgentSendsEverything($event.target.checked)">
+          <span x-text="agentModal.type === 'discord' ? 'Send every action to this webhook' : 'Send every action'"></span>
         </label>
-        <div class="form-hint" style="margin-top:0;margin-bottom:8px">Leave all off to get every action. Tick some to send only those, for example tag changes to one channel and renames to another.</div>
-        <div x-show="open" x-transition style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px 14px;font-size:13px;padding-top:4px">
-          <template x-for="fn in agentFunctionOptions" :key="fn.id">
-            <label style="display:flex;align-items:center;gap:8px">
-              <input type="checkbox" :value="fn.id" :checked="agentModal.functions.includes(fn.id)" @change="toggleAgentFunction(fn.id, $event.target.checked)">
-              <span x-text="fn.label"></span>
-            </label>
+        <div class="form-hint" x-show="!agentModal.chooseActions"
+          x-text="agentModal.type === 'discord' ? 'Turn off to pick the actions, or to send some of them to another Discord channel.' : 'Turn off to pick the actions.'"></div>
+        <div x-show="agentModal.chooseActions" x-transition>
+          <div class="form-hint" style="margin-bottom:8px"
+            x-text="agentModal.type === 'discord' ? 'Tick what to send. To send an action to another channel, paste that channel\'s webhook next to it. Left empty, it uses the webhook above.' : 'Tick what to send.'"></div>
+          <template x-for="group in agentFunctionGroups" :key="group.label">
+            <div style="margin-bottom:10px">
+              <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-muted);margin-bottom:4px" x-text="group.label"></div>
+              <template x-for="fn in group.items" :key="fn.id">
+                <div style="display:grid;grid-template-columns:minmax(200px,1fr) 1.3fr;align-items:center;gap:4px 12px;font-size:13px;min-height:30px">
+                  <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
+                    <input type="checkbox" :checked="agentModal.functions.includes(fn.id)" @change="toggleAgentFunction(fn.id, $event.target.checked)">
+                    <span x-text="fn.label"></span>
+                  </label>
+                  <input class="input" type="text" style="height:28px;font-size:12px"
+                    x-show="agentModal.type === 'discord' && agentModal.functions.includes(fn.id)"
+                    :value="agentActionWebhook(fn.id)" @input="setAgentActionWebhook(fn.id, $event.target.value)"
+                    placeholder="Same webhook" autocomplete="off" :aria-label="'Webhook for ' + fn.label">
+                </div>
+              </template>
+            </div>
           </template>
+          <div class="form-hint" style="color:var(--accent-red)" x-show="agentModal.functions.length === 0">Tick at least one action, or turn on Send every action.</div>
+          <div class="form-hint" x-show="agentModal.functions.length > 0">A scheduled rule that fails is always sent<span x-show="agentModal.type === 'discord'"> to the webhook above</span>.</div>
         </div>
       </div>
-
       <!-- ===== Enabled ===== -->
       <div class="form-group">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">

@@ -77,6 +77,10 @@ type Config struct {
 	// Discord — webhook URLs for embed-based notifications.
 	DiscordWebhook        string `json:"discordWebhook,omitempty"`        // primary webhook (sync, cleanup, errors)
 	DiscordWebhookUpdates string `json:"discordWebhookUpdates,omitempty"` // optional separate channel for repo/changelog events
+	// DiscordActionWebhooks sends some actions to another Discord
+	// channel: action id (an entry of Agent.Functions) to webhook URL.
+	// An action without an entry uses DiscordWebhook.
+	DiscordActionWebhooks map[string]string `json:"discordActionWebhooks,omitempty"`
 
 	// Gotify — self-hosted push notification server.
 	GotifyURL              string `json:"gotifyUrl,omitempty"`              // base server URL (e.g. https://gotify.example.com)
@@ -146,6 +150,25 @@ const (
 	RouteDefault Route = "default" // primary channel (sync results, cleanup, errors)
 	RouteUpdates Route = "updates" // secondary channel (repo updates, changelog)
 )
+
+// routeActionPrefix marks a route that names one action, so a provider
+// with a channel per action (Discord) can pick that action's channel.
+const routeActionPrefix = "action:"
+
+// ActionRoute is the route for one action's messages. Providers without
+// a channel for the action deliver to their main endpoint.
+func ActionRoute(action string) Route {
+	return Route(routeActionPrefix + action)
+}
+
+// RouteAction returns the action an ActionRoute names, or "" for any
+// other route.
+func RouteAction(r Route) string {
+	if a, ok := strings.CutPrefix(string(r), routeActionPrefix); ok {
+		return a
+	}
+	return ""
+}
 
 // Payload is the provider-agnostic message contract for outbound notifications.
 // A single Payload is created by the caller (autosync, cleanup, repo-update)

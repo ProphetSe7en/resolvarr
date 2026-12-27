@@ -43,10 +43,11 @@ func (s *Server) handleListNotificationAgents(w http.ResponseWriter, r *http.Req
 // the same provider type are allowed (e.g. two Discord channels).
 func (s *Server) handleCreateNotificationAgent(w http.ResponseWriter, r *http.Request) {
 	var agent core.NotificationAgent
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&agent); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32768)).Decode(&agent); err != nil {
 		writeError(w, 400, "invalid body: "+err.Error())
 		return
 	}
+	core.NormalizeNotificationAgent(&agent)
 	if err := core.ValidateNotificationAgent(agent); err != nil {
 		writeError(w, 400, err.Error())
 		return
@@ -66,7 +67,7 @@ func (s *Server) handleCreateNotificationAgent(w http.ResponseWriter, r *http.Re
 func (s *Server) handleUpdateNotificationAgent(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	var agent core.NotificationAgent
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192)).Decode(&agent); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32768)).Decode(&agent); err != nil {
 		writeError(w, 400, "invalid body: "+err.Error())
 		return
 	}
@@ -76,6 +77,7 @@ func (s *Server) handleUpdateNotificationAgent(w http.ResponseWriter, r *http.Re
 		return
 	}
 	agent.Config = core.PreserveNotificationAgentConfig(agent.Type, agent.Config, existing.Config)
+	core.NormalizeNotificationAgent(&agent)
 	if err := core.ValidateNotificationAgent(agent); err != nil {
 		writeError(w, 400, err.Error())
 		return
@@ -104,7 +106,7 @@ func (s *Server) handleDeleteNotificationAgent(w http.ResponseWriter, r *http.Re
 // modal so users can verify connectivity before committing the config.
 func (s *Server) handleTestNotificationAgentInline(w http.ResponseWriter, r *http.Request) {
 	var req core.NotificationAgent
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&req); err != nil {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32768)).Decode(&req); err != nil {
 		writeError(w, 400, "invalid body: "+err.Error())
 		return
 	}
@@ -120,6 +122,7 @@ func (s *Server) handleTestNotificationAgentInline(w http.ResponseWriter, r *htt
 			req.Config = core.PreserveNotificationAgentConfig(req.Type, req.Config, existing.Config)
 		}
 	}
+	core.NormalizeNotificationAgent(&req)
 	if err := core.ValidateNotificationAgent(req); err != nil {
 		writeError(w, 400, err.Error())
 		return
