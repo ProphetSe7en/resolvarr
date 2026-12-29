@@ -93,7 +93,7 @@ func (g gotifyProvider) Test(ctx context.Context, runtime Runtime, agent Agent) 
 	}
 	defer drainAndClose(resp)
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		res.Status = statusError
 		res.Error = httpError("gotify", resp).Error()
 	}
@@ -142,7 +142,7 @@ func (g gotifyProvider) Notify(ctx context.Context, runtime Runtime, agent Agent
 	}
 	defer drainAndClose(resp)
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		return httpError("gotify", resp)
 	}
 
@@ -156,11 +156,11 @@ func gotifyPost(ctx context.Context, client HTTPPoster, cfg Config, body []byte)
 	gotifyURL := strings.TrimRight(cfg.GotifyURL, "/") + "/message"
 	req, err := http.NewRequestWithContext(ctx, "POST", gotifyURL, bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("gotify request: %w", err)
+		return nil, fmt.Errorf("gotify request: %w", hideURLInError(err))
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-Gotify-Key", cfg.GotifyToken)
-	return client.Do(req)
+	return doRequest(client, req)
 }
 
 // priorityForSeverity maps a payload severity to the user-configured Gotify

@@ -85,7 +85,7 @@ func (pushoverProvider) Test(ctx context.Context, runtime Runtime, agent Agent) 
 	}
 	defer drainAndClose(resp)
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		res.Status = statusError
 		res.Error = httpError("pushover", resp).Error()
 	}
@@ -111,7 +111,7 @@ func (pushoverProvider) Notify(ctx context.Context, runtime Runtime, agent Agent
 	}
 	defer drainAndClose(resp)
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		return httpError("pushover", resp)
 	}
 
@@ -134,10 +134,10 @@ func pushoverPost(ctx context.Context, client HTTPPoster, cfg Config, title, mes
 
 	req, err := http.NewRequestWithContext(ctx, "POST", pushoverAPIURL, bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("pushover request: %w", err)
+		return nil, fmt.Errorf("pushover request: %w", hideURLInError(err))
 	}
 	req.Header.Set("Content-Type", "application/json")
-	return client.Do(req)
+	return doRequest(client, req)
 }
 
 // pushoverPriority maps Severity levels to Pushover priority integers.

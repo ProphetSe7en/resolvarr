@@ -45,7 +45,7 @@ See [`docs/how-to.md`](docs/how-to.md) for how to set up each part.
 
 ### Unraid
 
-Search for **resolvarr** in Community Apps and install it. Most users can keep the defaults: port `6075` and config in `/mnt/user/appdata/resolvarr`. The media path is only needed for the Dolby Vision scan (see [Volumes](#volumes)).
+Search for **resolvarr** in Community Apps and install it. Most users can keep the defaults: port `6075` and config in `/mnt/user/appdata/resolvarr`. The data path is only needed for the Dolby Vision scan, the FEL/MEL list and Hardlink check (see [Volumes](#volumes)).
 
 ### Docker
 
@@ -55,7 +55,7 @@ docker run -d \
   --restart unless-stopped \
   -p 6075:6075 \
   -v /path/to/config:/config \
-  -v /path/to/media:/data/media:ro \
+  -v /path/to/data:/data:ro \
   -e PUID=99 -e PGID=100 -e TZ=Etc/UTC \
   ghcr.io/prophetse7en/resolvarr:latest
 ```
@@ -76,8 +76,9 @@ services:
       - PGID=100
     volumes:
       - ./resolvarr-config:/config
-      # Only for the Dolby Vision scan (Radarr). Read-only is enough.
-      # - /path/to/media:/data/media:ro
+      # Only for the Dolby Vision scan, the FEL/MEL list and Hardlink check.
+      # Read-only is enough.
+      # - /path/to/data:/data:ro
 ```
 
 Run `docker compose up -d` in the same folder. To update, run `docker compose pull && docker compose up -d`; your config folder is kept.
@@ -108,7 +109,7 @@ Run `docker compose up -d` in the same folder. To update, run `docker compose pu
 | Container path | What it is for |
 |----------------|----------------|
 | `/config` | Settings, rules, history and logs |
-| `/data/media` | **Only for the Dolby Vision scan (Radarr).** Your media library, read-only is enough. Every other feature reads through the Radarr and Sonarr API and needs no files. If Radarr sees the same share at `/data/media` (the TRaSH Guides layout), nothing else is needed. If it uses another path, such as `/movies`, mount the library at that same path, or keep `/data/media` and add a path mapping on the Radarr connection under **Connections → Radarr & Sonarr**. |
+| `/data` | **Only for the Dolby Vision scan and the FEL/MEL list (Radarr), and for Hardlink check.** Your data share with both your media and your downloads, read-only is enough. Hardlink check needs to see both folders; the Dolby Vision scan only reads the media. Every other feature reads through the Radarr and Sonarr API and needs no files. If Radarr and Sonarr see the same share at `/data` (the TRaSH Guides layout), nothing else is needed. If they use other paths, such as `/movies` and `/downloads`, mount each folder at the same path they use, or add a path mapping on the connection under **Connections → Radarr & Sonarr**. An older setup with only the media mounted at `/data/media` keeps working for the Dolby Vision scan. |
 
 ### Ports
 

@@ -92,7 +92,7 @@ func (n ntfyProvider) Test(ctx context.Context, runtime Runtime, agent Agent) ([
 	}
 	defer drainAndClose(resp)
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		res.Status = statusError
 		res.Error = httpError("ntfy", resp).Error()
 	}
@@ -123,7 +123,7 @@ func (n ntfyProvider) Notify(ctx context.Context, runtime Runtime, agent Agent, 
 	}
 	defer drainAndClose(resp)
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		return httpError("ntfy", resp)
 	}
 
@@ -141,7 +141,7 @@ func ntfyPost(ctx context.Context, client HTTPPoster, cfg Config, title, message
 
 	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBufferString(message))
 	if err != nil {
-		return nil, fmt.Errorf("ntfy request: %w", err)
+		return nil, fmt.Errorf("ntfy request: %w", hideURLInError(err))
 	}
 	req.Header.Set("Content-Type", "text/plain; charset=utf-8")
 	if title != "" {
@@ -156,7 +156,7 @@ func ntfyPost(ctx context.Context, client HTTPPoster, cfg Config, title, message
 	if token := strings.TrimSpace(cfg.NtfyToken); token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	return client.Do(req)
+	return doRequest(client, req)
 }
 
 // priorityForSeverity maps payload severity to ntfy priority (1-5).

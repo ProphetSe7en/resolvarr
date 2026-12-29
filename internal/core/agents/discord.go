@@ -209,10 +209,10 @@ func (discordProvider) sendDetailContent(ctx context.Context, runtime Runtime, w
 		}
 		req, err := http.NewRequestWithContext(ctx, "POST", webhook, bytes.NewReader(body))
 		if err != nil {
-			return fmt.Errorf("discord detail request: %w", err)
+			return fmt.Errorf("discord detail request: %w", hideURLInError(err))
 		}
 		req.Header.Set("Content-Type", "application/json")
-		resp, err := runtime.SafeClient.Do(req)
+		resp, err := doRequest(runtime.SafeClient, req)
 		if err != nil {
 			return err
 		}
@@ -348,11 +348,11 @@ func (discordProvider) sendWebhook(ctx context.Context, runtime Runtime, webhook
 
 	req, err := http.NewRequestWithContext(ctx, "POST", webhook, bytes.NewReader(body))
 	if err != nil {
-		return fmt.Errorf("discord request: %w", err)
+		return fmt.Errorf("discord request: %w", hideURLInError(err))
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := runtime.SafeClient.Do(req)
+	resp, err := doRequest(runtime.SafeClient, req)
 	if err != nil {
 		return err
 	}

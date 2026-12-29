@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"resolvarr/internal/core/agents"
 	"resolvarr/internal/netsec"
 )
 
@@ -63,7 +64,7 @@ func NewApp(configDir string) (*App, error) {
 	app := &App{
 		Config:       cfg,
 		HTTPClient:   &http.Client{Timeout: 15 * time.Second},
-		NotifyClient: &http.Client{Timeout: 10 * time.Second},
+		NotifyClient: &http.Client{Timeout: 10 * time.Second, CheckRedirect: agents.SameHostRedirectsOnly},
 		SafeClient:   netsec.NewSafeHTTPClient(10*time.Second, nil),
 	}
 	// RunLog reads the live snapshot via Config.Get() so a Settings

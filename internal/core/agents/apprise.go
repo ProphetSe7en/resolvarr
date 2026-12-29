@@ -131,7 +131,7 @@ func (a appriseProvider) Test(ctx context.Context, runtime Runtime, agent Agent)
 	}
 	defer drainAndClose(resp)
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		res.Status = statusError
 		res.Error = httpError("apprise", resp).Error()
 	}
@@ -162,7 +162,7 @@ func (a appriseProvider) Notify(ctx context.Context, runtime Runtime, agent Agen
 	}
 	defer drainAndClose(resp)
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		return httpError("apprise", resp)
 	}
 
@@ -189,13 +189,13 @@ func apprisePost(ctx context.Context, client HTTPPoster, cfg Config, urls []stri
 
 	req, err := http.NewRequestWithContext(ctx, "POST", endpoint, bytes.NewReader(body))
 	if err != nil {
-		return nil, fmt.Errorf("apprise request: %w", err)
+		return nil, fmt.Errorf("apprise request: %w", hideURLInError(err))
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if token := strings.TrimSpace(cfg.AppriseToken); token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	return client.Do(req)
+	return doRequest(client, req)
 }
 
 // appriseTypeForSeverity maps Severity to Apprise's notification

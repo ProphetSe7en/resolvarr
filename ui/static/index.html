@@ -887,7 +887,7 @@
           <div class="setting-row" style="margin-top:14px">
             <div style="color:var(--text-body);font-size:14px;font-weight:500;margin-bottom:4px">Log file</div>
             <code style="display:inline-block;background:var(--bg-card);border:1px solid var(--border-subtle);color:var(--text-body);padding:4px 8px;border-radius:4px;font-size:12px" x-text="loggingPath || '/config/logs/runs.log'"></code>
-            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">Tail it with <code>docker exec tagarr tail -f /config/logs/runs.log</code>.</div>
+            <div style="font-size:12px;color:var(--text-secondary);margin-top:4px">Follow it with <code>docker exec resolvarr tail -f /config/logs/runs.log</code> (use your container name).</div>
           </div>
 
           <div x-show="loggingError" style="color:var(--accent-red);font-size:12px;margin-top:10px" x-text="loggingError"></div>
@@ -7124,7 +7124,7 @@
         <template x-if="instFormPathMappingsOpen">
           <div style="margin-top:8px">
             <div style="font-size:12px;color:var(--text-secondary);line-height:1.5;margin-bottom:10px">
-              Translates paths reported by Arr's API into paths reachable inside the tagarr container. <strong>Only Tag Dolby Vision needs this</strong>. Release-group tagging works off the API alone. Most users with the <strong>Unraid TRaSH</strong> setup (both containers see <code>/data/media/...</code>) leave this empty. Add a mapping when your tagarr container mounts the media library at a different path than Radarr/Sonarr does.
+              Turns the paths Radarr or Sonarr report into the paths resolvarr sees. Only needed for the features that read files: the Dolby Vision scan, the FEL/MEL list and Hardlink check. With the <strong>TRaSH Guides</strong> layout, where both see the same share at <code>/data</code>, leave this empty. Add a mapping when resolvarr mounts a folder at another path than Radarr or Sonarr do.
             </div>
             <template x-for="(m, idx) in (instForm.pathMappings || [])" :key="idx">
               <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">
@@ -7135,7 +7135,7 @@
                 <span style="color:var(--text-muted-secondary)">→</span>
                 <input class="input" style="flex:1;font-family:'SF Mono','Cascadia Mono',Consolas,monospace;font-size:12px"
                        x-model="m.to"
-                       placeholder="/data/media/movies  (path inside tagarr container)"
+                       placeholder="/data/media/movies  (path inside resolvarr)"
                        autocomplete="off">
                 <button class="icon-btn icon-btn-danger" @click="removeInstancePathMapping(idx)" title="Remove this mapping">
                   <svg viewBox="0 0 16 16" aria-hidden="true" width="14" height="14"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" d="M3 3l10 10 M13 3L3 13"/></svg>
