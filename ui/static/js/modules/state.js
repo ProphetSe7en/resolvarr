@@ -1268,7 +1268,7 @@ function appState() {
     securitySaving: false,
     securitySaveMsg: '',
     securitySaveOk: false,
-    authStatus: { trustedNetworksLocked: false, trustedProxiesLocked: false, authentication: '', authenticationRequired: '' },
+    authStatus: { trustedNetworksLocked: false, trustedProxiesLocked: false, trustedNetworksEffective: '', trustedProxiesEffective: '', authentication: '', authenticationRequired: '' },
     // Disable-auth confirmation modal. Turning authentication off entirely
     // is the one protected transition (the backend requires the current
     // password as confirm_password); this modal collects it. Declared here

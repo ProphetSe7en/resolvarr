@@ -17,6 +17,9 @@ function appSecurityPanel() {
           this.authStatus = {
             trustedNetworksLocked: !!(d.trusted_networks_locked || d.trustedNetworksLocked),
             trustedProxiesLocked:  !!(d.trusted_proxies_locked  || d.trustedProxiesLocked),
+            // The value from the env var, sent only when the field is locked.
+            trustedNetworksEffective: d.trusted_networks_effective || '',
+            trustedProxiesEffective:  d.trusted_proxies_effective || '',
             // Saved auth mode, drives the disable-auth modal trigger and
             // the modal's Cancel reset (backend uses snake_case).
             authentication:        d.authentication || d.authentication_mode || 'forms',
@@ -30,8 +33,9 @@ function appSecurityPanel() {
       this.securityForm = {
         authentication:         c.authentication || 'forms',
         authenticationRequired: c.authenticationRequired || 'disabled_for_local_addresses',
-        trustedNetworks:        c.trustedNetworks || '',
-        trustedProxies:         c.trustedProxies || '',
+        // A locked field shows the env var value, since that is what is in use.
+        trustedNetworks:        this.authStatus.trustedNetworksLocked ? this.authStatus.trustedNetworksEffective : (c.trustedNetworks || ''),
+        trustedProxies:         this.authStatus.trustedProxiesLocked ? this.authStatus.trustedProxiesEffective : (c.trustedProxies || ''),
         sessionTtlDays:         c.sessionTtlDays || 30,
       };
       this.securityFormDirty = false;

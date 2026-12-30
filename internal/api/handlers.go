@@ -368,6 +368,14 @@ func (s *Server) handleGetLogging(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, resp)
 }
 
+// lockedValueUnchanged reports whether a submitted value for an
+// env-locked field matches either the env var value or the value saved
+// in the config file, so it is not an attempt to change the field.
+func lockedValueUnchanged(submitted, envValue, savedValue string) bool {
+	v := strings.TrimSpace(submitted)
+	return v == strings.TrimSpace(envValue) || v == strings.TrimSpace(savedValue)
+}
+
 // handleUpdateAuth updates the authentication policy fields — the five
 // knobs exposed in the Security panel: Authentication mode, who's
 // required to log in, Trusted Networks / Trusted Proxies, and session
@@ -382,9 +390,8 @@ func (s *Server) handleGetLogging(w http.ResponseWriter, r *http.Request) {
 // trusted-proxy list — that would be friction without security gain.
 //
 // Env-locked fields (TRUSTED_NETWORKS / TRUSTED_PROXIES set at process
-// start — baseline T63) are silently preserved from the auth store,
-// even if the UI returned a different value. Writing to them via this
-// endpoint is a no-op by design: the lock is the lock.
+// start, baseline T63) are never written. Sending the env value or the
+// saved value back is accepted; any other value is rejected with 409.
 func (s *Server) handleUpdateAuth(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 8192)
 	var req struct {
@@ -441,15 +448,18 @@ func (s *Server) handleUpdateAuth(w http.ResponseWriter, r *http.Request) {
 	newAuthCfg.Requirement = auth.Requirement(req.AuthenticationRequired)
 	newAuthCfg.SessionTTL = time.Duration(req.SessionTTLDays) * 24 * time.Hour
 
-	// Loud-fail when the UI tries to write a locked field (baseline T63).
+	// Loud-fail when the UI tries to CHANGE a locked field (baseline T63).
 	// Silently preserving would leave a scripted client / stale tab
-	// believing its change took effect when it didn't. 409 says "your
-	// view is out of sync — refresh /api/auth/status".
-	if newAuthCfg.TrustedNetworksLocked && strings.TrimSpace(req.TrustedNetworks) != strings.TrimSpace(newAuthCfg.TrustedNetworksRaw) {
+	// believing its change took effect when it didn't. A value equal to
+	// the env var or to the saved config value is not a change: the
+	// panel sends every field on save, so rejecting those would block
+	// unrelated edits such as Authentication Required.
+	saved := s.App.Config.Get()
+	if newAuthCfg.TrustedNetworksLocked && !lockedValueUnchanged(req.TrustedNetworks, newAuthCfg.TrustedNetworksRaw, saved.TrustedNetworks) {
 		writeError(w, 409, "trustedNetworks is locked by the TRUSTED_NETWORKS env var; value unchanged")
 		return
 	}
-	if newAuthCfg.TrustedProxiesLocked && strings.TrimSpace(req.TrustedProxies) != strings.TrimSpace(newAuthCfg.TrustedProxiesRaw) {
+	if newAuthCfg.TrustedProxiesLocked && !lockedValueUnchanged(req.TrustedProxies, newAuthCfg.TrustedProxiesRaw, saved.TrustedProxies) {
 		writeError(w, 409, "trustedProxies is locked by the TRUSTED_PROXIES env var; value unchanged")
 		return
 	}
