@@ -1420,6 +1420,7 @@
             <div>
               <div class="pg-title">Release groups</div>
               <p class="pg-desc">Fill in an empty release group on episode files from Sonarr's download history. Tagging by release group is Radarr only for now.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> your custom formats in Sonarr score release groups. A file with no release group gets none of those points.<br><strong>What it changes:</strong> the release group on the episode file in Sonarr, and Sonarr then renames the file to your naming format.</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -1525,6 +1526,7 @@
             <div>
               <div class="pg-title">Release groups</div>
               <p class="pg-desc">Tag each movie with the group that released it, for example <code>flux</code>. A group can also require that the file passes your quality and audio filters.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> you filter or sort movies by release group, in Radarr, Plex or a cleanup tool.<br><strong>What it changes:</strong> <strong>Scan and tag</strong> (the Discover and Tag quality releases steps in rules) adds and removes release-group tags in Radarr, and in a second Radarr if you pick one. It can also add new groups to your list and set one tag for everything that passes your filters. <strong>Recover</strong> fills in a missing release group, and Radarr then renames the file to your naming format. <strong>Clean up unused tags</strong> deletes release-group tags from your list that no movie has.</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -2268,6 +2270,7 @@
               <p class="pg-desc" x-text="scanAppType === 'sonarr'
                 ? 'Tag each series with the audio of its episodes: codec, channels and Atmos, for example truehd, 7-1 and atmos.'
                 : 'Tag each movie with the audio of its file: codec, channels and Atmos, for example truehd, 7-1 and atmos.'"></p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> you filter or sort on audio in Radarr or Sonarr, show it in Plex, or switch quality profiles by tag.<br><strong>What it changes:</strong> adds tags in Radarr or Sonarr and removes ones that no longer fit. New rules start from the settings on this page; rules you already have keep their own.</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -2351,6 +2354,7 @@
               <p class="pg-desc" x-text="scanAppType === 'sonarr'
                 ? 'Tag each series with the video of its episodes: resolution, codec and HDR, for example 2160p, h265 and dv.'
                 : 'Tag each movie with the video of its file: resolution, codec and HDR, for example 2160p, h265 and dv.'"></p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> you filter or sort on video in Radarr or Sonarr, show it in Plex, or switch quality profiles by tag.<br><strong>What it changes:</strong> adds tags in Radarr or Sonarr and removes ones that no longer fit. New rules start from the settings on this page; rules you already have keep their own.</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -3151,6 +3155,7 @@
             <div>
               <div class="pg-title">Plex labels</div>
               <p class="pg-desc">Copy tags from Radarr or Sonarr to Plex as labels or collections. Only the tags you pick are touched; labels you added in Plex yourself stay as they are. A picked label is also removed in Plex when the tag is gone.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> you want Plex filters or collections built from your Radarr or Sonarr tags.<br><strong>What it changes:</strong> labels or collections in Plex, only for the tags you pick. It also locks that field on each item it changes, so a Plex metadata refresh does not undo it.</p>
             </div>
           </div>
 
@@ -3200,6 +3205,7 @@
             <div>
               <div class="pg-title">qBit Season/Episode</div>
               <p class="pg-desc">Tag your torrents in qBittorrent by what they hold: one episode (S01E05 or a daily-show date), a season pack (S01) or neither. Runs once on what is in qBittorrent now.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> you seed, sort or clean up season packs and single episodes differently in qBittorrent.<br><strong>What it changes:</strong> adds tags in qBittorrent. Nothing else is changed.</p>
             </div>
           </div>
 
