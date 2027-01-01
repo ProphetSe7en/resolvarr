@@ -118,7 +118,10 @@ var grabRenameSourceTokens = []namedTokenRegex{
 // are MediaInfo-derived and not relevant to release-title scoring.
 var grabRenameAudioTokens = []namedTokenRegex{
 	{Label: "TrueHD Atmos", Pattern: regexp.MustCompile(`(?i)\btruehd\b.*\batmos\b|\batmos\b.*\btruehd\b`)},
-	{Label: "Atmos", Pattern: regexp.MustCompile(`(?i)\batmos\b`)},
+	// DDPA is the short form of DD+ Atmos (DDPA5.1). The TRaSH Guides
+	// DD+ ATMOS format matches it on the release title, so a grab named
+	// DDPA5.1 and a torrent named DDP5.1 score differently at import.
+	{Label: "Atmos", Pattern: regexp.MustCompile(`(?i)\b(atmos|ddpa)(\b|\d)`)},
 	{Label: "TrueHD", Pattern: regexp.MustCompile(`(?i)\btruehd\b`)},
 	{Label: "DTS-X", Pattern: regexp.MustCompile(`(?i)\bdts[._-]?x\b`)},
 	{Label: "DTS-HD MA", Pattern: regexp.MustCompile(`(?i)\bdts[._ -]?hd[._ -]?ma\b`)},
