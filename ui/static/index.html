@@ -848,7 +848,7 @@
           <div class="setting-row">
             <div class="setting-label">
               Time format
-              <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;font-weight:normal">Affects history, Last run, Next run, and the schedule preview. Auto follows the container's timezone.</div>
+              <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;font-weight:normal">Affects history, Last run, Next run, and the schedule preview. Auto picks 12h or 24h from the container's language setting, or from its timezone when none is set. Times always use the container's timezone.</div>
             </div>
             <div class="setting-value" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
               <template x-for="opt in [{label:'Auto',value:'auto'},{label:'24-hour',value:'24h'},{label:'12-hour (AM/PM)',value:'12h'}]" :key="opt.value">
@@ -1034,7 +1034,7 @@
           <a class="settings-nav" :class="scanSection === 'release-type-recover' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'release-type-recover' })" @click="setScanSection('release-type-recover')" title="Work out the true release type of files Sonarr lists as Unknown, from the grab history, and preview what would be fixed">Recover release types</a>
         </template>
         <template x-if="scanSectionVisible('profile-by-tag')">
-          <a class="settings-nav" :class="scanSection === 'profile-by-tag' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'profile-by-tag' })" @click="setScanSection('profile-by-tag')" title="Automatically switch a movie or series to a different quality profile based on its tags, using AND/OR rules">Profile switcher</a>
+          <a class="settings-nav" :class="scanSection === 'profile-by-tag' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'profile-by-tag' })" @click="setScanSection('profile-by-tag')" title="Switch a movie or series to a different quality profile based on its tags, using AND/OR rules">Profile switcher</a>
         </template>
         <template x-if="scanSectionVisible('history')">
           <a class="settings-nav" :class="scanSection === 'history' && 'settings-nav-active'" :href="navHref('scan', { scanSection: 'history' })" @click="setScanSection('history')">History</a>
@@ -1231,11 +1231,20 @@
     <template x-if="schedulesError">
       <div class="rl-error" x-text="schedulesError"></div>
     </template>
+    <!-- Rules in two groups, each with a heading: scheduled or by-hand
+         rules, then rules that run on grab or import (rulesGroups() in
+         rules-page.js). Both views render inside each group. -->
+    <template x-for="grp in rulesGroups()" :key="grp.kind">
+    <section class="rl-group">
+    <div class="rl-group-head">
+      <h3 class="rl-group-title" x-text="grp.title"></h3>
+      <span class="rl-group-sub" x-text="grp.sub"></span>
+    </div>
     <!-- Cards: click a card to open the rule. The switch, last run,
          Run now and the menu work on their own. -->
-    <div class="rl-grid" x-show="rulesView === 'grid' && rulesRows().length > 0"
+    <div class="rl-grid" x-show="rulesView === 'grid'"
          @click.capture="if (!$event.target.closest('.rl-pop')) { rulesMenuOpen = ''; rulesNewOpen = false }">
-      <template x-for="row in rulesRows()" :key="'g' + row.key">
+      <template x-for="row in grp.rows" :key="'g' + row.key">
         <article class="rl-card" :class="row.canToggle && !row.enabled && 'rl-off'" tabindex="0"
                  @click="ruleEdit(row)" @keydown.enter.self="ruleEdit(row)" :title="'Open ' + row.name">
           <div class="rl-card-head">
@@ -1304,12 +1313,12 @@
     </div>
 
     <!-- List: one row per rule; click a row to open it. -->
-    <div class="rl-list" x-show="rulesView === 'list' && rulesRows().length > 0"
+    <div class="rl-list" x-show="rulesView === 'list'"
          @click.capture="if (!$event.target.closest('.rl-pop')) { rulesMenuOpen = ''; rulesNewOpen = false }">
       <div class="rl-row rl-headrow" aria-hidden="true">
         <div>Name</div><div>Steps</div><div>Runs</div><div>Instance</div><div>Last run</div><div>On</div><div></div>
       </div>
-      <template x-for="row in rulesRows()" :key="row.key">
+      <template x-for="row in grp.rows" :key="row.key">
         <div class="rl-row rl-click" :class="row.canToggle && !row.enabled && 'rl-off'" tabindex="0"
              @click="ruleEdit(row)" @keydown.enter.self="ruleEdit(row)" :title="'Open ' + row.name">
           <div class="rl-name" x-text="row.name"></div>
@@ -1378,6 +1387,8 @@
         </div>
       </template>
     </div>
+    </section>
+    </template>
     <template x-if="!schedulesLoading && rulesRows().length === 0">
       <div class="rl-list rl-empty">No rules yet. Click <strong>New rule</strong> to make one.</div>
     </template>
@@ -1420,7 +1431,7 @@
           <div class="help-panel" x-show="helpOpen.sonarrRecover" x-cloak>
             <div class="help-section">
               <h4>What Recover does</h4>
-              <p>Walks every episode file in this Sonarr instance and finds the ones whose <code>releaseGroup</code> field is empty or set to <em>Unknown</em>. For each one, looks up Sonarr's grab history for the parent series, finds the import event that brought this file in, and writes the release group from that grab back onto the file.</p>
+              <p>Walks every episode file in this Sonarr instance and finds the ones whose <code>releaseGroup</code> field is empty or set to <em>Unknown</em>. For each one, looks up Sonarr's grab history for the parent series, finds the import event that brought this file in, and writes the release group from that grab back onto the file. Sonarr then renames the file to your naming format.</p>
               <p>Why files end up with missing release groups: indexers sometimes don't include the group in the filename, or the file was hand-imported and Sonarr never had a chance to parse the original release name.</p>
             </div>
             <div class="help-section">
@@ -1540,7 +1551,7 @@
               <h4>What you can run here</h4>
               <ul>
                 <li><strong>Scan and tag</strong>: goes through your library once. It can tag your movies, look for release groups that are not on your list yet, or both. Use Preview first to see what would change.</li>
-                <li><strong>Recover missing release groups</strong>: finds movies with an empty or <em>Unknown</em> release group and looks up the group in the download history.</li>
+                <li><strong>Recover missing release groups</strong>: finds movies with an empty or <em>Unknown</em> release group, looks up the group in the download history, and has Radarr rename the file to your naming format.</li>
                 <li><strong>Clean up unused tags</strong>: lists release-group tags no movie has, so you can delete them. Only tags from your list are checked, never other tags in Radarr.</li>
               </ul>
             </div>
@@ -3139,7 +3150,7 @@
           <div class="pg-head">
             <div>
               <div class="pg-title">Plex labels</div>
-              <p class="pg-desc">Copy tags from Radarr or Sonarr to Plex as labels or collections. Only the tags you pick are touched; labels you added in Plex yourself stay as they are.</p>
+              <p class="pg-desc">Copy tags from Radarr or Sonarr to Plex as labels or collections. Only the tags you pick are touched; labels you added in Plex yourself stay as they are. A picked label is also removed in Plex when the tag is gone.</p>
             </div>
           </div>
 
@@ -3188,7 +3199,7 @@
           <div class="pg-head">
             <div>
               <div class="pg-title">qBit Season/Episode</div>
-              <p class="pg-desc">Tag your torrents in qBittorrent by what the release name looks like: an episode (S01E05 or a daily-show date), a season pack (S01) or neither. Runs once on what is in qBittorrent now.</p>
+              <p class="pg-desc">Tag your torrents in qBittorrent by what they hold: one episode (S01E05 or a daily-show date), a season pack (S01) or neither. Runs once on what is in qBittorrent now.</p>
             </div>
           </div>
 
@@ -3441,7 +3452,7 @@
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
                         </template>
                         <template x-if="reconcileCanBlocklist(it)">
-                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
+                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr or Sonarr grabbing this release again. They may search for another one. A download they could delete is never blocklisted.">Blocklist</button>
                         </template>
                         <template x-if="it.status === 'recategorised'">
                           <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">
@@ -3501,7 +3512,7 @@
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileBlocklistResult[it.queueId].error"></span>
                         </template>
                         <template x-if="reconcileCanBlocklist(it)">
-                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
+                          <button class="btn btn-sm" @click="openReconcileBlocklist(reconcileResults.reconcile.filter(x => x.downloadId === it.downloadId))" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr or Sonarr grabbing this release again. They may search for another one. A download they could delete is never blocklisted.">Blocklist</button>
                         </template>
                         <template x-if="it.status === 'recategorised'">
                           <span style="font-size:11px;color:var(--accent-green);text-align:right;max-width:200px">
@@ -3537,7 +3548,7 @@
                       <span x-show="reconcileApplying">Applying…</span>
                     </button>
                     <template x-if="reconcileLoopCount() > 0">
-                      <button class="btn" @click="openReconcileBlocklist(reconcileLoopRows())" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing the looping releases again">
+                      <button class="btn" @click="openReconcileBlocklist(reconcileLoopRows())" :disabled="reconcileApplying || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr or Sonarr grabbing the looping releases again. They may search for other ones. A download they could delete is never blocklisted.">
                         Blocklist all looping (<span x-text="reconcileLoopCount()"></span>)
                       </button>
                     </template>
@@ -3593,7 +3604,7 @@
                           <span style="font-size:11px;color:var(--accent-green)" x-text="reconcileWaitingGroupBlocklisted(g) ? '✓ blocklisted' : '✓ removed'"></span>
                         </template>
                         <template x-if="g.loop && !reconcileWaitingGroupRemoved(g)">
-                          <button class="btn btn-sm" @click="blocklistReconcileWaiting(g)" :disabled="reconcileWaitingRemoving || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr/Sonarr grabbing this release again">Blocklist</button>
+                          <button class="btn btn-sm" @click="blocklistReconcileWaiting(g)" :disabled="reconcileWaitingRemoving || !!(reconcileResults && reconcileResults._saved)" title="Stop Radarr or Sonarr grabbing this release again. They may search for another one. A download they could delete is never blocklisted.">Blocklist</button>
                         </template>
                         <template x-if="!reconcileWaitingGroupRemoved(g) && reconcileWaitingGroupError(g)">
                           <span style="font-size:11px;color:var(--accent-red);text-align:right;max-width:220px;word-break:break-word" x-text="reconcileWaitingGroupError(g)"></span>
@@ -5551,51 +5562,6 @@
        controls inside are wired to backend handlers — pure visual
        communication so testers see what's coming without asking. -->
 
-  <!-- ============ LISTS PAGE (M5 placeholder) ============ -->
-  <div class="page" x-show="currentPage === 'lists'" x-cloak>
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
-      <div class="section-title">Lists</div>
-      <span style="font-size:11px;color:var(--accent-orange);background:var(--accent-orange-bg);padding:2px 8px;border-radius:8px;font-weight:500">Coming with M5</span>
-    </div>
-    <div class="section-subtitle">Tag movies based on TMDb / Trakt list membership. Replaces the bash <code style="background:var(--bg-page);padding:1px 6px;border-radius:3px">tagarr_list.sh</code> with a UI-driven workflow plus a new conflict view that flags items on the list AND blocklisted in Radarr.</div>
-
-    <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:18px;margin-bottom:16px;opacity:0.6">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
-        <div style="font-size:14px;font-weight:600;color:var(--text-body)">Configured lists</div>
-      </div>
-      <div style="font-size:12px;color:var(--text-secondary);margin-bottom:10px;line-height:1.5">List provider availability per Arr type:</div>
-      <div style="display:flex;gap:14px;font-size:12px;color:var(--text-secondary);margin-bottom:14px;flex-wrap:wrap">
-        <span><span class="app-badge app-radarr">Radarr</span> &nbsp;TMDb (movies) + Trakt (movies)</span>
-        <span><span class="app-badge app-sonarr">Sonarr</span> &nbsp;Trakt only (TMDb has no show-list API)</span>
-      </div>
-      <div style="display:grid;grid-template-columns:90px 100px 1fr 140px 90px 80px 90px;gap:12px;padding:8px 12px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:6px;font-size:12px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.4px">
-        <div>Provider</div><div>For</div><div>List</div><div>Tag label</div><div>Members</div><div>Last run</div><div>Actions</div>
-      </div>
-      <div style="display:grid;grid-template-columns:90px 100px 1fr 140px 90px 80px 90px;gap:12px;padding:10px 12px;color:var(--text-muted-secondary);font-size:13px;font-style:italic;border-bottom:1px dashed var(--bg-muted);align-items:center">
-        <div>tmdb</div><div><span class="app-badge app-radarr">Radarr</span></div><div>imdb-top-250</div><div>top-250</div><div>—</div><div>—</div><div>—</div>
-      </div>
-      <div style="display:grid;grid-template-columns:90px 100px 1fr 140px 90px 80px 90px;gap:12px;padding:10px 12px;color:var(--text-muted-secondary);font-size:13px;font-style:italic;border-bottom:1px dashed var(--bg-muted);align-items:center">
-        <div>trakt</div><div><span class="app-badge app-radarr">Radarr</span></div><div>user/best-action</div><div>best-action</div><div>—</div><div>—</div><div>—</div>
-      </div>
-      <div style="display:grid;grid-template-columns:90px 100px 1fr 140px 90px 80px 90px;gap:12px;padding:10px 12px;color:var(--text-muted-secondary);font-size:13px;font-style:italic;border-bottom:1px dashed var(--bg-muted);align-items:center">
-        <div>trakt</div><div><span class="app-badge app-sonarr">Sonarr</span></div><div>user/must-watch-shows</div><div>must-watch</div><div>—</div><div>—</div><div>—</div>
-      </div>
-      <div style="margin-top:12px;display:flex;gap:8px">
-        <button class="btn btn-sm" disabled style="opacity:0.5;cursor:not-allowed">+ Add list</button>
-        <button class="btn btn-sm" disabled style="opacity:0.5;cursor:not-allowed">Run all (preview)</button>
-        <button class="btn btn-sm" disabled style="opacity:0.5;cursor:not-allowed">Run all (apply)</button>
-      </div>
-    </div>
-
-    <div style="background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:18px;margin-bottom:16px;opacity:0.6">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-        <div style="font-size:14px;font-weight:600;color:var(--text-body)">Blocklist conflict view</div>
-        <span style="font-size:10px;color:var(--accent-sky);background:#0a1f3d;padding:2px 7px;border-radius:8px;font-weight:500">container-only feature</span>
-      </div>
-      <div style="font-size:13px;color:var(--text-secondary);line-height:1.5">For every configured list, surface movies that are on the list AND blocklisted in Radarr (their previous releases were rejected). Per-row actions: <strong>remove from blocklist</strong> (re-search welcome), <strong>remove from list</strong> (drop the tag), or <strong>keep both</strong> (blocklist is per-release, tag is per-movie, so both can coexist). Bash <code style="background:var(--bg-page);padding:1px 6px;border-radius:3px">tagarr_list.sh</code> doesn't have this (pure container addition).</div>
-    </div>
-  </div>
-
   <!-- ============ WEBHOOKS PAGE (post-Phase 3 placeholder) ============
        Settings-layout pattern matching Library scan: sidebar with sub-tabs
        on the left, content panel on the right. Each sub-tab is a logical
@@ -7103,7 +7069,7 @@
             <option :value="qi.id" x-text="qi.name"></option>
           </template>
         </select>
-        <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:4px">Locks a qBittorrent client to this instance. Every qBit choice (Stuck downloads, and webhook qBit functions / qBit S/E as they're wired up) defaults to it, so you don't pick it each time. You can still override per use.</div>
+        <div style="font-size:11px;color:var(--text-muted-secondary);margin-top:4px">Picked for you in Stuck downloads on this instance, and tells resolvarr which qBittorrent this instance downloads to, so Blocklist can check it is safe. You can pick another each time.</div>
         <template x-if="(qbitInstances || []).length === 0">
           <div style="font-size:11px;color:var(--accent-orange);margin-top:4px">Add a qBittorrent instance under Settings → qBittorrent first.</div>
         </template>
@@ -7376,7 +7342,7 @@
               <ul>
                 <!-- From FUNCTION_INFO, so this list matches the webhook
                      rule's list. -->
-                <template x-for="fn in functionInfoList({ webhook: false, includeSeparate: true })" :key="fn.id">
+                <template x-for="fn in functionInfoList({ webhook: false }).filter(f => f.id !== 'cleanup')" :key="fn.id">
                   <li><strong x-text="fn.label"></strong>: <span x-text="functionInfoSummary(fn)"></span></li>
                 </template>
               </ul>
@@ -7385,6 +7351,7 @@
               <div class="help-section">
                 <h4>Tag quality releases</h4>
                 <p>It needs at least one filter on the Filters step (a trusted WEB-DL source or lossless audio). It also needs release groups to look for: groups on your Active list, or Discover ticked so the run finds new ones.</p>
+                <p>Two settings go with it: <strong>Remove release-group tags no movie has</strong> (on the Release groups step) and <strong>Also copy the tags to</strong> a second Radarr (at the top).</p>
               </div>
             </template>
             <template x-if="ruleEditorInstanceType() === 'sonarr'">

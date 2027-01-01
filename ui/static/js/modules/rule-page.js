@@ -211,7 +211,7 @@ function appRulePageModule() {
       if (has('qbitse')) return qbitName(r.qbitSe);
       if (has('qbitcategoryfix')) return qbitName(r.qbitCategoryFix);
       if (has('plexsync') || has('plexlabelsync')) return this.reviewPlexTagsSummary(this.reviewPlexCfg());
-      if (k === 'recover' || k === 'fnRecover') return 'Fills in missing release groups from the grab history';
+      if (k === 'recover' || k === 'fnRecover') return 'Fills in missing release groups from the grab history and renames the file';
       if (k === 'fnHardlinkCheck') return 'Warns when an import was copied instead of hardlinked';
       if (this.rulePageSections(a).length === 0) return 'Nothing to set';
       return '';

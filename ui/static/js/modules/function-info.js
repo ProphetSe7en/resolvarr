@@ -23,8 +23,8 @@ function appFunctionInfo() {
         if (t && !this.actionAppliesTo(fn.id, fn.appliesTo).includes(t)) return false;
         // Schedule-only (Cleanup) — only on schedule rules.
         if (fn.scheduleOnly && wantWebhook) return false;
-        // Webhook-only (file delete / grab rename / qbit S/E) — only
-        // on webhook rules.
+        // Webhook-only (grab rename, qBit category fix, hardlink check)
+        // are only on webhook rules.
         if (fn.webhookOnly && !wantWebhook) return false;
         // Separate-control (syncToSecondary) — excluded from lean
         // checkbox lists; help-panel renders includes them via

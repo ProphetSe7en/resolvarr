@@ -154,11 +154,12 @@ function appState() {
     //                    contexts where they're shown as a callout)
     //   appliesTo     — 'radarr' | 'sonarr' | 'both'
     //   webhookOnly   — true when the function only makes sense from a
-    //                   Connect-event trigger (Grab Rename, qBit S/E,
-    //                   Strip-on-delete). Hidden in schedule-mode rules.
-    //   scheduleOnly  — true when the function only makes sense as a
-    //                   chained scheduled action (Cleanup unused tags).
-    //                   Hidden in webhook-mode rules.
+    //                   Connect-event trigger (Grab rename, qBit category
+    //                   fix, Hardlink check). Hidden in schedule-mode rules.
+    //   scheduleOnly: true when the function only exists as a scheduled
+    //                   step or setting (Cleanup unused tags, Find missing
+    //                   episodes, Fix TBA titles). Hidden in webhook-mode
+    //                   rules.
     FUNCTION_INFO: {
       discover: {
         id: 'discover',
@@ -173,8 +174,8 @@ function appState() {
         id: 'recover',
         optionFlag: 'fnRecover',
         label: 'Recover missing release groups',
-        summary: 'Finds files whose release group is empty or Unknown, looks the group up in the grab history, and writes it back to the file.',
-        summarySonarr: 'Finds episode files whose release group is empty or Unknown, looks the group up in the grab history, and writes it back to the files.',
+        summary: 'Finds files whose release group is empty or Unknown, looks the group up in the grab history, and writes it back to the file. Radarr then renames the file to your naming format.',
+        summarySonarr: 'Finds episode files whose release group is empty or Unknown, looks the group up in the grab history, and writes it back to the files. Sonarr then renames them to your naming format.',
         triggers: ['On File Import', 'On File Upgrade'],
         appliesTo: 'both',
       },
@@ -222,12 +223,6 @@ function appState() {
         summaryWebhook: 'After the tag steps, copies the tags you pick to Plex for the imported item, as labels, collections or both.',
         triggers: ['On File Import', 'On File Upgrade', 'On File Delete'],
         appliesTo: 'both',
-        // Webhook-only function. Scheduled rules use the dedicated
-        // Plex label-sync sub-tab + its own scheduler reference
-        // (Approach A — not yet wired). Excluded from the schedule
-        // checkbox list to avoid confusing the user with a duplicate
-        // entry point.
-        webhookOnly: true,
       },
       cleanup: {
         id: 'cleanup',
@@ -278,21 +273,20 @@ function appState() {
         id: 'qbitSeTag',
         optionFlag: 'fnQbitSeTag',
         label: 'qBit Season/Episode tags',
-        summary: 'Tags the torrent in qBittorrent with the season and episode it holds (S01, S01E05, S01E05E06), so you can filter qBittorrent by season.',
+        summary: 'Tags each torrent in qBittorrent as one episode, a season pack or neither (by default Episode, Season and Unmatched), so you can sort or clean them up differently.',
+        summaryWebhook: 'When Sonarr grabs, tags the torrent in qBittorrent as one episode, a season pack or neither (by default Episode, Season and Unmatched).',
         triggers: ['On Grab'],
         appliesTo: 'sonarr',
-        webhookOnly: true,
         requiresQbit: true,
       },
       stuckReconcile: {
         id: 'stuckReconcile',
         optionFlag: 'fnStuckReconcile',
         label: 'Stuck downloads',
-        summary: 'After each import, moves other downloads of the same movie or series that finished but never imported to a cleanup category, when the imported file is as good or better. Nothing is deleted.',
+        summary: 'Moves downloads that finished but never imported, because an equal or better file was already imported, to a cleanup category in qBittorrent. Nothing is deleted.',
         summaryWebhook: 'On import, moves other stuck downloads of the same movie or series to a cleanup category. Nothing is deleted.',
         triggers: ['On File Import', 'On File Upgrade'],
         appliesTo: 'both',
-        webhookOnly: true,
         requiresQbit: true,
       },
       qbitCategoryFix: {
@@ -305,6 +299,24 @@ function appState() {
         appliesTo: 'both',
         webhookOnly: true,
         requiresQbit: true,
+      },
+      // Scheduled-only steps, listed here so the scheduled rule's
+      // "What each step does" help covers every step it offers.
+      missingepisodes: {
+        id: 'missingepisodes',
+        optionFlag: 'fnMissingEpisodes',
+        label: 'Find missing episodes',
+        summary: 'Finds finished seasons that still have missing episodes. Depending on the step settings it tags the series, searches for the episodes in Sonarr, or both.',
+        appliesTo: 'sonarr',
+        scheduleOnly: true,
+      },
+      tbarefresh: {
+        id: 'tbarefresh',
+        optionFlag: 'fnTbaRefresh',
+        label: 'Fix TBA titles',
+        summary: 'Finds episode files still named TBA after Sonarr learned the real title, and has Sonarr rename them to your naming format.',
+        appliesTo: 'sonarr',
+        scheduleOnly: true,
       },
       hardlinkCheck: {
         id: 'hardlinkCheck',

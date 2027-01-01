@@ -79,7 +79,7 @@ function appHashRouting() {
       const parts = hash.replace(/^#/, '').split('/').filter(Boolean);
       if (parts.length === 0) return false;
       const page = parts[0];
-      const validPages = ['scan', 'tags', 'lists', 'webhooks', 'settings', 'apphealth'];
+      const validPages = ['scan', 'tags', 'webhooks', 'settings', 'apphealth'];
       if (!validPages.includes(page)) return false;
       const validScanSections = this.validScanSections;
       const validGroupsSections = ['active', 'discovered'];

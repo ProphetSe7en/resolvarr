@@ -164,7 +164,7 @@ Every other feature needs to know where your Radarr and Sonarr are. You add each
 
 The instance shows as connected when resolvarr can reach it, and resolvarr checks again every minute. If it fails, **Edit** and **Test** show the exact error.
 
-**Path mappings** on the instance are only needed for the Dolby Vision scan, when Radarr sees your media at another path than resolvarr does. **Set up webhook** on the instance gives the address Radarr or Sonarr sends grabs and imports to (see [Webhooks](#webhooks-sonarrradarr-connect)).
+**Path mappings** on the instance are only needed for the features that read your files (Dolby Vision tags, FEL/MEL list and Hardlink check), when Radarr or Sonarr sees your media at another path than resolvarr does. **Set up webhook** on the instance gives the address Radarr or Sonarr sends grabs and imports to (see [Webhooks](#webhooks-sonarrradarr-connect)).
 
 With two Radarr instances (for example one for 4K), the page explains **primary** and **secondary**: rules run on the primary, and the secondary can be kept in step with it.
 

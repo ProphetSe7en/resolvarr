@@ -156,6 +156,20 @@ function appRulesPageModule() {
       return rows;
     },
 
+    // The Rules page in two groups: rules that run at set times or by
+    // hand, and rules that run when Radarr/Sonarr sends a webhook. Empty
+    // groups are left out.
+    rulesGroups() {
+      const rows = this.rulesRows();
+      const app = this.scanAppType === 'sonarr' ? 'Sonarr' : 'Radarr';
+      return [
+        { kind: 'schedule', title: 'On a schedule or by hand', sub: 'Run at set times, or when you click Run now.',
+          rows: rows.filter(r => r.kind === 'schedule') },
+        { kind: 'webhook', title: 'When ' + app + ' grabs or imports', sub: 'Run each time ' + app + ' sends a webhook.',
+          rows: rows.filter(r => r.kind === 'webhook') },
+      ].filter(g => g.rows.length > 0);
+    },
+
     // "On import", "On grab and import": the events a webhook rule
     // runs on, from the same list Connections shows.
     webhookTriggerText(rule) {
