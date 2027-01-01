@@ -3262,7 +3262,8 @@
           <div class="pg-head">
             <div>
               <div class="pg-title">Stuck downloads</div>
-              <p class="pg-desc">Find finished downloads that never imported because an equal or better release came first, and move them to another qBittorrent category so your own cleanup removes them. Nothing is deleted.</p>
+              <p class="pg-desc">Finds finished downloads that Radarr or Sonarr never imported, and releases that wait in the queue because qBittorrent already has them.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> your queue fills up with downloads that will never import, for example because a better release came first.<br><strong>What it changes:</strong> moves those torrents to another category in qBittorrent, so your own cleanup can remove them. From the list you can also fix a torrent's name so it imports, blocklist a release (Radarr or Sonarr may then search for another one), or remove a waiting release from the queue. Nothing is deleted from qBittorrent.</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -3629,7 +3630,8 @@
           <div class="pg-head">
             <div>
               <div class="pg-title">Release types</div>
-              <p class="pg-desc">See how Sonarr has classified each episode file: Single Episode, Multi-Episode, Season Pack or Unknown. Read only, nothing is changed.</p>
+              <p class="pg-desc">See which episode files Sonarr has as Single Episode, Multi-Episode, Season Pack or Unknown.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> your quality profile gives points for Season Pack or Single Episode.<br><strong>What it changes:</strong> nothing, this page only reads.</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -3731,7 +3733,8 @@
           <div class="pg-head">
             <div>
               <div class="pg-title">Recover release types</div>
-              <p class="pg-desc">For episode files Sonarr lists as Unknown, work out the real release type from the grab history. Preview first, then fix the files you pick: Sonarr imports them again with the right type. Anything unclear is left alone.</p>
+              <p class="pg-desc">Files Sonarr lists as Unknown get no points from custom formats that score Season Pack. This works out the real type from the grab history and fixes the files you pick. Anything unclear is left alone.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> your quality profile scores the release type. If it doesn't, you can skip this page.<br><strong>What it changes:</strong> Sonarr imports each fixed file again. It is not downloaded or copied again, but Sonarr renames it to your naming format and gives it a new file entry. Tools that follow Sonarr may see each file as new: Bazarr may download subtitles again, and Plex may scan it again.</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -4768,7 +4771,7 @@
       <div style="font-size:13px;color:var(--text-body);line-height:1.5;margin-bottom:12px">
         Setting the release type in Sonarr means re-importing each file (Sonarr has no other way to write the field). The file stays in place, but Sonarr renames it to your naming format and gives it a new file entry. Nothing is deleted.
       </div>
-      <div class="wz-warn" style="margin-bottom:12px;line-height:1.5">Sonarr treats each file as a new import, and the tools that follow Sonarr react to it once per file. Bazarr may download the subtitles again, Plex gets a scan, and Sonarr's import notifications (for example to Discord) go out. Fix a few series at a time, or pause those tools while it runs.</div>
+      <div class="wz-warn" style="margin-bottom:12px;line-height:1.5">Sonarr gives each file a new file entry, and tools that follow Sonarr may react once per file. Bazarr may download the subtitles again, and Plex may scan the file again. Fix a few series at a time, or pause those tools while it runs.</div>
       <template x-if="rtrPendingIds.length > 60">
         <div style="font-size:12px;color:var(--text-secondary);background:var(--bg-muted);border-radius:6px;padding:8px 12px;margin-bottom:12px;line-height:1.5">
           That's a lot of files. They re-import one series at a time, so it can take a while. A progress bar appears and you can press <strong>Cancel</strong> to stop after the current series.

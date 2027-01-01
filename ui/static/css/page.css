@@ -10,6 +10,9 @@
 .pg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 10px; }
 .pg-title { font-size: 18px; font-weight: 600; color: var(--text-primary); margin: 0 0 4px; }
 .pg-desc { font-size: 13.5px; color: var(--text-secondary); line-height: 1.55; max-width: 720px; margin: 0; }
+/* "Use it if" and "What it changes" under the page description. */
+.pg-why { margin-top: 8px; font-size: 13px; }
+.pg-why strong { color: var(--text-primary); font-weight: 600; }
 .pg-actions { display: flex; gap: 8px; flex-shrink: 0; align-items: center; padding-top: 2px; }
 
 .pg-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; font-size: 13px; color: var(--text-secondary); }
