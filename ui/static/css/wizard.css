@@ -154,10 +154,15 @@ body.has-sidebar.sidebar-is-collapsed .modal-overlay.wz-pagemode { left: var(--s
 .rp-remove { padding: 2px 9px; }
 .rp-notify { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
 .rp-add { border: 1px dashed var(--border-subtle); border-radius: 8px; padding: 12px; }
-.rp-add-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 12px; }
+.rp-add-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 12px; }
 .rp-add-item { display: flex; gap: 8px; align-items: flex-start; padding: 6px 4px; cursor: pointer; font-size: 13.5px; }
 .rp-add-item input { margin-top: 3px; }
 .rp-add-item.is-disabled { opacity: .55; cursor: default; }
 .rp-add-note { display: block; font-size: 12px; color: var(--text-muted-secondary); }
+.rp-add-label { display: block; color: var(--text-primary); }
+.rp-add-blurb { display: block; font-size: 12px; line-height: 1.4; color: var(--text-secondary); margin-top: 2px; }
+.rp-add-group + .rp-add-group { margin-top: 10px; }
+.rp-add-head { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin: 2px 4px 4px; }
+.rp-add-already { font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
 /* The sidebar waits while the rule page is open: Save or Cancel first. */
 body:has(.modal-overlay.wz-pagemode:not([style*="display: none"])) .sidebar { pointer-events: none; opacity: .55; }

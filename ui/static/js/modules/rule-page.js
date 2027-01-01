@@ -28,6 +28,16 @@ function appRulePageModule() {
     fnStuckReconcile: ['stuckreconcile'], fnQbitCategoryFix: ['qbitcategoryfix'],
     fnHardlinkCheck: [],
   };
+  // Scheduled step value -> FUNCTION_INFO key, for the short line
+  // under each step in + Add steps.
+  const SCHEDULE_INFO = {
+    discover: 'discover', recover: 'recover', tag: 'tagReleaseGroups', audiotags: 'tagAudio',
+    videotags: 'tagVideo', dvdetail: 'tagDvDetail', missingepisodes: 'missingepisodes',
+    plexsync: 'plexLabelSync', tbarefresh: 'tbarefresh', qbitsetag: 'qbitSeTag', reconcile: 'stuckReconcile',
+  };
+  // Webhook steps that run when Radarr or Sonarr grabs; the rest run on
+  // import (EventsForFunction in core/webhook_rules.go).
+  const ON_GRAB = ['fnGrabRename', 'fnQbitSeTag'];
   // Webhook steps in the order they happen: the grab-time steps first,
   // then the import-time ones in the server's run order
   // (canonicalFunctionOrder in webhook_dispatch.go).
@@ -66,6 +76,25 @@ function appRulePageModule() {
     },
     rulePageOnActions()  { return this.rulePageActions().filter(a => a.on); },
     rulePageOffActions() { return this.rulePageActions().filter(a => !a.on); },
+
+    // One short line on what a step does, for the picker and the card title.
+    rulePageBlurb(a) {
+      if (!a) return '';
+      const fn = a.fn || (this.FUNCTION_INFO || {})[SCHEDULE_INFO[a.key]];
+      if (!fn) return '';
+      return (this.ruleEditorIsWebhook() && fn.blurbWebhook) || fn.blurb || fn.blurbWebhook || '';
+    },
+    // + Add steps in groups: on a webhook rule, the grab steps and the
+    // import steps; on a scheduled rule, one group without a heading.
+    rulePageOffGroups() {
+      const off = this.rulePageOffActions();
+      if (!this.ruleEditorIsWebhook()) return [{ key: 'all', title: '', items: off }];
+      const app = this.ruleEditorInstanceType() === 'sonarr' ? 'Sonarr' : 'Radarr';
+      return [
+        { key: 'grab', title: 'When ' + app + ' grabs', items: off.filter(a => ON_GRAB.includes(a.key)) },
+        { key: 'import', title: 'When a file is imported', items: off.filter(a => !ON_GRAB.includes(a.key)) },
+      ].filter(g => g.items.length > 0);
+    },
 
     rulePageSetAction(a, on) {
       if (!a || a.on === on) return;

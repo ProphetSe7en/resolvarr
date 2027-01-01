@@ -9620,7 +9620,7 @@
           <div class="rp-card" :class="ruleEditor.pageOpen === a.key && 'is-open'" :style="rulePageCardStyle(i)">
             <span class="rp-num" x-text="i + 1"></span>
             <div class="rp-card-main">
-              <div class="rp-card-title" x-text="a.label"></div>
+              <div class="rp-card-title" x-text="a.label" :title="rulePageBlurb(a)"></div>
               <div class="rp-card-sum" x-text="rulePageSummary(a)"></div>
             </div>
             <template x-if="rulePageNotifyShown()">
@@ -9653,14 +9653,22 @@
           </template>
           <template x-if="ruleEditor.pageAdding">
             <div class="rp-add">
-              <div class="rp-add-list">
-                <template x-for="a in rulePageOffActions()" :key="a.key">
-                  <label class="rp-add-item" :class="a.disabledReason && 'is-disabled'" :title="a.disabledReason">
-                    <input type="checkbox" :checked="(ruleEditor.pagePick || []).includes(a.key)" :disabled="!!a.disabledReason" @change="rulePagePickToggle(a.key)">
-                    <span><span x-text="a.label"></span><span class="rp-add-note" x-text="a.disabledReason"></span></span>
-                  </label>
-                </template>
-              </div>
+              <template x-for="g in rulePageOffGroups()" :key="g.key">
+                <div class="rp-add-group">
+                  <template x-if="g.title"><div class="rp-add-head" x-text="g.title"></div></template>
+                  <div class="rp-add-list">
+                    <template x-for="a in g.items" :key="a.key">
+                      <label class="rp-add-item" :class="a.disabledReason && 'is-disabled'" :title="a.disabledReason">
+                        <input type="checkbox" :checked="(ruleEditor.pagePick || []).includes(a.key)" :disabled="!!a.disabledReason" @change="rulePagePickToggle(a.key)">
+                        <span><span class="rp-add-label" x-text="a.label"></span><span class="rp-add-blurb" x-text="rulePageBlurb(a)"></span><span class="rp-add-note" x-text="a.disabledReason"></span></span>
+                      </label>
+                    </template>
+                  </div>
+                </div>
+              </template>
+              <template x-if="rulePageOnActions().length > 0">
+                <div class="rp-add-already" x-text="'Already on this rule: ' + rulePageOnActions().map(x => x.label).join(', ') + '.'"></div>
+              </template>
               <div style="display:flex;gap:8px;margin-top:10px">
                 <button type="button" class="btn btn-primary" @click="rulePageAddPicked()" :disabled="(ruleEditor.pagePick || []).length === 0"
                         x-text="'Add ' + ((ruleEditor.pagePick || []).length || '') + ' step' + ((ruleEditor.pagePick || []).length === 1 ? '' : 's')"></button>
