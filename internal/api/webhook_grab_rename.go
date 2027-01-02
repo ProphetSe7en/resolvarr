@@ -696,7 +696,16 @@ func (s *Server) renameEpisodeFiles(ctx context.Context, client *qbit.Client, ha
 			skipped++
 			continue
 		}
-		perEp, ok := engine.BuildSeasonPackEpisodeTitle(grabTitle, token, season)
+		stem := strings.TrimSuffix(base, path.Ext(base))
+		// When this file states other audio channels than the pack title
+		// (a 2.0 special in a 5.1 Atmos pack), the file keeps its own
+		// audio: the audio trigger then has nothing to add, and a rename
+		// for another reason does not overwrite it with the pack's.
+		title := grabTitle
+		if t, ok := engine.KeepFileAudio(grabTitle, stem); ok {
+			title = t
+		}
+		perEp, ok := engine.BuildSeasonPackEpisodeTitle(title, token, season)
 		if !ok {
 			skipped++
 			continue
@@ -704,7 +713,7 @@ func (s *Server) renameEpisodeFiles(ctx context.Context, client *qbit.Client, ha
 		// Triggers see the name without its extension: a file is meant to
 		// end in .mkv, so the file-extension trigger (about a ".mkv" in the
 		// torrent name) must not fire on every episode file.
-		reasons := evaluateGrabRenameTriggers(strings.TrimSuffix(base, path.Ext(base)), grabTitle, rg, criteria)
+		reasons := evaluateGrabRenameTriggers(stem, title, rg, criteria)
 		if criteria.TriggerAlways && len(reasons) == 0 {
 			reasons = append(reasons, "always-rename")
 		}

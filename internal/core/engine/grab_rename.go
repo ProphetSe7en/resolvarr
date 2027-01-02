@@ -690,3 +690,93 @@ func firstSeasonOnlyMatch(s string, re *regexp.Regexp) []int {
 	}
 	return nil
 }
+
+// ---------------------------------------------------------------------------
+// Season-pack per-file audio.
+//
+// A season pack title describes the pack as a whole, but the release
+// group names each file inside it. When one file carries different audio
+// (a 2.0 special in a 5.1 Atmos pack), the file's own name is the better
+// source for that file: renaming it to the pack's audio would make the
+// Arr score audio the file does not have.
+// ---------------------------------------------------------------------------
+
+// packAudioSpanRE matches an audio segment that states a channel count:
+// an optional leading Atmos, the codec, an optional Atmos, the channels
+// and an optional trailing Atmos ("DDP5.1.Atmos", "DD+ 5.1 Atmos",
+// "TrueHD.Atmos.7.1", "DDPA5.1", "DTS-HD.MA.5.1", "AAC2.0"). Group 1 is
+// the segment itself, group 2 the channel count. The segment must sit
+// between separators so a codec-like run inside a word does not match.
+// A hyphen does not count as a leading separator, so "HE-AAC2.0" is not
+// read as a plain "AAC2.0".
+var packAudioSpanRE = regexp.MustCompile(`(?i)(?:^|[ ._\[(])(` +
+	`(?:atmos[ ._-]?)?` +
+	`(?:ddpa|ddp|dd\+|dd|e-?ac-?3|ac-?3|truehd|dts(?:[ ._-]?(?:hd[ ._-]?ma|hd[ ._-]?hra|hd|x|es|ma))?|aac(?:-lc)?|flac|opus|l?pcm|mp3)` +
+	`(?:[ ._-]?atmos)?` +
+	`[ ._-]?(\d\.\d)` +
+	`(?:[ ._-]?atmos)?` +
+	`)(?:$|[ ._\])-])`)
+
+// packResolutionRE finds the resolution ("1080p"). Audio is looked for
+// after it, so an episode title such as "Magnum Opus 2.0" before the
+// resolution is not taken for an audio segment.
+var packResolutionRE = regexp.MustCompile(`(?i)(?:^|[ ._\[(])\d{3,4}p(?:$|[ ._\])-])`)
+
+// audioSpan returns the byte range of the audio segment in s that states
+// a channel count, and that count. It looks after the resolution when s
+// has one. It reports false when there is no such segment, or more than
+// one (a multi-audio name): then it is not clear which one to keep.
+func audioSpan(s string) (start, end int, channels string, ok bool) {
+	from := 0
+	if loc := packResolutionRE.FindStringIndex(s); loc != nil {
+		from = loc[1] - 1
+	}
+	m := packAudioSpanRE.FindStringSubmatchIndex(s[from:])
+	if m == nil {
+		return 0, 0, "", false
+	}
+	// Look for a second segment from the separator that closed this one
+	// (the match consumed it, and it opens the next segment).
+	if more := packAudioSpanRE.FindStringIndex(s[from+m[3]:]); more != nil {
+		return 0, 0, "", false
+	}
+	return from + m[2], from + m[3], s[from+m[4] : from+m[5]], true
+}
+
+// KeepFileAudio returns packTitle with its audio segment replaced by the
+// audio segment of fileName, for a file inside a season pack. It only
+// does so when both names state one channel count and the counts differ
+// (a "DDP2.0" file in a "DDP5.1 Atmos" pack): then the file's own name is
+// the more precise one. When the counts match, or either name has no
+// channel count or several audio segments, it returns ("", false) and the
+// pack title is used as before. The file's segment is written with the
+// separator in front of the pack's audio (a space or a dot), keeping the
+// dot inside the channel count.
+func KeepFileAudio(packTitle, fileName string) (string, bool) {
+	ps, pe, pch, ok := audioSpan(packTitle)
+	if !ok {
+		return "", false
+	}
+	fs, fe, fch, ok := audioSpan(fileName)
+	if !ok || fch == pch {
+		return "", false
+	}
+	sep := byte('.')
+	if ps > 0 && packTitle[ps-1] == ' ' {
+		sep = ' '
+	}
+	seg := []byte(fileName[fs:fe])
+	for i, c := range seg {
+		if c != '.' && c != '_' && c != ' ' {
+			continue
+		}
+		// A dot between two digits is the channel count ("2.0").
+		if c == '.' && i > 0 && i < len(seg)-1 && isDigit(seg[i-1]) && isDigit(seg[i+1]) {
+			continue
+		}
+		seg[i] = sep
+	}
+	return packTitle[:ps] + string(seg) + packTitle[pe:], true
+}
+
+func isDigit(c byte) bool { return c >= '0' && c <= '9' }
