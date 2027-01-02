@@ -10543,6 +10543,9 @@
             </div>
           </template>
           <div class="form-hint" style="color:var(--accent-red)" x-show="agentModal.functions.length === 0">Tick at least one action, or turn on Send every action.</div>
+          <template x-for="h in agentEventHints()" :key="h">
+            <div class="form-hint" style="color:var(--accent-orange)" x-text="h"></div>
+          </template>
           <div class="form-hint" x-show="agentModal.functions.length > 0">A scheduled rule that fails is always sent<span x-show="agentModal.type === 'discord'"> to the webhook above</span>.</div>
         </div>
       </div>
@@ -10573,7 +10576,7 @@
           <span x-show="agentModal.testing">Testing…</span>
         </button>
         <button class="btn btn-primary" @click="saveAgent()" :disabled="agentModal.busy || !canSaveAgent()">
-          <span x-show="!agentModal.busy" x-text="agentModal.id ? 'Save changes' : 'Add agent'"></span>
+          <span x-show="!agentModal.busy" x-text="agentModal.id ? 'Save changes' : 'Add notification'"></span>
           <span x-show="agentModal.busy">…</span>
         </button>
       </div>

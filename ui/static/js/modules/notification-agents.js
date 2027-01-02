@@ -139,6 +139,38 @@ function appNotificationAgents() {
       return 'Webhook for ' + m[1].split(', ').map(id => this.agentFunctionLabel(id)).join(', ');
     },
 
+    // Ticked actions whose webhook messages the events above would
+    // never let through: most actions come from webhook rules on an
+    // import or a grab (EventsForFunction in core/webhook_rules.go), so
+    // an action ticked without its event only arrives from scheduled
+    // rules, if at all. One line per missing event.
+    agentEventHints() {
+      const m = this.agentModal || {};
+      if (!m.chooseActions) return [];
+      const ev = m.events || {};
+      const picked = m.functions || [];
+      const names = ids => {
+        const l = ids.map(id => this.agentFunctionLabel(id));
+        if (l.length > 3) return l.slice(0, 2).join(', ') + ' and ' + (l.length - 2) + ' more';
+        return l.length === 1 ? l[0] : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1];
+      };
+      const onImport = ['tagReleaseGroups', 'tagAudio', 'tagVideo', 'tagDvDetail', 'syncToSecondary', 'discover',
+        'recover', 'qbitCategoryFix', 'stuckReconcile', 'hardlinkCheck', 'plexLabelSync'];
+      const out = [];
+      const imp = picked.filter(id => onImport.includes(id));
+      if (imp.length && !ev.onImport) {
+        out.push('Webhook rules send ' + names(imp) + ' when a file is imported. Tick Radarr or Sonarr imports a file above to get those messages.');
+      }
+      const grab = picked.filter(id => id === 'grabRename' || id === 'qbitSeTag');
+      if (grab.length && !ev.onGrab) {
+        out.push('Webhook rules send ' + names(grab) + ' when a release is grabbed. Tick Radarr or Sonarr grabs a release above to get those messages.');
+      }
+      if (picked.includes('fileDeleteClean') && !ev.onFileDelete) {
+        out.push('Remove tags when a file is deleted is sent when a file is deleted. Tick A file is deleted above to get it.');
+      }
+      return out;
+    },
+
     // Functions checkbox handler — adds/removes the function ID from
     // the agentModal.functions array. Empty array (= no filter) is
     // the default; non-empty acts as a whitelist.
