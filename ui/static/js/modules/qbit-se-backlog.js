@@ -603,7 +603,10 @@ function appQbitSeBacklog() {
                     instanceId: r.instanceId,
                     tagName: ((me.tagName || 'missing-episodes') + '').trim() || 'missing-episodes',
                     seriesIds: seriesIDs,
-                    removeFromOthers: true,
+                    // Only when every series was read: a series Sonarr
+                    // did not answer for would lose its tag while it
+                    // may still have gaps. Scheduled runs do the same.
+                    removeFromOthers: !((previewData && previewData.errors) || []).length,
                   }),
                 });
                 if (tagRes.ok) {

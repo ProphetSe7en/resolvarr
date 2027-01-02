@@ -2441,6 +2441,7 @@
             <div>
               <div class="pg-title">Dolby Vision tags</div>
               <p class="pg-desc">Tag each movie with the Dolby Vision details of its file: profile, layer and CM version, for example dvprofile8, fel and cm4. Reads each file, so the first run takes a while.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> you score, filter or collect movies by the kind of Dolby Vision, such as FEL, MEL or profile 8. Radarr itself only says &quot;Dolby Vision&quot;.<br><strong>What it changes:</strong> adds tags in Radarr (including no-dv on movies without Dolby Vision, if that tag is ticked) and removes ones that no longer fit. It opens the files Radarr marks as Dolby Vision, or every file if you tick that option, so resolvarr needs access to your movie files (see How it works).</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -2601,6 +2602,7 @@
             <div>
               <div class="pg-title">FEL/MEL list</div>
               <p class="pg-desc">Make a list of the movies in your library that have Dolby Vision with FEL or MEL, to share with others. Or check a list someone shared against your library, to see what you can upgrade or add.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> you want to share which of your movies have FEL or MEL, or check someone else's list for movies you could upgrade or add.<br><strong>What it changes:</strong> nothing in Radarr, this page only reads. It reads the Dolby Vision files the same way Dolby Vision tags does, so it needs the same file access.</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -2841,6 +2843,7 @@
             <div>
               <div class="pg-title">Missing episodes</div>
               <p class="pg-desc">Find finished seasons that are still missing episodes. Then search for them in Sonarr, or tag the series.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> you want the finished seasons you mostly have but that still have gaps, without going through everything in Sonarr's Wanted list.<br><strong>What it changes:</strong> only what you start. Search looks for the episodes you tick. Tag gives every series in the result the tag, and takes it off every other series that has it, also series this scan left out. Use a tag name you don't use for anything else.</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -3030,6 +3033,7 @@
             <div>
               <div class="pg-title">TBA titles</div>
               <p class="pg-desc">Find episode files that are still named &quot;TBA&quot; after Sonarr learned the real title, and have Sonarr rename them.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> some episode files are still named &quot;TBA&quot; because they were imported before the episode had a title.<br><strong>What it changes:</strong> Sonarr renames those files to your naming format. Only files with &quot;TBA&quot; in the name are touched.</p>
             </div>
           </div>
           <div class="pg-meta">
@@ -3971,6 +3975,7 @@
             <div>
               <div class="pg-title">Profile switcher</div>
               <p class="pg-desc">Move a <span x-text="scanAppType === 'sonarr' ? 'series' : 'movie'"></span> to another quality profile based on its tags. For example <code>anime OR cartoon</code> → Anime.</p>
+              <p class="pg-desc pg-why"><strong>Use it if</strong> you move titles between quality profiles by hand based on their tags, for example everything tagged anime to an Anime profile.<br><strong>What it changes:</strong> the quality profile in Radarr or Sonarr, for the titles your rules match. The rules on this page are saved in this browser only, separately for each instance, so another browser starts empty.</p>
             </div>
           </div>
           <template x-if="pbtAvailableInstances().length === 0">
